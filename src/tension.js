@@ -175,7 +175,7 @@ function fillHorde(cap) {
     if (e.big || e.hp <= 0) continue;
     if (!e.flyby || endless) regular++;
     if (e.elite && !e.shiny) elites++;
-    if (e.shiny || e.flyby || e.dash || clock - (e.born ?? 0) < 12) continue;
+    if (e.shiny || e.flyby || e.dash || e.cast || e.spitter?.charging || clock - (e.born ?? 0) < 12) continue;
     if (Math.abs(e.x - p.x) > W / 2 + 32 || Math.abs(e.y - p.y) > H / 2 + 32) stale.push(e);
   }
   // A lista de inimigos mantém a ordem de nascimento.
@@ -262,6 +262,7 @@ function spitVolley(e) {
         d: power * 0.5,
         source: hitSource(e, 'Poça de veneno'),
       };
+      b.puddle.inFlight = b;
       tension.puddles.push(b.puddle);
     }
   }
@@ -306,9 +307,11 @@ function tickPuddles() {
   if (!pools.length) return;
   let n = 0;
   for (const pool of pools) {
+    if (pool.inFlight && !shots.includes(pool.inFlight)) continue;
     const age = clock - pool.at;
     if (age >= 2.6) continue;
-    if (age >= 0 && age < 2.3 && dist(p, pool) < 21) damage(p, pool.d, 4, false, false, pool.source);
+    if (!pool.inFlight && age >= 0 && age < 2.3 && dist(p, pool) < 21)
+      damage(p, pool.d, 4, false, false, pool.source);
     pools[n++] = pool;
   }
   pools.length = n;

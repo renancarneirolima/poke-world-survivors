@@ -388,8 +388,10 @@ function project(dt) {
         burst(b.x, b.y, 4, 12, 4);
         continue;
       }
-      if (dist(p, b) < b.r + 10) {
-        if (b.puddle) Object.assign(b.puddle, { x: b.x, y: b.y, at: clock });
+      const hit = dist(p, b) < b.r + 10;
+      if (b.puddle && (hit || b.age >= b.len))
+        Object.assign(b.puddle, { x: b.x, y: b.y, at: clock, inFlight: null });
+      if (hit) {
         damage(p, b.d, 4, false, false, b.source || 'Disparo');
         b.len = 0;
         burst(b.x, b.y, 4, 12, 4);

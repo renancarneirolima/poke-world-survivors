@@ -145,7 +145,7 @@ function passBall() {
 function draft(initial = false, prize = false, previous = []) {
   offer = rollOffer(initial, prize, previous);
   if (prize) offer.title = p.prizeTitles?.shift();
-  if (!previous.length && offer.cards.length === 1 && offer.cards[0].key === 'hp') {
+  if (offer.cards.length === 1 && offer.cards[0].key === 'hp') {
     applyCard(offer.cards[0]);
     say('Oran Berry · Cura');
     if (mode !== 'play') resume();

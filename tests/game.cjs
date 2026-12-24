@@ -452,8 +452,14 @@ forget('speed');p.lv=19;assert(!weights().speed);p.lv++;assert.equal(weights().s
 for(let t=0;t<150;t++){
  const prev=['basic','trail','speed'];const cards=rollOffer(false,false,prev).cards
  assert(cards.every(c=>!prev.includes(c.key)))
- assert(cards.filter(c=>c.gain===2).every(c=>unlockAt(c)===0))
+ assert(cards.every(c=>levelOf(c.key)+c.gain<=capFor(c.key)))
 }
+`);
+run(`
+starter=1;p={form:0,hp:90,lv:4,moves:{basic:3},evolved:{},mods:{}};familyBonus()
+Math.random=()=>.06
+const rare=rollOffer(false,false).cards.find(c=>c.key==='basic')
+assert.equal(rare.gain,2);assert.equal(unlockAt(rare),4);applyCard(rare,'rear');assert.equal(p.moves.basic,5);assert(hasPath('basic','rear'))
 `);
 console.log('OK · pesos das cartas, escolhas de caminho, trocas e bloqueio de cinco níveis');
 
@@ -616,3 +622,11 @@ for(starter=0;starter<27;starter++){
 }
 `);
 console.log('OK · prévia das duas opções em cartas normais e raras de todas as famílias');
+
+run(`
+W=800;H=500;clock=130;spawn=1;p={x:0,y:0};function tensionSpawn(){return {hp:1}}
+const keep=[{cast:{}},{spitter:{charging:.5}},{dash:{}},{shiny:true},{big:true},{x:405}]
+en=keep.map(o=>({hp:1,x:650,y:0,born:0,...o}));en.push({hp:1,x:650,y:0,born:100})
+fillHorde(6);assert(en.slice(0,-1).every(e=>e.hp===1));assert.equal(en.at(-1).hp,0);assert.equal(loot.length,0)
+`);
+console.log('OK · renovação protege quem está na tela, em ação e shiny');

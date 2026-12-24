@@ -109,7 +109,7 @@ function rollOffer(initial, prize = false, previous = []) {
   for (const key of picks) {
     const roll = cardRandom();
     const free = !prize && roll < shinyCardOdds;
-    const canDouble = levelOf(key) + 2 <= capFor(key) && !unlockAt({ key, gain: 2 });
+    const canDouble = levelOf(key) + 2 <= capFor(key) && (!prize || !unlockAt({ key, gain: 2 }));
     const double = canDouble && !free && (prize || roll < shinyCardOdds + rareCardOdds);
     cards.push({ key, gain: double ? 2 : 1, free });
   }

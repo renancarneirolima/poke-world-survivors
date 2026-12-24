@@ -132,10 +132,12 @@ function selectPath(i) {
     rank = unlockAt(card);
   offer.branch = { i, rank, options: forkChoices(card.key, rank) };
   opts = offer.branch.options.map((o) => o[0]);
-  let title = info(card.key).name + ' · Nv. ' + rank;
+  let title = info(card.key).name + ' · Nv. ' + (levelOf(card.key) + card.gain);
   panel(
     title,
-    '<p>Escolha como seu golpe vai funcionar.</p><div class="picks">' +
+    '<p>Especialização do nível ' +
+      rank +
+      ' · Escolha seu caminho.</p><div class="picks">' +
       offer.branch.options
         .map(
           ([id, name, desc], index) =>

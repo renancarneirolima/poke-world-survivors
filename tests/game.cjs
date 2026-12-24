@@ -630,3 +630,25 @@ en=keep.map(o=>({hp:1,x:650,y:0,born:0,...o}));en.push({hp:1,x:650,y:0,born:100}
 fillHorde(6);assert(en.slice(0,-1).every(e=>e.hp===1));assert.equal(en.at(-1).hp,0);assert.equal(loot.length,0)
 `);
 console.log('OK · renovação protege quem está na tela, em ação e shiny');
+
+run(`
+function motion(){return null}
+clock=0;difficulty=2;resetTension()
+p={x:0,y:0,hp:250,max:250,r:12,inv:0,buffs:{}}
+const wild=()=>({x:18,y:0,r:11,contact:5})
+const a=wild(),b=wild(),bossFoe={...wild(),big:true},elite={...wild(),elite:true}
+function touch(foe,time){clock=time;foe.x=18;basicHit(foe);assert.equal(foe.x,23)}
+touch(a,0);assert.equal(p.hp,240);assert.equal(p.inv,.3)
+touch(b,.1);assert.equal(p.hp,240)
+p.inv=0;touch(a,.31);assert.equal(p.hp,240);assert.equal(p.inv,0)
+touch(b,.31);assert.equal(p.hp,230);assert.equal(p.inv,.3)
+p.inv=0;touch(a,.719);assert.equal(p.hp,230)
+touch(a,.72);assert.equal(p.hp,220)
+p.inv=0;p.buffs[4]=1.6;touch(a,1.5);assert.equal(p.hp,220)
+touch(a,1.6);assert.equal(p.hp,210)
+for(const foe of [bossFoe,elite]){
+ const hp=p.hp;const now=clock
+ p.inv=0;touch(foe,now+.31);p.inv=0;touch(foe,now+.62);assert.equal(p.hp,hp-20)
+}
+`);
+console.log('OK · intervalo de contato por selvagem, primeiro acerto, recusa e exceções de elite e chefe');

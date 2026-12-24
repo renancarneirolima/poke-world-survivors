@@ -186,6 +186,7 @@ function bossTurn(e, a) {
   }
 }
 
+const contactInterval = 0.72;
 function basicHit(e) {
   // O contato é resolvido no quadro de colisão. O clipe é apenas visual.
   const reach = e.r + p.r;
@@ -194,12 +195,17 @@ function basicHit(e) {
   const away = d ? angle(p, e) : e.angle + Math.PI;
   e.x = p.x + Math.cos(away) * reach;
   e.y = p.y + Math.sin(away) * reach;
+  // A separação continua em todos os quadros. Só um acerto efetivo inicia a espera desse selvagem.
+  const common = !e.big && !e.elite;
+  if (common && e.nextContact > clock) return;
+  const protectedBefore = p.inv > 0;
   damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.elite ? 'Elite' : 'Contato'));
+  if (common && !protectedBefore && p.inv > 0) e.nextContact = clock + contactInterval;
   if (e.cast || e.bite > clock) return;
   const sheet = motion(e.id);
   let clip = sheet?.melee || sheet?.attack;
   if (!clip) return;
-  e.bite = clock + 0.72;
+  e.bite = clock + contactInterval;
   let len = clamp(clip.total / 60, 0.21, 0.47);
   e.cast = {
     clip,

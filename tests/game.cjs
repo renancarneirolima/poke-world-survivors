@@ -243,3 +243,16 @@ spent.add(waypoint.key);checkPin();assert.equal(waypoint,null)
 pinAt({x:-170,y:91});assert.equal(mapName(waypoint),'X Attack');resetField();assert.equal(waypoint,null)
 `);
 console.log('OK · escalas, ícones e destino do mapa');
+
+run(`
+p={x:120,y:0,angle:Math.PI/2,moving:true}
+let e={x:0,y:0,hp:30,max:80,elite:true,r:12,uid:3,home:2}
+clock=141;difficulty=0;assert.equal(wildAim(e),0)
+difficulty=1;assert(wildAim(e)>0)
+tier=1;wildVolley(e,wildAim(e));assert.equal(shots.length,5)
+assert(shots.every(b=>b.bad&&b.k===6&&b.hostileIcon==='star'))
+eliteWarning(e);eliteWarning(e);assert.equal(traps.length,3)
+boss=e;pincer();assert.equal(traps.length,3)
+boss=null;pincer();assert.equal(traps.length,5)
+`);
+console.log('OK · mira antecipada, tiros do bioma e contra-ataque de elite');

@@ -126,6 +126,7 @@ function schedule(dt) {
     wave(cap);
     if (!boss) {
       danger(p.x, p.y, 47, 1.24);
+      pincer();
       if (tier > 0) {
         let side = p.angle + Math.PI / 2;
         for (let s of [-1, 1]) danger(p.x + Math.cos(side) * s * 90, p.y + Math.sin(side) * s * 90, 38, 1.6);
@@ -138,7 +139,7 @@ function schedule(dt) {
       e = spawnWild(false, a, entranceDistance(a), eliteIds[biome.id]);
     e.elite = true;
     e.shot = true;
-    e.hp = e.max = Math.round(e.max * 5);
+    e.hp = e.max = Math.round(e.max * (5 + Math.min(tier, 5) * difficulty * 1.15));
     e.s *= 1.19;
     e.r = 16;
     e.cd = 1.35;
@@ -211,7 +212,8 @@ function bossTurn(e, a) {
 
 function basicHit(e) {
   if (e.bite && e.bite > clock) return;
-  let clip = motion(e.id).melee;
+  const sheet = motion(e.id);
+  let clip = sheet?.melee || sheet?.attack;
   if (!clip) return;
   e.bite = clock + 0.72;
   let len = clamp(clip.total / 60, 0.21, 0.47);

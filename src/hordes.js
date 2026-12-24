@@ -72,3 +72,55 @@ function relocate(e) {
   e.y = p.y + r * Math.sin(a);
   e.rush = null;
 }
+
+// Atiradores miram à frente só depois do primeiro minuto.
+// A direção fica travada durante a animação, deixando tempo para desviar.
+const habitatShots = [
+  [2, 'star'],
+  [2, 'drop'],
+  [6, 'star'],
+  [0, 'leaf'],
+  [3, 'orb'],
+  [5, 'ring'],
+  [1, 'flame'],
+  [6, 'orb'],
+];
+function wildAim(e) {
+  if (!p.moving || !difficulty || clock < 75 || !(e.ranger || e.elite)) return angle(e, p);
+  let lead = Math.min(dist(e, p) * 0.56, 60 + difficulty * 25);
+  return Math.atan2(p.y + Math.sin(p.angle) * lead - e.y, p.x + Math.cos(p.angle) * lead - e.x);
+}
+function wildVolley(e, a) {
+  const [k, icon] = habitatShots[e.home];
+  const spread = e.elite ? 2 : e.ranger && tier > 0 && difficulty && e.cycle % 3 === 0 ? 1 : 0;
+  for (let i = -spread; i <= spread; i++) {
+    shoot(
+      e,
+      a + i * 0.22,
+      k,
+      8 + Math.min(5, tier) + (e.elite ? 3 : 0),
+      134 + Math.min(38, tier * 6) + (e.elite ? 24 : 0),
+      6,
+      1,
+    );
+    shots.at(-1).hostileIcon = icon;
+  }
+}
+// Ao chegar a meia vida, a elite deixa uma única sequência de zonas de perigo.
+function eliteWarning(e) {
+  if (!e.elite || e.warned || e.hp > e.max * 0.5 || e.hp <= 0) return;
+  e.warned = true;
+  const a = p.angle + (e.home % 2 ? 1.57 : 0),
+    k = habitatShots[e.home][0];
+  for (let i = -1; i <= 1; i++)
+    danger(p.x + i * 64 * Math.cos(a), p.y + i * 64 * Math.sin(a), 32, 1.04 + Math.abs(i) * 0.29, k);
+}
+function pincer() {
+  if (!difficulty || !tier || boss) return;
+  // Alterna o lado de ataque. A área de trás fica livre para recuar.
+  const side = p.angle + (waveIndex % 2 ? 1 : -1) * 0.58;
+  for (let i = 0; i < 2 + (difficulty === 2 ? 1 : 0); i++) {
+    const d = 116 + i * 64;
+    danger(p.x + Math.cos(side) * d, p.y + Math.sin(side) * d, 43, 1.05 + 0.27 * i, 6);
+  }
+}

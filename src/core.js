@@ -187,6 +187,7 @@ function spawnWild(big = false, a = Math.random() * TAU, range, override) {
       : 17 + Math.min(45, clock * 0.14) + pressure * (13 + Math.min(7, pressure * 1.4))) *
       [0.8, 1, 1.2][difficulty],
   );
+  e.home = biomeAt(e.x, e.y).id;
   roleFor(e);
   en.push(e);
   return e;
@@ -213,6 +214,7 @@ function damage(o, d, k, crit = false, special = false) {
     if (o.big) d = Math.min(special ? 350 : 58, d);
   }
   o.hp -= d;
+  if (o.elite) eliteWarning(o);
   o.flash = 0.14;
   numbers.push({
     x: o.x,
@@ -229,7 +231,7 @@ function damage(o, d, k, crit = false, special = false) {
     burst(o.x, o.y, k, 15, 6);
     dropCrystal(o);
     if (o.elite) eliteDrop(o);
-    if (kills % (difficulty === 0 ? 43 : 58 + Math.min(5, tier) * 4) === 0)
+    if (kills % (difficulty === 0 ? 43 : 58 + Math.min(5, tier) * (difficulty === 2 ? 15 : 10)) === 0)
       loot.push({ x: o.x + 12, y: o.y - 5, kind: 1 });
     if (kills % 103 === 0) loot.push({ x: o.x - 12, y: o.y - 5, kind: 2 });
   }
@@ -509,27 +511,27 @@ function opponents(dt) {
       }
       continue;
     }
-    if (e.moving) {
+    const repelled = !e.big && p.buffs[4] > clock && d < 135;
+    if (e.moving || repelled) {
       let speed = e.s * (e.chill > clock ? (e.big ? 0.8 : 0.48) : 1);
-      if (!e.big && p.buffs[4] > clock && d < 135) {
-        move = a + Math.PI;
+      if (repelled) {
+        e.angle = move = a + Math.PI;
         speed = Math.max(speed, 185);
       }
       e.x += Math.cos(move) * speed * dt;
       e.y += Math.sin(move) * speed * dt;
     }
-    if (d < e.r + 13 && !e.cast) basicHit(e);
+    if (d < e.r + 13 && !e.cast && !repelled) basicHit(e);
     tickPose(e, dt);
     e.cd -= dt;
     if (e.cd <= 0 && !e.cast && (e.big || (e.shot && clock > 12 && d < 394))) {
       e.cd = e.big ? Math.max(1.32, 2.03 - tier * 0.09) : e.elite ? 1.9 : 3.45;
       e.cycle++;
       if (e.big) bossTurn(e, a);
-      else
-        attack(e, a, e.cd, () => {
-          for (let j = e.elite ? -1 : 0; j <= (e.elite ? 1 : 0); j++)
-            shoot(e, a + j * 0.21, 4, 8 + Math.min(5, tier), 134 + Math.min(25, tier * 4), 6, 1);
-        });
+      else {
+        const heading = wildAim(e);
+        attack(e, heading, e.cd, () => wildVolley(e, heading));
+      }
     }
   }
   for (let i = 0; i < en.length; i++)
@@ -565,8 +567,7 @@ function collect(dt) {
     if (d < 13) {
       if (!l.kind) p.xp += (l.value || 1) * (p.buffs[2] > clock ? 2 : 1);
       else if (l.kind === 1) {
-        p.hp = Math.min(p.max, p.hp + 16);
-        numbers.push({ x: p.x, y: p.y - 24, age: 0, len: 0.72, c: '#8afa89', text: '+16', dx: 0 });
+        heal(16);
       } else {
         magnet = 0;
         say('Todos os cristais vêm até você!', 1.1);

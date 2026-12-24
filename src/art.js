@@ -330,7 +330,19 @@ function paintBullet(g, b) {
   }
   g.globalAlpha = 1;
   glow(g, x, y, r * 2.8, k, 0.68);
-  if (b.icon) stamp(g, b.icon, k, x, y, Math.max(15, r * 2.65), ['beam', 'wing'].includes(b.icon) ? a : clock * 7);
+  if (b.hostileIcon) {
+    disk(g, x, y, r + 2, '#8a1239');
+    stamp(
+      g,
+      b.hostileIcon,
+      k,
+      x,
+      y,
+      r * 2.45,
+      ['drop', 'flame'].includes(b.hostileIcon) ? a - Math.PI / 2 : clock * 4,
+    );
+  } else if (b.icon)
+    stamp(g, b.icon, k, x, y, Math.max(15, r * 2.65), ['beam', 'wing'].includes(b.icon) ? a : clock * 7);
   else if (b.bossShot) {
     disk(g, x, y, r + 2, '#911e4c');
     stamp(g, ['leaf', 'flame', 'star', 'orb', 'orb', 'orb', 'star'][k], k, x, y, 2.6 * r, clock * 4);

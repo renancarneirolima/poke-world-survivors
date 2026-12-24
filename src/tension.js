@@ -21,7 +21,6 @@ function newTension() {
     finale: false,
     bossNear: false,
     puddles: [],
-    spitters: [],
   };
 }
 let tension = newTension();
@@ -79,7 +78,7 @@ function tensionDistance(a) {
   const edge = 0.5 / Math.max(Math.abs(Math.cos(a)) / W, Math.abs(Math.sin(a)) / H);
   return far - tension.near * Math.max(0, far - edge - 36);
 }
-function tensionSpawn(cap, regular, elites) {
+function tensionSpawn(cap, regular, elites, traits) {
   if (regular === undefined || elites === undefined) {
     regular = 0;
     elites = 0;
@@ -89,11 +88,17 @@ function tensionSpawn(cap, regular, elites) {
         if (enemy.elite && !enemy.shiny) elites++;
       }
   }
-  const a = wildRandom() * TAU;
-  const role = spitDifficulty[difficulty];
+  const round = currentRound(),
+    role = spitDifficulty[difficulty];
   const armed =
-    !tension.finale && clock >= role.from && wildRandom() < role.chance && countSpitters() < role.limit;
-  const e = spawnWild(false, a, tensionDistance(a), armed ? stageSpitter() : undefined);
+    round.spitter &&
+    !tension.finale &&
+    clock >= role.from &&
+    countSpitters() < role.limit &&
+    wildRandom() < role.chance;
+  const id = armed ? round.spitter : habitat(p.x, p.y, traits);
+  const a = wildRandom() * TAU;
+  const e = spawnWild(false, a, tensionDistance(a), id);
   e.born = clock;
   if (e.shiny) {
     const d = Math.min(W, H) / 2 - 16;
@@ -116,13 +121,13 @@ function tensionSpawn(cap, regular, elites) {
     e.xp *= 1.6;
     e.r *= 1.15;
   }
+  if (e.id === round.runner) runnerStats(e);
   return e;
 }
 // A mesma formação serve para um evento fixo e para uma onda adicional.
 // No enxame a direção fica definida no nascimento, sem perseguir o parceiro.
-function tensionWave(kind, count, grade, id) {
-  const ring = kind === 'ring',
-    species = id ?? habitat(p.x, p.y, grade);
+function tensionWave(kind, count, species = weightedDraw(currentRound().plain.slice(), 1, wildRandom)[0]) {
+  const ring = kind === 'ring';
   const radius = Math.hypot(W, H) * 0.5 + 12;
   if (ring) {
     for (let i = 0; i < count; i++) {
@@ -169,12 +174,14 @@ function flybyStep(e, dt) {
 // antes de a população lotar. Não atribuímos abate ou XP por essa saída.
 function fillHorde(cap) {
   let regular = 0,
+    traits = 0,
     elites = 0;
   const stale = [];
   for (const e of en) {
     if (e.big || e.hp <= 0) continue;
     if (!e.flyby || endless) regular++;
     if (e.elite && !e.shiny) elites++;
+    if (!ordinary(e.id)) traits++;
     if (e.shiny || e.flyby || e.dash || e.cast || e.spitter?.charging || e.fuse > 0 || clock - (e.born ?? 0) < 12)
       continue;
     if (Math.abs(e.x - p.x) > W / 2 + 32 || Math.abs(e.y - p.y) > H / 2 + 32) stale.push(e);
@@ -185,6 +192,7 @@ function fillHorde(cap) {
     const e = stale[retired++];
     e.hp = 0;
     if (e.elite) elites--;
+    if (!ordinary(e.id)) traits--;
     regular--;
   }
   while (spawn >= 1) {
@@ -193,7 +201,8 @@ function fillHorde(cap) {
       if (retired === stale.length) continue;
       retire();
     }
-    const e = tensionSpawn(cap, regular, elites);
+    const e = tensionSpawn(cap, regular, elites, traits);
+    if (!ordinary(e.id)) traits++;
     if (e.elite && !e.shiny) elites++;
     regular++;
   }
@@ -220,21 +229,7 @@ const spitTypes = {
 function shotTraits(type) {
   return spitTypes[type === 16 ? 0 : type] || [5, 'orb', 80, 0.45, 1, 0.2, 4, 1];
 }
-function stageSpitter() {
-  const stage = stages.indexOf(wildStage(clock));
-  if (tension.spitters[stage]) return tension.spitters[stage];
-  const grade = Math.min(...activeGrades());
-  // A mesma espécie ocupa a função por todo o estágio. Mantemos o sorteio
-  // local e damos o triplo de chance aos tipos com uma rajada própria.
-  let id;
-  for (let i = 0; i < 16; i++) {
-    id = habitat(p.x, p.y, grade);
-    const type = wildProfiles[id][6][0];
-    if (type === 16 || spitTypes[type] || wildRandom() < 1 / 3) break;
-  }
-  tension.spitters[stage] = id;
-  return id;
-}
+
 function spitVolley(e) {
   const [k, icon, baseSpeed, , minimum, spread, radius, mul] = e.spitter.flavor;
   const role = spitDifficulty[difficulty];

@@ -23,6 +23,7 @@ const files = [
 ];
 files.push(
   'hordes',
+  'encounters',
   'tension',
   'families',
   'passives',
@@ -361,7 +362,7 @@ let main={big:true,hp:60,max:60};rarityOfWild(main,0);assert(!main.shiny)
 console.log('OK · patamares da horda e probabilidades de shiny');
 
 run(`
-for(const id of wilds.flat().concat(eliteIds)){
+for(const id of Object.keys(wildProfiles)){
  const r=wildProfiles[id];assert(r,id)
  for(difficulty=0;difficulty<3;difficulty++)for(let t of [0,60,480,540,900,1800,1860]){
   let e=statsAt(id,t,false,rules(),.5)
@@ -769,3 +770,37 @@ assert.equal(p.hp,90);voltStep(v,1/90);assert.equal(p.hp,74);assert(p.recentHits
 assert(!voltStep({...voltorb(),elite:true},.2))
 `);
 console.log('OK · Voltorb selvagem, tempo para fugir, interrupção e explosão sem XP gratuito');
+
+run(`
+mapSeed=5;resetStreams(mapSeed);p={x:0,y:0,hp:90,max:90,lv:1,glideX:125,glideY:0};clock=0;
+const counts=[3,4,4,5,5,4,5,4], replaced=[3,2,2,2,3,2,2,2]
+for (let seedNo=1;seedNo<=150;seedNo++){
+ const plan=planEncounters(seedNo)
+ assert.deepEqual(plan,planEncounters(seedNo))
+ for(const [i,r] of plan.rounds.entries()){
+  assert.equal(new Set(r.ids).size,counts[i]);assert.equal(r.keep,counts[i]-replaced[i])
+  assert.deepEqual(r.ids.map(wildTier).sort(),stageGrades[i].slice().sort())
+  assert(r.ids.filter(k=>!ordinary(k)).length<=(i?1:0))
+  assert(encounterWeights(r,2,6).every(([k])=>ordinary(k)))
+  assert(r.ids.slice(0,r.keep).every(k=>plan.rounds[i-1].ids.includes(k)))
+  if(i){assert(r.ids.slice(r.keep).includes(r.runner));assert(ordinary(r.runner))}
+  else assert.equal(r.runner,null)
+  if(i>=2){assert(!r.ids.includes(r.spitter)); assert.equal(wildTier(r.spitter),stageGrades[i][0]);assert(ordinary(r.spitter))}
+  for(const [j,[id,w]] of r.pool.entries())assert.equal(w,!ordinary(id)?1:j<r.keep?3:id===r.runner?2:4)
+ }
+ for(const [i,id] of plan.events.entries()){
+  const [,kind,,grade,forced]=waveEvents[i];if(forced)assert.equal(id,forced);else{assert.equal(wildTier(id),grade);assert(ordinary(id))}
+ }
+}
+assert.equal(streams.wild,0)
+const group={pool:[[10,4],[16,3],[100,1]],plain:[[10,4],[16,3]]}
+assert.deepEqual(encounterWeights(group,0,0).map(a=>a[1]),[4,9,1])
+assert.deepEqual(encounterWeights(group,2,0).map(a=>a[1]),[4,3,3])
+assert.deepEqual(encounterWeights(group,2,6).map(a=>a[1]),[4,3])
+const racer={x:0,y:100,max:50,s:120}
+runnerStats(racer);assert.equal(racer.hp,35);assert.equal(racer.s,62*unitScale)
+assert.equal(intercept(racer,100,50),Math.atan2(-100,125));assert.equal(intercept(racer,100,200),Math.atan2(-100,62.5))
+clock=102;const r=currentRound();assert.deepEqual(r,planEncounters(5).rounds[1])
+p.lv=75;assert.equal(r,currentRound());clock=120;assert.notEqual(currentRound(),r)
+`);
+console.log('OK · 150 sementes com elencos, renovação de espécies, afinidades, corredores e atiradores');

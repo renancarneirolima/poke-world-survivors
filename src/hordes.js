@@ -25,23 +25,13 @@ const encounters = Array.from({ length: 6 }, (_, grade) =>
 function activeGrades() {
   return stageGrades[stages.indexOf(wildStage(clock))];
 }
-function habitat(x, y, grade = pickRandom(activeGrades())) {
-  const home = biomeAt(x, y).id;
-  const group = wilds[home];
-  const pool = encounters[grade];
-  const weighted = pool.map((id) => [
-    id,
-    wildProfiles[id][5] * (group.includes(id) || eliteIds[home] === id ? 5 : 1),
-  ]);
-  return weightedDraw(weighted, 1, wildRandom)[0];
-}
+
 function roleFor(e) {
   if (e.big) return;
   if (e.grade >= 3 && e.max >= 65) {
     e.heavy = true;
     e.r = 14;
   }
-  if (e.uid % 7 === 1 || e.uid % 7 === 3) e.flank = e.uid % 2 ? 1 : -1;
 }
 
 // Patamares de referência documentados em MAPA-E-ITENS.md.
@@ -88,8 +78,8 @@ const waveEvents = [
 ];
 function scheduledWaves() {
   while (waveIndex < waveEvents.length && clock >= waveEvents[waveIndex][0]) {
-    const [, kind, count, grade, id] = waveEvents[waveIndex++];
-    tensionWave(kind, count, grade, id);
+    const [, kind, count] = waveEvents[waveIndex];
+    tensionWave(kind, count, encounterPlan().events[waveIndex++]);
     if (!boss) warn(kind === 'ring' ? 'Cerco · procure uma saída!' : 'Debandada!', 1.24);
   }
 }

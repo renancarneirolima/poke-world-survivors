@@ -169,14 +169,13 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
     keys = {};
     return;
   }
-  for (let i = 0; i < 8; i++) spawnWild(false, (TAU * i) / 8 + 0.3, 125 + i * 22);
   resume();
   say(biome.name + '  ·  ' + modes[difficulty], 1.75);
   draft(true);
 }
 function spawnWild(big = false, a = wildRandom() * TAU, range, override, event = false) {
   let r = range || entranceDistance(a);
-  let id = override || habitat(p.x + r * Math.cos(a), p.y + r * Math.sin(a));
+  let id = override || habitat(p.x, p.y);
   if (!available.has(id)) preload(id);
   let e = {
     x: p.x + r * Math.cos(a),
@@ -474,6 +473,7 @@ function opponents(dt) {
     const repelled = !e.big && p.buffs[4] > clock && d < 135;
     if (e.moving || repelled) {
       let speed = e.s * wildTerrainPace(e) * (e.chill > clock ? (e.big ? 0.8 : 0.48) : 1);
+      if (e.runner) e.angle = move = intercept(e, d, speed);
       if (repelled) {
         e.angle = move = a + Math.PI;
         speed = Math.max(speed, 185);

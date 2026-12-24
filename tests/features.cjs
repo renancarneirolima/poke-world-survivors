@@ -200,6 +200,9 @@ const pw = require('playwright-core'),
           check(journalHasFusion('freezeDry'), 'receita no diário');
           check(!cardPool().some(([k]) => ['basic', 'ice', 'fusion'].includes(k)), 'exclusão no sorteio');
           resume();
+          check(!en.length && clock === 0, 'escolhas iniciais sem selvagens ou tempo de combate');
+          // Um alvo ao alcance torna o teste independente do tempo de entrada da primeira horda.
+          spawnWild(false, 0, 120, 613, true);
           for (let i = 0; i < 110; i++) step(1 / 90);
           playfield(ctx);
           check(p.fusion.next > 0, 'fusão ativada');

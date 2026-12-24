@@ -7,7 +7,6 @@ const threats = [
   { id: 150, name: 'Mewtwo', move: 'Psystrike' },
   { id: 493, name: 'Arceus', move: 'Judgment' },
 ];
-const eliteIds = [95, 121, 26, 45, 94, 65, 59, 34];
 const modes = ['Normal', 'Difícil', 'Pesadelo'];
 const bossTimes = [150, 300, 420, 570, 720, 900];
 let difficulty = 0,
@@ -53,7 +52,7 @@ function startSurvival() {
   tier = 0;
   pressure = 0;
   for (let id of [
-    ...wilds[biome.id],
+    ...currentRound().ids,
     ...threats.map((e) => e.id),
     ids[starter],
     ids[starter] + 1,

@@ -89,6 +89,7 @@ function hud(g) {
   buffHud(g);
   climateHud(g);
   defenseHud(g);
+  journalHud(g);
   if (boss) bossDirection(g);
   if (stick) {
     let a = Math.atan2(stick.dy, stick.dx),
@@ -248,7 +249,7 @@ function frame(now) {
       acc -= 1 / 90;
     }
   } else acc = 0;
-  if (['menu', 'guide', 'import', 'credits', 'demo'].includes(mode)) {
+  if (['menu', 'guide', 'import', 'credits', 'journal', 'demo'].includes(mode)) {
     if (now - skyCacheStamp > 33) {
       lobby();
       skyCacheStamp = now;

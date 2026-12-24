@@ -162,6 +162,7 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
   startSurvival();
   p.shiny = seed(1762, mapSeed) < 1 / 64;
   resetField();
+  journalStart();
   for (let i = 0; i < 8; i++) spawnWild(false, (TAU * i) / 8 + 0.3, 125 + i * 22);
   resume();
   say(biome.name + '  ·  ' + modes[difficulty], 1.75);
@@ -245,6 +246,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
   if (o !== p && o.hp <= 0) {
     kills++;
     senseKill(o);
+    journalKO(o);
     if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
     burst(o.x, o.y, k, 15, 6);
     dropCrystal(o);
@@ -529,6 +531,7 @@ function step(dt) {
   tickActions();
   tickPose(p, dt);
   schedule(dt);
+  journalTick();
   opponents(dt);
   let tar = nearest(p);
   if (boss && dist(boss, p) < 266 && tar && dist(tar, p) > 69) tar = boss;

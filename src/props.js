@@ -84,6 +84,7 @@ function strikeProp(o) {
   if (o.hp) damagedProps.set(o.key, o);
   else {
     spent.add(o.key);
+    journalMission('prop');
     damagedProps.delete(o.key);
     dropSupply(o.x, o.y - 2, chooseSupply(o.kind));
   }

@@ -434,7 +434,7 @@ function confirmExit() {
   mode = 'leave';
   panel(
     'Encerrar a partida?',
-    '<p>O recorde de tempo fica salvo. Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();menu()">Encerrar</button>',
+    '<p>O recorde de tempo fica salvo. Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();journalEnd(false);menu()">Encerrar</button>',
   );
 }
 function saveBest() {
@@ -462,6 +462,7 @@ function lastHits() {
 function end(won) {
   mode = won ? 'win' : 'lose';
   finishTape(won);
+  journalEnd(won);
   saveBest();
   panel(
     won ? 'Mewtwo foi derrotado!' : monName() + ' desmaiou',
@@ -500,7 +501,7 @@ function menu() {
   keys = {};
   ui.className = 'menu';
   ui.innerHTML =
-    '<header><div class="brand">POKÉ WORLD<span>S U R V I V O R S</span></div><h1>Escolha seu parceiro</h1><aside><button class="reel learn" title="Golpes e evoluções" aria-label="Golpes e evoluções" onclick="learnGuide()">Golpes</button><button class="reel" title="Ver animações do parceiro" onclick="demoForm=0;demoAction=&quot;Walk&quot;;demo()">Animações</button><button title="Animações e créditos" aria-label="Animações e créditos" onclick="imports()">⚙</button><button aria-label="Como jogar" title="Como jogar" onclick="guide()">?</button></aside></header><section class="scroll"><div class="regions">' +
+    '<header><div class="brand">POKÉ WORLD<span>S U R V I V O R S</span></div><h1>Escolha seu parceiro</h1><aside><button class="reel journal-menu" title="Diário e Pokédex (J)" onclick="openJournal()">Diário</button><button class="reel learn" title="Golpes e evoluções" aria-label="Golpes e evoluções" onclick="learnGuide()">Golpes</button><button class="reel" title="Ver animações do parceiro" onclick="demoForm=0;demoAction=&quot;Walk&quot;;demo()">Animações</button><button title="Animações e créditos" aria-label="Animações e créditos" onclick="imports()">⚙</button><button aria-label="Como jogar" title="Como jogar" onclick="guide()">?</button></aside></header><section class="scroll"><div class="regions">' +
     regions
       .map(
         (name, j) =>
@@ -638,6 +639,10 @@ function credits() {
   $('.creditList').textContent = artistText;
 }
 function keydown(e) {
+  if (mode === 'journal') {
+    if (e.key === 'Escape') menu();
+    return;
+  }
   if (playback) return filmKey(e);
   if (e.target === files || e.target === zip || e.ctrlKey || e.metaKey || e.altKey) return;
   let k = e.key.toLowerCase();
@@ -650,6 +655,7 @@ function keydown(e) {
   if (k === ' ' && e.target.tagName === 'BUTTON' && mode !== 'play') return;
   let cols = innerWidth <= 640 ? 3 : innerWidth <= 920 ? 6 : 9;
   if (mode === 'menu') {
+    if (k === 'j') openJournal();
     if (k === 'v') demo();
     if (k === 'g') learnGuide();
     let d = { arrowleft: -1, arrowright: 1, arrowup: -cols, arrowdown: cols }[k];

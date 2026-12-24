@@ -120,6 +120,7 @@ function gift(kind, value) {
     popNumber(p, 'coins', coins, '#ffec6e', '+₽ ');
     return;
   }
+  journalMission('supply');
   let duration = { 1: 20, 2: 12, 4: 6, 9: 20 }[kind];
   if (duration) {
     const until = p.buffs[kind] || 0;

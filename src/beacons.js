@@ -32,6 +32,7 @@ function chargeBeacon(dt) {
   spent.add(nearby.key);
   defense = null;
   magnet = 0;
+  journalMission('beacon');
   p.rerolls++;
   p.inv = Math.max(p.inv, 1.2);
   grantPrize('Farol aceso · +1 troca de cartas');

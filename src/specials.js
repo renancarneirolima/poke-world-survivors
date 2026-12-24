@@ -128,6 +128,8 @@ function superMove() {
     final = p.form === 2;
   recordAction('special', heading());
   if (kind === 1) {
+    journalMission('dash');
+    journalMission('special');
     launchDash();
     return comboMove(DASH_TIME);
   }
@@ -135,6 +137,7 @@ function superMove() {
     say('Aproxime-se de um alvo', 0.8);
     return;
   }
+  journalMission('special');
   p.skillPose = { kind, at: clock };
   say(specialName(p.form), 1.05);
   p.inv = Math.max(p.inv, 1.05);

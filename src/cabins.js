@@ -17,6 +17,7 @@ function insideCabin(h) {
 }
 function openSite(h) {
   spent.add(h.key);
+  journalMission(h.clinic ? 'clinic' : h.site);
   p.inv = Math.max(1.6, p.inv || 0);
   if (h.clinic) {
     heal(p.max);
@@ -54,6 +55,7 @@ function visitCabin(dt) {
     if (t >= 1) {
       burst(p.x, p.y, 2, 22, 9);
       transit = null;
+      journalMission('tunnel');
     }
     return;
   }
@@ -168,8 +170,7 @@ function drawSite(g, o) {
       b(-34 - r, -38 + r * 2, r * 2, 2, '#c04d28');
       if (r > 6) b(-35 - r / 2, -37 + r * 2, r, 2, '#552835');
     }
-    for (let n = 0; n < 8; n++)
-      disk(g, 33 + 12 * Math.cos(n * 0.78), -4 + 6 * Math.sin(n * 0.78), 4, '#574653');
+    for (let n = 0; n < 8; n++) disk(g, 33 + 12 * Math.cos(n * 0.78), -4 + 6 * Math.sin(n * 0.78), 4, '#574653');
     glow(g, 33, -11, 26, 1, 0.9);
     stamp(g, 'flame', 1, 33, -14, 23 + 2 * Math.sin(clock * 10));
   } else {

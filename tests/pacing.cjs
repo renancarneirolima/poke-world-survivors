@@ -43,12 +43,17 @@ const pw = require('playwright-core'),
             starter = id;
             begin(st);
             const distinct = new Set();
-            let bossDuration = null;
+            const snapshots = [],
+              milestones = [49, 69, 86, 114, 148, 172];
+            let bossDuration = null,
+              bossSeen = 0,
+              bossSteps = 0;
             let times = [],
               turn = 0,
               min = 100,
               lv = 0;
-            while (clock < stop && ++turn < 60000) {
+            const budget = Math.ceil(stop * 100) + 5000;
+            while (clock + 1e-8 < stop && ++turn < budget) {
               if (mode === 'evo') afterEvolution();
               if (mode === 'passive') choosePassive(0);
               if (mode === 'swap') {
@@ -92,11 +97,17 @@ const pw = require('playwright-core'),
                   ? null
                   : { dx: Math.cos(direction), dy: Math.sin(direction) };
               if (p.ult <= 0 && clock > 2) superMove();
-              step(0.025);
+              step(1 / 90);
+              if (clock + 1e-8 >= milestones[snapshots.length])
+                snapshots.push({ t: milestones[snapshots.length], lv: p.lv, hp: p.hp, kills });
+              if (boss?.index === 0) {
+                bossSteps++;
+                if (inFieldView(boss)) bossSeen++;
+              }
               if (defeated && bossDuration === null) bossDuration = +(clock - tape.firstBoss).toFixed(2);
               min = Math.min(min, p.hp);
             }
-            if (!Number.isFinite(p.hp + clock + lv + kills) || turn >= 60000)
+            if (!Number.isFinite(p.hp + clock + lv + kills) || turn >= budget)
               throw Error('Simulação inválida ' + st);
             return JSON.stringify({
               partner: names[starter],
@@ -106,11 +117,13 @@ const pw = require('playwright-core'),
               min,
               hp: p.hp,
               mode,
-              time: clock | 0,
+              time: Math.floor(clock + 1e-8),
               kills,
               lv,
               times: stop > 60 ? times.join(' ') : times[1],
               bosses: defeated,
+              snapshots,
+              bossVisible: bossSteps ? Math.round((100 * bossSeen) / bossSteps) : null,
               firstBoss: tape.firstBoss === null ? null : Math.floor(tape.firstBoss),
               bossDuration,
               cards: distinct.size,

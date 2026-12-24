@@ -204,16 +204,17 @@ function playfield(g) {
   weather(g, W, H, m, clock, m.id === 0 ? 84 : 24, p.x, p.y);
   hud(g);
 }
-function preview(c, id, s, t) {
+function preview(c, id, s, t, card = false) {
   let g = c.getContext('2d');
   g.clearRect(0, 0, c.width, c.height);
-  draw(g, id, c.width / 2, c.height * 0.52, s, id === ids[starter] ? { moving: true, walk: wall } : null, t);
+  draw(g, id, c.width / 2, c.height * 0.52, s, id === ids[starter] ? { moving: true, walk: wall } : null, t, card);
 }
 function lobby() {
   if (!skyCache) skyCache = village(W, H);
   paintVillage(ctx, skyCache, wall);
   weather(ctx, W, H, biomes[0], wall, 128);
-  if (mode === 'menu') ui.querySelectorAll('.card canvas').forEach((c, i) => preview(c, ids[i], 70, i * 0.19));
+  if (mode === 'menu')
+    ui.querySelectorAll('.card canvas').forEach((c, i) => preview(c, ids[i], 70, i * 0.19, true));
 
   if (mode === 'guide') for (const c of ui.querySelectorAll('[data-dex]')) preview(c, +c.dataset.dex, 37, 0.5);
   if (mode === 'demo') showDemo();

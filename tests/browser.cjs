@@ -30,6 +30,48 @@ const pw = require('playwright-core'),
       anim();
     });
 
+    await a.evaluate(async () => {
+      const areas = [];
+      const canvas = cv(112, 110),
+        g = canvas.getContext('2d', { willReadFrequently: true });
+      for (const id of ids) {
+        const m = motion(id);
+        for (const c of [m.idle, m.walk]) {
+          await c.b.decode();
+          const fit = frontSize(c);
+          let area = 0;
+          for (let i = 0; i < c.d.length; i++) {
+            g.clearRect(0, 0, 112, 110);
+            const w = Math.round(c.w * fit.scale),
+              h = Math.round(c.h * fit.scale);
+            g.imageSmoothingEnabled = false;
+            g.drawImage(
+              c.b,
+              i * c.w,
+              0,
+              c.w,
+              c.h,
+              Math.round(56 - fit.x * fit.scale - w / 2),
+              Math.round(90 - fit.feet[i] * fit.scale - h / 2),
+              w,
+              h,
+            );
+            const px = g.getImageData(0, 0, 112, 110).data;
+            for (let j = 3; j < px.length; j += 4)
+              if (px[j] >= 96) {
+                let x = (j >> 2) % 112,
+                  y = Math.floor((j >> 2) / 112);
+                if (x < 2 || x > 109 || y < 2 || y > 107) throw Error('Sprite cortado ' + id);
+                area++;
+              }
+          }
+          areas.push(area / c.d.length);
+        }
+      }
+      if (Math.max(...areas) / Math.min(...areas) > 1.32)
+        throw Error('Desproporção nos cartões ' + [Math.max(...areas), Math.min(...areas)]);
+    });
+    console.log('OK · escala das 27 silhuetas em repouso e caminhada');
     const ok = (value, msg) => {
       if (!value) throw Error(msg);
     };

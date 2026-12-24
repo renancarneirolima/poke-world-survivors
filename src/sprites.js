@@ -81,7 +81,46 @@ function dir(a) {
   // PMDCollab lines are S, SE, E, NE, N, NW, W, SW. Canvas Y increases downward.
   return ((Math.round(((Math.PI / 2 - a) * 8) / TAU) % 8) + 8) % 8;
 }
-function draw(g, id, x, y, s, obj = null, phase = 0) {
+// Só nos cartões. Medir a silhueta frontal durante o ciclo inteiro evita
+// que margens transparentes, caudas laterais e passos alterem a escala.
+const frontSizes = new WeakMap();
+function frontSize(c) {
+  if (frontSizes.has(c)) return frontSizes.get(c);
+  const canvas = cv(c.w * c.d.length, c.h),
+    g = canvas.getContext('2d', { willReadFrequently: true });
+  g.drawImage(c.b, 0, 0);
+  const data = g.getImageData(0, 0, canvas.width, c.h).data;
+  const frames = c.d.map((_, n) => {
+    let pixels = 0,
+      left = c.w,
+      right = 0,
+      top = c.h,
+      bottom = 0;
+    for (let y = 0; y < c.h; y++)
+      for (let x = 0; x < c.w; x++) {
+        if (data[4 * (y * canvas.width + n * c.w + x) + 3] < 96) continue;
+        left = Math.min(left, x);
+        right = Math.max(right, x + 1);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + 1);
+        pixels++;
+      }
+    return { pixels, width: right - left, height: bottom - top, x: (left + right - c.w) / 2, y: bottom - c.h / 2 };
+  });
+  const avg = (key) => frames.reduce((sum, f) => sum + f[key], 0) / frames.length;
+  const max = (key) => Math.max(1, ...frames.map((f) => f[key]));
+  // A escala é constante por animação. Limite só o deslocamento das poses que saltam.
+  const scale = Math.min(
+    72 / max('width'),
+    79 / max('height'),
+    1 / (0.8 * Math.sqrt(avg('pixels') / 2410) + (0.2 * avg('height')) / 67),
+  );
+  const base = max('y');
+  const result = { scale, x: avg('x'), feet: frames.map((f) => Math.min(base, f.y + 5 / scale)) };
+  frontSizes.set(c, result);
+  return result;
+}
+function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
   let m = motion(id);
   if (!m) return;
   loadClip(m.walk);
@@ -107,8 +146,12 @@ function draw(g, id, x, y, s, obj = null, phase = 0) {
   if (col < 0) col = c.ends.length - 1;
   let row = Math.round((dir(ang) * c.rows) / 8) % c.rows,
     k = s / m.base;
-  if (s > 52) k = Math.max(1, Math.round(k));
-  if (s === 70) k = Math.min(4, Math.max(2.7, Math.round(68 / Math.max(15, m.front || m.base))));
+  if (card) {
+    const fit = frontSize(c);
+    k = fit.scale;
+    x -= fit.x * k;
+    y = g.canvas.height * 0.82 - fit.feet[col] * k;
+  } else if (s > 52) k = Math.max(1, Math.round(k));
   let w = Math.round(c.w * k),
     h = Math.round(c.h * k);
   g.imageSmoothingEnabled = false;
@@ -119,7 +162,7 @@ function draw(g, id, x, y, s, obj = null, phase = 0) {
     c.w,
     c.h,
     Math.round(x - w / 2),
-    Math.round(y - h / 2 - m.offset * k),
+    Math.round(y - h / 2 - (card ? 0 : m.offset * k)),
     w,
     h,
   );

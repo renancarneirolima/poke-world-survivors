@@ -70,6 +70,7 @@ let W,
 
 // A câmera encaixa um número par de pixels do mapa. Cada pixel da arte
 // corresponde a duas unidades internas, mesmo em telas de alta densidade.
+let touchSkill = null;
 function fieldView(width, height, density = 1) {
   const side = Math.min(width, height);
   const zoom = Math.max(2, Math.round(density * (side < 600 ? side / 220 : Math.max(2, Math.round(side / 300)))));
@@ -81,8 +82,12 @@ function resize() {
   const view = window.visualViewport;
   const area = view && view.width >= 100 && view.height >= 100 ? view : { width: innerWidth, height: innerHeight };
   const fit = fieldView(area.width, area.height, window.devicePixelRatio || 1);
-  W = world.width = fit.w;
-  H = world.height = fit.h;
+  if ((W !== fit.w || H !== fit.h) && stick?.id != null) stick = null;
+  W = fit.w;
+  H = fit.h;
+  if (world.width !== W) world.width = W;
+  if (world.height !== H) world.height = H;
+  fitTouchControl(fit.css);
   world.style.width = W * fit.css + 'px';
   world.style.height = H * fit.css + 'px';
   ctx.imageSmoothingEnabled = false;

@@ -3,8 +3,8 @@ let waypoint = null;
 function radarBounds(large = false) {
   const w = large ? 580 : W < 545 ? 75 : 102,
     h = large ? 396 : w;
-  const x = large ? 0 : W - w - 10,
-    y = large ? 0 : 61;
+  const x = large ? 0 : W - w - 10 - (touchSkill?.right || 0),
+    y = large ? 0 : touchSkill?.radarY || 61;
   return { x, y, w, h, X: x + w / 2, Y: y + h / 2, scale: large ? 5 : Math.max(1664, W * 1.3, H * 1.2) / w };
 }
 function radarHit(x, y) {
@@ -230,7 +230,7 @@ function drawRadar(g, large = false) {
   if (large) return;
   label(g, 'N', X, y, 'white', 13);
   hudBox(g, X - 25, y + h - 3, 50, 15, 4);
-  label(g, 'M · MAPA', X, y + h + 5, '#dae3ff', 12, 1);
+  label(g, touchSkill ? 'MAPA' : 'M · MAPA', X, y + h + 5, '#dae3ff', 12, 1);
   if (waypoint) {
     const cy = y + h + 26;
     hudBox(g, x, cy - 9, w, 18, 5);

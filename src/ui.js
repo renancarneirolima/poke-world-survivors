@@ -689,9 +689,18 @@ world.onpointerdown = (e) => {
   const bounds = world.getBoundingClientRect();
   let x = ((e.clientX - bounds.left) * W) / bounds.width,
     y = ((e.clientY - bounds.top) * H) / bounds.height;
-  if (p.fusionAvailable && !p.fusion && x >= 121 && x <= 190 && y >= H - 95 && y <= H - 67) return openFusions();
+  const fx = x - (touchSkill?.left || 0),
+    fy = y + (touchSkill?.bottom || 0);
+  if (p.fusionAvailable && !p.fusion && fx >= 121 && fx <= 190 && fy >= H - 95 && fy <= H - 67)
+    return openFusions();
   if (radarHit(x, y)) return openMap();
-  if (Math.hypot(x - specialX(), y - 37) < 24) return superMove();
+  if (
+    touchSkill
+      ? Math.hypot(x - touchSkill.x, y - touchSkill.y) <= touchSkill.r * 1.22
+      : Math.hypot(x - specialX(), y - 37) < 24
+  )
+    return superMove();
+  if (stick?.id != null) return;
   world.setPointerCapture(e.pointerId);
   stick = { x, y, dx: 0, dy: 0, id: e.pointerId };
 };

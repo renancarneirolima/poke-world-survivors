@@ -1192,3 +1192,282 @@ aside button.reel {
     padding: 4px 5px;
   }
 }
+
+/* Celular em paisagem. A interface reserva as áreas do recorte e da barra de gestos. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .menu,
+  .overlay {
+    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  }
+  .menu {
+    grid-template-rows: 44px minmax(0, 1fr) auto;
+    padding-top: env(safe-area-inset-top);
+  }
+  .menu header {
+    height: 44px;
+    justify-content: space-between;
+    padding-inline: 6px;
+  }
+  .menu .brand,
+  .menu aside {
+    position: static;
+  }
+  .menu .brand {
+    font-size: 19px;
+  }
+  .menu header h1 {
+    font-size: clamp(18px, 3.2vw, 27px);
+    margin: 0;
+  }
+  .menu aside {
+    gap: 5px;
+  }
+  .menu aside button,
+  .menu aside button.reel {
+    height: 32px;
+    min-width: 32px;
+    width: auto;
+    padding: 2px 7px;
+    font-size: 16px;
+  }
+  .menu aside button.reel.journal-menu {
+    font-size: 16px;
+    width: auto;
+    padding: 2px 7px;
+  }
+  .menu aside button.reel::before {
+    display: none;
+  }
+  .menu .regions {
+    width: 98%;
+    grid-template-columns: repeat(auto-fit, minmax(231px, 1fr));
+    gap: 10px 15px;
+    padding: 2px 5px 10px;
+  }
+  .menu .region {
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+  .menu .row {
+    gap: 6px;
+  }
+  .menu .card {
+    height: clamp(86px, 28dvh, 118px);
+    padding: 2px 0 5px;
+    font-size: clamp(15px, 2vw, 19px);
+    gap: 2px;
+    border-width: 2px;
+  }
+  .menu .card canvas {
+    width: min(92%, 16dvh);
+  }
+  .menu .card strong {
+    font-size: min(1em, 1.95vw);
+  }
+  .menu .card div {
+    gap: 2px;
+  }
+  .menu .card .badge {
+    font-size: clamp(10px, 1.4vw, 13px);
+    padding: 1px 3px 2px;
+  }
+  .menu footer {
+    flex-direction: row;
+    height: auto;
+    padding: 7px 0 max(8px, env(safe-area-inset-bottom));
+    justify-content: space-evenly;
+    gap: 8px;
+  }
+  .menu footer .go {
+    font-size: 21px;
+    padding: 6px 16px;
+    min-width: 200px;
+  }
+  .menu footer .difficulty {
+    position: static;
+  }
+  .menu footer .difficulty button {
+    font-size: 17px;
+    padding: 6px 9px;
+  }
+  .menu footer .tally {
+    display: none;
+  }
+  .overlay {
+    padding-block: max(5px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+  }
+  .panel {
+    padding: 12px;
+  }
+  .panel h2 {
+    font-size: clamp(21px, 6dvh, 27px);
+    margin: 0 0 7px;
+  }
+  .panel.offer {
+    width: min(100%, 940px);
+    padding: 10px 12px;
+  }
+  .offer .picks {
+    grid-template-columns: repeat(auto-fit, minmax(min(155px, 30%), 1fr));
+    gap: 7px;
+  }
+  .offer .pick {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+    padding: 7px 6px;
+    gap: 4px;
+    min-width: 0;
+  }
+  .offer .pick > .slot {
+    width: clamp(30px, 10dvh, 47px);
+    height: clamp(30px, 10dvh, 47px);
+  }
+  .offer .pick > .index {
+    position: absolute;
+    left: 7px;
+    top: 7px;
+    min-width: 19px;
+    font-size: 16px;
+    padding: 2px;
+  }
+  .offer .pick > .badge {
+    position: absolute;
+    right: 5px;
+    top: 8px;
+    font-size: 12px;
+  }
+  .offer .desc {
+    line-height: 1.03;
+    font-size: clamp(15px, 4.5dvh, 19px);
+  }
+  .offer .desc strong {
+    font-size: 1.08em;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .offer .desc strong small {
+    font-size: 14px;
+  }
+  .offer .recipe {
+    font-size: 14px;
+    justify-content: center;
+    gap: 3px;
+    margin-top: 6px;
+  }
+  .offer .recipe .slot {
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
+  }
+  .offer .moves {
+    font-size: 17px;
+    margin: 9px 0 0;
+    gap: 6px;
+  }
+  .offer .moves .slot {
+    width: 25px;
+    height: 25px;
+  }
+  .offer .help {
+    display: none;
+  }
+  .offer .redraw {
+    font-size: 16px;
+    padding: 6px 10px;
+    margin: 8px 2px 2px;
+  }
+  .panel.map-panel {
+    width: min(100%, 860px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(200px, 1fr);
+    grid-template-rows: repeat(6, auto);
+    gap: 6px 15px;
+    align-items: center;
+    align-content: center;
+    padding: 12px;
+  }
+  #atlasView {
+    grid-column: 1;
+    grid-row: 1/7;
+    justify-self: center;
+    width: min(100%, 120dvh);
+    height: auto;
+  }
+  .map-panel h2,
+  .map-panel .legend,
+  .map-panel small,
+  .map-panel button,
+  #mapTip {
+    grid-column: 2;
+    margin: 0;
+    min-width: 0;
+  }
+  .map-panel .legend {
+    font-size: 16px;
+    gap: 4px 9px;
+  }
+  .map-panel small {
+    font-size: 15px;
+  }
+  .map-panel button {
+    font-size: 19px;
+    min-height: 35px;
+    padding: 4px 7px;
+  }
+  #mapTip {
+    font-size: 16px;
+    min-height: 0;
+  }
+  .build-panel > .row.mid:last-child {
+    position: sticky;
+    bottom: 0;
+    background: #2d334ff5;
+    padding: 5px 0 8px;
+    z-index: 1;
+  }
+  .build-panel > .row.mid:last-child button {
+    padding: 6px 13px;
+    font-size: 20px;
+  }
+  #pause {
+    top: max(11px, env(safe-area-inset-top));
+    right: max(9px, env(safe-area-inset-right));
+    width: 39px;
+    height: 36px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 720px) {
+  .menu .brand {
+    display: none;
+  }
+  .menu .card strong {
+    font-size: 16px;
+  }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .offer .desc {
+    font-size: 15px;
+  }
+  .offer .pick {
+    padding: 4px;
+  }
+  .offer .moves {
+    margin-top: 7px;
+  }
+  .map-panel .legend {
+    font-size: 15px;
+  }
+  .map-panel button {
+    font-size: 17px;
+  }
+}
+
+:root {
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

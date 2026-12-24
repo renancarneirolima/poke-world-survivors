@@ -1,3 +1,52 @@
+// No celular em paisagem o controle do especial fica sob o polegar direito.
+// A mesma geometria é usada para desenhar o botão e reconhecer o segundo toque.
+function fitTouchControl(cssScale) {
+  if (!window.matchMedia('(pointer: coarse) and (orientation: landscape)').matches || innerHeight > 600) {
+    touchSkill = null;
+    return;
+  }
+  const safe = getComputedStyle(document.documentElement);
+  const right = parseFloat(safe.getPropertyValue('--safe-right')) || 0;
+  const bottom = parseFloat(safe.getPropertyValue('--safe-bottom')) || 0;
+  const r = clamp(innerHeight * 0.084, 28, 39);
+  const left = parseFloat(safe.getPropertyValue('--safe-left')) || 0;
+  touchSkill = {
+    left: left / cssScale,
+    right: right / cssScale,
+    bottom: bottom / cssScale,
+    radarY: Math.max(61, 56 / cssScale),
+    x: W - (right + 2 * r) / cssScale,
+    y: H - (bottom + 1.85 * r) / cssScale,
+    r: r / cssScale,
+  };
+}
+function thumbSpecial(g, element) {
+  const { x, y, r } = touchSkill;
+  const charging = p.ult > 0;
+  disk(g, x, y + 4, r + 3, '#10172cc9');
+  disk(g, x, y, r + 2, charging ? '#57618a' : '#fff19a');
+  disk(g, x, y, r - 1, charging ? '#272d4ae8' : '#29223cf2');
+  g.save();
+  g.strokeStyle = charging ? '#93ccff' : '#f8a526';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(x, y, r - 3, -Math.PI / 2, TAU * clamp(1 - p.ult / rechargeTime(), 0, 1) - Math.PI / 2);
+  g.stroke();
+  g.globalAlpha = charging ? 0.35 : 1;
+  stamp(g, ['leaf', 'flame', 'drop'][element], element, x, y - 1, r * 1.32);
+  g.restore();
+  if (charging) label(g, Math.ceil(p.ult), x, y, 'white', Math.round(r * 0.86), 2);
+  else
+    label(
+      g,
+      ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()],
+      x,
+      y + r * 0.58,
+      '#ffecb0',
+      Math.round(r * 0.42),
+      2,
+    );
+}
 let skyCache = null;
 function specialX() {
   return W < 375 ? 138 : W < 545 ? 168 : 200;
@@ -20,6 +69,8 @@ function hud(g) {
   rect(g, 0, 0, xpW, 9, '#59adec');
   rect(g, 0, 0, xpW, 4, '#95edff');
   label(g, 'Nv ' + p.lv, W - 18, 7, '#fff', 15);
+  g.save();
+  g.translate(touchSkill?.left || 0, 0);
   let skills = Object.keys(p.moves),
     sz = W < 375 ? 16 : sm ? 21 : 26;
   for (let i = 0; i < 6; i++) {
@@ -41,23 +92,27 @@ function hud(g) {
       label(g, a.lv, x + 8, sz + 40, 'white', 11, 2);
     }
   }
-  let sx = specialX(),
-    dy = sm ? 33 : 37;
-  hudBox(g, sx - 16, dy - 17, 32, 34, 6, p.ult > 0 ? '#353954' : '#efac25');
-  rect(g, sx - 14, dy - 15, 28, 30, '#171a33');
-  stamp(g, ['leaf', 'flame', 'drop'][k], k, sx, dy - 2, 30);
-  if (specialKind() === 1) {
-    for (let j = 0; j < 2; j++)
-      for (let i = -3; i <= 3; i++) rect(g, sx - 10 + j * 6 - Math.abs(i), dy + i - 3, 3, 1, '#fff9ae');
+  g.restore();
+  const sx = specialX();
+  if (touchSkill) thumbSpecial(g, k);
+  else {
+    const dy = sm ? 33 : 37;
+    hudBox(g, sx - 16, dy - 17, 32, 34, 6, p.ult > 0 ? '#353954' : '#efac25');
+    rect(g, sx - 14, dy - 15, 28, 30, '#171a33');
+    stamp(g, ['leaf', 'flame', 'drop'][k], k, sx, dy - 2, 30);
+    if (specialKind() === 1) {
+      for (let j = 0; j < 2; j++)
+        for (let i = -3; i <= 3; i++) rect(g, sx - 10 + j * 6 - Math.abs(i), dy + i - 3, 3, 1, '#fff9ae');
+    }
+    if (p.ult > 0) {
+      rect(g, sx - 14, dy - 15, 28, 30, '#16182aa6');
+      rect(g, sx - 14, dy + 12, 28 * (1 - p.ult / rechargeTime()), 3, '#ffdd67');
+      label(g, Math.ceil(p.ult), sx, dy, 'white', 18);
+    } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
+    if (!sm) label(g, ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()], sx, dy + 26, '#ffdf84', 13, 2);
   }
-  if (p.ult > 0) {
-    rect(g, sx - 14, dy - 15, 28, 30, '#16182aa6');
-    rect(g, sx - 14, dy + 12, 28 * (1 - p.ult / rechargeTime()), 3, '#ffdd67');
-    label(g, Math.ceil(p.ult), sx, dy, 'white', 18);
-  } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
-  if (!sm) label(g, ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()], sx, dy + 26, '#ffdf84', 13, 2);
   label(g, fmt(clock), W < 450 ? Math.max(W / 2, sx + 51) : W / 2, 30, '#fff', W < 375 ? 20 : sm ? 26 : 31, 4);
-  let cx = W - (W < 375 ? 53 : 75);
+  let cx = W - (touchSkill ? Math.max(85, W - touchSkill.x + 23) : W < 375 ? 53 : 75);
   stamp(g, 'star', 6, cx - 31, 26, 16);
   label(g, kills, cx, 26, 'white', 18);
   label(g, endless ? 'Sem fim' : modes[difficulty], cx - 10, 45, '#ffe289', 16);
@@ -73,6 +128,8 @@ function hud(g) {
     if (countdown <= 10) label(g, 'Chefe em ' + Math.ceil(countdown) + ' s', W / 2, sm ? 73 : 56, '#ffdc83', 18);
     else label(g, endless ? 'Sem fim' : 'Meta 15:00', W / 2, sm ? 73 : 50, '#f1f3ff', 14, 2);
   }
+  g.save();
+  g.translate(touchSkill?.left || 0, -(touchSkill?.bottom || 0));
   let y = H - 61,
     hp = clamp(p.hp / p.max, 0, 1);
   hudBox(g, 9, y, 166, 51, 8, '#293150ee');
@@ -85,13 +142,14 @@ function hud(g) {
   rect(g, 76, y + 23, 92, 7, '#151b31');
   rect(g, 77, y + 24, 90 * hp, 5, hp > 0.5 ? '#5fd85d' : hp > 0.25 ? '#f1bb2d' : '#f64d44');
   label(g, Math.max(0, Math.ceil(p.hp)) + ' / ' + p.max, 59, y + 41, 'white', 15, 1, 'left');
-  drawRadar(g);
   buffHud(g);
+  paintPassive(g, 9, H - 61);
+  g.restore();
+  drawRadar(g);
   climateHud(g);
   defenseHud(g);
   eventHud(g);
   journalHud(g);
-  paintPassive(g, 9, H - 61);
   if (boss) bossDirection(g);
   if (stick) {
     let a = Math.atan2(stick.dy, stick.dx),

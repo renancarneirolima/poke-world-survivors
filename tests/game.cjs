@@ -33,7 +33,7 @@ files.push(
   'galar-paldea',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
-files.push('journal');
+files.push('events', 'missions', 'journal');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -303,8 +303,8 @@ Math.random=()=>.5;function testHit(element){
  damage(e,100,2,false,false,element)
  return 200-e.hp
 }
-for(const [time,fire,water] of [[61,100,100],[62,75,150],[89,75,150],[90,100,100],[132,150,75],[160,100,100],[202,75,150]]){
- clock=time;updateClimate()
+for(const [id,fire,water] of [['clear',100,100],['rain',75,150],['sun',150,75]]){
+ clock=10;beginWeather(id,50)
  assert.equal(testHit(1),fire)
  assert.equal(testHit(2),water)
  assert.equal(testHit(9),100)
@@ -559,3 +559,23 @@ danger(1,2,10,.4,3,hitSource(attacker,attacker.move));attacker.name='Outro'
 assert.equal(traps[0].source,'Beartic · Blizzard')
 `);
 console.log('OK · histórico, agrupamento de dano e filas de aviso');
+
+run(`
+function burst(){}; W=860;H=540;mapSeed=284;clock=40;difficulty=2
+p={x:0,y:0,hp:31,max:100,inv:0,types:[1],power:1};en=[{x:0,y:0,hp:100,max:100,types:[9]},{x:5,y:0,hp:100,max:100,types:[0]}]
+beginWeather('snow',40);weatherDamage();weatherDamage()
+assert.equal(p.hp,30);assert.equal(p.inv,0);assert.equal(en[0].hp,100);assert.equal(en[1].hp,92)
+biome=biomes[1];updateClimate();assert.notEqual(sky?.id,'snow')
+resetClimate();resetEvents();resetField();clock=1
+const f=eventMarker('fountain',0,0,'Fonte de cura');Object.assign(f,{time:0,charges:6});fieldEvents.push(f)
+p.hp=100;tickEncounter(f,1);assert.equal(f.charges,6);p.hp=10;pinAt(f);assert.equal(mapName(waypoint),'Fonte de cura')
+for(let i=0;i<6;i++)tickEvents(.45)
+assert.equal(waypoint,null);assert(p.hp>10);assert.equal(fieldEvents.length,0)
+const chest={x:0,y:0,kind:'chest',time:0};tickEncounter(chest,2);p.x=60;tickEncounter(chest,1);assert.equal(chest.time,1.5)
+for(let t of bossTimes)for(let i=-25;i<45;i++)assert(!missionWindow(t+i))
+assert(missionWindow(195));assert(!missionWindow(810))
+let rewards=0;function grantPrize(){rewards++}
+clock=200;assert(startMission('collect'));for(let o of [...missionMarks()]){p.x=o.x;p.y=o.y;tickMissions(.01)}
+tickMissions(.01);assert.equal(rewards,1);assert(!activeMission)
+`);
+console.log('OK · imunidades, piso de PV, fontes, arcas e janelas das missões');

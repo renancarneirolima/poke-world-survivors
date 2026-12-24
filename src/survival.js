@@ -45,7 +45,8 @@ function startSurvival() {
   resetTension();
   nextBoss = bossTimes[0];
   waveIndex = 0;
-  sky = null;
+  resetClimate();
+  resetEvents();
 
   defeated = 0;
   endless = false;
@@ -102,7 +103,6 @@ function finishBoss() {
 }
 function schedule(dt) {
   // The map and the encounter clock are independent. No scene transition or stat reset.
-  updateClimate();
   tier = Math.floor(clock / 150);
   pressure = Math.min(clock / 150, 6) + Math.max(0, clock - 900) / 220;
   let region = biomeAt(p.x, p.y, biome);
@@ -110,6 +110,7 @@ function schedule(dt) {
     biome = region;
     if (clock > msgUntil && !boss) say(region.name, 1);
   }
+  updateClimate();
   if (clock >= nextBoss) beginBoss();
   const mods = tickTension(dt);
   const rate = mods.finale ? 0.2 : mods.bossNear ? 0.3 : 1;

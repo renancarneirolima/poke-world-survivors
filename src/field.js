@@ -194,6 +194,7 @@ function updateField(dt) {
   updateProps();
   visitCabin(dt);
   chargeBeacon(dt);
+  tickEvents(dt);
   for (const o of fieldPoints) if (o.kind >= 0 && !spent.has(o.key) && checkSupply(o, dt)) spent.add(o.key);
   checkPin();
   // Voltorb pode gerar outros itens enquanto há coletas em andamento.

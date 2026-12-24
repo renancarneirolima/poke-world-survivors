@@ -18,6 +18,7 @@ function mapCoord(b, o, pin = false) {
   return { x: b.X + x / edge, y: b.Y + y / edge };
 }
 function mapName(o) {
+  if (o.eventLabel) return o.eventLabel;
   if (o.kind === -2) return 'Farol · defenda por 7 s';
   if (o.kind === -1) return siteName(o);
   if (o.key?.startsWith('prop/')) return ['Bola de item', 'Árvore de frutas', 'Mato alto'][o.kind];
@@ -25,16 +26,16 @@ function mapName(o) {
   return biomeAt(o.x, o.y).name;
 }
 function pinAt(point) {
-  let sites = [...fieldPoints, ...fieldDrops].filter((o) => !spent.has(o.key) && dist(o, point) < 75);
+  let sites = [...fieldPoints, ...fieldDrops, ...eventSites()].filter(
+    (o) => !spent.has(o.key) && dist(o, point) < 75,
+  );
   sites.sort((a, b) => dist(a, point) - dist(b, point));
   waypoint = sites[0] || props.find((o) => o.hp && dist(o, point) < 28) || point;
 }
 function checkPin() {
   if (
     waypoint &&
-    (spent.has(waypoint.key) ||
-      dist(p, waypoint) < 22 ||
-      (waypoint.expires && !fieldDrops.includes(waypoint)))
+    (spent.has(waypoint.key) || dist(p, waypoint) < 22 || (waypoint.expires && !fieldDrops.includes(waypoint)))
   )
     waypoint = null;
 }
@@ -72,9 +73,7 @@ function mapSite(g, o, x, y, large) {
     disk(g, 0, -6, 2.5, used ? '#fbe156' : '#55edff');
   } else if (o.kind === -1 && o.site !== 'cottage') {
     disk(g, 0, 0, large ? 10 : 4, '#131b38');
-    const [icon, k] = { tunnel: ['ring', 5], maze: ['leaf', 0], ruins: ['gem', 3], camp: ['flame', 1] }[
-      o.site
-    ];
+    const [icon, k] = { tunnel: ['ring', 5], maze: ['leaf', 0], ruins: ['gem', 3], camp: ['flame', 1] }[o.site];
     if (used) g.globalAlpha = 0.5;
     stamp(g, icon, k, 0, 0, large ? 19 : 9);
   } else if (o.kind === -1) {
@@ -143,6 +142,7 @@ function drawRadar(g, large = false) {
     if (pos.x > x - 6 && pos.y > y - 6 && pos.x < x + w + 6 && pos.y < y + h + 6)
       mapSite(g, o, pos.x, pos.y, large);
   }
+  drawEventPins(g, b, large);
   if (waypoint) {
     let dest = mapCoord(b, waypoint, true);
     g.beginPath();
@@ -176,7 +176,7 @@ function openMap() {
   panel(
     'Mapa · ' + biome.name,
     '<canvas id="atlasView" width="580" height="396" aria-label="Mapa da região. Toque para marcar um destino"></canvas>' +
-      '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b><b>Farol</b></div>' +
+      '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b><b>Farol</b></div><small>Gota · fonte　 Baú · emboscada　 ! · missão</small>' +
       '<div id="mapTip" role="status"></div><button id="erasePin">Limpar marca</button> <button class="go" onclick="resume()">Voltar</button>',
     'map-panel',
   );

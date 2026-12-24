@@ -198,12 +198,15 @@ function spawnWild(big = false, a = wildRandom() * TAU, range, override, event =
 function damage(o, d, k, crit = false, special = false, element = k) {
   if (o.hp <= 0) return;
   if (o === p) {
-    if (p.inv > 0 || p.buffs?.[4] > clock) return;
-    p.songStreak = p.chargeFist = 0;
-    if (p.thornsUntil > clock) p.retaliate?.();
-    if (p.guardUntil > clock) d *= 0.6;
-    p.inv = rules().inv;
-    d = afterDefense(d * rules().hit);
+    const weather = element === 'Neve' || element === 'Areia';
+    if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
+    if (!weather) {
+      p.songStreak = p.chargeFist = 0;
+      if (p.thornsUntil > clock) p.retaliate?.();
+      if (p.guardUntil > clock) d *= 0.6;
+      p.inv = rules().inv;
+      d = afterDefense(d * rules().hit);
+    }
     const recent = (p.recentHits ??= []);
     recent.push({
       at: clock,

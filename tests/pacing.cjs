@@ -29,14 +29,21 @@ const pw = require('playwright-core'),
       anim();
     });
 
-    for (let [d, st] of Array.from({ length: 14 }, (_, n) => [0, 1921 + n])) {
+    const runs = process.argv.includes('--rotas')
+      ? [0, 2].flatMap((d) =>
+          [0, 1, 2].flatMap((id) => ['explorar', 'defender', 'fugir'].map((route) => [d, 1934, id, route])),
+        )
+      : Array.from({ length: 14 }, (_, n) => [0, 1921 + n, 1, 'controle']);
+    for (const [d, st, id, route] of runs) {
       console.log(
         await a.evaluate(
-          ([d, st, stop]) => {
+          ([d, st, id, route, stop]) => {
             Math.random = rng(st);
             difficulty = d;
-            starter = 1;
+            starter = id;
             begin(st);
+            const distinct = new Set();
+            let bossDuration = null;
             let times = [],
               turn = 0,
               min = 100,
@@ -49,6 +56,7 @@ const pw = require('playwright-core'),
                 continue;
               }
               if (mode === 'pick') {
+                for (const key of opts) distinct.add(key);
                 const select = offer.cards.findIndex((c) => c.evolve || c.free);
                 const opt = [
                   'hp',
@@ -68,19 +76,31 @@ const pw = require('playwright-core'),
                 continue;
               }
               if (mode !== 'play') break;
-              if (clock >= 136 && clock < 136.025) times.push('136s_' + kills + 'kills_' + p.hp + 'hp');
+
               if (lv !== p.lv) {
                 lv = p.lv;
-                if (lv <= 10 || lv === 12 || lv === 14 || lv === 28) times.push(lv + '@' + (clock | 0));
+                times.push(lv + '@' + (clock | 0));
               }
-              stick = { dx: Math.cos(clock * 0.93), dy: Math.sin(clock * 0.93) };
+              const direction =
+                route === 'explorar'
+                  ? (Math.floor(clock / 6) * Math.PI) / 2
+                  : route === 'fugir'
+                    ? Math.sin(clock * 0.25) * 0.7
+                    : clock * 0.93;
+              stick =
+                route === 'defender' && clock % 8 > 1
+                  ? null
+                  : { dx: Math.cos(direction), dy: Math.sin(direction) };
               if (p.ult <= 0 && clock > 2) superMove();
               step(0.025);
+              if (defeated && bossDuration === null) bossDuration = +(clock - tape.firstBoss).toFixed(2);
               min = Math.min(min, p.hp);
             }
             if (!Number.isFinite(p.hp + clock + lv + kills) || turn >= 60000)
               throw Error('Simulação inválida ' + st);
             return JSON.stringify({
+              partner: names[starter],
+              route,
               difficulty: d,
               seed: st,
               min,
@@ -91,11 +111,17 @@ const pw = require('playwright-core'),
               lv,
               times: stop > 60 ? times.join(' ') : times[1],
               bosses: defeated,
+              firstBoss: tape.firstBoss === null ? null : Math.floor(tape.firstBoss),
+              bossDuration,
+              cards: distinct.size,
+              groundXP: runSnapshot(tape).fieldXp,
+              collected: tape.xp,
+              lastHits: p.recentHits?.map((h) => h.source),
               moves: stop > 60 ? p.moves : undefined,
               evo: stop > 60 ? p.evolved : undefined,
             });
           },
-          [d, st, Number(process.env.SECONDS_TO_PLAY || 260)],
+          [d, st, id, route, Number(process.env.SECONDS_TO_PLAY || 260)],
         ),
       );
     }

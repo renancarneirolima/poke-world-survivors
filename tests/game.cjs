@@ -16,7 +16,7 @@ const files = [
   'specials',
   'survival',
 ];
-files.push('families', 'techniques', 'kanto');
+files.push('families', 'techniques', 'kanto', 'johto-hoenn');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });

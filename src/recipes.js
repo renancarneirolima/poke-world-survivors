@@ -16,7 +16,7 @@ function resultName(key) {
     orbit: ['Petal Blizzard', 'Fire Blast', 'Surf'][k],
     ball: ['Bullet Seed', 'Searing Shot', 'Aqua Jet'][k],
     trail: ['Grass Pledge', 'Raging Fury', 'Water Pledge'][k],
-    wisp: 'Mystical Fire',
+    wisp: 'Inferno',
     bolt: 'Thunder',
     ice: 'Blizzard',
     dragon: 'Outrage',
@@ -26,14 +26,14 @@ function technique(key) {
   return {
     basic: [
       'Uma tempestade de folhas curvas corta vários alvos.',
-      'As brasas explodem no impacto e incendeiam grupos.',
+      'Um jato contínuo queima vários alvos e deixa o chão em chamas na ponta.',
       'Jatos concentrados ganham velocidade e atravessam a horda.',
     ][starter % 3],
     ball: 'Mais um quique. Cada explosão lança seis projéteis ao redor.',
     orbit: 'A órbita se expande e contrai, acerta mais rápido e causa mais dano.',
     trail: 'Ao desaparecer, cada trecho do rastro explode nos inimigos próximos.',
     dragon: 'Três pulsos cobrem um leque e atravessam os inimigos.',
-    wisp: 'Invoca três fogos-fátuos em triângulo. Cada um procura seu próprio alvo.',
+    wisp: 'Acende uma fogueira que atinge até três alvos por vez e queima inimigos próximos.',
     ice: 'Uma segunda onda perfura os inimigos e os congela por instantes.',
     bolt: 'O raio ganha alcance e atinge também os inimigos ao redor de cada salto.',
   }[key];

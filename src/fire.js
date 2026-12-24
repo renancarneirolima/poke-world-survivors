@@ -1,0 +1,121 @@
+// O jato usa a própria direção de mira e acompanha a posição do jogador.
+function igniteJet(a, enemy) {
+  p.jet = { a, enemy, t: 0, next: 0, duration: 0.64, reach: 0 };
+}
+function updateFire(dt) {
+  const jet = p.jet;
+  if (jet) {
+    jet.t += dt;
+    if (hasPath('basic', 'guide')) {
+      if (!jet.enemy || jet.enemy.hp <= 0) jet.enemy = nearest(p);
+      if (jet.enemy) {
+        let delta = angle(p, jet.enemy) - jet.a;
+        jet.a += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)), -dt * 4.8, dt * 4.8);
+      }
+    }
+    let dx = Math.cos(jet.a),
+      dy = Math.sin(jet.a);
+    jet.reach = (218 + 7 * p.moves.basic) * Math.min(1, jet.t / 0.14);
+    jet.width = 31 * areaScale();
+    if (jet.t >= jet.next) {
+      jet.next += 0.105;
+      for (let e of en) {
+        if (e.hp <= 0) continue;
+        const x = e.x - p.x,
+          y = e.y - p.y,
+          along = x * dx + y * dy,
+          side = Math.abs(x * dy - y * dx);
+        if (
+          along < -e.r ||
+          along > jet.reach + e.r ||
+          side > e.r + 7 + (jet.width * Math.max(0, along)) / jet.reach
+        )
+          continue;
+        damage(e, 14 + p.moves.basic * 2 + p.lv * 0.48, 1);
+        inflict(e, 1, true);
+        if (hasPath('basic', 'split') && !jet.split) {
+          jet.split = true;
+          splitOnHit({ x: e.x, y: e.y, r: 0, angle: jet.a, k: 1, d: 75 }, e);
+        }
+      }
+    }
+    if (jet.t >= jet.duration) {
+      const field = {
+        x: p.x + dx * jet.reach,
+        y: p.y + dy * jet.reach,
+        r: 46 * areaScale(),
+        until: clock + 1.65,
+        hit: 0,
+      };
+      p.fires.push(field);
+      burst(field.x, field.y, 1, field.r, 15);
+      p.jet = null;
+    }
+  }
+  p.fires = p.fires.filter((f) => clock < f.until);
+  for (let f of p.fires)
+    if (clock >= f.hit) {
+      f.hit = clock + 0.24;
+      for (let e of en)
+        if (e.hp > 0 && dist(e, f) < f.r + e.r) {
+          damage(e, 14 + p.moves.basic, 1);
+          inflict(e, 1, true);
+        }
+    }
+}
+function paintFire(g) {
+  for (let f of p.fires) {
+    g.globalAlpha = clamp((f.until - clock) * 2, 0, 1);
+    disk(g, f.x, f.y, f.r, '#fa531d44');
+    glow(g, f.x, f.y, f.r * 1.5, 1, 0.65);
+    for (let i = 0; i < 11; i++) {
+      let a = i * 2.4,
+        r = f.r * Math.sqrt(i / 14);
+      stamp(g, 'flame', 1, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, 16 + 6 * Math.sin(i + clock * 17));
+    }
+  }
+  g.globalAlpha = 1;
+  let jet = p.jet;
+  if (!jet || jet.reach < 12) return;
+  g.save();
+  g.translate(Math.round(p.x), Math.round(p.y - 3));
+  g.rotate(jet.a);
+  const flow = clock * 11;
+  for (let x = 12; x < jet.reach; x += 4) {
+    let f = x / jet.reach,
+      r = 6 + jet.width * f;
+    let y = Math.sin(flow + x * 0.052) * r * 0.13;
+    r *= 0.84 + 0.15 * Math.sin(x * 0.16 - flow * 1.8);
+    if (x % 16 === 0) glow(g, x, y, r * 2, 1, 0.6);
+    for (let [s, c] of [
+      [1, '#ef3217'],
+      [0.75, '#ff7a13'],
+      [0.5, '#ffd53e'],
+      [0.22, '#fff8bb'],
+    ])
+      rect(g, x, y - r * s, 5, 2 * r * s, c);
+  }
+  for (let i = 0; i < 18; i++) {
+    let f = (clock * 2.2 + i / 18) % 1,
+      x = f * jet.reach;
+    if (x < 16) continue;
+    let y = (i % 2 ? 1 : -1) * (4 + f * jet.width) * (0.7 + 0.25 * Math.sin(i * 7 + flow));
+    stamp(g, 'flame', 1, x, y, 9 + 13 * f, Math.PI / 2);
+    rect(g, x - 4, y * 1.62, 3, 3, '#ffab2e');
+  }
+  g.restore();
+}
+function bonfire(w, rank) {
+  const range = hasPath('wisp', 'reach') ? 413 : 285;
+  const near = en.filter((e) => e.hp > 0 && dist(w, e) < range).sort((a, b) => dist(a, w) - dist(b, w));
+  w.cd = clock + 0.5 * paceOf('wisp');
+  for (const foe of near.slice(0, 3)) {
+    shoot(w, angle(w, foe), 1, (16 + rank * 7) * boostHit('wisp'), 300, 7, 2);
+    shots.at(-1).ignite = true;
+  }
+  for (const foe of near)
+    if (dist(w, foe) < foe.r + 42) {
+      damage(foe, 22 + rank * 3, 1);
+      inflict(foe, 1, true);
+    }
+}

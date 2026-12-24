@@ -4,7 +4,7 @@ const fs = require('node:fs'),
   vm = require('node:vm'),
   assert = require('node:assert/strict');
 process.chdir(path.join(__dirname, '..'));
-const files = ['core', 'progression', 'deck', 'recipes', 'paths', 'status', 'abilities', 'survival'];
+const files = ['core', 'progression', 'deck', 'recipes', 'paths', 'status', 'fire', 'abilities', 'survival'];
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -108,3 +108,21 @@ assert.equal(choices.length,1);assert.equal(choices[0].key,'speed')
 assert.equal(remainingChoices([{key:'dragon'},{key:'bolt'}],0)[0].key,'hp')
 `);
 console.log('OK · sexto espaço e escolha shiny');
+
+run(`
+function burst(){}
+starter=1
+p={x:0,y:0,lv:28,angle:Math.PI,form:2,power:1,band:0,item:1,clay:0,mods:{},moves:{basic:8,wisp:8},evolved:{},fires:[]}
+assert.equal(skill(),'Ember')
+applyCard({evolve:true,key:'basic'});assert.equal(skill(),'Flamethrower')
+assert.equal(resultName('wisp'),'Inferno')
+en=[{x:80,y:0,hp:500,r:10},{x:-80,y:0,hp:500,r:10},{x:273,y:4,hp:500,r:10}]
+igniteJet(0,en[0])
+for(let i=0;i<62;i++){clock+=1/90;updateFire(1/90)}
+assert(en[0].hp<500&&en[0].ailment);assert.equal(en[1].hp,500)
+assert.equal(p.angle,Math.PI);assert.equal(p.jet,null);assert.equal(p.fires.length,1)
+clock+=2;updateFire(.01);assert.equal(p.fires.length,0)
+bonfire({x:0,y:0},8);assert.equal(shots.length,3)
+assert(shots.every(b=>!b.bad&&b.ignite))
+`);
+console.log('OK · Flamethrower, área em chamas e três alvos de Inferno');

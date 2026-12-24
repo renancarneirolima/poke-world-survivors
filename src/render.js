@@ -198,6 +198,7 @@ function playfield(g) {
   g.globalAlpha = 1;
   paintDash(g);
   paintExtras(g);
+  paintFire(g);
   let actors = [...en, p, ...trees].sort((a, b) => a.y + (a.r || 0) - (b.y + (b.r || 0)));
   for (let e of actors) {
     if (e.type) {

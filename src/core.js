@@ -37,7 +37,7 @@ const wilds = [
 ];
 const items = ['Miracle Seed', 'Charcoal', 'Mystic Water'],
   base = ['Razor Leaf', 'Ember', 'Water Gun'],
-  finals = ['Leaf Storm', 'Inferno', 'Hydro Pump'],
+  finals = ['Leaf Storm', 'Flamethrower', 'Hydro Pump'],
   specials = ['Frenzy Plant', 'Blast Burn', 'Hydro Cannon'];
 let W,
   H,
@@ -111,6 +111,8 @@ function begin() {
     moves: { basic: 1 },
     evolved: {},
     mods: {},
+    jet: null,
+    fires: [],
     x: 0,
     y: 0,
     r: 12,
@@ -284,11 +286,16 @@ function auto(target, dt) {
     evo = !!p.evolved.basic;
   if (target && p.cd <= 0) {
     p.cd = (paceOf('basic') * [0.74, 0.58, 0.49][k]) / (1 + 0.014 * p.lv + 0.05 * (l - 1));
+    if (evo && k === 1) p.cd = 0.98 * paceOf('basic');
     let a = angle(p, target);
     attack(p, a, p.cd, () => {
       a = angle(p, target.hp > 0 ? target : nearest(p) || target);
       let n = (k === 0 ? 2 : 1) + (l >= 2 ? 1 : 0) + (l >= 5 ? 1 : 0) + (l >= 8 ? 1 : 0) + (evo ? 2 : 0);
       if (hasPath('basic', 'rear')) shoot(p, a + Math.PI, k, 24 + 4 * l + p.lv, 304, 6, 2);
+      if (evo && k === 1) {
+        igniteJet(a, target.hp > 0 ? target : nearest(p));
+        return;
+      }
       for (let j = 0; j < n; j++) {
         let off = (j % 2 ? 1 : -1) * Math.ceil(j * 0.5);
         shoot(
@@ -311,6 +318,7 @@ function auto(target, dt) {
       burst(p.x + 17 * Math.cos(a), p.y + 17 * Math.sin(a), k, 6, 3);
     });
   }
+  updateFire(dt);
   extraAttacks(dt, target);
   let m = p.moves;
   if (m.dragon && target && p.dragon <= 0) {
@@ -448,17 +456,9 @@ function project(dt) {
           if (b.freeze === 2 && !e.big) e.frozen = clock + 0.73;
         }
         damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens);
-        if (!b.freeze) inflict(e, b.k === 5 ? 1 : b.k, b.ultimate && b.k === 1);
+        if (!b.freeze) inflict(e, b.k === 5 ? 1 : b.k, b.ignite === true);
         burst(b.x, b.y, b.k, 9, 3);
-        if (b.ultimate && b.k === 1 && !b.exploded) {
-          b.exploded = true;
-          burst(b.x, b.y, 1, 39, 9);
-          for (let foe of en)
-            if (foe !== e && dist(foe, b) < 42) {
-              damage(foe, b.d * 0.4, 1);
-              inflict(foe, 1, true);
-            }
-        }
+
         if (--b.pierce === 0) {
           b.len = 0;
           break;

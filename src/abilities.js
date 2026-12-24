@@ -117,21 +117,21 @@ function extraAttacks(dt, target) {
   }
   if (m.wisp && clock >= p.wisp) {
     p.wisp = clock + 2.55;
-    let count = p.evolved.wisp ? 3 : 1;
-    for (let i = 0; i < count; i++) {
-      let a = (i * TAU) / count + clock,
-        r = count === 1 ? 0 : 52;
-      wisps.push({
-        x: p.x + r * Math.cos(a),
-        y: p.y + r * Math.sin(a),
-        until: clock + 3.7 + 0.34 * m.wisp + (hasPath('wisp', 'stay') ? 2 : 0),
-        cd: 0,
-      });
-    }
+    wisps.push({
+      x: p.x,
+      y: p.y,
+      bonfire: !!p.evolved.wisp,
+      until: clock + 3.7 + 0.34 * m.wisp + (hasPath('wisp', 'stay') ? 2 : 0),
+      cd: 0,
+    });
   }
   wisps = wisps.filter((w) => w.until > clock);
   for (let w of wisps)
     if (clock >= w.cd) {
+      if (w.bonfire) {
+        bonfire(w, m.wisp);
+        continue;
+      }
       let e = nearest(w);
       if (e && dist(e, w) < (hasPath('wisp', 'reach') ? 413 : 285)) {
         w.cd = clock + 0.72 * paceOf('wisp');
@@ -150,6 +150,15 @@ function extraAttacks(dt, target) {
 }
 function paintExtras(g) {
   for (let w of wisps) {
+    if (w.bonfire) {
+      glow(g, w.x, w.y, 59, 1, 0.77);
+      for (let i = 0; i < 10; i++) {
+        const a = (i * TAU) / 10 + clock;
+        stamp(g, 'flame', 1, w.x + 39 * Math.cos(a), w.y + 39 * Math.sin(a), 13);
+      }
+      stamp(g, 'flame', 1, w.x, w.y - 9, 36 + Math.sin(clock * 15) * 4);
+      continue;
+    }
     glow(g, w.x, w.y, 24, 5);
     stamp(g, 'flame', 5, w.x, w.y + 3 * Math.sin(clock * 8), 23);
   }

@@ -1,0 +1,174 @@
+// Teste opcional do HTML compilado com playwright-core e Edge ou Chrome.
+const pw = require('playwright-core'),
+  { pathToFileURL } = require('url'),
+  path = require('path');
+(async () => {
+  const browser = await pw.chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
+  try {
+    const a = await browser.newPage({ viewport: { width: 1440, height: 810 } });
+    a.on('pageerror', (e) => {
+      console.error(e.message);
+      process.exitCode = 1;
+    });
+    await a.addInitScript(() => {
+      window.requestAnimationFrame = (f) => {
+        window.renderFrame = f;
+        return 1;
+      };
+    });
+    await a.goto(
+      pathToFileURL(path.resolve(__dirname, '..', process.env.GAME || 'Poke World Survivors.html')).href,
+    );
+    await a.evaluate(async () => {
+      await document.fonts.ready;
+      Math.random = rng(1920);
+      window.tStamp = 1000;
+      window.anim = () => {
+        tStamp += 1000 / 24;
+        renderFrame(tStamp);
+      };
+      anim();
+    });
+
+    const ok = (value, msg) => {
+      if (!value) throw Error(msg);
+    };
+    await a.evaluate(() => {
+      begin();
+      take(0);
+      for (let j = 0; j < 72; j++) step(0.024);
+    });
+    await a.keyboard.press('m');
+    const t = await a.evaluate(() => clock);
+    const map = a.locator('#atlasView');
+    await map.waitFor({ timeout: 2500 });
+    let b = await map.boundingBox();
+    await a.mouse.click(b.x + b.width * (0.5 + 197 / 2900), b.y + b.height * (0.5 - 18 / 1980));
+    await a.evaluate(() => anim());
+    ok((await a.evaluate(() => clock)) === t, 'O mapa precisa pausar a partida.');
+    ok(await a.evaluate(() => waypoint?.kind === -1), 'pin');
+    await a.keyboard.press('Escape');
+    await a.evaluate(() => anim());
+    await a.evaluate(() => {
+      p.x = 197;
+      p.y = -43;
+      for (let i = 0; i < 25 && mode === 'play'; i++) step(0.025);
+    });
+    ok(
+      await a.evaluate(
+        () => !waypoint && mode === 'pick' && spent.has('0,0/cabin') && offer.title.startsWith('Baú'),
+      ),
+      'chest',
+    );
+    await a.evaluate(() => {
+      take(0);
+      if (mode === 'pick') take(0);
+    });
+    await a.setViewportSize({ width: 393, height: 852 });
+    await a.waitForFunction(() => W === 500 && innerWidth === 393, null, { polling: 50, timeout: 3000 });
+    await a.evaluate(() => anim());
+    let point = await a.evaluate(() => {
+      let b = radarBounds();
+      return [(b.X * innerWidth) / W, (b.Y * innerHeight) / H];
+    });
+    await a.mouse.click(...point);
+    await a.evaluate(() => anim());
+    ok(await a.evaluate(() => mode === 'map' && ui.scrollWidth <= innerWidth + 1), 'mobile');
+    await a.locator('#atlasView').click({ position: { x: 34, y: 56 } });
+    await a.locator('#erasePin').click();
+    await a.locator('.go').click();
+    ok(await a.evaluate(() => !waypoint && mode === 'play'), 'resume');
+    console.log('OK · mapa, jogo pausado, pin, baú e painel móvel');
+
+    await a.setViewportSize({ width: 1440, height: 810 });
+    await a.evaluate(() => {
+      resize();
+      anim();
+      menu();
+      for (let i = 0; i < names.length; i++) {
+        starter = i;
+        learnGuide();
+        if (ui.innerText.includes('undefined') || ui.querySelectorAll('details').length !== 10)
+          throw Error(names[starter]);
+      }
+      menu();
+    });
+    // Exercita cada golpe separadamente para identificar problemas numéricos e de renderização.
+    console.log(
+      await a.evaluate(() => {
+        let qty = 0;
+        for (let i = 0; i < Object.keys(families).length; i++) {
+          starter = i;
+          begin();
+          if (opts.length !== 3 || opts.includes(opening())) throw Error('abertura de ' + names[i]);
+          take(0);
+          for (let form = 0; form < 3; form++) {
+            p.form = form;
+            p.id = aid();
+            p.lv = [1, 12, 28][form];
+            p.ult = 0;
+            superMove();
+            for (let j = 0; j < 45; j++) {
+              p.inv = 3;
+              step(0.025);
+              if (mode === 'pick') take(0);
+            }
+            playfield(ctx);
+            for (let key of freshMoves()) {
+              qty++;
+              if (!info(key).name) throw Error(key);
+              for (let up of [false, true]) {
+                p.moves = { [key]: up ? 8 : 1 };
+                p.evolved = { [key]: up && !!recipeItems[key] };
+                p.cooldowns = {};
+                p.mods[key] = [];
+                delayed = [];
+                en = [];
+                shots = [];
+                zones = [];
+                wisps = [];
+                traps = [];
+                loot = [];
+                p.cast = p.jet = null;
+                p.fires = [];
+                p.cd = 0;
+                keys.d = true;
+                for (let j = 0; j < 6; j++) {
+                  let e = spawnWild(false, (j * Math.PI) / 3, 55);
+                  e.hp = e.max = 800;
+                  e.s = 1;
+                }
+                for (let z = 0; z < 43; z++) {
+                  clock += 0.025;
+                  stepMotion(0.025);
+                  tickActions();
+                  tickPose(p, 0.025);
+                  auto(nearest(p), 0.025);
+                  project(0.025);
+                  if (z === 14 && up) playfield(ctx);
+                }
+                if (
+                  !isFinite(p.hp + p.x) ||
+                  shots.some((s) => !isFinite(s.x + s.d)) ||
+                  en.some((e) => !isFinite(e.x + e.y + e.hp))
+                )
+                  throw Error('NaN ' + key + ' ' + [i, up, p.x, p.hp, en[0].hp, shots[0]?.d]);
+              }
+            }
+          }
+        }
+        if (qty !== 270) throw Error('Quantidade de combinações: ' + qty);
+        return {
+          families: Object.keys(families).length,
+          slots: qty,
+          unique: new Set(Object.values(families).flatMap((f) => f.sets.flat())).size,
+        };
+      }),
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

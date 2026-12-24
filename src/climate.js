@@ -1,7 +1,7 @@
 // A mudança de tempo segue o relógio de combate e para junto com as cartas.
 const fronts = [
-  { name: 'Chuva', k: 2, symbol: 'drop', tip: 'Água +20%   ·   Fogo −15%' },
-  { name: 'Sol forte', k: 1, symbol: 'star', tip: 'Fogo +20%   ·   Água −15%' },
+  { name: 'Chuva', k: 2, symbol: 'drop', tip: 'Água +50%   ·   Fogo −25%' },
+  { name: 'Sol forte', k: 1, symbol: 'star', tip: 'Fogo +50%   ·   Água −25%' },
 ];
 let sky = null;
 function forecast(t) {
@@ -18,7 +18,7 @@ function updateClimate() {
 }
 function climateFactor(element) {
   if (!sky || !(element === 1 || element === 2)) return 1;
-  return sky.k === element ? 1.2 : 0.85;
+  return sky.k === element ? 1.5 : 0.75;
 }
 function paintClimate(g) {
   if (!sky) return;

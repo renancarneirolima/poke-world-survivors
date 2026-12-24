@@ -400,6 +400,14 @@ function saveBest() {
     } catch {}
   }
 }
+function lastHits() {
+  if (!p.recentHits?.length) return '';
+  return (
+    '<div class="next">Últimos acertos<br>' +
+    p.recentHits.map((h) => fmt(h.at) + ' · ' + h.source + '  −' + h.d + ' PV').join('<br>') +
+    '</div>'
+  );
+}
 function end(won) {
   mode = won ? 'win' : 'lose';
   saveBest();
@@ -424,7 +432,8 @@ function end(won) {
       '</div>' +
       (won
         ? '<p>Continue com seus golpes e itens. Arceus chega aos 20:00.</p><button class="go" onclick="continueEndless()">Modo sem fim ▶</button>'
-        : '<p>Melhor tempo · ' +
+        : lastHits() +
+          '<p>Melhor tempo · ' +
           fmt(record) +
           '</p><button class="go" onclick="begin()">Tentar de novo ▶</button>') +
       '<p><button onclick="menu()">Escolher parceiro</button></p>',

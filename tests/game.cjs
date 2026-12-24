@@ -299,7 +299,7 @@ Math.random=()=>.5;function testHit(element){
  damage(e,100,2,false,false,element)
  return 200-e.hp
 }
-for(const [time,fire,water] of [[61,100,100],[62,85,120],[89,85,120],[90,100,100],[132,120,85],[160,100,100],[202,85,120]]){
+for(const [time,fire,water] of [[61,100,100],[62,75,150],[89,75,150],[90,100,100],[132,150,75],[160,100,100],[202,75,150]]){
  clock=time;updateClimate()
  assert.equal(testHit(1),fire)
  assert.equal(testHit(2),water)
@@ -471,3 +471,17 @@ clock=900;scheduledWaves();scheduledWaves();assert.equal(events.join(','),'16,24
 assert.equal(bossTimes.join(','),'150,300,420,570,720,900')
 `);
 console.log('OK · faixas, limites, pressão adaptativa, queda de pressão, eventos e chefes');
+
+run(`
+function motion(){return null}
+clock=1;difficulty=1;resetTension()
+p={x:0,y:0,hp:100,max:100,r:12,inv:0}
+const e={x:18,y:0,contact:10,r:11}
+basicHit(e);assert.equal(e.x,23);assert.equal(p.hp,85);assert.equal(p.inv,.4)
+e.x=18;basicHit(e);assert.equal(p.hp,85)
+for(let i=0;i<4;i++){p.inv=0;clock++;e.x=19;basicHit(e)}
+assert.equal(p.recentHits.length,3);assert.equal(p.recentHits[0].at,3)
+en=[{x:47,y:1,r:11,hp:1},{x:49,y:0,r:11,hp:1},{x:390,y:0,r:11,hp:1}];spreadHorde()
+assert(en[0].x<47&&en[1].x>49&&en[2].x===390)
+`);
+console.log('OK · contato sem atraso, proteção entre golpes, histórico e separação da horda');

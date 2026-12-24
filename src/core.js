@@ -198,6 +198,9 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     if (p.guardUntil > clock) d *= 0.6;
     p.inv = rules().inv;
     d = afterDefense(d * rules().hit);
+    const recent = (p.recentHits ??= []);
+    recent.push({ at: clock, d, source: typeof element === 'string' ? element : 'Contato' });
+    if (recent.length > 3) recent.shift();
     shake = 2.4;
     k = 4;
   } else if (element === null) {
@@ -357,7 +360,7 @@ function project(dt) {
         continue;
       }
       if (dist(p, b) < b.r + 10) {
-        damage(p, b.d, 4);
+        damage(p, b.d, 4, false, false, b.bossShot ? 'Disparo do chefe' : 'Disparo');
         b.len = 0;
         burst(b.x, b.y, 4, 12, 4);
       }
@@ -427,7 +430,7 @@ function opponents(dt) {
         e.x += Math.cos(z.a) * 610 * dt;
         e.y += Math.sin(z.a) * 610 * dt;
         z.life -= dt;
-        if (d < e.r + 9) damage(p, bodyDamage(e), 4);
+        if (d < e.r + 9) damage(p, bodyDamage(e), 4, false, false, e.big ? e.name : 'Investida');
         if (z.life <= 0) e.dash = null;
       }
       continue;
@@ -443,7 +446,7 @@ function opponents(dt) {
       e.y += Math.sin(move) * speed * dt;
     }
     if (!repelled && !e.cast && d > 94 && d < 228) windUpRush(e, d);
-    if (d < e.r + 13 && !e.cast && !repelled) basicHit(e);
+    if (!repelled && d < e.r + 18) basicHit(e);
     tickPose(e, dt);
     e.cd -= dt;
     if (!e.dash && e.cd <= 0 && !e.cast && (e.big || (e.shot && clock > 12 && d < 394))) {
@@ -456,28 +459,13 @@ function opponents(dt) {
       }
     }
   }
-  for (let i = 0; i < en.length; i++)
-    for (let j = 0; j < i; j++) {
-      let a = en[i],
-        b = en[j],
-        dx = a.x - b.x,
-        dy = a.y - b.y;
-      if (Math.abs(dx) > 35 || Math.abs(dy) > 35) continue;
-      let d = Math.hypot(dx, dy) || 0.1,
-        z = ((a.r + b.r - 3 - d) / d) * 0.28;
-      if (z > 0) {
-        a.x += dx * z;
-        a.y += dy * z;
-        b.x -= dx * z;
-        b.y -= dy * z;
-      }
-    }
+  spreadHorde();
   for (const e of en) if (e.hp > 0 && !e.flyby && !e.spitter) settleTerrain(e, dt);
   for (let z of traps) {
     z.life -= dt;
     if (z.life <= 0) {
       burst(z.x, z.y, z.k, z.r, 15);
-      if (dist(z, p) < z.r) damage(p, 16 + Math.min(6, tier), 4);
+      if (dist(z, p) < z.r) damage(p, 16 + Math.min(6, tier), 4, false, false, 'Área de perigo');
     }
   }
   traps = traps.filter((z) => z.life > 0);

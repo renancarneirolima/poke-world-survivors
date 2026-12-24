@@ -118,7 +118,9 @@ function playfield(g) {
   }
   paintCabins(g, trees);
   beaconBase(g, trees);
+  const leftBound = l;
   for (let l of loot) {
+    if (l.x < -24 + leftBound || l.y < u - 24 || l.x > leftBound + W + 24 || l.y > u + H + 24) continue;
     let y = l.y + Math.sin(clock * 5 + l.x) * 1.6;
     if (l.value > 1) glow(g, l.x, y, 20, 2, 0.85);
     oval(g, l.x, l.y + 5, 6, 2, '#1a2b454a');

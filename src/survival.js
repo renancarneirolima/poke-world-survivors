@@ -183,7 +183,15 @@ function bossTurn(e, a) {
 }
 
 function basicHit(e) {
-  if (e.bite && e.bite > clock) return;
+  // O contato é resolvido no quadro de colisão. O clipe é apenas visual.
+  const reach = e.r + p.r;
+  const d = dist(e, p);
+  if (d >= reach) return;
+  const away = d ? angle(p, e) : e.angle + Math.PI;
+  e.x = p.x + Math.cos(away) * reach;
+  e.y = p.y + Math.sin(away) * reach;
+  damage(p, bodyDamage(e), 4, false, false, e.big ? e.name : e.elite ? 'Elite' : 'Contato');
+  if (e.cast || e.bite > clock) return;
   const sheet = motion(e.id);
   let clip = sheet?.melee || sheet?.attack;
   if (!clip) return;
@@ -195,9 +203,7 @@ function basicHit(e) {
     len,
     age: 0,
     at: len * clip.release,
-    fire: () => {
-      if (dist(e, p) < e.r + 21) damage(p, bodyDamage(e), 4);
-    },
+    fire: null,
   };
 }
 function bossDirection(g) {

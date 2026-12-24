@@ -160,7 +160,7 @@ function flybyStep(e, dt) {
   e.x += f.vx * dt;
   e.y += f.vy * dt;
   tickPose(e, dt);
-  if (dist(e, p) < e.r + 13) damage(p, e.contact, 4);
+  if (dist(e, p) < e.r + 13) damage(p, bodyDamage(e), 4, false, false, e.flyby ? 'Debandada' : 'Contato');
 }
 
 // Antes de renovar remove só os selvagens fora da câmera, preservando shinies.
@@ -293,7 +293,7 @@ function spitterStep(e, dt) {
       }
     }
   }
-  if (d < e.r + 13) damage(p, e.contact, 4);
+  if (d < e.r + 13) damage(p, bodyDamage(e), 4, false, false, e.flyby ? 'Debandada' : 'Contato');
 }
 function tickPuddles() {
   const pools = tension.puddles;
@@ -302,7 +302,7 @@ function tickPuddles() {
   for (const pool of pools) {
     const age = clock - pool.at;
     if (age >= 2.6) continue;
-    if (age >= 0 && age < 2.3 && dist(p, pool) < 21) damage(p, pool.d, 4);
+    if (age >= 0 && age < 2.3 && dist(p, pool) < 21) damage(p, pool.d, 4, false, false, 'Poça de veneno');
     pools[n++] = pool;
   }
   pools.length = n;

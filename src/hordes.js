@@ -186,3 +186,38 @@ function eliteWarning(e) {
   for (let i = -1; i <= 1; i++)
     danger(p.x + i * 64 * Math.cos(a), p.y + i * 64 * Math.sin(a), 32, 1.04 + Math.abs(i) * 0.29, k);
 }
+
+// Mantém só os vizinhos a até uma célula de distância no teste de colisão.
+function spreadHorde() {
+  const cells = new Map();
+  for (const a of en) {
+    if (a.flyby || a.hp <= 0) continue;
+    const x = Math.floor(a.x / 48),
+      y = Math.floor(a.y / 48);
+    const at = x + y * 65536;
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const bucket = cells.get(at + i + j * 65536);
+        if (!bucket) continue;
+        for (const b of bucket) {
+          const dx = a.x - b.x,
+            dy = a.y - b.y,
+            r = a.r + b.r - 3;
+          const sq = dx * dx + dy * dy;
+          if (sq >= r * r) continue;
+          if (!sq) {
+            a.x += 0.5;
+            b.x -= 0.5;
+            continue;
+          }
+          const k = 0.28 * (r / Math.sqrt(sq) - 1);
+          a.x += dx * k;
+          a.y += dy * k;
+          b.x -= dx * k;
+          b.y -= dy * k;
+        }
+      }
+    if (!cells.has(at)) cells.set(at, []);
+    cells.get(at).push(a);
+  }
+}

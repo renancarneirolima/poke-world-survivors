@@ -297,7 +297,7 @@ function hold() {
       : 'Próxima forma · ' +
         (p.form === 1 ? third : second)[starter] +
         ' no nível ' +
-        (p.form === 1 ? '28' : '14');
+        (p.form === 1 ? 28 : firstEvolution());
   panel(
     'Pausa · ' + fmt(clock),
     '<h3>' +
@@ -443,7 +443,9 @@ function guide() {
       names[starter] +
       ' → ' +
       second[starter] +
-      ' (Nv. 14) → ' +
+      ' (Nv. ' +
+      firstEvolution() +
+      ') → ' +
       third[starter] +
       ' (Nv. 28)</p><p>Nos níveis 4 e 7 de um golpe, escolha uma especialização. Cartas raras dão dois níveis. Cartas shiny deixam você escolher outra carta. Pressione R para trocar as opções até duas vezes por partida.</p><p>Leve um golpe ao nível 8 e equipe o item da receita. A carta de evolução terá prioridade na próxima escolha.</p><h3>' +
       base[starter % 3] +

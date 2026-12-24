@@ -16,12 +16,13 @@ let screen=''
 function draft(){screen='card'}
 function evolution(){screen='evolution'}
 for(starter=0;starter<27;starter++){
- p={lv:13,form:0,pace:0,power:1,hp:6,max:100,xp:0}
- p.xp=needXP()+costFor(14,difficulty)+2
+ const at=starter===1?12:14; assert.equal(firstEvolution(),at);p={lv:at-1,form:0,pace:0,power:1,hp:6,max:100,xp:0}
+ p.xp=needXP()+costFor(at,difficulty)+2
  p.dash={};assert(!advanceLevel());p.dash=null
  assert(advanceLevel());assert.equal(p.id,ids[starter]+1);assert.equal(screen,'evolution')
  assert(p.hp>100&&p.hp===p.max&&p.power>1)
- assert(advanceLevel());assert.equal(p.lv,15);assert.equal(p.xp,2);assert.equal(screen,'card')
+ assert(advanceLevel());assert.equal(p.lv,at+1);assert.equal(p.xp,2);assert.equal(screen,'card')
+ if(starter===1){p.xp=needXP();assert(advanceLevel());assert.equal(p.lv,14);assert.equal(p.form,1);assert.equal(screen,"card")}
  p.lv=27;p.xp=needXP();assert(advanceLevel());assert.equal(p.id,ids[starter]+2)
 }
 for(let i=0;i<800;i++)dropCrystal({x:i,y:0})
@@ -38,7 +39,7 @@ for(starter=0;starter<27;starter++){
  let first=rollOffer(true)
  assert.equal(first.cards.length,3)
  for(let lv=1;lv<=110;lv++){
-  p.lv=lv;p.form=lv>=28?2:lv>=14?1:0
+  p.lv=lv;p.form=lv>=28?2:lv>=firstEvolution()?1:0
   let offer=lv===1?first:rollOffer(false,lv%11===0)
   assert.equal(new Set(offer.cards.map(c=>c.key)).size,offer.cards.length)
   for(const c of offer.cards)if(c.key!=='hp')assert(levelOf(c.key)+c.gain<=capFor(c.key))
@@ -98,7 +99,7 @@ inflict(e,0,true);assert.equal(e.ailment.kind,0)
 console.log('OK · queimadura, veneno, lentidão e empurrão');
 
 run(`
-p={lv:14,hp:100,max:100,form:1,moves:{basic:1,orbit:1,ball:1,trail:1,wisp:1},evolved:{}}
+p={lv:12,hp:100,max:100,form:1,moves:{basic:1,orbit:1,ball:1,trail:1,wisp:1},evolved:{}}
 for(let k of gear)p[k]=0
 assert(rollOffer(false).cards.some(c=>c.key==='dragon'))
 applyCard({key:'dragon',gain:1})

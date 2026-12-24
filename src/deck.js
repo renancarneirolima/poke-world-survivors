@@ -58,14 +58,20 @@ function rollOffer(initial, prize = false, previous = []) {
     if (key === 'item' && !rank && p.lv >= 6) weight = 4.1;
     if (isGear && !rank && Object.keys(p.moves).some((m) => p.moves[m] >= 6 && recipeItems[m] === key))
       weight += 8;
-    if (p.lv >= 14 && p.lv < 17 && !rank && ['dragon', 'bolt', 'ice'].includes(key)) weight *= 2.7;
+    if (
+      p.lv >= firstEvolution() &&
+      p.lv < firstEvolution() + 3 &&
+      !rank &&
+      ['dragon', 'bolt', 'ice'].includes(key)
+    )
+      weight *= 2.7;
     if (previous.includes(key)) weight *= 0.14;
     pool.push([key, weight]);
   }
   if (p.hp / p.max < 0.6) pool.push(['hp', p.hp / p.max < 0.3 ? 14 : 5]);
   const picks = [];
   if (!p.item && p.lv >= 8 && !previous.includes('item')) picks.push('item');
-  if (p.lv === 14 && !previous.length && !full && !p.moves.dragon) picks.push('dragon');
+  if (p.lv === firstEvolution() && !previous.length && !full && !p.moves.dragon) picks.push('dragon');
   let known = pool.filter(([k]) => p.moves[k]);
   if (known.length) picks.push(...weightedDraw(known, 1));
   picks.push(

@@ -16,6 +16,9 @@ function dropCrystal(o) {
   }
   loot.push({ x: o.x, y: o.y, kind: 0, value, pull: !!(o.elite || o.big) });
 }
+function firstEvolution() {
+  return ids[starter] === 4 ? 12 : 14;
+}
 function formBonus() {
   let type = starter % 3,
     step = p.form;
@@ -30,7 +33,7 @@ function advanceLevel() {
   p.xp -= needXP();
   p.lv++;
   p.hp = Math.min(p.max, p.hp + (difficulty === 0 ? 10 : 8));
-  if (p.lv === 14 || p.lv === 28) {
+  if ((p.form === 0 && p.lv === firstEvolution()) || (p.form === 1 && p.lv === 28)) {
     p.form++;
     const gain = formBonus();
     p.max += gain.hp;

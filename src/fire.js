@@ -1,11 +1,12 @@
 // O jato usa a própria direção de mira e acompanha a posição do jogador.
 function igniteJet(a, enemy) {
-  p.jet = { a, enemy, t: 0, next: 0, duration: 0.64, reach: 0 };
+  p.jet = { a, enemy, t: 0, next: 0, duration: 0.64, reach: 0, s: attackStats('basic', p.moves.basic, true) };
 }
 function updateFire(dt) {
   const jet = p.jet;
   if (jet) {
     jet.t += dt;
+    const s = jet.s;
     if (hasPath('basic', 'guide')) {
       if (!jet.enemy || jet.enemy.hp <= 0) jet.enemy = nearest(p);
       if (jet.enemy) {
@@ -15,10 +16,11 @@ function updateFire(dt) {
     }
     let dx = Math.cos(jet.a),
       dy = Math.sin(jet.a);
-    jet.reach = (218 + 7 * p.moves.basic) * Math.min(1, jet.t / 0.14);
-    jet.width = 31 * areaScale();
-    if (jet.t >= jet.next) {
-      jet.next += 0.105;
+    jet.reach = s.speed * 0.62 * shotScale * Math.min(1, jet.t / 0.14);
+    jet.width = 25 * s.area;
+    if (jet.t >= jet.next && (jet.count || 0) < s.amount) {
+      jet.count = (jet.count || 0) + 1;
+      jet.next += 0.05;
       for (let e of en) {
         if (e.hp <= 0) continue;
         const x = e.x - p.x,
@@ -31,11 +33,11 @@ function updateFire(dt) {
           side > e.r + 7 + (jet.width * Math.max(0, along)) / jet.reach
         )
           continue;
-        damage(e, 14 + p.moves.basic * 2 + p.lv * 0.48, 1);
+        damage(e, s.damage, 1);
         inflict(e, 1, true);
         if (hasPath('basic', 'split') && !jet.split) {
           jet.split = true;
-          splitOnHit({ x: e.x, y: e.y, r: 0, angle: jet.a, k: 1, d: 75 }, e);
+          splitOnHit({ x: e.x, y: e.y, r: 0, angle: jet.a, k: 1, d: s.damage }, e);
         }
       }
     }
@@ -43,8 +45,9 @@ function updateFire(dt) {
       const field = {
         x: p.x + dx * jet.reach,
         y: p.y + dy * jet.reach,
-        r: 46 * areaScale(),
-        until: clock + 1.65,
+        r: 14 * shotScale * s.area,
+        d: s.damage * 0.25,
+        until: clock + s.duration,
         hit: 0,
       };
       p.fires.push(field);
@@ -55,10 +58,10 @@ function updateFire(dt) {
   p.fires = p.fires.filter((f) => clock < f.until);
   for (let f of p.fires)
     if (clock >= f.hit) {
-      f.hit = clock + 0.24;
+      f.hit = clock + (f.blast ? 0.24 : 0.5);
       for (let e of en)
         if (e.hp > 0 && dist(e, f) < f.r + e.r) {
-          damage(e, f.blast ? 18 + p.form * 3 : 14 + p.moves.basic, 1);
+          damage(e, f.blast ? 18 + p.form * 3 : f.d, 1);
           inflict(e, 1, true);
         }
     }
@@ -108,14 +111,15 @@ function paintFire(g) {
 function bonfire(w, rank) {
   const range = hasPath('wisp', 'reach') ? 413 : 285;
   const near = en.filter((e) => e.hp > 0 && dist(w, e) < range).sort((a, b) => dist(a, w) - dist(b, w));
-  w.cd = clock + 0.5 * paceOf('wisp');
-  for (const foe of near.slice(0, 3)) {
-    shoot(w, angle(w, foe), 1, (16 + rank * 7) * boostHit('wisp'), 300, 7, 2);
+  const s = w.s || attackStats('wisp', rank, true);
+  w.cd = clock + 0.45;
+  for (const foe of near.slice(0, s.amount)) {
+    attackShot(w, angle(w, foe), 1, s, 7);
     shots.at(-1).ignite = true;
   }
   for (const foe of near)
-    if (dist(w, foe) < foe.r + 42) {
-      damage(foe, 22 + rank * 3, 1);
+    if (dist(w, foe) < foe.r + 30 * shotScale * s.area) {
+      damage(foe, s.damage * 0.35, 1);
       inflict(foe, 1, true);
     }
 }

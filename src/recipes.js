@@ -78,18 +78,3 @@ function fireShards(b) {
     shots.at(-1).len = 0.59;
   }
 }
-function coldWave(rank, offset, enhanced) {
-  let count = 8 + rank * 2 + (hasPath('ice', 'burst') ? 8 : 0);
-  for (let i = 0; i < count; i++) {
-    shoot(
-      p,
-      (TAU * i) / count + offset,
-      2,
-      (10 + 6 * rank) * (1 + 0.12 * p.frost) * boostHit('ice'),
-      enhanced ? 249 : 210,
-      5,
-      enhanced ? 4 : 2,
-    );
-    shots.at(-1).freeze = enhanced ? 2 : 1;
-  }
-}

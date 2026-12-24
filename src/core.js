@@ -105,7 +105,7 @@ function begin() {
     pace: 0,
     item: 0,
     clay: 0,
-    lens: 0,
+
     rerolls: 2,
     prizes: 0,
     speed: 0,
@@ -199,25 +199,24 @@ function damage(o, d, k, crit = false, special = false, element = k) {
   if (o.hp <= 0) return;
   if (o === p) {
     if (p.inv > 0 || p.buffs?.[4] > clock) return;
+    p.songStreak = p.chargeFist = 0;
     if (p.thornsUntil > clock) p.retaliate?.();
-    if (p.guardUntil > clock) d *= 0.54;
-    p.inv = [0.85, 0.68, 0.55][difficulty];
-    d = afterDefense(Math.ceil(d * [0.8, 1, 1.15][difficulty]));
+    if (p.guardUntil > clock) d *= 0.6;
+    p.inv = rules().inv;
+    d = afterDefense(d * rules().hit);
     shake = 2.4;
     k = 4;
   } else if (element === null) {
     d = Math.max(1, Math.round(d));
   } else {
-    d = Math.round(
-      d *
-        climateFactor(element) *
-        (element === starter % 3 ? 1 + 0.09 * p.item : 1) *
-        p.power *
-        (p.buffs?.[1] > clock ? 1.5 : 1) *
-        (1 + 0.14 * p.band) *
-        (crit ? 1.65 : 1),
-    );
-    if (o.big) d = Math.min(special ? 350 : 58, d);
+    const strength = p.power + 0.1 * (p.band || 0);
+    const multiplier =
+      typeFactor(element, o.types) *
+      climateFactor(element) *
+      (1 + damageBonus(element)) *
+      strength *
+      (p.buffs?.[1] > clock ? 1.5 : 1);
+    d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * Math.random())));
   }
   o.hp -= d;
   if (o === p && o.hp <= 0) tryRevive();
@@ -235,6 +234,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
   });
   if (o !== p && o.hp <= 0) {
     kills++;
+    if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
     burst(o.x, o.y, k, 15, 6);
     dropCrystal(o);
     if (o.shiny) grantPrize('Shiny derrotado · Escolha uma carta');
@@ -246,6 +246,7 @@ function shoot(o, a, k, d, speed, r, pierce, arc = 0) {
   let l = Math.min(o === p ? 12 : (o.r || 0) * 0.75, 17),
     x = o.x + l * Math.cos(a),
     y = o.y + l * Math.sin(a) - 2;
+  if (o.uid === undefined && !arc) speed *= 1 + (p.projectileSpeed || 0);
   shots.push({
     x,
     y,
@@ -301,119 +302,6 @@ function targetInRange(e) {
   const range = (e.big ? 390 : 291) + p.form * 24;
   return dist(e, p) <= range + e.r ? e : null;
 }
-function auto(target, dt) {
-  let k = starter % 3,
-    l = p.moves.basic,
-    evo = !!p.evolved.basic;
-  if (l && target && p.cd <= 0 && !p.cast?.fire) {
-    p.cd = (paceOf('basic') * [0.74, 0.58, 0.49][k]) / (1 + 0.014 * p.lv + 0.05 * (l - 1));
-    if (evo && k === 1) p.cd = 0.98 * paceOf('basic');
-    let a = angle(p, target);
-    attack(p, a, p.cd, () => {
-      a = angle(p, target.hp > 0 ? target : nearest(p) || target);
-      let n = (k === 0 ? 2 : 1) + (l >= 2 ? 1 : 0) + (l >= 5 ? 1 : 0) + (l >= 8 ? 1 : 0) + (evo ? 2 : 0);
-      if (hasPath('basic', 'rear')) shoot(p, a + Math.PI, k, 24 + 4 * l + p.lv, 304, 6, 2);
-      if (evo && k === 1) {
-        igniteJet(a, target.hp > 0 ? target : nearest(p));
-        return;
-      }
-      for (let j = 0; j < n; j++) {
-        let off = (j % 2 ? 1 : -1) * Math.ceil(j * 0.5);
-        shoot(
-          p,
-          a + off * (evo && k === 2 ? 0.069 : 0.19),
-          k,
-          (24 + l * 4 + p.lv * 0.78) * [0.85, 1, 0.8][k] * (evo ? 1.52 : 1),
-          evo && k === 2 ? 420 : 318,
-          evo ? 10 : 6,
-          (k === 2 ? 3 : 2) + (evo ? 3 : 0),
-        );
-        if (hasPath('basic', 'guide')) shots.at(-1).target = target.hp > 0 ? target : nearest(p);
-        if (hasPath('basic', 'split')) shots.at(-1).split = true;
-        if (evo) {
-          let b = shots.at(-1);
-          b.ultimate = true;
-          b.turn = off >= 0 ? 1 : -1;
-        }
-      }
-      burst(p.x + 17 * Math.cos(a), p.y + 17 * Math.sin(a), k, 6, 3);
-    });
-  }
-  runTechniques(target);
-  updateFire(dt);
-  extraAttacks(dt, target);
-  let m = p.moves;
-  if (m.dragon && target && p.dragon <= 0) {
-    p.dragon = 1.07 * paceOf('dragon');
-    let spread = p.evolved.dragon ? [0, -0.36, 0.36] : [0];
-    if (hasPath('dragon', 'rear')) spread.push(Math.PI);
-    for (let delta of spread)
-      shoot(
-        p,
-        angle(p, target) + delta,
-        3,
-        (23 + 13 * m.dragon) * (1 + 0.12 * p.fang) * boostHit('dragon'),
-        273,
-        hasPath('dragon', 'wide') ? 18 : 12,
-        12,
-      );
-  }
-  if (m.ball && target && p.ball <= 0) {
-    if (opening() === 'ball' && !p.cast) attack(p, angle(p, target), 1, () => {});
-    p.ball = 1.77 * paceOf('ball');
-    for (let j = 0; j < Math.min(m.ball, 3); j++) {
-      let hit = j === 0 ? target : targetInRange(en[(j * 5) % en.length]) || target;
-      let d = dist(p, hit),
-        sec = clamp(d / 305, 0.3, 0.83);
-      shoot(p, angle(p, hit), k, (28 + 9 * m.ball) * boostHit('ball'), d / sec, 10, 1, sec);
-      shots.at(-1).scatter = p.evolved.ball;
-    }
-  }
-  if (m.trail && p.moving && p.trail <= 0) {
-    p.trail = 0.18 * paceOf('trail');
-    zones.push({ x: p.x, y: p.y, life: 1.55 + 0.34 * m.trail + (hasPath('trail', 'stay') ? 2 : 0), k, cd: 0 });
-  }
-  for (let z of zones) {
-    z.life -= dt;
-    if (z.life <= 0 && p.evolved.trail) explode(z.x, z.y, 37 * areaScale(), 15 + 3 * m.trail, z.k);
-    z.cd -= dt;
-    if (z.cd <= 0) {
-      z.cd = 0.22 * paceOf('trail');
-      for (let e of en)
-        if (
-          e.hp > 0 &&
-          dist(e, z) < e.r + (hasPath('trail', 'wide') ? 23 : 15) * areaScale() &&
-          !(e.hot > clock)
-        ) {
-          damage(e, (10 + 6 * m.trail) * boostHit('trail'), k);
-          inflict(e, k);
-          e.hot = clock + 0.21 * paceOf('trail');
-        }
-    }
-  }
-  zones = zones.filter((z) => z.life > 0);
-  if (m.orbit)
-    for (let j = 0; j < orbCount(); j++) {
-      let a = orbAngle(j),
-        pos = { x: p.x + orbitRadius() * Math.cos(a), y: p.y + orbitRadius() * Math.sin(a) };
-      for (let e of en)
-        if (e.hp > 0 && dist(e, pos) < e.r + 11 * areaScale() && !(e.lastOrb > clock)) {
-          e.lastOrb = clock + (p.evolved.orbit ? 0.19 : 0.31) * paceOf('orbit');
-          damage(e, boostHit('orbit') * (19 + p.lv + 2 * m.orbit) * (p.evolved.orbit ? 1.48 : 1), k);
-        }
-    }
-}
-function orbCount() {
-  return Math.min(6, 1 + p.moves.orbit);
-}
-function orbAngle(j) {
-  return clock * (hasPath('orbit', 'spin') ? 5.55 : 3.96) + (j * TAU) / orbCount();
-}
-function orbitRadius() {
-  return (
-    57 + (hasPath('orbit', 'reach') ? 21 : 0) + 2 * p.form + (p.evolved.orbit ? 26 + 25 * Math.sin(clock * 3) : 0)
-  );
-}
 
 function project(dt) {
   for (let b of shots) {
@@ -435,23 +323,28 @@ function project(dt) {
     b.y += b.vy * dt;
     if (b.arc) {
       if (b.age >= b.arc) {
-        let radius = 50 * areaScale() * (hasPath('ball', 'splash') ? 1.35 : 1);
+        let radius = (b.radius ?? 50) * areaScale() * (hasPath('ball', 'splash') ? 1.35 : 1);
         hitProps(b.x, b.y, radius);
         burst(b.x, b.y, b.k, radius, 18);
         let last = null;
         for (let e of en)
           if (dist(e, b) < radius + e.r) {
-            damage(e, b.d, b.k, true);
+            damage(e, b.d, b.k);
             inflict(e, b.k);
             last = e;
           }
         let next = nearest(b, last);
         if (b.scatter) fireShards(b);
-        if (b.ric < (b.scatter ? 2 : 1) + (hasPath('ball', 'bounce') ? 1 : 0) && next && dist(next, b) < 270) {
+        if (
+          b.ric < (b.maxBounces ?? (b.scatter ? 2 : 1)) + (hasPath('ball', 'bounce') ? 1 : 0) &&
+          next &&
+          dist(next, b) < 270
+        ) {
           b.ric++;
           b.age = 0;
-          b.arc = 0.45;
-          b.len = 0.45;
+          b.arc = b.len = 0.3;
+          b.d *= 0.6;
+          b.radius = (b.radius ?? 50) * 0.75;
           b.vx = (next.x - b.x) / b.arc;
           b.vy = (next.y - b.y) / b.arc;
           b.angle = angle(b, next);
@@ -482,7 +375,7 @@ function project(dt) {
           if (b.freeze === 2 && !e.big) e.frozen = clock + 0.73;
         }
         if (b.impact) b.impact(e);
-        else damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens, false, b.freeze ? 9 : b.k === 5 ? 1 : b.k);
+        else damage(e, b.d, b.k, false, false, b.freeze ? 9 : b.k === 5 ? 1 : b.k);
         if (!b.freeze && !b.impact) inflict(e, b.k === 5 ? 1 : b.k, b.ignite === true);
         burst(b.x, b.y, b.k, 9, 3);
 

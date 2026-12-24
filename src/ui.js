@@ -9,7 +9,7 @@ function info(key) {
       k,
       !l
         ? [
-            'Dispara duas folhas cortantes que atravessam a horda.',
+            'Lança uma folha cortante que volta atravessando a horda.',
             'Lança uma brasa que pode incendiar o alvo.',
             'Um jato rápido atravessa os inimigos e pode empurrá-los.',
           ][k]
@@ -74,13 +74,13 @@ function info(key) {
       2,
       l
         ? 'Mais cristais de gelo, com mais dano e menos tempo de recarga.'
-        : 'Dispara cristais em todas as direções e reduz a velocidade dos inimigos atingidos.',
+        : 'Dispara cristais em leque e reduz a velocidade dos inimigos atingidos.',
     ],
     dragon: [
       l && hasPath('dragon', 'wide') ? 'Dragon Pulse' : 'Dragon Breath',
       'beam',
       3,
-      l ? 'Aumenta o dano do pulso em 13.' : 'Um pulso violeta atravessa até 12 inimigos em linha reta.',
+      l ? 'Fortalece o pulso de dragão.' : 'Um pulso violeta atravessa até 12 inimigos em linha reta.',
     ],
     item: [items[k], ['seed', 'coal', 'drop'][k], k, '+10% de dano do seu tipo. Permite evoluir ' + base[k] + '.'],
     pull: ['Dowsing Machine', 'gem', 2, '+12 de alcance para atrair cristais e itens.'],
@@ -164,6 +164,31 @@ function renderOffer() {
             a.description = 'Escolha entre ' + names[0][1] + ' e ' + names[1][1] + '.';
           } else if (!card.evolve && p.evolved[key]) {
             a.description = 'Aprimora ' + a.name + '. ' + a.description;
+          }
+          if (!a.passive && !card.evolve && !unlockAt(card) && a.lv) {
+            const before = attackStats(key, a.lv),
+              after = attackStats(key, a.lv + card.gain);
+            const n = (v) => String(+v.toFixed(2)).replace('.', ',');
+            const changes = [];
+            for (const [field, label] of Object.entries({
+              damage: 'Dano',
+              cooldown: 'Recarga (s)',
+              amount: 'Quantidade',
+              area: 'Área',
+              duration: 'Duração (s)',
+              pierce: 'Perfuração',
+              speed: 'Velocidade',
+              chance: 'Chance',
+            })) {
+              if (
+                !Number.isFinite(before[field]) ||
+                !Number.isFinite(after[field]) ||
+                before[field] === after[field]
+              )
+                continue;
+              changes.push(label + ' ' + n(before[field]) + ' → ' + n(after[field]));
+            }
+            if (changes.length) a.description = changes.join(' · ');
           }
           return (
             '<button class="pick ' +

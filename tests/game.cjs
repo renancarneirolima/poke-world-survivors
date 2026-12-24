@@ -12,6 +12,7 @@ const files = [
   'recipes',
   'paths',
   'status',
+  'attacks',
   'fire',
   'abilities',
   'specials',
@@ -263,7 +264,7 @@ function burst(){}
 mode='play';clock=1
 p={x:0,y:0,inv:0,lv:30,form:2,moves:{},fires:[],angle:Math.PI/2,ult:0}
 starter=1;keys.d=true;superMove();keys.d=false
-assert.equal(p.ult,8)
+assert.equal(p.ult,10)
 for(let i=0;i<30;i++){clock+=.01;stepMotion(.01)}
 assert.equal(p.x,DASH_LENGTH); assert.equal(p.y,0);assert.equal(p.fires.length,1)
 assert.equal(p.fires[0].x,p.x);updateFire(.01)
@@ -293,7 +294,7 @@ console.log('OK · alcance de mira, investida e crescimento da horda');
 
 run(`
 p={power:1,item:0,band:0}
-function testHit(element){
+Math.random=()=>.5;function testHit(element){
  const e={x:1,y:1,hp:200,r:8}
  damage(e,100,2,false,false,element)
  return 200-e.hp

@@ -1,7 +1,7 @@
 // Os nomes curtos identificam ataques na lógica. Os nomes visíveis estão nas definições.
-family('Bulbasaur', 'leech vine basic sludge solar drum', 'venom spikes', 'pins gyro', 12, 0, 3);
-family('Charmander', 'basic orbit dragon ball trail wisp', 'tail solar', 'gust roost', -10, 0, 0);
-family('Squirtle', 'spin basic shell ice orbit cannon', 'brine cold', 'gyro shuriken', 18, -3, 0);
+family('Bulbasaur', 'leech vine basic sludge solar drum', 'venom spikes', 'pins gyro');
+family('Charmander', 'basic orbit dragon ball trail wisp', 'tail solar', 'gust roost');
+family('Squirtle', 'spin basic shell ice orbit cannon', 'brine cold', 'gyro shuriken');
 sharedGear('barb', 'Poison Barb', 4, 'seed');
 sharedGear('powder', 'Silver Powder', 0, 'star');
 sharedGear('coat', 'Metal Coat', 5, 'ring');
@@ -18,12 +18,18 @@ defineMove(
   'Leech Seed',
   'GRASS',
   'seed',
-  0.98,
-  'Planta sementes em dois inimigos. Drena vida e espalha brotos.',
+  2.2,
+  'Espalha sementes que drenam vida por 4 segundos e germinam em outros alvos.',
   '',
-  ({ fire, rank }) => {
-    for (let foe of nearby(2 + Math.floor(rank / 4)))
-      fire(angle(p, foe), 0.86, 316, 1, 7, (e) => seedFoe(e, true)).target = foe;
+  ({ mine, amount }) => {
+    const targets = nearby(amount, p, 200 * shotScale);
+    for (const t of targets) {
+      const lead = Math.min((t.s || 0) * 0.38, dist(p, t) * 0.4),
+        dir = angle(t, p);
+      mine({ x: t.x + lead * Math.cos(dir), y: t.y + lead * Math.sin(dir) }, 32, 0.38, 1, 'root', (e) =>
+        seedFoe(e, true),
+      );
+    }
   },
 );
 defineMove(
@@ -31,19 +37,19 @@ defineMove(
   'Vine Whip',
   'GRASS',
   'leaf',
-  1.1,
+  1.3,
   'Golpeia em leque e puxa as presas.',
   'item|Power Whip|Duas chicotadas longas atingem os dois lados.',
-  ({ cut, a, up }) => {
-    const pull = (e) => {
-      if (!e.big) {
-        let d = angle(e, p);
-        e.x += Math.cos(d) * 16;
-        e.y += Math.sin(d) * 16;
-      }
-    };
-    cut(a, 141, 1, 1.35, pull);
-    if (up) cut(a + Math.PI, 146, 1.6, 1.35, pull);
+  ({ cut, a, amount }) => {
+    multiple(amount, 0.1, (i) =>
+      cut(a + Math.PI * (i % 2), 141, 0.72, 1, (e) => {
+        if (!e.big) {
+          const dir = angle(e, p);
+          e.x += Math.cos(dir) * 16;
+          e.y += Math.sin(dir) * 16;
+        }
+      }),
+    );
   },
 );
 defineMove(
@@ -51,24 +57,28 @@ defineMove(
   'Sludge Bomb',
   'POISON',
   'orb',
-  1.8,
+  3.6,
   'Lança uma bomba tóxica na direção do grupo.',
   'barb|Gunk Shot|Espalha três explosões venenosas.',
-  ({ mine, up }) => nearby(up ? 3 : 1).forEach((e) => mine(e, 61, 0.28, 1.4)),
+  ({ mine, amount, duration }) => {
+    for (const t of nearby(amount)) {
+      const o = { x: t.x, y: t.y };
+      multiple(Math.ceil(duration / 0.5), 0.5, () => mine(o, 49, 0.28, 1));
+    }
+  },
 );
 defineMove(
   'solar',
   'Solar Beam',
   'GRASS',
   'beam',
-  2.55,
+  4.2,
   'Carrega um raio solar que perfura uma fileira inteira.',
   'herb|Seed Flare|O raio carregado se abre em três direções.',
-  ({ a, line, up }) => {
-    effect('mark', p, 0, 21, 0.3);
-    later(0.3, () => {
-      for (let d of up ? [0, 0.24, -0.24] : [0]) line(a + d, 415, 17, 2.6);
-    });
+  ({ a, line, amount }) => {
+    const wait = sky?.k === 1 ? 0 : 1;
+    if (wait) effect('mark', p, 0, 21, wait);
+    later(wait, () => multiple(amount, 0, (i) => line(shotAngle(a, i, amount, 0.24), 415, 17)));
   },
 );
 defineMove(
@@ -76,14 +86,15 @@ defineMove(
   'Drum Beating',
   'GRASS',
   'ring',
-  1.44,
-  'Duas ondas de raízes desaceleram quem se aproxima.',
+  1.9,
+  'Ondas de raízes desaceleram o grupo. A terceira batida é maior e 60% mais forte.',
   'left|Giga Drain|Uma terceira onda drena vida.',
-  ({ circle, up, echo }) => {
-    multiple(up ? 3 : 2, 0.19, (i) => {
+  ({ circle, amount, up, echo }) => {
+    if (!echo) p.drumBeat = ((p.drumBeat || 0) + 1) % 3;
+    const strong = !up && p.drumBeat === 0;
+    multiple(amount, 0.25, () => {
       let caught = false;
-      circle(p, 101 + i * 34, 0.89, 'root', (e) => {
-        e.chill = clock + 1.35;
+      circle(p, 130 * (strong ? 1.35 : 1), strong ? 1.6 : 1, 'root', () => {
         caught = true;
       });
       if (caught && up && !echo) heal(1);
@@ -95,13 +106,12 @@ defineMove(
   'Venoshock',
   'POISON',
   'beam',
-  1.53,
+  1.2,
   'Dispara toxinas que causam mais dano em inimigos envenenados.',
   'toxin|Sludge Wave|Uma onda de veneno atinge todos os lados.',
-  ({ up, fire, hit, rank }) => {
-    let n = up ? 20 : 3 + Math.floor(rank / 3);
-    for (let i = 0; i < n; i++)
-      fire(up ? (TAU * i) / n : angle(p, nearest(p) || p) + (i - (n - 1) / 2) * 0.2, 1, 276, 3, 6, (e) => {
+  ({ up, fire, hit, amount, a }) => {
+    for (let i = 0; i < amount; i++)
+      fire(up ? (TAU * i) / amount : shotAngle(a, i, amount, 0.2), 1, 276, 3, 6, (e) => {
         if (e.ailment?.kind === 0) hit(e, 0.6);
       });
   },
@@ -111,13 +121,14 @@ defineMove(
   'Toxic Spikes',
   'POISON',
   'star',
-  1.42,
+  1.4,
   'Espalha espinhos tóxicos à sua volta.',
   'barb|Barb Barrage|Cria espinhos também sob três alvos.',
-  ({ circle, mine, up }) => {
-    const o = { x: p.x, y: p.y };
-    multiple(4, 0.45, () => circle(o, 78, 0.62, 'root'));
-    if (up) nearby(3).forEach((t) => mine(t, 51, 0.19, 1.2, 'root'));
+  ({ mine, amount }) => {
+    for (let i = 0; i < amount; i++) {
+      const a = clock + (i * TAU) / amount;
+      mine({ x: p.x + 38 * Math.cos(a), y: p.y + 38 * Math.sin(a) }, 64, 0.35, 1, 'root');
+    }
   },
 );
 defineMove(
@@ -125,12 +136,12 @@ defineMove(
   'Pin Missile',
   'BUG',
   'beam',
-  1.3,
+  1.2,
   'Atira uma série de agulhas perfurantes.',
   'powder|Megahorn|Uma investida de energia abre caminho pela horda.',
-  ({ fire, line, rank, up, a }) => {
-    multiple(4 + Math.floor(rank / 2), 0.07, (i) => fire(a + 0.08 * Math.sin(i * 2), 0.64, 382, 2, 4));
-    if (up) line(a, 306, 23, 1.9);
+  ({ fire, line, amount, up, a }) => {
+    multiple(amount, 0.07, (i) => fire(a + 0.08 * Math.sin(i * 2), 1, 382, 2, 4));
+    if (up) line(a, 306, 23);
   },
 );
 defineMove(
@@ -138,13 +149,27 @@ defineMove(
   'Gyro Ball',
   'STEEL',
   'ring',
-  1.9,
-  'Uma esfera de aço atravessa inimigos e volta.',
+  0.25,
+  'Engrenagens giram à sua volta e causam mais dano se você ficar parado.',
   'coat|Gear Grind|Duas engrenagens cruzam o caminho de volta.',
-  ({ a, fire, up }) => {
-    for (let d of up ? [-0.24, 0.24] : [0]) {
-      let b = fire(a + d, 1.47, 218, 30, 13);
-      b.returnAt = 0.67;
+  ({ a, fire, up, amount, stats, hit }) => {
+    if (up) {
+      multiple(amount, 0, (i) => {
+        fire(shotAngle(a, i, amount, 0.48), 1, 320, 30, 13).returnAt = 0.67;
+      });
+      return;
+    }
+    const power = clamp(1 + 2.5 * (1 - (p.moving ? walkSpeed() : 0) / 142), 0.7, 2.2);
+    for (let i = 0; i < amount; i++) {
+      const dir = clock * stats.speed + (i * TAU) / amount;
+      const o = { x: p.x + 71 * stats.area * Math.cos(dir), y: p.y + 71 * stats.area * Math.sin(dir) };
+      effect('ring', o, 5, 19 * stats.area, 0.27);
+      hitProps(o.x, o.y, 19 * stats.area);
+      for (const t of nearby(Infinity, o, 19 * stats.area))
+        if (!(t.gearHit > clock)) {
+          hit(t, power);
+          t.gearHit = clock + 0.45;
+        }
     }
   },
 );
@@ -153,50 +178,56 @@ defineMove(
   'Dragon Tail',
   'DRAGON',
   'wing',
-  1.29,
+  1.8,
   'Varre um arco amplo e afasta o grupo.',
   'fang|Breaking Swipe|Uma segunda varrida atordoa os inimigos.',
-  ({ cut, a, up }) => {
-    multiple(up ? 2 : 1, 0.23, (i) =>
-      cut(a, 138, 1.93, 1.38, (e) => {
+  ({ cut, a, up, amount }) =>
+    multiple(up ? Math.max(2, amount) : amount, 0.23, (i) =>
+      cut(a, 138, 1.93, 1, (e) => {
         if (!e.big) {
-          let d = angle(p, e);
+          const d = angle(p, e);
           e.x += Math.cos(d) * 28;
           e.y += Math.sin(d) * 28;
           if (i) e.frozen = clock + 0.47;
         }
       }),
-    );
-  },
+    ),
 );
 defineMove(
   'gust',
   'Gust',
   'FLYING',
   'wing',
-  1.5,
+  3,
   'Cria um vendaval no alvo mais próximo.',
   'feather|Hurricane|Três ciclones seguem o grupo de inimigos.',
-  ({ mine, up }) => {
-    multiple(up ? 3 : 1, 0.22, () => {
+  ({ mine, amount }) =>
+    multiple(amount, 0.22, () => {
       let e = nearest(p);
-      if (e) mine(e, 72, 0.13, 1.3, 'ring', (t) => (t.chill = clock + 0.91));
-    });
-  },
+      if (e) mine(e, 72, 0.13, 1, 'ring', (t) => (t.chill = clock + 0.91));
+    }),
 );
 defineMove(
   'roost',
   'Roost',
   'FLYING',
   'heart',
-  7.4,
-  'Recupera vida e protege você por um breve instante.',
+  0.25,
+  'Fique parado para recuperar vida. Uma rajada de vento protege o pouso.',
   'left|Oblivion Wing|Drena também os inimigos atingidos por um raio.',
-  ({ rank, line, up, a, echo }) => {
-    heal(Math.ceil((5 + rank) * (echo ? 0.5 : 1)));
-    p.inv = Math.max(p.inv, 0.41);
-    effect('ring', p, 0, 43);
-    if (up) line(a, 315, 15, 1.6, () => heal(1));
+  ({ rank, line, up, a, echo, stats, circle }) => {
+    if (up) {
+      line(a, 315, 15, 1, () => heal(1));
+      return;
+    }
+    const time = clock - (p.standingSince ?? clock),
+      quick = hasPath('roost', 'surge'),
+      deep = hasPath('roost', 'tempo');
+    const wait = (rank < 4 ? 1 : rank < 7 ? 0.8 : 0.6) * (quick ? 0.5 : 1) * (deep ? 1.4 : 1);
+    if (time < wait) return;
+    if (time - wait < stats.cooldown) circle(p, 84);
+    const rate = [0.02, 0.02, 0.025, 0.025, 0.025, 0.03, 0.03, 0.035][rank - 1];
+    heal(p.max * rate * stats.cooldown * (quick ? 0.7 : 1) * (deep ? 1.6 : 1) * (echo ? 0.5 : 1));
   },
 );
 defineMove(
@@ -204,14 +235,20 @@ defineMove(
   'Rapid Spin',
   'NORMAL',
   'ring',
-  1.35,
+  4,
   'Gira a carapaça, repele ataques e reduz o dano recebido.',
   '',
-  ({ circle, rank }) => {
-    p.guardUntil = clock + 0.69;
-    multiple(3, 0.19, (i) => {
-      circle(p, 84 + i * 21 + rank * 2, 0.8);
-      shots = shots.filter((b) => !b.bad || dist(b, p) > 68);
+  ({ circle, duration }) => {
+    p.guardUntil = clock + duration;
+    multiple(Math.ceil(duration / 0.25), 0.25, () => {
+      circle(p, 34, 1, 'ring', (e) => {
+        if (!e.big) {
+          let dir = angle(p, e);
+          e.x += Math.cos(dir) * 21;
+          e.y += Math.sin(dir) * 21;
+        }
+      });
+      shots = shots.filter((b) => !b.bad || dist(b, p) > 45);
     });
   },
 );
@@ -220,12 +257,12 @@ defineMove(
   'Razor Shell',
   'WATER',
   'wing',
-  0.85,
+  1.2,
   'Corta os inimigos à frente com uma concha afiada.',
   'crown|Liquidation|O corte solta uma onda perfurante.',
-  ({ cut, line, a, up }) => {
-    cut(a, 134, 1.35, 1.65);
-    if (up) line(a, 285, 23, 1.26);
+  ({ cut, line, a, up, amount }) => {
+    multiple(amount, 0.14, (i) => cut(a + (i % 2) * Math.PI, 134, 1.35));
+    if (up) line(a, 285, 23);
   },
 );
 defineMove(
@@ -233,22 +270,22 @@ defineMove(
   'Flash Cannon',
   'STEEL',
   'beam',
-  1.68,
+  2.2,
   'Dispara luz concentrada em linha reta.',
   'coat|Steel Beam|O feixe pulsa três vezes na mesma direção.',
-  ({ line, up, a }) => multiple(up ? 3 : 1, 0.11, () => line(a, 369, 12, 1.88)),
+  ({ line, up, a, amount }) => multiple(up ? Math.max(3, amount) : amount, 0.11, (i) => line(a, 369, 12)),
 );
 defineMove(
   'brine',
   'Brine',
   'WATER',
   'drop',
-  1.47,
+  1.5,
   'Jatos de salmoura finalizam alvos com menos da metade da vida.',
   'dice|Water Spout|Lança colunas de água sob os alvos.',
-  ({ fire, up, mine }) => {
-    for (let t of nearby(up ? 5 : 3)) {
-      let m = t.hp < t.max / 2 ? 2.1 : 1.07;
+  ({ fire, up, mine, amount }) => {
+    for (let t of nearby(amount)) {
+      const m = t.hp < t.max / 2 ? 2 : 1;
       if (up) mine(t, 39, 0.17, m);
       else fire(angle(p, t), m, 357, 2);
     }
@@ -259,14 +296,14 @@ defineMove(
   'Sheer Cold',
   'ICE',
   'star',
-  2.65,
+  3.5,
   'Marca uma área e congela os inimigos comuns.',
   'frost|Glacial Lance|Estilhaços atravessam os alvos congelados.',
   ({ target, mine, up, a, line }) => {
-    mine(target, 85, 0.37, 2, 'ring', (e) => {
+    mine(target, 85, 0.37, 1, 'ring', (e) => {
       if (!e.big) e.frozen = clock + 1.1;
     });
-    if (up) later(0.49, () => line(a, 380, 21, 2.3));
+    if (up) later(0.49, () => line(a, 380, 21));
   },
 );
 defineMove(
@@ -274,13 +311,15 @@ defineMove(
   'Water Shuriken',
   'WATER',
   'star',
-  0.81,
+  0.9,
   'Arremessa estrelas de água em rajadas rápidas.',
   'speed|Aqua Cutter|As estrelas abrem um leque de cortes de água.',
-  ({ fire, rank, up, a }) => {
-    const n = 3 + Math.floor(rank / 3);
-    multiple(n, 0.055, (i) =>
-      fire(a + (up ? 0.16 : 0.069) * (i - (n - 1) / 2), 0.72, 390, up ? 6 : 2, up ? 9 : 6),
-    );
+  ({ fire, amount, up, a }) => {
+    const targets = nearby(amount);
+    multiple(amount, 0.05, (i) => {
+      const b = fire(shotAngle(a, i, amount, 0.5), 1, 390, up ? 6 : 2, up ? 9 : 6);
+      b.target = targets[i];
+      b.len = 1.6;
+    });
   },
 );

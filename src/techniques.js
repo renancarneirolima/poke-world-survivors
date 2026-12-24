@@ -6,12 +6,20 @@ function nearby(count = 1, o = p, reach = 440) {
     .slice(0, count);
 }
 function heal(amount) {
+  if (p.hp >= p.max || p.hp <= 0) return;
+  p.pendingHeal = (p.pendingHeal || 0) + amount * rules().heal;
+  amount = Math.floor(p.pendingHeal);
+  p.pendingHeal -= amount;
   let hp = Math.min(p.max, p.hp + amount);
   if (hp === p.hp) return;
   numbers.push({ x: p.x, y: p.y - 22, age: 0, len: 0.58, c: '#abff7c', text: '+' + (hp - p.hp), dx: 0 });
   p.hp = hp;
 }
 function multiple(count, spacing, fn) {
+  if (!spacing) {
+    for (let i = 0; i < count; i++) fn(i);
+    return;
+  }
   fn(0);
   for (let i = 1; i < count; i++) later(i * spacing, () => fn(i));
 }
@@ -21,33 +29,33 @@ function act(key, target, echo = false) {
   const skill = techniques[key],
     k = skill.k,
     up = !!p.evolved[key];
-  let paired = recipeItems[key];
-  let boost = trinkets[paired] ? 1 + 0.12 * p[paired] : 1;
-  let size = areaScale() * (up ? 1.22 : 1),
+  const stats = attackStats(key, rank, up);
+  const size = stats.area,
     a = angle(p, target),
-    one = true;
-  const force = (21 + rank * 5 + p.lv * 0.9) * boostHit(key) * boost * (up ? 1.62 : 1) * (echo ? 0.5 : 1);
+    force = stats.damage * (echo ? 0.5 : 1);
+  let one = true;
   function hit(e, mul = 1, crit = false) {
     if (!e || e.hp <= 0) return;
     damage(e, force * mul, k, crit, false, skill.tag);
     if (one && hasPath(key, 'surge')) explode(e.x, e.y, 48, force * 0.48, k, skill.tag);
     one = false;
-    if (skill.tag <= 2) inflict(e, skill.tag);
-    if (skill.tag === 4) inflict(e, 0, true);
-    if (skill.tag === 9) e.chill = clock + 1.3;
+    attackStatus(e, stats, force * mul);
   }
   function fire(dir = a, mul = 1, speed = 300, count = 1, r = 6, after = null, origin = p) {
+    if (stats.speed > 30) speed = stats.speed * shotScale;
+    if (Number.isFinite(stats.pierce)) count = stats.pierce;
     shoot(origin, dir, k, force * mul, speed, r * size, count);
     let b = shots.at(-1);
     b.icon = skill.icon;
     b.impact = (e) => {
-      hit(e, mul, Math.random() < 0.1 + 0.05 * p.lens);
+      hit(e, mul);
       if (after) after(e, b);
     };
     return b;
   }
   function circle(o, r, mul = 1, style = 'ring', after = null) {
     r *= size;
+    hitProps(o.x, o.y, r);
     effect(style, o, k, r, 0.37);
     for (let e of nearby(Infinity, o, r)) {
       hit(e, mul);
@@ -56,6 +64,10 @@ function act(key, target, echo = false) {
   }
   function cut(dir = a, reach = 105, arc = 0.98, mul = 1, after = null) {
     const r = reach * size;
+    for (let i = -1; i <= 1; i++) {
+      const dirHit = dir + i * arc * 0.68;
+      sliceProps(p.x, p.y, p.x + Math.cos(dirHit) * r, p.y + Math.sin(dirHit) * r, r * 0.24);
+    }
     effect('cut', p, k, r * 0.71, 0.26, dir, 19);
     for (let e of nearby(Infinity, p, r)) {
       let diff = dir - angle(p, e);
@@ -66,6 +78,7 @@ function act(key, target, echo = false) {
     }
   }
   function line(dir = a, len = 320, width = 12, mul = 1, after = null) {
+    sliceProps(p.x, p.y, p.x + len * Math.cos(dir), p.y + len * Math.sin(dir), width * size);
     lineAttack(p, dir, len, width * size, k, (e) => {
       hit(e, mul);
       if (after) after(e);
@@ -76,7 +89,25 @@ function act(key, target, echo = false) {
     effect('mark', where, k, r * size, delay);
     later(delay, () => circle(where, r, mul, style, after));
   }
-  skill.cast({ key, rank, k, up, size, hit, fire, circle, cut, line, mine, target, a, echo });
+  skill.cast({
+    key,
+    rank,
+    stats,
+    amount: stats.amount,
+    duration: stats.duration,
+    k,
+    up,
+    size,
+    hit,
+    fire,
+    circle,
+    cut,
+    line,
+    mine,
+    target,
+    a,
+    echo,
+  });
   if (!echo && hasPath(key, 'echo'))
     later(0.28, () => {
       let t = nearest(p);
@@ -84,13 +115,19 @@ function act(key, target, echo = false) {
     });
 }
 function runTechniques(target) {
-  if (!target) return;
+  if (p.moving || p.standingSince === undefined) p.standingSince = clock;
   for (let key of Object.keys(p.moves)) {
     const move = techniques[key];
     if (!move || p.cooldowns[key] > clock) continue;
+    if (!target) {
+      if (key === 'roost' && !p.evolved[key] && !p.moving) {
+        p.cooldowns[key] = clock + attackStats(key).cooldown;
+        act(key, p);
+      }
+      continue;
+    }
     const isFirst = key === opening();
-    const delay =
-      ((move.seconds * paceOf(key)) / (1 + 0.033 * (p.moves[key] - 1) + 0.007 * p.lv)) * (isFirst ? 0.84 : 1);
+    const delay = attackStats(key).cooldown * (key === 'mach' && p.moving && !p.evolved[key] ? 0.7 : 1);
     p.cooldowns[key] = clock + delay;
     const cast = () => {
       let t = target.hp > 0 ? target : nearest(p);
@@ -102,7 +139,13 @@ function runTechniques(target) {
 }
 function seedFoe(e, strong = false) {
   if (e.hp <= 0) return;
-  e.bud = { until: clock + 2.65, next: e.bud?.next ?? clock + 0.48, strong };
+  const s = attackStats('leech');
+  e.bud = {
+    until: clock + s.time,
+    next: e.bud?.next ?? clock + 0.5,
+    power: s.damage * s.power * 0.5,
+    strong,
+  };
 }
 function tickFoe(e) {
   const bud = e.bud;
@@ -112,8 +155,8 @@ function tickFoe(e) {
     return;
   }
   if (bud.next > clock) return;
-  bud.next = clock + 0.55;
-  damage(e, 7 + Math.floor(p.lv * 0.35), 0);
+  bud.next += 0.5;
+  damage(e, bud.power, 0);
   if ((p.drain || 0) <= clock) {
     heal(1);
     p.drain = clock + 0.9;

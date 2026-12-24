@@ -1,9 +1,9 @@
-family('Chikorita', 'petals basic vine voice solar drum', 'rock roost', 'sludge blade', 13, 3, 1);
-family('Cyndaquil', 'eruption basic trail swift quick wisp', 'orbit solar', 'ball bolt', -4, 6, 9);
-family('Totodile', 'thrash basic crunch ice shell brine', 'tail orbit', 'cold shuriken', 15, 2, 4);
-family('Treecko', 'blade basic pins quick solar drum', 'tail dragon', 'vine venom', -5, 15, 6);
-family('Torchic', 'kick basic orbit quick ball focus', 'mach trail', 'gust solar', 2, 10, 7);
-family('Mudkip', 'mud basic orbit rock quake stones', 'brine shell', 'shuriken sludge', 19, -4, 6);
+family('Chikorita', 'petals basic vine voice solar drum', 'rock roost', 'sludge blade');
+family('Cyndaquil', 'eruption basic trail swift quick wisp', 'orbit solar', 'ball bolt');
+family('Totodile', 'thrash basic crunch ice shell brine', 'tail orbit', 'cold shuriken');
+family('Treecko', 'blade basic pins quick solar drum', 'tail dragon', 'vine venom');
+family('Torchic', 'kick basic orbit quick ball focus', 'mach trail', 'gust solar');
+family('Mudkip', 'mud basic orbit rock quake stones', 'brine shell', 'shuriken sludge');
 sharedGear('silk', 'Silk Scarf', 6, 'wing');
 sharedGear('stone', 'Hard Stone', 6, 'coal');
 sharedGear('glasses', 'Black Glasses', 5, 'ring');
@@ -16,17 +16,17 @@ defineMove(
   'Petal Dance',
   'GRASS',
   'leaf',
-  1.7,
-  'Espalha pétalas em uma espiral que se abre.',
+  2.4,
+  'Pétalas formam uma espiral que acelera a cada um de três ataques.',
   '',
-  ({ fire, a, rank }) => {
-    const n = 10 + rank;
-    multiple(n, 0.062, (i) => {
-      let b = fire(a + i * 2.4, 0.92, 156, 3, 7);
+  ({ fire, a, amount, duration, stats }) => {
+    p.petalBeat = ((p.petalBeat || 0) % 3) + 1;
+    for (let i = 0; i < amount; i++) {
+      const b = fire(a + (TAU * i) / amount, 1, 156, 12, 7);
       b.ultimate = true;
-      b.turn = 1;
-      b.len = 0.95;
-    });
+      b.turn = (stats.speed * (1 + 0.45 * (p.petalBeat - 1))) / 2.8;
+      b.len = duration;
+    }
   },
 );
 defineMove(
@@ -34,13 +34,21 @@ defineMove(
   'Eruption',
   'FIRE',
   'flame',
-  1.87,
+  3,
   'Bombardeia grupos. Quanto mais vida, mais forte a erupção.',
   '',
-  ({ rank, mine, circle }) => {
-    let power = 1 + p.hp / p.max;
-    for (let foe of nearby(3 + Math.floor(rank / 3))) mine(foe, 52, 0.32, power);
-    circle(p, 73, power * 0.69);
+  ({ mine, amount }) => {
+    const foes = nearby(amount),
+      power = 0.3 + (0.7 * p.hp) / p.max;
+    for (let i = 0; i < amount; i++) {
+      const a = Math.random() * TAU,
+        d = 62 + Math.random() * 188;
+      const o =
+        i % 2 === 0 && foes.length
+          ? foes[Math.floor(Math.random() * foes.length)]
+          : { x: p.x + d * Math.cos(a), y: p.y + 0.8 * d * Math.sin(a) };
+      mine(o, 36, 0.32 + i * 0.09, power);
+    }
   },
 );
 defineMove(
@@ -48,13 +56,17 @@ defineMove(
   'Thrash',
   'NORMAL',
   'star',
-  1.92,
+  5.5,
   'Golpeia alvos próximos em sequência e depois descansa.',
   '',
-  ({ cut, rank }) => {
-    multiple(5 + Math.floor(rank / 3), 0.155, () => {
-      let t = nearest(p);
-      if (t) cut(angle(p, t), 152, 1.16, 0.91);
+  ({ cut, amount, duration }) => {
+    multiple(Math.ceil(amount * duration), 1 / amount, () => {
+      const t = nearest(p);
+      if (t) cut(angle(p, t), 96, 1.16);
+    });
+    later(duration, () => {
+      p.pace -= 57;
+      later(1, () => (p.pace += 57));
     });
   },
 );
@@ -63,28 +75,28 @@ defineMove(
   'Disarming Voice',
   'FAIRY',
   'wing',
-  1.76,
+  1.6,
   'Ondas encantam e desaceleram os perseguidores.',
   'fairy|Alluring Voice|O encanto paralisa os alvos comuns.',
-  ({ circle, up }) =>
-    multiple(up ? 3 : 2, 0.18, (i) =>
-      circle(p, 90 + 53 * i, 0.85, 'ring', (e) => {
+  ({ fire, amount, a, up }) => {
+    for (let i = 0; i < amount; i++)
+      fire(a + (i * TAU) / amount, 1, 260, 1, 9, (e) => {
         e.chill = clock + 1.5;
         if (up && !e.big) e.frozen = clock + 0.45;
-      }),
-    ),
+      });
+  },
 );
 defineMove(
   'rock',
   'Rock Tomb',
   'ROCK',
   'coal',
-  1.96,
-  'Pedras caem no caminho de três inimigos.',
+  2.2,
+  'Pedras caem no caminho dos inimigos.',
   'stone|Stone Edge|Agulhas de pedra cobrem os flancos.',
-  ({ mine, up, fire }) => {
-    nearby(3).forEach((t) => mine(t, 43, 0.28, 1.4, 'root', (e) => (e.chill = clock + 1.2)));
-    if (up) for (let i = 0; i < 12; i++) fire((i * TAU) / 12, 1.04, 262, 3);
+  ({ mine, up, fire, amount }) => {
+    nearby(amount).forEach((t) => mine(t, 43, 0.28, 1, 'root'));
+    if (up) for (let i = 0; i < 12; i++) fire((i * TAU) / 12, 1, 262, 3);
   },
 );
 defineMove(
@@ -92,12 +104,14 @@ defineMove(
   'Swift',
   'NORMAL',
   'star',
-  1.24,
+  1.25,
   'Estrelas perseguem alvos diferentes.',
   'silk|Tri Attack|As estrelas aplicam efeitos de fogo, gelo e choque.',
-  ({ fire, up, rank }) => {
-    nearby(3 + Math.floor(rank / 2)).forEach((e, i) => {
-      let b = fire(
+  ({ fire, up, amount }) => {
+    const targets = nearby(amount);
+    for (let i = 0; i < amount && targets.length; i++) {
+      const e = targets[i % targets.length];
+      const b = fire(
         angle(p, e),
         1,
         285,
@@ -113,7 +127,7 @@ defineMove(
       );
       b.target = e;
       if (up) b.k = [1, 2, 6][i % 3];
-    });
+    }
   },
 );
 defineMove(
@@ -121,12 +135,12 @@ defineMove(
   'Quick Attack',
   'NORMAL',
   'beam',
-  1.14,
+  2.4,
   'Um vulto dispara em linha reta e corta vários alvos.',
   'silk|Extreme Speed|O vulto volta pelo lado oposto.',
-  ({ line, a, up }) => {
-    line(a, 218, 9, 1.44);
-    if (up) line(a + Math.PI, 280, 12, 1.55);
+  ({ line, a, up, amount }) => {
+    multiple(amount, 0.14, () => line(a, 218, 9));
+    if (up) line(a + Math.PI, 280, 12);
   },
 );
 defineMove(
@@ -134,12 +148,12 @@ defineMove(
   'Crunch',
   'DARK',
   'coal',
-  1.11,
+  1.6,
   'Morde o inimigo mais próximo e o retém.',
   'glasses|Jaw Lock|Morde três alvos e prende por mais tempo.',
-  ({ up, hit }) => {
-    for (let e of nearby(up ? 3 : 1, p, 186)) {
-      hit(e, 2);
+  ({ up, hit, amount }) => {
+    for (let e of nearby(amount, p, 186)) {
+      hit(e);
       if (!e.big) e.frozen = clock + (up ? 0.79 : 0.33);
       for (let s of [-1, 1]) effect('cut', e, 5, 22, 0.27, s * 1.57, 9);
     }
@@ -150,11 +164,11 @@ defineMove(
   'Leaf Blade',
   'GRASS',
   'leaf',
-  0.79,
+  1.5,
   'Lâmina de folhas corta um arco à frente.',
   'wideLens|Trailblaze|Deixa um rastro de folhas cortantes.',
-  ({ cut, up, circle, a }) => {
-    cut(a, 146, 1.59, 1.55);
+  ({ cut, up, circle, a, amount }) => {
+    multiple(amount, 0.12, (i) => cut(a + Math.PI * (i % 2), 146, 1.59));
     if (up) multiple(4, 0.14, () => circle(p, 58, 0.51, 'root'));
   },
 );
@@ -163,32 +177,34 @@ defineMove(
   'Double Kick',
   'FIGHTING',
   'star',
-  0.95,
+  1.3,
   'Dois chutes rápidos. O segundo empurra o alvo.',
   '',
-  ({ cut }) =>
-    multiple(2, 0.16, (i) => {
-      let t = nearest(p);
-      if (t)
-        cut(angle(p, t), 127, 1.03, i ? 1.13 : 0.87, (e) => {
+  ({ cut, a, amount }) => {
+    multiple(amount, 0.05, (j) =>
+      multiple(2, 0.15, (i) =>
+        cut(a + (TAU * j) / amount, 68, 1.03, i ? 1.5 : 1, (e) => {
           if (i && !e.big) {
-            const a = angle(p, e);
-            e.x += 24 * Math.cos(a);
-            e.y += 24 * Math.sin(a);
+            const d = angle(p, e);
+            e.x += 24 * Math.cos(d);
+            e.y += 24 * Math.sin(d);
           }
-        });
-    }),
+        }),
+      ),
+    );
+  },
 );
 defineMove(
   'mach',
   'Mach Punch',
   'FIGHTING',
   'beam',
-  0.62,
-  'Soco veloz rompe a primeira fileira.',
+  1.1,
+  'Uma série de socos termina em onda de choque. Andar reduz a recarga em 30%.',
   'belt|Superpower|O impacto cria uma onda de choque.',
-  ({ line, circle, a, up }) => {
-    line(a, 166, 19, 1.37);
+  ({ line, circle, a, up, amount, cut }) => {
+    multiple(amount, 0.09, (i) => cut(a + (i % 2 ? 0.3 : -0.3), 61, 0.92));
+    later(0.09 * (amount - 1) + 0.05, () => line(a, 212, 15, 0.6));
     if (up) circle(p, 115, 0.77);
   },
 );
@@ -197,18 +213,21 @@ defineMove(
   'Focus Punch',
   'FIGHTING',
   'star',
-  2.08,
-  'Acumula força e desfere um soco pesado.',
+  0.2,
+  'Carrega um soco pesado enquanto você evita dano. Ataca quando o alvo chega perto.',
   'belt|Sky Uppercut|O impacto atordoa e acerta duas vezes.',
-  ({ cut, a, up }) => {
-    effect('mark', p, 1, 20, 0.39);
-    later(0.39, () =>
-      multiple(up ? 2 : 1, 0.15, () =>
-        cut(a, 154, 1.35, 2.92, (e) => {
-          if (up && !e.big) e.frozen = clock + 0.7;
-        }),
-      ),
+  ({ cut, circle, a, up, amount, target }) => {
+    const steps = hasPath('focus', 'tempo') ? 5 : 8;
+    p.chargeFist = Math.min((p.chargeFist || 0) + 1, steps);
+    if (p.chargeFist < steps || dist(p, target) > 96 + target.r) return;
+    p.chargeFist = 0;
+    p.inv = Math.max(p.inv, 0.4);
+    multiple(amount, 0.15, () =>
+      cut(a, 111, 1.35, 1, (e) => {
+        if (up && !e.big) e.frozen = clock + 0.7;
+      }),
     );
+    circle(target, 71, 0.5);
   },
 );
 defineMove(
@@ -216,11 +235,14 @@ defineMove(
   'Mud Shot',
   'GROUND',
   'coal',
-  0.91,
+  1.8,
   'Lança lama que explode e atrasa o grupo.',
   '',
-  ({ fire, circle, a }) => {
-    fire(a, 1.04, 260, 1, 8, (e) => circle(e, 54, 0.68, 'ring', (t) => (t.chill = clock + 1.67)));
+  ({ fire, circle, a, amount }) => {
+    for (let i = 0; i < amount; i++)
+      fire(shotAngle(a, i, amount, 0.25), 1, 260, 1, 8, (e) =>
+        circle(e, 54, 0.68, 'ring', (t) => (t.chill = clock + 1.67)),
+      );
   },
 );
 defineMove(
@@ -228,14 +250,14 @@ defineMove(
   'Earthquake',
   'GROUND',
   'ring',
-  2.26,
+  3.2,
   'Abala o solo e atinge todos ao redor.',
   'sand|Fissure|Uma fissura rasga o chão em linha reta.',
-  ({ a, circle, up, mine }) => {
-    circle(p, 148, 1.62);
+  ({ a, circle, up, mine, amount }) => {
+    circle(p, 148);
     if (up)
-      for (let i = 1; i <= 7; i++)
-        mine({ x: p.x + i * 41 * Math.cos(a), y: p.y + i * 41 * Math.sin(a) }, 36, 0.08 * i, 1.25, 'root');
+      for (let i = 1; i <= amount; i++)
+        mine({ x: p.x + i * 41 * Math.cos(a), y: p.y + i * 41 * Math.sin(a) }, 36, 0.08 * i, 1, 'root');
   },
 );
 defineMove(
@@ -243,13 +265,13 @@ defineMove(
   'Stealth Rock',
   'ROCK',
   'gem',
-  2.4,
+  8,
   'Espalha pedras que explodem com atraso.',
   'stone|Stone Axe|Acrescenta duas armadilhas e um golpe de machado.',
-  ({ a, mine, up, cut }) => {
-    if (up) cut(a, 138, 1.25, 1.5);
-    nearby(up ? 5 : 3).forEach((t, i) =>
-      mine({ x: t.x + (p.x - t.x) * 0.22, y: t.y + (p.y - t.y) * 0.22 }, 53, 0.45 + i * 0.04, 1.71),
+  ({ a, mine, up, cut, amount }) => {
+    if (up) cut(a, 138, 1.25);
+    nearby(amount).forEach((t, i) =>
+      mine({ x: t.x + (p.x - t.x) * 0.22, y: t.y + (p.y - t.y) * 0.22 }, 53, 0.45 + i * 0.04),
     );
   },
 );

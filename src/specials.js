@@ -90,7 +90,7 @@ function specialName(stage = 0, i = starter) {
   ][specialKind(i)][stage === 2 ? 1 : 0];
 }
 function rechargeTime() {
-  return [12, DASH_CD, 12, 10][specialKind()];
+  return [11, DASH_CD, 12, 10][specialKind()];
 }
 function specialPose() {
   if (!p.skillPose) return;
@@ -108,11 +108,11 @@ function specialHint() {
     ' · ' +
     [
       stage === 2
-        ? 'Raízes prendem e semeiam os sobreviventes. Recarga de 12 s.'
-        : 'Raízes prendem grupos ao redor dos alvos. Recarga de 12 s.',
+        ? 'Raízes prendem e semeiam os sobreviventes. Recarga de 11 s.'
+        : 'Raízes prendem grupos ao redor dos alvos. Recarga de 11 s.',
       stage === 2
-        ? 'Avance, exploda e incendeie o chão na chegada. Recarga de 8 s.'
-        : 'Avance na direção do movimento e exploda na chegada. Recarga de 8 s.',
+        ? 'Avance, exploda e incendeie o chão na chegada. Recarga de 10 s.'
+        : 'Avance na direção do movimento e exploda na chegada. Recarga de 10 s.',
       stage === 2
         ? 'Uma rajada em leque atravessa a horda e dissipa disparos. Recarga de 12 s.'
         : 'Um jato de água atravessa a horda e dissipa disparos. Recarga de 12 s.',
@@ -126,7 +126,10 @@ function superMove() {
   if (mode !== 'play' || p.ult > 0 || p.dash) return;
   const kind = specialKind(),
     final = p.form === 2;
-  if (kind === 1) return launchDash();
+  if (kind === 1) {
+    launchDash();
+    return comboMove(DASH_TIME);
+  }
   if (kind === 3 && (!nearest(p) || dist(p, nearest(p)) > 280)) {
     say('Aproxime-se de um alvo', 0.8);
     return;
@@ -135,7 +138,8 @@ function superMove() {
   say(specialName(p.form), 1.05);
   p.inv = Math.max(p.inv, 1.05);
   p.ult = rechargeTime();
-  const power = (72 + p.lv * 3) * (final ? 1.4 : 1),
+  comboMove(0);
+  const power = (final ? (kind === 2 ? 52 : 54) : 30) * (1 + 0.04 * (p.lv - 1)),
     target = nearest(p),
     a = target ? angle(p, target) : p.angle;
   if (kind === 2) {
@@ -186,4 +190,17 @@ function superMove() {
         explode(p.x, p.y, final && i === 3 ? 97 : 69, power * 0.64, 0);
       });
   }
+}
+
+function comboMove(delay) {
+  if (!p.metro) return;
+  later(delay, () => {
+    const pool = Object.keys(p.moves).filter((k) => k !== 'trail');
+    for (let i = 0; i < p.metro && pool.length; i++) {
+      const [key] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+      if (key === 'orbit') p.orbitState = null;
+      else if (techniques[key]) p.cooldowns[key] = 0;
+      else p[key === 'basic' ? 'cd' : key] = 0;
+    }
+  });
 }

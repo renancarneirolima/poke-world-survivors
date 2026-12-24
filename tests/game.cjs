@@ -26,7 +26,7 @@ files.push(
   'kalos-alola',
   'galar-paldea',
 );
-files.push('field', 'world');
+files.push('field', 'world', 'cabins');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -209,3 +209,22 @@ gift(0);gift(5);gift(6);gift(3)
 assert.equal(p.hp,50);assert.equal(p.xp,needXP());assert.equal(p.prizes,1);assert.equal(p.ult,0)
 `);
 console.log('OK · bônus do mapa e coleta única');
+
+run(`
+function burst(){}
+mapSeed=284;clock=2;p={x:0,y:0,prizes:0,hp:4,max:100,ult:4}
+resetField()
+for(let i=0;i<2;i++){
+ let h=district(i,0).find(o=>o.kind===-1)
+ assert(landmarkSpace(h.x,h.y))
+ p.x=h.x;p.y=h.y-32
+ p.dash={};updateField(1);assert(!spent.has(h.key))
+ p.dash=null;updateField(.2);assert(!spent.has(h.key))
+ p.y+=110;updateField(.5);p.y-=110;updateField(.26);assert(!spent.has(h.key))
+ updateField(.3);assert(spent.has(h.key))
+ updateField(1);assert.equal(p.prizes,1)
+}
+assert.equal(p.hp,100);assert.equal(p.ult,0)
+resetField();assert.equal(spent.size,0)
+`);
+console.log('OK · entrada, saída, baú e cura nas casas');

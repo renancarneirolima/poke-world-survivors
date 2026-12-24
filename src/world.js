@@ -339,6 +339,62 @@ function weather(g, w, h, m, time, amt = 60, dx = 0, dy = 0) {
 }
 // The art and the walking lanes share one coordinate system.
 // Everything rooted below a lane is painted after its walkers.
+function drawCottage(g, x, y, k, lights = [], chimneys = [], snow = true) {
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  const box = (x, y, w, h, c) => rect(g, x, y, w, h, c);
+  pixoval(g, 3, 1, 41, 7, '#34478488');
+  box(-33, -40, 66, 42, '#30203d');
+  box(-30, -35, 60, 33, '#9c5352');
+  for (let i = 0; i < 7; i++) box(-30, -33 + 5 * i, 60, 2, '#c6755d');
+  for (let i of [-30, -11, 8, 27]) box(i, -35, 4, 35, '#582f43');
+  box(-8, -24, 16, 25, '#3b263f');
+  box(-6, -22, 12, 21, '#904349');
+  box(-4, -19, 8, 8, '#ffb858');
+  box(2, -9, 2, 3, '#f7dc94');
+  box(-11, 0, 22, 3, '#705074');
+  box(-13, 3, 26, 3, '#c0c9eb');
+  for (let i of [-19, 19]) {
+    box(i - 8, -24, 16, 19, '#382743');
+    box(i - 6, -22, 12, 13, '#ff9a3e');
+    box(i - 4, -20, 8, 11, '#ffed85');
+    box(i - 1, -22, 2, 14, '#a45441');
+    box(i - 6, -17, 12, 2, '#a45441');
+    box(i - 9, -9, 18, 3, '#d0e9ff');
+    lights.push([x + i * k, y - 14 * k, 22 * k]);
+  }
+  box(18, -65, 11, 26, '#432b47');
+  box(21, -62, 6, 22, '#9d5756');
+  box(16, -66, 15, 4, '#462e48');
+  box(16, -69, 15, 4, '#def4ff');
+  chimneys.push([x + 24 * k, y - 69 * k]);
+  for (let i = 0; i < 16; i++) {
+    let a = 21 + i * 1.3;
+    box(-a, -61 + i * 2, a * 2, 4, '#382045');
+    box(
+      -a + 2,
+      -61 + i * 2,
+      2 * a - 4,
+      2,
+      snow ? (i < 11 ? '#c1d9fc' : i < 13 ? '#7799d6' : '#a54453') : i % 3 === 1 ? '#ac3c46' : '#e45940',
+    );
+    if (i < 6) box(-a + 3, -61 + i * 2, a * 1.55, 2, snow ? '#eefaff' : '#ff9f58');
+  }
+  for (let i = 0; i <= 15; i++) {
+    let a = i * 1.22;
+    box(-a - 3, -63 + i * 2, a * 2 + 6, 4, '#d0ebff');
+    box(-a, -61 + i * 2, a * 2, 4, '#512941');
+    if (i >= 4) box(-a + 4, -61 + i * 2, a * 2 - 8, 3, '#ac5351');
+  }
+  pixoval(g, 0, -40, 7, 7, '#422341');
+  pixoval(g, 0, -40, 5, 5, '#ffc864');
+  box(-1, -45, 2, 12, '#91384b');
+  box(-5, -41, 11, 2, '#91384b');
+  for (let i = -36; i <= 36; i += 6)
+    box(i, -29 + (i % 4), 2, 3, ['#ff906a', '#fff389', '#59ffe0'][((i + 36) / 6) % 3]);
+  g.restore();
+}
 function village(w, h) {
   const back = cv(w, h),
     front = cv(w, h),
@@ -460,56 +516,7 @@ function village(w, h) {
     pixoval(g, x, y - 37, 6, 2, '#d5edff');
     lights.push([x, y - 29, 26]);
   }
-  function cottage(x, y, k) {
-    g.save();
-    g.translate(x, y);
-    g.scale(k, k);
-    const box = (x, y, w, h, c) => rect(g, x, y, w, h, c);
-    pixoval(g, 3, 1, 41, 7, '#34478488');
-    box(-33, -40, 66, 42, '#30203d');
-    box(-30, -35, 60, 33, '#9c5352');
-    for (let i = 0; i < 7; i++) box(-30, -33 + 5 * i, 60, 2, '#c6755d');
-    for (let i of [-30, -11, 8, 27]) box(i, -35, 4, 35, '#582f43');
-    box(-8, -24, 16, 25, '#3b263f');
-    box(-6, -22, 12, 21, '#904349');
-    box(-4, -19, 8, 8, '#ffb858');
-    box(2, -9, 2, 3, '#f7dc94');
-    box(-11, 0, 22, 3, '#705074');
-    box(-13, 3, 26, 3, '#c0c9eb');
-    for (let i of [-19, 19]) {
-      box(i - 8, -24, 16, 19, '#382743');
-      box(i - 6, -22, 12, 13, '#ff9a3e');
-      box(i - 4, -20, 8, 11, '#ffed85');
-      box(i - 1, -22, 2, 14, '#a45441');
-      box(i - 6, -17, 12, 2, '#a45441');
-      box(i - 9, -9, 18, 3, '#d0e9ff');
-      lights.push([x + i * k, y - 14 * k, 22 * k]);
-    }
-    box(18, -65, 11, 26, '#432b47');
-    box(21, -62, 6, 22, '#9d5756');
-    box(16, -66, 15, 4, '#462e48');
-    box(16, -69, 15, 4, '#def4ff');
-    chimneys.push([x + 24 * k, y - 69 * k]);
-    for (let i = 0; i < 16; i++) {
-      let a = 21 + i * 1.3;
-      box(-a, -61 + i * 2, a * 2, 4, '#382045');
-      box(-a + 2, -61 + i * 2, 2 * a - 4, 2, i < 11 ? '#c1d9fc' : i < 13 ? '#7799d6' : '#a54453');
-      if (i < 6) box(-a + 3, -61 + i * 2, a * 1.55, 2, '#eefaff');
-    }
-    for (let i = 0; i <= 15; i++) {
-      let a = i * 1.22;
-      box(-a - 3, -63 + i * 2, a * 2 + 6, 4, '#d0ebff');
-      box(-a, -61 + i * 2, a * 2, 4, '#512941');
-      if (i >= 4) box(-a + 4, -61 + i * 2, a * 2 - 8, 3, '#ac5351');
-    }
-    pixoval(g, 0, -40, 7, 7, '#422341');
-    pixoval(g, 0, -40, 5, 5, '#ffc864');
-    box(-1, -45, 2, 12, '#91384b');
-    box(-5, -41, 11, 2, '#91384b');
-    for (let i = -36; i <= 36; i += 6)
-      box(i, -29 + (i % 4), 2, 3, ['#ff906a', '#fff389', '#59ffe0'][((i + 36) / 6) % 3]);
-    g.restore();
-  }
+  const cottage = (x, y, k) => drawCottage(g, x, y, k, lights, chimneys);
   for (let i = 0; i < w; i += 14 + ~~(r() * 14)) {
     if (Math.abs(i - river(h * 0.5)) < rw + 16) continue;
     tree(g, i, h * (0.49 + r() * 0.036), snow, 0.47 + r() * 0.44, i % 5);

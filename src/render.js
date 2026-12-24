@@ -157,6 +157,7 @@ function playfield(g) {
     if (o.type === 'stone') decor(g, o, o.m);
     else trees.push(o);
   }
+  paintCabins(g);
   for (let l of loot) {
     let y = l.y + Math.sin(clock * 5 + l.x) * 1.6;
     if (l.value > 1) glow(g, l.x, y, 20, 2, 0.85);

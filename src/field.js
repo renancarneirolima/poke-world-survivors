@@ -19,6 +19,7 @@ function resetField() {
   fieldArea = '';
   fieldDrops = [];
   p.buffs = {};
+  visit = null;
   refreshField();
 }
 function district(i, j) {
@@ -42,6 +43,13 @@ function district(i, j) {
       kind: start && n === 0 ? 1 : kind,
     });
   }
+  points.push({
+    key: id + '/cabin',
+    kind: -1,
+    x: start ? 197 : X + Math.round(sample() * 368 - 184),
+    y: start ? -18 : Y + Math.round(sample() * 160 - 100),
+    clinic: !start && (i + j) % 2 !== 0,
+  });
   if (siteCache.size > 75) siteCache.delete(siteCache.keys().next().value);
   siteCache.set(id, points);
   return points;
@@ -57,7 +65,11 @@ function refreshField() {
 }
 function landmarkSpace(x, y) {
   const points = district(Math.round(x / 900), Math.round(y / 800));
-  return points.some((o) => Math.abs(o.x - x) < 43 && Math.abs(o.y - y) < 62);
+  return points.some((o) =>
+    o.kind === -1
+      ? Math.abs(o.x - x) < 105 && y > o.y - 134 && y < o.y + 103
+      : Math.abs(o.x - x) < 43 && Math.abs(o.y - y) < 62,
+  );
 }
 function gift(kind) {
   let duration = [0, 15, 12, 0, 6][kind] || 0;
@@ -81,6 +93,7 @@ function checkSupply(o) {
 }
 function updateField(dt) {
   refreshField();
+  visitCabin(dt);
   for (let o of fieldPoints)
     if (o.kind >= 0 && Math.abs(o.x - p.x) < 24 && !spent.has(o.key) && checkSupply(o)) spent.add(o.key);
   fieldDrops = fieldDrops.filter((o) => o.expires > clock && !checkSupply(o));

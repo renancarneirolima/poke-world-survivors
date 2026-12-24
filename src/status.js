@@ -27,7 +27,7 @@ function updateAilment(e) {
     return;
   }
   if (clock >= effect.pulse) {
-    damage(e, effect.power, effect.kind);
+    damage(e, effect.power * (1 + 0.2 * (p.toxin || 0)), effect.kind, false, false, effect.kind === 0 ? 4 : 1);
     effect.pulse += 0.5;
   }
 }

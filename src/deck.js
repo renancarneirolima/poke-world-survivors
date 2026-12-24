@@ -39,7 +39,7 @@ function rollOffer(initial, prize = false, previous = []) {
   const paired = pairedItems();
   const eligible = [
     ...learnableMoves(),
-    ...new Set([...held(), ...paired, 'band', 'speed', 'lens', 'pull', 'clay']),
+    ...new Set([...held(), ...paired, ...Object.keys(passiveGear), 'band', 'speed', 'lens', 'pull', 'clay']),
   ];
   const firstInForm = p.form === 1 ? firstEvolution() : 28;
   const newMoves = p.form > 0 && p.lv < firstInForm + 3 ? freshMoves() : [];
@@ -55,6 +55,11 @@ function rollOffer(initial, prize = false, previous = []) {
     )
       continue;
     let weight = isGear ? (rank ? 1 : 0.9) : rank ? 2.4 : 1.65;
+    if (passiveGear[key] && !paired.includes(key)) {
+      weight *= rank ? 0.75 : 0.52;
+      if ((key === 'vest' || key === 'left') && p.hp < p.max * 0.6) weight *= 2.7;
+      if (key === 'toxin' && !rank && starter % 3 === 2) weight *= 0.25;
+    }
     if (key === opening()) weight = 3.4;
     if (key === 'item' && !rank && p.lv >= 6) weight = 4.1;
     if (isGear && !rank && Object.keys(p.moves).some((m) => p.moves[m] >= 6 && recipeItems[m] === key))
@@ -109,7 +114,7 @@ function applyCard(card, choice) {
   if (key === 'hp') {
     p.max += 15;
     p.hp = Math.min(p.max, p.hp + 55);
-  } else if (gear.includes(key)) p[key] = Math.min(capFor(key), levelOf(key) + gain);
+  } else if (gear.includes(key)) equipmentRank(key, Math.min(capFor(key), levelOf(key) + gain));
   else p.moves[key] = Math.min(capFor(key), levelOf(key) + gain);
 }
 function areaScale() {

@@ -200,7 +200,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     if (p.thornsUntil > clock) p.retaliate?.();
     if (p.guardUntil > clock) d *= 0.54;
     p.inv = [0.85, 0.68, 0.55][difficulty];
-    d = Math.ceil(d * [0.8, 1, 1.15][difficulty]);
+    d = afterDefense(Math.ceil(d * [0.8, 1, 1.15][difficulty]));
     shake = 2.4;
     k = 4;
   } else {
@@ -604,6 +604,7 @@ function step(dt) {
   tickFX(dt);
   shake = Math.max(0, shake - dt * 11);
   for (let key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
+  tickEquipment(dt);
   stepMotion(dt);
   tickActions();
   tickPose(p, dt);

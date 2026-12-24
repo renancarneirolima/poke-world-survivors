@@ -306,3 +306,19 @@ for(const [time,fire,water] of [[61,100,100],[62,85,120],[89,85,120],[90,100,100
 }
 `);
 console.log('OK · chuva, sol forte, duração e tipos independentes da cor');
+
+run(`
+starter=1;difficulty=1;clock=0
+p={x:0,y:0,lv:1,form:0,hp:50,max:90,moves:{basic:1},evolved:{},mods:{},pace:0,power:1}
+familyBonus()
+const equip=(key,gain=1)=>applyCard({key,gain})
+assert.equal(p.hp,90)
+equip('vest',2);assert.equal(p.max,130);assert.equal(afterDefense(12),10);assert.equal(afterDefense(2),1)
+p.hp=110;forget('vest');assert.equal(p.max,90);assert.equal(p.hp,90);assert.equal(afterDefense(12),12)
+equip('scarf');assert.equal(walkSpeed(),142*1.08);forget('scarf');assert.equal(walkSpeed(),142)
+p.hp=32;equip('left');tickEquipment(10);assert.equal(p.hp,35);forget('left');tickEquipment(10);assert.equal(p.hp,35)
+equip('toxin')
+let victim={x:5,y:0,r:10,hp:70,ailment:{kind:1,pulse:0,until:1,power:10}}
+updateAilment(victim);assert.equal(victim.hp,58)
+`);
+console.log('OK · regeneração, defesa, velocidade, dano contínuo e troca de equipamento');

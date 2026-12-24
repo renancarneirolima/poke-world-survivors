@@ -35,8 +35,43 @@ function opening(i = starter) {
 function freshMoves(form = p.form) {
   return families[starter]?.sets[form] || [];
 }
+const passiveGear = {
+  left: 'Recupera 0,3 PV por segundo.',
+  scarf: '+8% de velocidade de movimento.',
+  vest: '+20 PV máximos e +1 de defesa. Reduz cada acerto pela metade do dano no máximo.',
+  toxin: '+20% de dano de queimadura e veneno.',
+};
+function equipmentRank(key, rank) {
+  if (key === 'vest') {
+    const delta = 20 * (rank - levelOf(key));
+    p.max += delta;
+    p.hp = Math.min(p.max, p.hp + Math.max(delta, 0));
+  }
+  if (key === 'left' && !rank) p.regen = 0;
+  p[key] = rank;
+}
+function tickEquipment(dt) {
+  if (!p.left || p.hp >= p.max || p.hp <= 0) return;
+  p.regen = (p.regen || 0) + 0.3 * p.left * dt;
+  if (p.regen >= 1) {
+    const gain = Math.floor(p.regen);
+    heal(gain);
+    p.regen -= gain;
+  }
+}
+function walkSpeed() {
+  return (142 + p.pace + Math.min(56, p.speed * 13)) * (1 + 0.08 * (p.scarf || 0));
+}
+function afterDefense(d) {
+  return Math.max(Math.ceil(d / 2), d - (p.vest || 0));
+}
 function sharedGear(key, name, color, icon) {
-  trinkets[key] = [name, icon, color, '+12% de dano nos golpes que usam este item na receita.'];
+  trinkets[key] = [
+    name,
+    icon,
+    color,
+    passiveGear[key] || '+12% de dano nos golpes que usam este item na receita.',
+  ];
   gear.push(key);
   ranks[key] = 3;
 }
@@ -70,7 +105,7 @@ function canReplace(key) {
 }
 function forget(key) {
   if (gear.includes(key)) {
-    p[key] = 0;
+    equipmentRank(key, 0);
     return;
   }
   delete p.moves[key];

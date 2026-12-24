@@ -55,7 +55,7 @@ function stepMotion(dt) {
     p.moving = a !== null;
     if (p.moving) {
       p.angle = a;
-      let d = dt * (142 + p.pace + Math.min(56, p.speed * 13));
+      let d = dt * walkSpeed();
       p.x += Math.cos(a) * d;
       p.y += Math.sin(a) * d;
     }

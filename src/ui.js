@@ -94,6 +94,8 @@ function info(key) {
   if (custom) list[key] = [custom.name, custom.icon, custom.k, custom.text];
   let [name, symbol, type, description] = list[key] || trinkets[key],
     passive = gear.includes(key) || key === 'hp';
+  if (passiveGear[key] && mode !== 'guide' && p && pairedItems().includes(key))
+    description += ' +12% no golpe da receita.';
   if (boost) {
     name = resultName(key);
     description = technique(key);
@@ -325,6 +327,16 @@ function hold() {
       ' derrotados · ' +
       modes[difficulty] +
       '</p>' +
+      '<div class="next">PV ' +
+      Math.max(p.hp, 0) +
+      ' / ' +
+      p.max +
+      ' · Defesa ' +
+      p.vest +
+      ' · Velocidade ' +
+      Math.round(walkSpeed()) +
+      (p.left ? ' · Cura ' + (0.3 * p.left).toFixed(1).replace('.', ',') + ' PV/s' : '') +
+      '</div>' +
       '<div class="build-grid">' +
       Object.keys(p.moves).map(buildRow).join('') +
       '</div>' +
@@ -478,7 +490,13 @@ function learnGuide() {
     .join('');
   panel(
     'Golpes de ' + names[starter],
-    '<div class="guide-tip">★ Golpe inicial · Abra um golpe para ver sua receita.</div>' +
+    '<div class="guide-tip">PV ' +
+      (100 + families[starter].health) +
+      ' · Ataque ' +
+      (100 + families[starter].power) +
+      '% · Velocidade ' +
+      (142 + families[starter].speed) +
+      '<br>★ Golpe inicial · Abra um golpe para ver sua receita.</div>' +
       rows +
       '<p>Especial · ' +
       specialName(0) +

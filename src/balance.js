@@ -125,7 +125,7 @@ const difficultySettings = [
 function rules() {
   return difficultySettings[difficulty];
 }
-function statsAt(id, time, big = false, mode = rules(), roll = Math.random()) {
+function statsAt(id, time, big = false, mode = rules(), roll = wildRandom()) {
   const [grade, hp, hit, speed, xp, weight, types] = (big ? bossProfiles : wildProfiles)[id];
   const t = big ? 0 : time / 60;
   const early = Math.min(t, 8),

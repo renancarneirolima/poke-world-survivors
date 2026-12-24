@@ -381,6 +381,8 @@ function hold() {
       needXP() +
       ' XP</h3><div class="next">' +
       progress +
+      ' · Semente ' +
+      mapSeed +
       '</div>' +
       '<p>' +
       biome.name +
@@ -467,7 +469,9 @@ function end(won) {
           '<p>Melhor tempo · ' +
           fmt(record) +
           '</p><button class="go" onclick="begin()">Tentar de novo ▶</button>') +
-      '<p><button onclick="menu()">Escolher parceiro</button></p>',
+      '<p><button onclick="begin(mapSeed)">Repetir semente ' +
+      mapSeed +
+      '</button> <button onclick="menu()">Escolher parceiro</button></p>',
   );
 }
 function menu() {

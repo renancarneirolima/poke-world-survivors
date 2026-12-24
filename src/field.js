@@ -166,7 +166,7 @@ function scatterCoins(e, values) {
     dropSupply(e.x + Math.cos(a) * 16, e.y + Math.sin(a) * 16, 17, values[i]);
   }
 }
-function wildDrop(e, random = Math.random) {
+function wildDrop(e, random = lootRandom) {
   if (e.big) return scatterCoins(e, [50, 50, 50, 50, 50]);
   if (e.shiny) scatterCoins(e, [50, 10, 10]);
   else if (random() < (0.0125 + 0.005 * (e.xp ?? 1)) * (endless ? 0.5 : 1))

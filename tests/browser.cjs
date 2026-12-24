@@ -223,18 +223,18 @@ const pw = require('playwright-core'),
       banishCard();
       check(!opts.includes(previous) && p.banished.has(previous) && p.banishes === 0, 'Esquecer');
       resume();
-      const random = Math.random;
-      Math.random = () => 0.99;
+      const random = sampleRun;
+      sampleRun = (key, salt) => (key === 'cards' ? 0.99 : random(key, salt));
       openBall();
       check(mode === 'pick' && offer.ball && opts.length === 1, 'bola com item novo');
       const received = opts[0];
       passBall();
       check(mode === 'play' && !levelOf(received), 'recusa de item');
-      Math.random = () => 0;
+      sampleRun = (key, salt) => (key === 'cards' ? 0 : random(key, salt));
       const lv = p.moves.basic;
       openBall();
       check(mode === 'play' && p.moves.basic === lv + 1, 'melhoria automática');
-      Math.random = random;
+      sampleRun = random;
       for (const next of [12, 28]) {
         p.lv = next - 1;
         p.xp = needXP();

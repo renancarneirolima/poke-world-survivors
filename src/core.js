@@ -4,7 +4,7 @@ const TAU = Math.PI * 2,
   dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   angle = (a, b) => Math.atan2(b.y - a.y, b.x - a.x),
   clamp = (x, l, h) => Math.max(l, Math.min(x, h)),
-  pickRandom = (a) => a[Math.floor(Math.random() * a.length)],
+  pickRandom = (a) => a[Math.floor(wildRandom() * a.length)],
   two = (n) => String(n).padStart(2, '0'),
   fmt = (s) => two(Math.floor(s / 60)) + ':' + two(Math.floor(s % 60));
 const names =
@@ -93,7 +93,8 @@ function say(s, d = 2) {
   msg = s;
   msgUntil = clock + d;
 }
-function begin() {
+function begin(runSeed = Math.floor(Math.random() * 1000000000)) {
+  resetStreams(runSeed);
   p = {
     lv: 1,
     xp: 0,
@@ -165,7 +166,7 @@ function begin() {
   say(biome.name + '  ·  ' + modes[difficulty], 1.75);
   draft(true);
 }
-function spawnWild(big = false, a = Math.random() * TAU, range, override, event = false) {
+function spawnWild(big = false, a = wildRandom() * TAU, range, override, event = false) {
   let r = range || entranceDistance(a);
   let id = override || habitat(p.x + r * Math.cos(a), p.y + r * Math.sin(a));
   if (!available.has(id)) preload(id);
@@ -176,9 +177,9 @@ function spawnWild(big = false, a = Math.random() * TAU, range, override, event 
     big,
     uid: seq++,
     angle: a + Math.PI,
-    cd: big ? 1.45 : Math.random() * 2 + 1.25,
+    cd: big ? 1.45 : wildRandom() * 2 + 1.25,
     r: big ? 27 : 11,
-    walk: Math.random(),
+    walk: fxRandom(),
     flash: 0,
     shot: false,
     born: clock,
@@ -216,7 +217,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
       (1 + damageBonus(element)) *
       strength *
       (p.buffs?.[1] > clock ? 1.5 : 1);
-    d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * Math.random())));
+    d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * runRandom())));
   }
   o.hp -= d;
   if (o === p) {
@@ -232,7 +233,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     len: 0.59,
     c: o === p ? '#ff8e96' : crit ? '#ffdc47' : 'white',
     text: (o === p ? '−' : '') + d + (crit ? '!' : ''),
-    dx: Math.random() * 24 - 12,
+    dx: fxRandom() * 24 - 12,
     big: crit || o === p,
   });
   if (o !== p && o.hp <= 0) {

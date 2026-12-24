@@ -6,6 +6,7 @@ const fs = require('node:fs'),
 process.chdir(path.join(__dirname, '..'));
 const files = [
   'core',
+  'streams',
   'balance',
   'progression',
   'deck',
@@ -525,5 +526,18 @@ assert.equal(attackStats('basic',1,false).damage,10)
 assert.equal(attackStats('basic',8,false).amount,4)
 assert.equal(attackStats('basic',8,true).damage,18)
 assert.equal(attackStats('basic',12,true).damage,23)
-`)
-console.log('OK · níveis e bifurcações dos 111 perfis de golpe')
+`);
+console.log('OK · níveis e bifurcações dos 111 perfis de golpe');
+
+run(`
+function sequence(extra){
+ resetStreams(65726)
+ return Array.from({length:80},()=>{
+  if(extra){fxRandom();lootRandom();runRandom()}
+  return [cardRandom(),wildRandom()]
+ })
+}
+assert.deepEqual(sequence(false),sequence(true))
+resetStreams(0);let first=cardRandom();resetStreams(1);assert.notEqual(first,cardRandom())
+`);
+console.log('OK · sorteios independentes de cartas, selvagens, efeitos, itens e dano');

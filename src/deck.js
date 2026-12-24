@@ -51,10 +51,10 @@ function capFor(key) {
 function learnableMoves() {
   return families[starter].sets.slice(0, p.form + 1).flat();
 }
-function weightedDraw(candidates, amount) {
+function weightedDraw(candidates, amount, random = cardRandom) {
   let out = [];
   while (candidates.length && out.length < amount) {
-    let ticket = Math.random() * candidates.reduce((sum, v) => sum + v[1], 0);
+    let ticket = random() * candidates.reduce((sum, v) => sum + v[1], 0);
     let index = candidates.findIndex((v) => (ticket -= v[1]) < 0);
     out.push(candidates.splice(index, 1)[0][0]);
   }
@@ -105,7 +105,7 @@ function rollOffer(initial, prize = false, previous = []) {
   const pool = cardPool(previous);
   const picks = weightedDraw(prize ? pool.filter(([key]) => !unlockAt({ key, gain: 1 })) : pool, 3 - cards.length);
   for (const key of picks) {
-    const roll = Math.random();
+    const roll = cardRandom();
     const free = !prize && roll < shinyCardOdds;
     const canDouble = levelOf(key) + 2 <= capFor(key) && !unlockAt({ key, gain: 2 });
     const double = canDouble && !free && (prize || roll < shinyCardOdds + rareCardOdds);

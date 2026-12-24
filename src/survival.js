@@ -39,7 +39,7 @@ function setDifficulty(n) {
   $('.tally').innerHTML = icon('star', 6) + (record ? 'Recorde ' + fmt(record) : 'Sobreviva 15 min');
 }
 function startSurvival() {
-  mapSeed = Math.floor(Math.random() * 1e5);
+  mapSeed = streams.key;
   chunks.clear();
   biome = biomeAt(0, 0);
   resetTension();
@@ -79,7 +79,7 @@ function beginBoss() {
     shots = shots.filter((b) => !b.bad);
   }
   let spec = threats[index];
-  boss = spawnWild(true, Math.random() * TAU, 188, spec.id);
+  boss = spawnWild(true, wildRandom() * TAU, 188, spec.id);
   Object.assign(boss, { ...spec, index, spawned: clock });
   nextBoss = endless ? nextBoss + 100 : (bossTimes[index + 1] ?? Infinity);
   say('Chefe · ' + boss.name, 2);

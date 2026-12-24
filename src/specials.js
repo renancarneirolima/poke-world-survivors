@@ -197,7 +197,7 @@ function comboMove(delay) {
   later(delay, () => {
     const pool = Object.keys(p.moves).filter((k) => k !== 'trail');
     for (let i = 0; i < p.metro && pool.length; i++) {
-      const [key] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+      const [key] = pool.splice(Math.floor(runRandom() * pool.length), 1);
       if (key === 'orbit') p.orbitState = null;
       else if (techniques[key]) p.cooldowns[key] = 0;
       else p[key === 'basic' ? 'cd' : key] = 0;

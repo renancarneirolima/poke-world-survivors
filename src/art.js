@@ -227,17 +227,17 @@ function stamp(g, name, k, x, y, size, angle = 0) {
 function burst(x, y, k, r = 14, count = 8) {
   rings.push({ x, y, k, r, age: 0, len: r > 36 ? 0.36 : 0.19 });
   for (let i = 0; i < count; i++) {
-    let a = Math.random() * TAU,
-      s = (0.4 + Math.random()) * r * 3;
+    let a = fxRandom() * TAU,
+      s = (0.4 + fxRandom()) * r * 3;
     sparks.push({
       x,
       y,
       k,
       vx: s * Math.cos(a),
       vy: s * Math.sin(a) - 26,
-      len: 0.18 + Math.random() * 0.25,
+      len: 0.18 + fxRandom() * 0.25,
       age: 0,
-      w: 2 + Math.random() * 3,
+      w: 2 + fxRandom() * 3,
     });
   }
 }

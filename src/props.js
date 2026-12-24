@@ -30,7 +30,7 @@ function supplyWeight(kind, source, seconds) {
   const t = clamp(seconds / 900, 0, 1);
   return (1 - t) * w[0] + t * w[1];
 }
-function chooseSupply(source, seconds = clock, roll = Math.random()) {
+function chooseSupply(source, seconds = clock, roll = lootRandom()) {
   // A fração de uma única rolagem atravessa os intervalos acumulados.
   let total = 0;
   for (const id of supplyOdds.keys()) total += supplyWeight(id, source, seconds);

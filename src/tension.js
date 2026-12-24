@@ -89,10 +89,10 @@ function tensionSpawn(cap, regular, elites) {
         if (enemy.elite && !enemy.shiny) elites++;
       }
   }
-  const a = Math.random() * TAU;
+  const a = wildRandom() * TAU;
   const role = spitDifficulty[difficulty];
   const armed =
-    !tension.finale && clock >= role.from && Math.random() < role.chance && countSpitters() < role.limit;
+    !tension.finale && clock >= role.from && wildRandom() < role.chance && countSpitters() < role.limit;
   const e = spawnWild(false, a, tensionDistance(a), armed ? stageSpitter() : undefined);
   e.born = clock;
   if (e.shiny) {
@@ -103,13 +103,13 @@ function tensionSpawn(cap, regular, elites) {
   }
   e.s *= tension.speed;
   if (armed) {
-    e.spitter = { cool: 1 + Math.random() * 1.5, charging: 0, flavor: shotTraits(e.types[0]) };
+    e.spitter = { cool: 1 + wildRandom() * 1.5, charging: 0, flavor: shotTraits(e.types[0]) };
     e.flank = 0;
     e.ranger = false;
     e.shot = false;
   }
   const room = !tension.finale && elites < cap * 0.3;
-  if (room && (regular >= cap * 0.9 || (tension.elite > 0 && Math.random() < tension.elite))) {
+  if (room && (regular >= cap * 0.9 || (tension.elite > 0 && wildRandom() < tension.elite))) {
     e.elite = true;
     e.hp = e.max = Math.round(e.max * 1.6);
     e.contact *= 1.25;
@@ -131,13 +131,13 @@ function tensionWave(kind, count, grade, id) {
     }
     return;
   }
-  const heading = Math.random() * TAU,
+  const heading = wildRandom() * TAU,
     dx = Math.cos(heading),
     dy = Math.sin(heading);
   const speed = wildProfiles[species][3] * unitScale * 1.7;
   for (let i = 0; i < count; i++) {
-    const across = Math.random() * 140 - 70,
-      back = radius + Math.random() * 60;
+    const across = wildRandom() * 140 - 70,
+      back = radius + wildRandom() * 60;
     const a = heading + Math.atan2(across, -back);
     const e = spawnWild(false, a, Math.hypot(back, across), species, true);
     e.born = clock;
@@ -228,7 +228,7 @@ function stageSpitter() {
   for (let i = 0; i < 16; i++) {
     id = habitat(p.x, p.y, grade);
     const type = wildProfiles[id][6][0];
-    if (type === 16 || spitTypes[type] || Math.random() < 1 / 3) break;
+    if (type === 16 || spitTypes[type] || wildRandom() < 1 / 3) break;
   }
   tension.spitters[stage] = id;
   return id;
@@ -239,7 +239,7 @@ function spitVolley(e) {
   let active = 0;
   for (const b of shots) if (b.spit) active++;
   if (active >= 40) return;
-  const n = Math.max(minimum, role.min + Math.floor(Math.random() * (1 + role.max - role.min)));
+  const n = Math.max(minimum, role.min + Math.floor(wildRandom() * (1 + role.max - role.min)));
   const power = e.contact * role.power * 1.1 * mul;
   const venom = e.types[0] === 4;
   const speed = baseSpeed * unitScale;
@@ -273,7 +273,7 @@ function spitterStep(e, dt) {
     s.charging = Math.max(0, s.charging - dt);
     if (!s.charging) {
       spitVolley(e);
-      s.cool = spitDifficulty[difficulty].delay * (0.85 + 0.3 * Math.random());
+      s.cool = spitDifficulty[difficulty].delay * (0.85 + 0.3 * wildRandom());
     }
   } else {
     s.cool -= dt;

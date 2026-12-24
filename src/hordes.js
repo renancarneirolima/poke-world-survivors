@@ -33,7 +33,7 @@ function habitat(x, y, grade = pickRandom(activeGrades())) {
     id,
     wildProfiles[id][5] * (group.includes(id) || eliteIds[home] === id ? 5 : 1),
   ]);
-  return weightedDraw(weighted, 1)[0];
+  return weightedDraw(weighted, 1, wildRandom)[0];
 }
 function roleFor(e) {
   if (e.big) return;

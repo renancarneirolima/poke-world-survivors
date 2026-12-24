@@ -41,11 +41,11 @@ defineMove(
     const foes = nearby(amount),
       power = 0.3 + (0.7 * p.hp) / p.max;
     for (let i = 0; i < amount; i++) {
-      const a = Math.random() * TAU,
-        d = 62 + Math.random() * 188;
+      const a = runRandom() * TAU,
+        d = 62 + runRandom() * 188;
       const o =
         i % 2 === 0 && foes.length
-          ? foes[Math.floor(Math.random() * foes.length)]
+          ? foes[Math.floor(runRandom() * foes.length)]
           : { x: p.x + d * Math.cos(a), y: p.y + 0.8 * d * Math.sin(a) };
       mine(o, 36, 0.32 + i * 0.09, power);
     }

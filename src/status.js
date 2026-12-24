@@ -1,7 +1,7 @@
 // Um efeito de dano por alvo. Reaplicá-lo prolonga o efeito sem adiar o próximo pulso.
 function inflict(e, kind, guaranteed = false) {
   if (e.hp <= 0 || kind > 2) return;
-  if (!guaranteed && Math.random() > [0.26, 0.33, 0.32][kind]) return;
+  if (!guaranteed && runRandom() > [0.26, 0.33, 0.32][kind]) return;
   if (kind === 2) {
     e.chill = Math.max(e.chill || 0, clock + 0.82);
     if (!e.big) {

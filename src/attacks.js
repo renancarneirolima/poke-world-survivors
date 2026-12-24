@@ -1080,11 +1080,7 @@ const moveTuning = {
 const shotScale = unitScale;
 function attackStats(key, rank = p.moves[key], up = !!p.evolved[key]) {
   const id =
-    key === 'basic'
-      ? ['leaf', 'ember', 'gun'][starter % 3]
-      : key === 'orbit' && starter % 3 === 2
-        ? 'whirl'
-        : key;
+    key === 'basic' ? ['leaf', 'ember', 'gun'][starter % 3] : key === 'orbit' && starter % 3 === 2 ? 'whirl' : key;
   const row = moveTuning[(up ? 'super' : '') + id];
   if (!row) throw Error('Golpe sem parâmetros: ' + id);
   const stage = up ? Math.max(1, rank - 7) : Math.max(1, rank);
@@ -1118,7 +1114,7 @@ function attackStats(key, rank = p.moves[key], up = !!p.evolved[key]) {
   return stats;
 }
 function attackStatus(e, s, hit) {
-  if (!s.status || e.hp <= 0 || Math.random() >= s.chance) return;
+  if (!s.status || e.hp <= 0 || runRandom() >= s.chance) return;
   if (s.status === 'slow') e.chill = Math.max(e.chill || 0, clock + s.time);
   if ((s.status === 'freeze' || s.status === 'paralysis' || s.status === 'confuse') && !e.big)
     e.frozen = clock + s.time;
@@ -1160,7 +1156,7 @@ function basicVolley(k, target, s, up) {
     let dir = rear
       ? a + Math.PI
       : k === 2
-        ? a + (Math.random() - 0.5) * 0.16
+        ? a + (runRandom() - 0.5) * 0.16
         : shotAngle(a, j, n, k === 1 ? 0.2 : 0.45);
     const shot = attackShot(p, dir, k, s, up ? 9 : [8, 6, 7][k]);
     if (k === 0) {
@@ -1212,7 +1208,7 @@ function auto(target, dt) {
     multiple(s.amount, 0.12, () => {
       if (!p.moves.ball) return;
       const choices = nearby(Infinity, p, 170 * shotScale);
-      const foe = choices[Math.floor(Math.random() * choices.length)] || nearest(p);
+      const foe = choices[Math.floor(runRandom() * choices.length)] || nearest(p);
       if (!foe) return;
       const dir = angle(p, foe);
       shoot(p, dir, k, s.damage, Math.max(0, dist(p, foe) - 12) / 0.45, 10, 1, 0.45);

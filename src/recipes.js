@@ -67,8 +67,8 @@ function recipeLine(key) {
     '</span>'
   );
 }
-function explode(x, y, r, d, k) {
-  for (let e of en) if (e.hp > 0 && Math.hypot(x - e.x, y - e.y) < r + e.r) damage(e, d, k);
+function explode(x, y, r, d, k, element = k) {
+  for (let e of en) if (e.hp > 0 && Math.hypot(x - e.x, y - e.y) < r + e.r) damage(e, d, k, false, false, element);
   burst(x, y, k, r, 9);
 }
 function fireShards(b) {

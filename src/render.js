@@ -92,6 +92,7 @@ function hud(g) {
   label(g, Math.max(0, Math.ceil(p.hp)) + ' / ' + p.max, 59, y + 41, 'white', 15, 1, 'left');
   drawRadar(g);
   buffHud(g);
+  climateHud(g);
   if (boss) bossDirection(g);
   if (stick) {
     let a = Math.atan2(stick.dy, stick.dx),
@@ -204,6 +205,7 @@ function playfield(g) {
   paintFX(g);
   g.restore();
   weather(g, W, H, m, clock, m.id === 0 ? 84 : 24, p.x, p.y);
+  paintClimate(g);
   hud(g);
 }
 function preview(c, id, s, t, card = false) {

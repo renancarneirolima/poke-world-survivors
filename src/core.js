@@ -193,7 +193,7 @@ function spawnWild(big = false, a = Math.random() * TAU, range, override) {
   en.push(e);
   return e;
 }
-function damage(o, d, k, crit = false, special = false) {
+function damage(o, d, k, crit = false, special = false, element = k) {
   if (o.hp <= 0) return;
   if (o === p) {
     if (p.inv > 0) return;
@@ -206,7 +206,8 @@ function damage(o, d, k, crit = false, special = false) {
   } else {
     d = Math.round(
       d *
-        ((k === 5 ? 1 : k) === starter % 3 ? 1 + 0.09 * p.item : 1) *
+        climateFactor(element) *
+        (element === starter % 3 ? 1 + 0.09 * p.item : 1) *
         p.power *
         (p.buffs?.[1] > clock ? 1.35 : 1) *
         (1 + 0.14 * p.band) *
@@ -470,7 +471,7 @@ function project(dt) {
           if (b.freeze === 2 && !e.big) e.frozen = clock + 0.73;
         }
         if (b.impact) b.impact(e);
-        else damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens);
+        else damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens, false, b.freeze ? 9 : b.k === 5 ? 1 : b.k);
         if (!b.freeze && !b.impact) inflict(e, b.k === 5 ? 1 : b.k, b.ignite === true);
         burst(b.x, b.y, b.k, 9, 3);
 

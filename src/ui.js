@@ -335,6 +335,7 @@ function hold() {
         : '') +
       '<p>' +
       specialHint() +
+      (sky ? '<br>' + sky.name + ' · ' + Math.ceil(sky.until - clock) + ' s · ' + sky.tip : '') +
       '</p><div class="row mid"><button onclick="confirmExit()">Sair</button><button class="go" onclick="resume()">Continuar ▶</button></div>',
     'build-panel',
   );
@@ -497,7 +498,7 @@ function guide() {
     'Guia do treinador',
     '<p>Ande com WASD, setas ou arrastando a tela. A mira é automática, mesmo quando você corre para longe. Use Espaço ou toque no ícone dourado para o especial. Esc ou P pausa.</p><p>Use M ou toque no minimapa para marcar um destino. Entre nas casas e fique meio segundo perto do baú ou do kit médico. Cada casa dá uma recompensa por partida.</p><p>' +
       specialHint() +
-      '</p><p>Recolha cristais, desvie das áreas vermelhas e explore oito biomas. Um chefe aparece a cada 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
+      '</p><p>Chuva favorece golpes de água. Sol forte favorece fogo. Consulte os bônus na pausa.</p><p>Recolha cristais, desvie das áreas vermelhas e explore oito biomas. Um chefe aparece a cada 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
       names[starter] +
       ' → ' +
       second[starter] +

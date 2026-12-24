@@ -29,8 +29,8 @@ function act(key, target, echo = false) {
   const force = (21 + rank * 5 + p.lv * 0.9) * boostHit(key) * boost * (up ? 1.62 : 1) * (echo ? 0.5 : 1);
   function hit(e, mul = 1, crit = false) {
     if (!e || e.hp <= 0) return;
-    damage(e, force * mul, k, crit);
-    if (one && hasPath(key, 'surge')) explode(e.x, e.y, 48, force * 0.48, k);
+    damage(e, force * mul, k, crit, false, skill.tag);
+    if (one && hasPath(key, 'surge')) explode(e.x, e.y, 48, force * 0.48, k, skill.tag);
     one = false;
     if (skill.tag <= 2) inflict(e, skill.tag);
     if (skill.tag === 4) inflict(e, 0, true);

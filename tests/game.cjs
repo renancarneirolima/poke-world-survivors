@@ -26,7 +26,7 @@ files.push(
   'kalos-alola',
   'galar-paldea',
 );
-files.push('field', 'world', 'cabins', 'map');
+files.push('field', 'world', 'cabins', 'map', 'climate');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -289,3 +289,20 @@ assert(wildRate(60,.4)<wildRate(150,1))
 assert(wildLife(60,.4)>wildLife(0,0))
 `);
 console.log('OK · alcance de mira, investida e crescimento da horda');
+
+run(`
+p={power:1,item:0,band:0}
+function testHit(element){
+ const e={x:1,y:1,hp:200,r:8}
+ damage(e,100,2,false,false,element)
+ return 200-e.hp
+}
+for(const [time,fire,water] of [[61,100,100],[62,85,120],[89,85,120],[90,100,100],[132,120,85],[160,100,100],[202,85,120]]){
+ clock=time;updateClimate()
+ assert.equal(testHit(1),fire)
+ assert.equal(testHit(2),water)
+ assert.equal(testHit(9),100)
+ assert.equal(testHit(11),100)
+}
+`);
+console.log('OK · chuva, sol forte, duração e tipos independentes da cor');

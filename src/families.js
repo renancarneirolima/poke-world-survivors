@@ -40,6 +40,12 @@ function freshMoves(form = p.form) {
   return families[starter]?.sets[form] || [];
 }
 const passiveGear = {
+  wideLens: '+10% na área dos golpes.',
+  dice: '+1 projétil nos ataques compatíveis.',
+  herb: 'Abater com o especial reduz a recarga em 0,25 s por nível.',
+  crown: '+6 pontos percentuais na chance de causar efeitos.',
+  metro: 'Ativa outro golpe ao usar o especial.',
+
   left: 'Recupera 0,3 PV por segundo.',
   scarf: '+5,5 de velocidade de movimento.',
   vest: '+20 PV máximos e +1 de defesa. Reduz cada acerto pela metade do dano no máximo.',
@@ -76,10 +82,10 @@ function sharedGear(key, name, color, icon) {
     name,
     icon,
     color,
-    passiveGear[key] || '+12% de dano nos golpes que usam este item na receita.',
+    passiveGear[key] || '+10% de dano nos golpes do tipo ' + tags[gearType[key]] + '.',
   ];
   gear.push(key);
-  ranks[key] = 3;
+  ranks[key] ??= 3;
 }
 function defineMove(key, name, type, icon, seconds, text, recipe, cast) {
   if (techniques[key]) throw Error('Golpe repetido ' + key);
@@ -111,6 +117,7 @@ function canReplace(key) {
 }
 function forget(key) {
   if (gear.includes(key)) {
+    restItem(key);
     equipmentRank(key, 0);
     return;
   }

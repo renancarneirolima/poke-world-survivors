@@ -1,12 +1,52 @@
-const gear = ['item', 'band', 'pull', 'speed', 'clay', 'lens'];
-const ranks = { item: 4, band: 4, pull: 4, speed: 4, clay: 4, lens: 4 };
+const gear = ['item', 'band', 'pull', 'speed', 'clay', 'egg'];
+const ranks = {
+  item: 3,
+  band: 5,
+  pull: 5,
+  speed: 5,
+  clay: 5,
+  egg: 5,
+  left: 5,
+  scarf: 5,
+  toxin: 5,
+  crown: 5,
+  dice: 2,
+  metro: 2,
+  wideLens: 5,
+};
+const gearType = {
+  barb: 4,
+  powder: 16,
+  coat: 15,
+  fang: 3,
+  feather: 5,
+  frost: 9,
+  silk: 10,
+  stone: 17,
+  glasses: 14,
+  belt: 11,
+  sand: 12,
+  fairy: 18,
+  spoon: 13,
+  spell: 7,
+};
+function damageBonus(tag) {
+  if (tag === starter % 3) return 0.1 * (p.item || 0);
+  const key = typeGear[tag];
+  return key ? 0.1 * (p[key] || 0) : 0;
+}
+const typeGear = Object.fromEntries(Object.entries(gearType).map(([k, v]) => [v, k]));
+function moveType(k) {
+  return techniques[k]?.tag ?? { dragon: 3, bolt: 8, ice: 9, wisp: 1 }[k] ?? starter % 3;
+}
+
 const moveLimit = 8;
 let offer;
 function levelOf(key) {
   return gear.includes(key) ? p[key] || 0 : p.moves[key] || 0;
 }
 function capFor(key) {
-  return ranks[key] || (p.evolved[key] ? 10 : moveLimit);
+  return ranks[key] || (p.evolved[key] ? 12 : moveLimit);
 }
 function learnableMoves() {
   return families[starter].sets.slice(0, p.form + 1).flat();
@@ -22,85 +62,59 @@ function weightedDraw(candidates, amount) {
 }
 const shinyCardOdds = 1 / 64,
   rareCardOdds = 0.1;
-function rollOffer(initial, prize = false, previous = []) {
-  const cards = [];
-  if (initial) {
-    const picks =
-      starter === 1
-        ? ['wisp', 'ball', 'trail']
-        : weightedDraw(
-            learnableMoves()
-              .slice(1)
-              .map((k) => [k, 1]),
-            3,
-          );
-    return { initial, prize, cards: picks.map((key) => ({ key, gain: 1 })) };
-  }
-  for (let key of Object.keys(p.moves))
-    if (readyFor(key) && cards.length < 3) cards.push({ key, evolve: true, gain: 0 });
+// Peso e elegibilidade são calculados antes do sorteio, também nas trocas.
+function cardPool(previous = []) {
+  const slots = Object.keys(p.moves);
+  const moves = new Set([...learnableMoves(), ...slots]);
   const paired = pairedItems();
-  const eligible = [
-    ...learnableMoves(),
-    ...new Set([...held(), ...paired, ...Object.keys(passiveGear), 'band', 'speed', 'lens', 'pull', 'clay']),
-  ];
-  const firstInForm = p.form === 1 ? firstEvolution() : 28;
-  const newMoves = p.form > 0 && p.lv < firstInForm + 3 ? freshMoves() : [];
-  let pool = [];
-  const full = Object.keys(p.moves).length >= 6;
-  for (let key of eligible) {
-    const rank = levelOf(key),
-      isGear = gear.includes(key);
+  const availableTypes = new Set(families[starter].sets.flat().map(moveType));
+  const since = p.form === 1 ? 12 : 28;
+  const fresh = p.form > 0 && p.lv >= since && p.lv < since + 3 ? freshMoves() : [];
+  const pool = [];
+  for (const key of moves) {
+    const rank = levelOf(key);
+    if (previous.includes(key) || rank >= capFor(key) || (!rank && slots.length >= 6)) continue;
+    pool.push([key, rank ? 1.3 : fresh.includes(key) ? 2 : 1]);
+  }
+  const full = held().length >= 6;
+  for (const key of gear) {
+    const rank = levelOf(key);
+    if (previous.includes(key) || rank >= capFor(key) || p.resting?.[key] > p.lv) continue;
     if (
-      rank >= capFor(key) ||
-      (!isGear && !rank && full && !newMoves.includes(key)) ||
-      (isGear && !rank && held().length >= 6 && !paired.includes(key))
+      !rank &&
+      ((full && !paired.includes(key)) || (gearType[key] != null && !availableTypes.has(gearType[key])))
     )
       continue;
-    let weight = isGear ? (rank ? 1 : 0.9) : rank ? 2.4 : 1.65;
-    if (passiveGear[key] && !paired.includes(key)) {
-      weight *= rank ? 0.75 : 0.52;
-      if ((key === 'vest' || key === 'left') && p.hp < p.max * 0.6) weight *= 2.7;
-      if (key === 'toxin' && !rank && starter % 3 === 2) weight *= 0.25;
-    }
-    if (key === opening()) weight = 3.4;
-    if (key === 'item' && !rank && p.lv >= 6) weight = 4.1;
-    if (isGear && !rank && Object.keys(p.moves).some((m) => p.moves[m] >= 6 && recipeItems[m] === key))
-      weight += 8;
-    if (!rank && newMoves.includes(key)) weight *= 2.75;
-    if (previous.includes(key)) weight *= 0.14;
-    pool.push([key, weight]);
+    pool.push([key, rank ? 1 : 0.8]);
   }
-  if (p.hp / p.max < 0.6) pool.push(['hp', p.hp / p.max < 0.3 ? 14 : 5]);
-  const picks = [];
-  if (p.form && p.lv === firstInForm && !previous.length) {
-    let newOne = newMoves.find((k) => !p.moves[k]);
-    if (newOne) picks.push(newOne);
+  return pool;
+}
+function rollOffer(initial, prize = false, previous = []) {
+  if (initial) {
+    const pool = learnableMoves()
+      .filter((k) => !p.moves[k])
+      .map((k) => [k, 1]);
+    return { initial, prize, cards: weightedDraw(pool, 3).map((key) => ({ key, gain: 1 })) };
   }
-  if (!previous.length) {
-    let need = Object.keys(p.moves)
-      .filter((k) => p.moves[k] >= 6 && !p.evolved[k] && recipeItems[k] && !p[recipeItems[k]])
-      .sort((a, b) => p.moves[b] - p.moves[a])[0];
-    if (need) picks.push(recipeItems[need]);
-    else if (!p.item && p.lv >= 8 && paired.includes('item')) picks.push('item');
+  const cards = [];
+  for (const key of Object.keys(p.moves)) {
+    if (!previous.includes(key) && readyFor(key) && cards.length < 3) cards.push({ key, evolve: true, gain: 0 });
   }
-  let known = pool.filter(([k]) => p.moves[k]);
-  if (known.length) picks.push(...weightedDraw(known, 1));
-  picks.push(
-    ...weightedDraw(
-      pool.filter(([k]) => !picks.includes(k)),
-      3 - picks.length,
-    ),
-  );
-  if (!picks.length && !cards.length) picks.push('hp');
-  for (let key of picks.slice(0, 3 - cards.length)) {
-    let roll = Math.random();
-    let free = key !== 'hp' && !prize && (cards.length > 0 || picks.length > 1) && roll < shinyCardOdds;
-    let double =
-      key !== 'hp' && !free && (prize || roll < rareCardOdds + shinyCardOdds) && levelOf(key) + 2 <= capFor(key);
+  const picks = weightedDraw(cardPool(previous), 3 - cards.length);
+  for (const key of picks) {
+    const roll = Math.random();
+    const free = !prize && roll < shinyCardOdds;
+    const canDouble = levelOf(key) + 2 <= capFor(key) && !unlockAt({ key, gain: 2 });
+    const double = canDouble && !free && (prize || roll < shinyCardOdds + rareCardOdds);
     cards.push({ key, gain: double ? 2 : 1, free });
   }
+  if (cards.length < 3 && cards.every((c) => canReplace(c.key))) cards.push({ key: 'hp', gain: 1 });
   return { initial, prize, cards };
 }
+function restItem(key) {
+  (p.resting ??= {})[key] = p.lv + 5;
+}
+
 function reroll() {
   if (mode !== 'pick' || !p.rerolls || offer.initial || offer.prize) return;
   p.rerolls--;
@@ -115,13 +129,15 @@ function applyCard(card, choice) {
     return;
   }
   if (key === 'hp') {
-    p.max += 15;
-    p.hp = Math.min(p.max, p.hp + 55);
+    heal(40);
   } else if (gear.includes(key)) equipmentRank(key, Math.min(capFor(key), levelOf(key) + gain));
   else p.moves[key] = Math.min(capFor(key), levelOf(key) + gain);
 }
 function areaScale() {
-  return 1 + p.clay * 0.09;
+  return 1 + (p.area || 0) + (p.wideLens || 0) * 0.1;
+}
+function durationScale() {
+  return 1 + (p.duration || 0) + (p.clay || 0) * 0.12;
 }
 
 function remainingChoices(cards, chosenIndex) {

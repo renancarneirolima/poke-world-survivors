@@ -82,20 +82,24 @@ function info(key) {
       3,
       l ? 'Aumenta o dano do pulso em 13.' : 'Um pulso violeta atravessa até 12 inimigos em linha reta.',
     ],
-    item: [items[k], ['seed', 'coal', 'drop'][k], k, '+9% de dano do seu tipo. Permite evoluir ' + base[k] + '.'],
-    pull: ['Magnet', 'gem', 2, 'Atrai cristais e corações de mais longe.'],
-    band: ['Muscle Band', 'ring', 6, 'Aumenta em 14% o dano de todos os golpes.'],
-    speed: ['Quick Claw', 'wing', 5, 'Aumenta a velocidade de movimento.'],
-    clay: ['Light Clay', 'coal', 5, '+9% no raio de explosões, rastros e ataques em órbita.'],
-    lens: ['Scope Lens', 'star', 4, '+5 pontos percentuais de chance de crítico nos disparos diretos.'],
-    hp: ['Vitalidade', 'heart', 4, 'Recupera 55 PV e aumenta a vida máxima em 15.'],
+    item: [items[k], ['seed', 'coal', 'drop'][k], k, '+10% de dano do seu tipo. Permite evoluir ' + base[k] + '.'],
+    pull: ['Dowsing Machine', 'gem', 2, '+12 de alcance para atrair cristais e itens.'],
+    band: ['Muscle Band', 'ring', 6, '+10% de dano em todos os golpes.'],
+    speed: [
+      'Quick Claw',
+      'wing',
+      5,
+      'Reduz a recarga em 8 pontos percentuais. Abaixo de 70%, o bônus cai pela metade.',
+    ],
+    clay: ['Light Clay', 'coal', 5, '+12% na duração dos golpes.'],
+    egg: ['Lucky Egg', 'seed', 6, '+10% de experiência por cristal.'],
+    hp: ['Oran Berry', 'heart', 4, 'Recupera 40 PV.'],
   };
   const custom = techniques[key];
   if (custom) list[key] = [custom.name, custom.icon, custom.k, custom.text];
   let [name, symbol, type, description] = list[key] || trinkets[key],
     passive = gear.includes(key) || key === 'hp';
-  if (passiveGear[key] && mode !== 'guide' && p && pairedItems().includes(key))
-    description += ' +12% no golpe da receita.';
+
   if (boost) {
     name = resultName(key);
     description = technique(key);
@@ -212,6 +216,8 @@ function take(i) {
   let card = offer.cards[i],
     key = card.key,
     a = info(key);
+  if (!card.free)
+    for (const c of offer.cards) if (c !== card && gear.includes(c.key) && canReplace(c.key)) restItem(c.key);
   applyCard(card, choice);
   if (card.free) {
     offer.cards = remainingChoices(offer.cards, i);
@@ -271,7 +277,7 @@ function buildRow(key) {
   let detail = !item
     ? (key === opening() ? 'Assinatura · ' : '') + a.lv + '/8 · Especializações'
     : evo
-      ? '★ Evoluído'
+      ? '★ Evoluído · ' + (a.lv - 7) + '/5'
       : readyFor(key)
         ? 'Evolução pronta'
         : a.lv +
@@ -314,7 +320,7 @@ function hold() {
       ' · Nv. ' +
       p.lv +
       ' · ' +
-      p.xp +
+      Math.floor(p.xp) +
       ' / ' +
       needXP() +
       ' XP</h3><div class="next">' +
@@ -332,10 +338,12 @@ function hold() {
       ' / ' +
       p.max +
       ' · Defesa ' +
-      p.vest +
+      (p.armor + p.vest) +
       ' · Velocidade ' +
-      Math.round(walkSpeed()) +
-      (p.left ? ' · Cura ' + (0.3 * p.left).toFixed(1).replace('.', ',') + ' PV/s' : '') +
+      Math.round(walkSpeed() / unitScale) +
+      (p.left || p.recovery
+        ? ' · Cura ' + ((p.recovery + 0.3 * p.left) * rules().heal).toFixed(1).replace('.', ',') + ' PV/s'
+        : '') +
       '</div>' +
       '<div class="build-grid">' +
       Object.keys(p.moves).map(buildRow).join('') +
@@ -495,7 +503,7 @@ function learnGuide() {
       ' · Ataque ' +
       (100 + families[starter].power) +
       '% · Velocidade ' +
-      (142 + families[starter].speed) +
+      (68 + families[starter].speed) +
       '<br>★ Golpe inicial · Abra um golpe para ver sua receita.</div>' +
       rows +
       '<p>Especial · ' +

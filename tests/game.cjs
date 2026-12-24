@@ -86,7 +86,7 @@ for(starter=0;starter<3;starter++)for(let key in recipeItems){
  assert.equal(card.key,key);assert(card.evolve)
  applyCard(card)
  assert(p.evolved[key]&&!readyFor(key))
- assert.equal(capFor(key),10);assert.equal(p.moves[key],8)
+ assert.equal(capFor(key),12);assert.equal(p.moves[key],8)
  assert.equal(p[recipeItems[key]],1)
 }
 `);
@@ -124,7 +124,7 @@ console.log('OK · queimadura, veneno, lentidão e empurrão');
 run(`
 p={lv:12,hp:100,max:100,form:1,moves:{basic:1,orbit:1,ball:1,trail:1,wisp:1},evolved:{}}
 for(let k of gear)p[k]=0
-assert(rollOffer(false).cards.some(c=>freshMoves().includes(c.key)))
+assert(freshMoves().every(k=>cardPool().some(([id,w])=>k===id&&w===2)))
 applyCard({key:'dragon',gain:1})
 let choices=remainingChoices([{key:'dragon'},{key:'bolt'},{key:'speed'}],0)
 assert.equal(choices.length,1);assert.equal(choices[0].key,'speed')
@@ -178,7 +178,7 @@ for(const id of Object.keys(families)){
      assert(routes[key],names[starter]+' '+key)
      if(recipeItems[key])assert(gear.includes(recipeItems[key])&&resultName(key)&&technique(key),key)
    }
-   if(form)assert(rollOffer(false).cards.some(c=>freshMoves().includes(c.key)))
+   if(form)assert(freshMoves().every(k=>cardPool().some(([id,w])=>k===id&&w===2)))
  }
 }
 console.log('OK · '+signatures.size+' assinaturas, estágios e receitas')
@@ -432,3 +432,20 @@ p.x=tunnel.x;p.y=tunnel.y;updateField(.4);assert(transit);updateField(1.3);asser
 assert.equal(mazeWalls(maze).length,27)
 assert.equal(supplyWeight(7,0,450),5.5);gift(10);p.hp=0;assert(tryRevive());assert.equal(p.hp,50);assert.equal(p.inv,2)`);
 console.log('OK · objetos, probabilidades, túneis, labirintos e Revive');
+
+run(`
+starter=1;p={form:0,hp:10,lv:2,moves:{basic:2,ball:3},evolved:{},mods:{}}
+familyBonus()
+let weights=()=>Object.fromEntries(cardPool())
+assert.equal(weights().basic,1.3);assert.equal(weights().trail,1);assert.equal(weights().speed,.8)
+assert(!weights().barb);assert.equal(weights().fang,.8)
+p.form=1;p.lv=12;assert.equal(weights().tail,2);p.lv=15;assert.equal(weights().tail,1)
+equipmentRank('speed',5);assert(Math.abs(paceOf('basic')-.65)<1e-9);assert(!weights().speed)
+forget('speed');p.lv=19;assert(!weights().speed);p.lv++;assert.equal(weights().speed,.8)
+for(let t=0;t<150;t++){
+ const prev=['basic','trail','speed'];const cards=rollOffer(false,false,prev).cards
+ assert(cards.every(c=>!prev.includes(c.key)))
+ assert(cards.filter(c=>c.gain===2).every(c=>unlockAt(c)===0))
+}
+`);
+console.log('OK · pesos das cartas, escolhas de caminho, trocas e bloqueio de cinco níveis');

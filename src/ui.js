@@ -144,6 +144,12 @@ function passBall() {
 function draft(initial = false, prize = false, previous = []) {
   offer = rollOffer(initial, prize, previous);
   if (prize) offer.title = p.prizeTitles?.shift();
+  if (!previous.length && offer.cards.length === 1 && offer.cards[0].key === 'hp') {
+    applyCard(offer.cards[0]);
+    say('Oran Berry · Cura');
+    if (mode !== 'play') resume();
+    return;
+  }
   renderOffer();
 }
 function rankText(card) {
@@ -444,7 +450,12 @@ function lastHits() {
   if (!p.recentHits?.length) return '';
   return (
     '<div class="next">Últimos acertos<br>' +
-    p.recentHits.map((h) => fmt(h.at) + ' · ' + h.source + '  −' + h.d + ' PV').join('<br>') +
+    p.recentHits
+      .map((h, i) => {
+        const text = fmt(h.at) + ' · ' + h.source + ' −' + h.d + ' PV · ' + h.left + ' restantes';
+        return i === p.recentHits.length - 1 ? '<strong style="color:#ffad87">' + text + '</strong>' : text;
+      })
+      .join('<br>') +
     '</div>'
   );
 }

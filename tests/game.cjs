@@ -8,6 +8,7 @@ const files = [
   'core',
   'streams',
   'replay',
+  'feedback',
   'balance',
   'progression',
   'deck',
@@ -542,3 +543,18 @@ assert.deepEqual(sequence(false),sequence(true))
 resetStreams(0);let first=cardRandom();resetStreams(1);assert.notEqual(first,cardRandom())
 `);
 console.log('OK · sorteios independentes de cartas, selvagens, efeitos, itens e dano');
+
+run(`
+clock=0;resetFeedback();say('Receita');say('Prêmio',1);say('Prêmio',1);warn('Chefe',.5)
+assert.equal(messages.length,1);assert.equal(msg,'Receita');assert.equal(urgent.text,'Chefe')
+clock=2.1;tickMessages();assert(!urgent);assert.equal(msg,'Prêmio')
+const o={x:0,y:0,hp:50}
+for(let i=0;i<10;i++)popNumber(o,'dano',3,'white')
+assert.equal(numbers.length,1);assert.equal(numbers[0].amount,30)
+for(let i=0;i<4;i++)popNumber(o,'classe'+i,4,'red')
+assert.equal(o.popups.length,3);assert.equal(numbers.filter(n=>n.age<n.len).length,3)
+const attacker={name:'Beartic',move:'Blizzard'}
+danger(1,2,10,.4,3,hitSource(attacker,attacker.move));attacker.name='Outro'
+assert.equal(traps[0].source,'Beartic · Blizzard')
+`);
+console.log('OK · histórico, agrupamento de dano e filas de aviso');

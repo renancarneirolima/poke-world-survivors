@@ -90,10 +90,6 @@ function skill() {
   return p.evolved.basic ? finals[starter % 3] : base[starter % 3];
 }
 
-function say(s, d = 2) {
-  msg = s;
-  msgUntil = clock + d;
-}
 function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = false) {
   resetStreams(runSeed);
   startTape(practice);
@@ -147,6 +143,7 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
   familyBonus();
   clock = spawn = seq = shake = kills = 0;
 
+  resetFeedback();
   magnet = Infinity;
   boss = blast = null;
   effects = [];
@@ -207,7 +204,12 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     p.inv = rules().inv;
     d = afterDefense(d * rules().hit);
     const recent = (p.recentHits ??= []);
-    recent.push({ at: clock, d, source: typeof element === 'string' ? element : 'Contato' });
+    recent.push({
+      at: clock,
+      d: Math.min(o.hp, d),
+      left: Math.max(0, o.hp - d),
+      source: typeof element === 'string' ? element : 'Contato',
+    });
     if (recent.length > 3) recent.shift();
     shake = 2.4;
     k = 4;
@@ -231,16 +233,15 @@ function damage(o, d, k, crit = false, special = false, element = k) {
   }
   if (o.shiny) eliteWarning(o);
   o.flash = 0.14;
-  numbers.push({
-    x: o.x,
-    y: o.y - o.r - 5,
-    age: 0,
-    len: 0.59,
-    c: o === p ? '#ff8e96' : crit ? '#ffdc47' : 'white',
-    text: (o === p ? '−' : '') + d + (crit ? '!' : ''),
-    dx: fxRandom() * 24 - 12,
-    big: crit || o === p,
-  });
+  popNumber(
+    o,
+    o === p ? 'hurt' : element === null ? 'status' : crit ? 'burst' : 'hit',
+    d,
+    o === p ? '#ff8e96' : crit ? '#ffdc47' : element === null ? '#eeb0ff' : 'white',
+    o === p ? '−' : '',
+    crit ? '!' : '',
+    o === p || crit,
+  );
   if (o !== p && o.hp <= 0) {
     kills++;
     senseKill(o);
@@ -272,6 +273,7 @@ function shoot(o, a, k, d, speed, r, pierce, arc = 0) {
     len: arc || (o.uid === undefined ? 1.55 : 4.2),
     bad: o.uid !== undefined,
     bossShot: o.big,
+    source: o.uid === undefined ? '' : hitSource(o, 'Disparo'),
     arc,
     ric: 0,
   });
@@ -369,7 +371,7 @@ function project(dt) {
         continue;
       }
       if (dist(p, b) < b.r + 10) {
-        damage(p, b.d, 4, false, false, b.bossShot ? 'Disparo do chefe' : 'Disparo');
+        damage(p, b.d, 4, false, false, b.source || 'Disparo');
         b.len = 0;
         burst(b.x, b.y, 4, 12, 4);
       }
@@ -397,8 +399,8 @@ function project(dt) {
   }
   shots = shots.filter((b) => b.age < b.len);
 }
-function danger(x, y, r, delay, k = 4) {
-  traps.push({ x, y, r, life: delay, len: delay, k });
+function danger(x, y, r, delay, k = 4, source = 'Área de perigo') {
+  traps.push({ x, y, r, life: delay, len: delay, k, source });
 }
 function opponents(dt) {
   for (let e of en) {
@@ -439,7 +441,7 @@ function opponents(dt) {
         e.x += Math.cos(z.a) * 610 * dt;
         e.y += Math.sin(z.a) * 610 * dt;
         z.life -= dt;
-        if (d < e.r + 9) damage(p, bodyDamage(e), 4, false, false, e.big ? e.name : 'Investida');
+        if (d < e.r + 9) damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Investida'));
         if (z.life <= 0) e.dash = null;
       }
       continue;
@@ -474,7 +476,7 @@ function opponents(dt) {
     z.life -= dt;
     if (z.life <= 0) {
       burst(z.x, z.y, z.k, z.r, 15);
-      if (dist(z, p) < z.r) damage(p, 16 + Math.min(6, tier), 4, false, false, 'Área de perigo');
+      if (dist(z, p) < z.r) damage(p, 16 + Math.min(6, tier), 4, false, false, z.source);
     }
   }
   traps = traps.filter((z) => z.life > 0);
@@ -518,6 +520,7 @@ function collect(dt) {
 function step(dt) {
   captureStep(dt);
   clock += dt;
+  tickMessages();
   tickFX(dt);
   shake = Math.max(0, shake - dt * 11);
   for (let key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;

@@ -12,7 +12,7 @@ function heal(amount) {
   p.pendingHeal -= amount;
   let hp = Math.min(p.max, p.hp + amount);
   if (hp === p.hp) return;
-  numbers.push({ x: p.x, y: p.y - 22, age: 0, len: 0.58, c: '#abff7c', text: '+' + (hp - p.hp), dx: 0 });
+  popNumber(p, 'heal', hp - p.hp, '#abff7c', '+');
   p.hp = hp;
 }
 function multiple(count, spacing, fn) {

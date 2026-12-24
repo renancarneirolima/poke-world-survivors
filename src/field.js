@@ -117,7 +117,7 @@ function gift(kind, value) {
       p.rerolls++;
       say('₽ 250 · +1 troca de cartas', 1.7);
     }
-    numbers.push({ x: p.x, y: p.y - 25, age: 0, len: 0.72, c: '#ffec6e', text: '+₽ ' + coins, dx: 0 });
+    popNumber(p, 'coins', coins, '#ffec6e', '+₽ ');
     return;
   }
   let duration = { 1: 20, 2: 12, 4: 6, 9: 20 }[kind];

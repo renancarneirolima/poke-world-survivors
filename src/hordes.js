@@ -90,7 +90,7 @@ function scheduledWaves() {
   while (waveIndex < waveEvents.length && clock >= waveEvents[waveIndex][0]) {
     const [, kind, count, grade, id] = waveEvents[waveIndex++];
     tensionWave(kind, count, grade, id);
-    if (!boss) say(kind === 'ring' ? 'Cerco · procure uma saída!' : 'Debandada!', 1.24);
+    if (!boss) warn(kind === 'ring' ? 'Cerco · procure uma saída!' : 'Debandada!', 1.24);
   }
 }
 
@@ -184,7 +184,14 @@ function eliteWarning(e) {
   const a = p.angle + (e.home % 2 ? 1.57 : 0),
     k = habitatShots[e.home][0];
   for (let i = -1; i <= 1; i++)
-    danger(p.x + i * 64 * Math.cos(a), p.y + i * 64 * Math.sin(a), 32, 1.04 + Math.abs(i) * 0.29, k);
+    danger(
+      p.x + i * 64 * Math.cos(a),
+      p.y + i * 64 * Math.sin(a),
+      32,
+      1.04 + Math.abs(i) * 0.29,
+      k,
+      hitSource(e, 'Explosão'),
+    );
 }
 
 // Mantém só os vizinhos a até uma célula de distância no teste de colisão.

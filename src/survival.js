@@ -84,7 +84,7 @@ function beginBoss() {
   boss = spawnWild(true, wildRandom() * TAU, 188, spec.id);
   Object.assign(boss, { ...spec, index, spawned: clock });
   nextBoss = endless ? nextBoss + 100 : (bossTimes[index + 1] ?? Infinity);
-  say('Chefe · ' + boss.name, 2);
+  warn('Chefe · ' + boss.name, 2);
   burst(boss.x, boss.y, 4, 62, 19);
 }
 function finishBoss() {
@@ -123,7 +123,7 @@ function bodyDamage(e) {
 
 function bossTurn(e, a) {
   const hue = [2, 4, 2, 6, 1, 3, 6][e.index];
-  const mark = (x, y, r, delay) => danger(x, y, r, delay, hue);
+  const mark = (x, y, r, delay) => danger(x, y, r, delay, hue, hitSource(e, e.move));
   const x = p.x,
     y = p.y,
     n = e.index,
@@ -135,7 +135,7 @@ function bossTurn(e, a) {
     }
   };
   if (e.cycle % 2 === 0) {
-    say(e.name + ' · ' + e.move, 1.05);
+    warn(e.name + ' · ' + e.move, 1.05);
     if (n === 0) {
       circle(102, 7, e.cycle);
       mark(x, y, 48, 1.2);
@@ -193,7 +193,7 @@ function basicHit(e) {
   const away = d ? angle(p, e) : e.angle + Math.PI;
   e.x = p.x + Math.cos(away) * reach;
   e.y = p.y + Math.sin(away) * reach;
-  damage(p, bodyDamage(e), 4, false, false, e.big ? e.name : e.elite ? 'Elite' : 'Contato');
+  damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.elite ? 'Elite' : 'Contato'));
   if (e.cast || e.bite > clock) return;
   const sheet = motion(e.id);
   let clip = sheet?.melee || sheet?.attack;

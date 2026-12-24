@@ -67,13 +67,8 @@ function hud(g) {
     rect(g, W / 2 - w / 2 - 1, 66, w + 2, 7, '#191932');
     rect(g, W / 2 - w / 2, 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
   }
-  if (clock < msgUntil) {
-    let y = boss ? 99 : sm ? 85 : 70;
-    g.font = '19px pixel,monospace';
-    let w = g.measureText(msg).width + 22;
-    hudBox(g, W / 2 - w / 2, y - 12, w, 24);
-    label(g, msg, W / 2, y, '#fff3bd', 19, 1);
-  } else if (!boss) {
+  paintMessages(g, sm);
+  if (!urgent && clock >= msgUntil && !boss) {
     let countdown = nextBoss - clock;
     if (countdown <= 10) label(g, 'Chefe em ' + Math.ceil(countdown) + ' s', W / 2, 56, '#ffdc83', 18);
     else label(g, endless ? 'Sem fim' : 'Meta 15:00', W / 2, 50, '#f1f3ff', 14, 2);

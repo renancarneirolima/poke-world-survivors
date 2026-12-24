@@ -3,11 +3,11 @@ const fs = require('node:fs')
 const path = require('node:path')
 process.chdir(__dirname)
 const read = n => fs.readFileSync(n,'utf8')
-const files = ['import','core','streams','replay','feedback','balance','progression','deck','recipes','paths','status','attacks','fire','survival','hordes','tension','climate','events','missions','abilities','specials','families','techniques','kanto','johto-hoenn','sinnoh-unova','kalos-alola','galar-paldea','world','props','field','cabins','beacons','map','art','sprites','ui','journal','render']
+const files = ['import','core','streams','replay','feedback','balance','progression','deck','recipes','paths','status','attacks','fire','survival','hordes','tension','climate','events','missions','abilities','specials','families','passives','fusions','techniques','kanto','johto-hoenn','sinnoh-unova','kalos-alola','galar-paldea','world','props','field','cabins','beacons','map','art','sprites','ui','journal','render']
 const scripts = files.map(n=>read('src/'+n+'.js')).join('\n')
   .replace('PWS_ATLAS',()=>read('assets/atlas.json'))
   .replace('PWS_CREDITS',()=>JSON.stringify(read('assets/credits.txt')).replaceAll('<','\\u003c'))
-const css=['layout','journal'].map(n=>read('src/'+n+'.css')).join('\n').replace('__FONT__',()=>fs.readFileSync('assets/pixel.woff2').toString('base64'))
+const css=['layout','journal','perks'].map(n=>read('src/'+n+'.css')).join('\n').replace('__FONT__',()=>fs.readFileSync('assets/pixel.woff2').toString('base64'))
 const license=['Jersey10','fflate'].map(n=>read('vendor/LICENSE-'+n+'.txt')).join('\n')
 const html=read('src/page.html').replace('__STYLE__',()=>css)
   .replace('__VENDOR__',()=>read('vendor/fflate.js'))

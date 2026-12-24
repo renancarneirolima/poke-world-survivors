@@ -1,4 +1,5 @@
 function info(key) {
+  if (key === 'fusion') return fusionInfo();
   let k = starter % 3,
     l = mode === 'guide' ? 0 : p?.moves[key] || 0,
     boost = mode !== 'guide' && p?.evolved[key];
@@ -244,6 +245,7 @@ function renderOffer() {
       '</div><div class="moves">Seus golpes ' +
       Object.keys(m).map(slot).join('') +
       '</div>' +
+      fusionButton() +
       (offer.ball ? '<button onclick="passBall()">Esc · Deixar passar</button>' : '') +
       (p.banishes && !offer.initial && !offer.prize
         ? '<button class="redraw" id="banish" onclick="banishCard()"></button>'
@@ -299,10 +301,7 @@ function take(i, fromTrade = false) {
   burst(p.x, p.y, a.type, 24, 10);
 }
 let evolutionTime = 0;
-function advanceChoice() {
-  recordAction('advanceChoice');
-  draft(false);
-}
+
 function evolution() {
   evolutionTime = wall;
   mode = 'evo';
@@ -317,7 +316,7 @@ function evolution() {
       '<br>' +
       newlyLearned() +
       (p.form === 2 ? '<br>Especial · ' + specialName(2) : '') +
-      '</p><button class="go" onclick="advanceChoice()">Escolher melhoria ▶</button>',
+      '</p><button class="go" onclick="afterEvolution()">Continuar ▶</button>',
   );
 }
 function panel(title, body, cls = '') {
@@ -336,6 +335,7 @@ function resume() {
   keys = {};
 }
 function buildRow(key) {
+  if (key === 'fusion') return fusionRow();
   const a = info(key),
     evo = p.evolved[key],
     item = recipeItems[key];
@@ -415,6 +415,8 @@ function hold() {
         ? ' · Cura ' + ((p.recovery + 0.3 * p.left) * rules().heal).toFixed(1).replace('.', ',') + ' PV/s'
         : '') +
       '</div>' +
+      passiveRow() +
+      fusionButton() +
       '<div class="build-grid">' +
       Object.keys(p.moves).map(buildRow).join('') +
       '</div>' +
@@ -653,6 +655,10 @@ function keydown(e) {
   }
   if (k === 'enter' && e.target.tagName === 'BUTTON' && !e.target.matches('.card,.pick,#pause')) return;
   if (k === ' ' && e.target.tagName === 'BUTTON' && mode !== 'play') return;
+  if (perkKeys(k)) {
+    e.preventDefault();
+    return;
+  }
   let cols = innerWidth <= 640 ? 3 : innerWidth <= 920 ? 6 : 9;
   if (mode === 'menu') {
     if (k === 'j') openJournal();
@@ -677,7 +683,7 @@ function keydown(e) {
   } else if (mode === 'map') {
     if (['m', 'escape', 'enter'].includes(k)) resume();
   } else if (k === 'escape') {
-    if (mode === 'evo') advanceChoice();
+    if (mode === 'evo') afterEvolution();
     else if (mode === 'swap') cancelSwap();
     else if (mode === 'leave') resume();
     else menu();
@@ -699,6 +705,7 @@ world.onpointerdown = (e) => {
   if (mode !== 'play') return;
   let x = (e.clientX * W) / innerWidth,
     y = (e.clientY * H) / innerHeight;
+  if (p.fusionAvailable && !p.fusion && x >= 121 && x <= 190 && y >= H - 95 && y <= H - 67) return openFusions();
   if (radarHit(x, y)) return openMap();
   if (Math.hypot(x - specialX(), y - 37) < 24) return superMove();
   world.setPointerCapture(e.pointerId);

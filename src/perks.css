@@ -1,0 +1,173 @@
+.perk-summary,
+.fusion-result {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  border: 2px solid #1a203b;
+  background: #242b48;
+  font-size: 19px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  margin: 11px auto;
+  color: #d3def7;
+}
+.perk-summary b {
+  color: #ffe681;
+}
+.perk-summary .ico {
+  width: 28px;
+  height: 28px;
+}
+.perk-intro {
+  font-size: 21px;
+  color: #cdd9f3;
+  margin: 8px 0 16px;
+}
+.perk-panel .pick {
+  grid-template-columns: 24px 54px 1fr;
+}
+.perk-panel .picks {
+  margin: 16px 0 20px;
+}
+.perk-panel .desc {
+  font-size: clamp(19px, 3vh, 23px);
+  line-height: 1.1;
+}
+.perk-panel .desc strong,
+.fusion-count {
+  color: #ffe681;
+}
+.perk-panel .ingredients {
+  display: block;
+  margin-bottom: 4px;
+  color: #94ddff;
+  font-size: 0.94em;
+}
+.perk-panel .help {
+  margin-top: 15px;
+}
+.perk-panel details {
+  margin: 14px auto 18px;
+  font-size: 20px;
+  color: #d5defb;
+}
+.perk-panel summary {
+  cursor: pointer;
+}
+.perk-panel .fusion-result {
+  font-size: 21px;
+  line-height: 1.08;
+}
+.fusion-result .slot {
+  flex-shrink: 0;
+}
+.fusion-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  justify-content: center;
+}
+.fusion-choices button {
+  font-size: 21px;
+  flex: 1 0 170px;
+}
+.fusion-choices button:first-child {
+  background: #8d3c48;
+}
+.fusion-choices .highlight {
+  outline: 1px solid #ffcf4c;
+}
+.fusion-open {
+  font-size: 19px;
+  margin: 4px auto 13px;
+  color: #e2e6fb;
+}
+.fusion-open b {
+  background: #1a203b;
+  color: #ffd744;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.fusion-open.ready {
+  background: #4b416e;
+  border-color: #947ddb;
+  color: #fff2af;
+}
+.fusion-build {
+  border-color: #a389e1;
+}
+.fusion-guide {
+  display: grid;
+  gap: 5px;
+  margin: 12px auto 18px;
+  text-align: left;
+}
+.fusion-guide > div {
+  background: #212844;
+  border-radius: 6px;
+  display: grid;
+  grid-template-columns: 46% auto min-content;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  font-size: 18px;
+  color: #c6d1ee;
+}
+.fusion-guide .badge {
+  font-size: 14px;
+}
+.fusion-guide small {
+  white-space: nowrap;
+  color: #a4edc7;
+}
+.fusion-guide .possible {
+  background: #203d4c;
+  color: #fff2bc;
+}
+@media (max-width: 580px) {
+  .perk-panel .pick {
+    grid-template-columns: 20px 33px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 7px;
+  }
+  .perk-panel .pick > .slot {
+    height: 33px;
+    width: 33px;
+  }
+  .perk-panel .desc,
+  .perk-intro {
+    font-size: 18px;
+  }
+  .perk-panel .fusion-result,
+  .fusion-count,
+  .perk-panel .help {
+    font-size: 18px;
+  }
+  .fusion-guide > div {
+    grid-template-columns: 1fr auto;
+    gap: 3px 7px;
+    padding: 6px 7px;
+  }
+  .fusion-guide > div > span {
+    grid-column: 1/-1;
+  }
+  .fusion-guide small {
+    font-size: 14px;
+  }
+  .perk-summary {
+    font-size: 17px;
+  }
+  .fusion-choices button {
+    font-size: 19px;
+    flex-basis: 120px;
+  }
+}
+.fusion-stats,
+.fusion-build .fusion-stats {
+  display: block;
+  font-size: 17px;
+  color: #a8efce;
+  margin-top: 5px;
+  line-height: 1.07;
+}

@@ -205,7 +205,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
       if (p.thornsUntil > clock) p.retaliate?.();
       if (p.guardUntil > clock) d *= 0.6;
       p.inv = rules().inv;
-      d = afterDefense(d * rules().hit);
+      d = afterDefense(d * rules().hit * passiveDefense());
     }
     const recent = (p.recentHits ??= []);
     recent.push({
@@ -222,6 +222,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
   } else {
     const strength = p.power + 0.1 * (p.band || 0);
     const multiplier =
+      passiveDamage(element, o) *
       typeFactor(element, o.types) *
       climateFactor(element) *
       (1 + damageBonus(element)) *
@@ -532,6 +533,7 @@ function step(dt) {
   shake = Math.max(0, shake - dt * 11);
   for (let key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
   tickEquipment(dt);
+  tickPassive(dt);
   stepMotion(dt);
   tickActions();
   tickPose(p, dt);
@@ -541,6 +543,7 @@ function step(dt) {
   let tar = nearest(p);
   if (boss && dist(boss, p) < 266 && tar && dist(tar, p) > 69) tar = boss;
   auto(targetInRange(tar), dt);
+  tickFusion(targetInRange(tar), dt);
   project(dt);
   en = en.filter((e) => e.hp > 0);
   if (p.hp <= 0) return end(false);

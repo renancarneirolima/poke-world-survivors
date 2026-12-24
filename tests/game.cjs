@@ -25,6 +25,8 @@ files.push(
   'hordes',
   'tension',
   'families',
+  'passives',
+  'fusions',
   'techniques',
   'kanto',
   'johto-hoenn',
@@ -588,3 +590,18 @@ assert(tension.puddles.length);assert(shots.every(s=>s.vx>0))
 project(.01);assert.equal(tension.puddles.length,0);assert.equal(shots.length,0);assert.equal(p.hp,100)
 `);
 console.log('OK · direção do disparo fixada na carga e veneno bloqueado pelo terreno');
+
+run(`
+for(starter=0;starter<27;starter++){
+ const choices=passiveOptions()
+ assert.equal(new Set(choices).size,3);assert(choices.every(key=>abilityBook[key]))
+ p={passive:choices[0],max:90,hp:29}
+ assert.equal(passiveDamage(starter%3),1.5)
+ assert.equal(passiveDamage((starter+1)%3),1)
+ for(let life of [30,31,90]){p.hp=life;assert.equal(passiveDamage(starter%3),1)}
+}
+starter=2;p={moves:{ice:8,basic:8},evolved:{}}
+assert.equal(availableFusions()[0].recipe.name,'Freeze-Dry')
+assert.equal(fusionCatalog().length,8)
+`);
+console.log('OK · limiar das habilidades das 27 famílias e receitas de fusão');

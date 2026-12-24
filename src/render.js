@@ -91,6 +91,7 @@ function hud(g) {
   defenseHud(g);
   eventHud(g);
   journalHud(g);
+  paintPassive(g, 9, H - 61);
   if (boss) bossDirection(g);
   if (stick) {
     let a = Math.atan2(stick.dy, stick.dx),
@@ -165,6 +166,7 @@ function playfield(g) {
   paintExtras(g);
   paintFire(g);
   paintActions(g);
+  paintFusion(g);
   let actors = [...en, p, ...trees].sort((a, b) => a.y + (a.r || 0) - (b.y + (b.r || 0)));
   for (let e of actors) {
     if (e.type === 'beacon') {

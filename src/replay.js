@@ -134,7 +134,22 @@ function filmCommand([, action, args, view]) {
     banishCard();
     return;
   }
-  const actions = { take, backToCards, reroll, trade, cancelSwap, passBall, continueEndless, advanceChoice };
+  const actions = {
+    take,
+    backToCards,
+    reroll,
+    trade,
+    cancelSwap,
+    passBall,
+    continueEndless,
+    afterEvolution,
+    choosePassive,
+    openFusions,
+    previewFusion,
+    cancelFusion,
+    closeFusions,
+    confirmFusion,
+  };
   if (actions[action]) actions[action](...args);
   else throw Error('Ação desconhecida no replay');
 }

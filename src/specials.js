@@ -199,7 +199,7 @@ function superMove() {
 function comboMove(delay) {
   if (!p.metro) return;
   later(delay, () => {
-    const pool = Object.keys(p.moves).filter((k) => k !== 'trail');
+    const pool = Object.keys(p.moves).filter((k) => k !== 'trail' && k !== 'fusion');
     for (let i = 0; i < p.metro && pool.length; i++) {
       const [key] = pool.splice(Math.floor(runRandom() * pool.length), 1);
       if (key === 'orbit') p.orbitState = null;

@@ -240,6 +240,12 @@ const pw = require('playwright-core'),
         p.xp = needXP();
         advanceLevel();
         check(mode === 'evo' && p.lv === next, 'evolução de forma');
+        afterEvolution();
+        if (next === 12) {
+          check(mode === 'passive', 'habilidade da família');
+          choosePassive(0);
+        }
+        check(p.passive === 'blaze' && mode === 'pick', 'habilidade preservada');
         resume();
       }
       p.moves.basic = 8;

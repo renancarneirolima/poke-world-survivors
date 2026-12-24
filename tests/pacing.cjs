@@ -36,13 +36,14 @@ const pw = require('playwright-core'),
             Math.random = rng(st);
             difficulty = d;
             starter = 1;
-            begin();
+            begin(st);
             let times = [],
               turn = 0,
               min = 100,
               lv = 0;
             while (clock < stop && ++turn < 60000) {
-              if (mode === 'evo') draft();
+              if (mode === 'evo') afterEvolution();
+              if (mode === 'passive') choosePassive(0);
               if (mode === 'swap') {
                 ui.querySelector('.trades button').click();
                 continue;

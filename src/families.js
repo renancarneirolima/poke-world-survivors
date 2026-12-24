@@ -137,7 +137,7 @@ function forget(key) {
 function swapPrompt(index) {
   const card = offer.cards[index],
     items = gear.includes(card.key);
-  const keys = items ? held() : Object.keys(p.moves).filter((k) => k !== opening());
+  const keys = items ? held() : Object.keys(p.moves).filter((k) => k !== 'fusion' && k !== opening());
   mode = 'swap';
   panel(
     'Trocar ' + (items ? 'item' : 'golpe') + '?',
@@ -158,7 +158,9 @@ function cancelSwap() {
 function trade(index, i) {
   if (mode !== 'swap') return;
   let card = offer.cards[index];
-  let old = (gear.includes(card.key) ? held() : Object.keys(p.moves).filter((k) => k !== opening()))[i];
+  let old = (
+    gear.includes(card.key) ? held() : Object.keys(p.moves).filter((k) => k !== 'fusion' && k !== opening())
+  )[i];
   if (!old) return;
   recordAction('trade', index, i);
   forget(old);

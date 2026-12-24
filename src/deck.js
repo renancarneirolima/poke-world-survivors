@@ -37,6 +37,7 @@ function damageBonus(tag) {
 }
 const typeGear = Object.fromEntries(Object.entries(gearType).map(([k, v]) => [v, k]));
 function moveType(k) {
+  if (k === 'fusion') return p.fusion.tag;
   return techniques[k]?.tag ?? { dragon: 3, bolt: 8, ice: 9, wisp: 1 }[k] ?? starter % 3;
 }
 
@@ -46,6 +47,7 @@ function levelOf(key) {
   return gear.includes(key) ? p[key] || 0 : p.moves[key] || 0;
 }
 function capFor(key) {
+  if (key === 'fusion') return 1;
   return ranks[key] || (p.evolved[key] ? 12 : moveLimit);
 }
 function learnableMoves() {

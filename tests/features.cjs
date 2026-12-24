@@ -1,0 +1,212 @@
+// Exercita os controles de treino, diário, evolução, fusão e replay no HTML offline.
+process.chdir(require('node:path').join(__dirname, '..'));
+const pw = require('playwright-core'),
+  { pathToFileURL } = require('url'),
+  path = require('path');
+(async () => {
+  const browser = await pw.chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
+  try {
+    const a = await browser.newPage({ viewport: { width: 1440, height: 810 } });
+    a.on('pageerror', (e) => {
+      console.error(e.message);
+      process.exitCode = 1;
+    });
+    await a.addInitScript(() => {
+      window.requestAnimationFrame = (f) => {
+        window.renderFrame = f;
+        return 1;
+      };
+    });
+    await a.goto(pathToFileURL(path.resolve(process.env.GAME || 'Poke World Survivors.html')).href);
+    await a.evaluate(async () => {
+      await document.fonts.ready;
+      Math.random = rng(1920);
+      window.tStamp = 1000;
+      window.anim = () => {
+        tStamp += 1000 / 24;
+        renderFrame(tStamp);
+      };
+      anim();
+    });
+
+    const review = await a.evaluate(() => {
+      difficulty = 0;
+      starter = 1;
+      begin(44435);
+      function check(ok, s) {
+        if (!ok) throw Error(s);
+      }
+      const first = opts.join(',');
+      for (let n = 0; n < 30000 && !['win', 'lose'].includes(mode); n++) {
+        if (mode === 'pick') {
+          if (!offer.initial && !offer.branch && p.rerolls) reroll();
+          take(0);
+          continue;
+        }
+        if (mode === 'swap') {
+          trade(0, 0);
+          continue;
+        }
+        if (mode === 'evo') {
+          afterEvolution();
+          continue;
+        }
+        if (mode === 'passive') {
+          choosePassive(0);
+          continue;
+        }
+        if (mode !== 'play') throw Error('Unexpected ' + mode);
+        if (clock < 28) stick = { dx: Math.cos(clock * 1.4), dy: Math.sin(clock * 1.4) };
+        else stick = null;
+        if (clock > 1 && clock < 25 && p.ult <= 0) superMove();
+        step(1 / 90);
+      }
+      check(!!savedRun, 'fim da partida');
+      const { steps, samples, result, commands } = savedRun;
+      const progress = JSON.stringify(localStorage);
+      startPlayback();
+      check(playback && p.watching, 'replay');
+      for (let n = 0; n < 3000 && playback; n++) replayFrame(0.2);
+      check(
+        mode === 'filmEnd' && ui.innerText.includes('repetiu'),
+        ui.innerText + ' ' + JSON.stringify([result, runSnapshot({})]),
+      );
+      check(JSON.stringify(localStorage) === progress, 'replay mudou progresso');
+      begin(savedRun.key);
+      check(first === opts.join(','), 'nova tentativa');
+      return [steps, samples.length, first, commands.length, result.t, result.kills];
+    });
+    console.log('OK · replay', review);
+
+    await a.evaluate(() => {
+      menu();
+      window.beforeLab = {
+        run: savedRun,
+        storage: JSON.stringify(localStorage),
+        key: starter,
+        diff: difficulty,
+        record,
+      };
+    });
+    await a.keyboard.press('g');
+    await a.locator('.lab-launch').click();
+    for (const [width, height] of [
+      [1440, 810],
+      [375, 720],
+      [320, 568],
+    ]) {
+      await a.setViewportSize({ width, height });
+      await a.evaluate(() => {
+        if (ui.scrollWidth > innerWidth + 1) throw Error('Largura do treino');
+      });
+    }
+    await a.evaluate(() => {
+      function check(ok, s) {
+        if (!ok) throw Error(s);
+      }
+      function read() {
+        trainFrame(10);
+        check(clock === 10, 'cronômetro');
+        check(lab.total > 0 && lab.status > 0 && lab.status < lab.total, 'dano e estados');
+        check(en.reduce((n, e) => n + e.practice.damage, 0) === lab.total, 'soma dos alvos');
+        return lab.total;
+      }
+      check(mode === 'training' && skill() === 'Ember' && !tape, 'treino inicial');
+      const ember = read();
+      $('#labReset').click();
+      check(clock === 0 && read() === ember, 'reinício');
+      $('#labForm').value = 2;
+      resetTraining('labForm');
+      $('#labMove').value = 'basic*';
+      resetTraining('labMove');
+      check(p.form === 2 && skill() === 'Flamethrower' && p.item === 1, 'receita da forma final');
+      $('#labCount').value = 3;
+      resetTraining();
+      const flame = read();
+      $('#labReset').click();
+      check(read() === flame && en.length === 3, 'repetição do jato');
+      const prev = en[0].x;
+      $('#labShift').click();
+      check(clock === 0 && en[0].x !== prev, 'reposicionar');
+      menu();
+      check(
+        beforeLab.storage === JSON.stringify(localStorage) &&
+          beforeLab.run === savedRun &&
+          beforeLab.key === starter &&
+          beforeLab.diff === difficulty &&
+          beforeLab.record === record,
+        'treino mudou o progresso',
+      );
+    });
+    console.log('OK · treino reproduzível, estados, três alvos, reinício e progresso preservado');
+    await a.setViewportSize({ width: 950, height: 635 });
+    console.log(
+      await a.evaluate(() => {
+        const check = (ok, s) => {
+          if (!ok) throw Error(s);
+        };
+        starter = 2;
+        function scene() {
+          begin(41020);
+          take(0);
+          p.lv = 11;
+          p.xp = needXP();
+          advanceLevel();
+        }
+        scene();
+        const start = tape.commands.length;
+        afterEvolution();
+        choosePassive(0);
+        take(0);
+        check(p.passive === 'torrent', 'escolha da habilidade');
+        const firstSegment = tape.commands.slice(start);
+        function equip() {
+          p.moves = { ice: 8, basic: 8, spin: 1, orbit: 1, ball: 1, trail: 1 };
+          p.evolved = {};
+          p.mods = {};
+        }
+        equip();
+        const first = tape.commands.length;
+        hold();
+        openFusions();
+        previewFusion(0);
+        cancelFusion();
+        closeFusions();
+        check(mode === 'pause' && Object.keys(p.moves).length === 6 && !p.fusion, 'cancelamento');
+        openFusions();
+        previewFusion(0);
+        confirmFusion();
+        const secondSegment = tape.commands.slice(first);
+        function verify() {
+          check(
+            mode === 'pause' && p.fusion?.name === 'Freeze-Dry' && Object.keys(p.moves).length === 5,
+            'confirmação',
+          );
+          check(journalHasFusion('freezeDry'), 'receita no diário');
+          check(!cardPool().some(([k]) => ['basic', 'ice', 'fusion'].includes(k)), 'exclusão no sorteio');
+          resume();
+          for (let i = 0; i < 110; i++) step(1 / 90);
+          playfield(ctx);
+          check(p.fusion.next > 0, 'fusão ativada');
+          return JSON.stringify(runSnapshot({}));
+        }
+        const orig = verify();
+        scene();
+        for (const command of firstSegment) filmCommand(command);
+        equip();
+        for (const command of secondSegment) filmCommand(command);
+        check(verify() === orig, 'decisões reproduzidas');
+        journalEnd(false);
+        menu();
+        openJournal();
+        check(mode === 'journal' && ui.innerText.includes('Pokédex'), 'diário');
+        return 'OK · passiva e fusão, cancelamento, consumo, exclusão, diário e reprodução das decisões';
+      }),
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

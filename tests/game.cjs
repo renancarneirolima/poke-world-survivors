@@ -4,7 +4,7 @@ const fs = require('node:fs'),
   vm = require('node:vm'),
   assert = require('node:assert/strict');
 process.chdir(path.join(__dirname, '..'));
-const files = ['core', 'progression', 'deck', 'recipes', 'paths', 'abilities', 'survival'];
+const files = ['core', 'progression', 'deck', 'recipes', 'paths', 'status', 'abilities', 'survival'];
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -84,3 +84,15 @@ for(let key of Object.keys(routes)){
 }
 `);
 console.log('OK · caminhos dos golpes e saltos de nível raro');
+
+run(`
+p={x:0,y:0,lv:10,band:0,power:1,item:0}
+let e={hp:100,max:100,x:5,y:0}
+inflict(e,1,true);clock=.3;inflict(e,1,true)
+clock=.51;updateAilment(e);assert(e.hp<100)
+const h=e.hp;updateAilment(e);assert.equal(h,e.hp)
+clock=4;updateAilment(e);assert.equal(e.ailment,null)
+inflict(e,2,true);assert(e.chill>clock&&e.x>5)
+inflict(e,0,true);assert.equal(e.ailment.kind,0)
+`);
+console.log('OK · queimadura, veneno, lentidão e empurrão');

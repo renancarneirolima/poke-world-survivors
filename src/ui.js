@@ -43,7 +43,8 @@ function info(key) {
         ? 'O rastro dura mais e causa mais dano.'
         : 'Deixa um rastro de ' +
           ['espinhos', 'chamas', 'espuma'][k] +
-          ' que fere os inimigos. Mantenha-se em movimento.',
+          ' ao andar. ' +
+          ['Pode envenenar.', 'Pode queimar.', 'Pode empurrar e desacelerar.'][k],
     ],
     wisp: [
       'Will-O-Wisp',
@@ -51,7 +52,7 @@ function info(key) {
       5,
       l
         ? 'As chamas ficam mais tempo no chão e os disparos causam mais dano.'
-        : 'Deixa um fogo-fátuo que dispara sozinho contra inimigos próximos.',
+        : 'Deixa um fogo-fátuo que atira sozinho no inimigo mais próximo. Pode queimar.',
     ],
     bolt: [
       'Thunderbolt',

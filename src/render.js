@@ -226,6 +226,7 @@ function playfield(g) {
       rect(g, e.x - 19, y, 38, 6, '#172234');
       rect(g, e.x - 18, y + 1, 36 * clamp(e.hp / e.max, 0, 1), 4, '#61df69');
     }
+    if (!me) ailmentIcon(g, e, s);
     if (e.big) stamp(g, 'star', 6, e.x, e.y - s * 0.54, 18);
   }
   paintOrbit(g);

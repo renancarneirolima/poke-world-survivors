@@ -193,7 +193,11 @@ function damage(o, d, k, crit = false, special = false) {
     k = 4;
   } else {
     d = Math.round(
-      d * (k === starter % 3 ? 1 + 0.09 * p.item : 1) * p.power * (1 + 0.14 * p.band) * (crit ? 1.65 : 1),
+      d *
+        ((k === 5 ? 1 : k) === starter % 3 ? 1 + 0.09 * p.item : 1) *
+        p.power *
+        (1 + 0.14 * p.band) *
+        (crit ? 1.65 : 1),
     );
     if (o.big) d = Math.min(special ? 350 : 58, d);
   }
@@ -349,6 +353,7 @@ function auto(target, dt) {
           !(e.hot > clock)
         ) {
           damage(e, (10 + 6 * m.trail) * boostHit('trail'), k);
+          inflict(e, k);
           e.hot = clock + 0.21 * paceOf('trail');
         }
     }
@@ -407,6 +412,7 @@ function project(dt) {
         for (let e of en)
           if (dist(e, b) < radius + e.r) {
             damage(e, b.d, b.k, true);
+            inflict(e, b.k);
             last = e;
           }
         let next = nearest(b, last);
@@ -440,11 +446,16 @@ function project(dt) {
           if (b.freeze === 2 && !e.big) e.frozen = clock + 0.73;
         }
         damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens);
+        if (!b.freeze) inflict(e, b.k === 5 ? 1 : b.k, b.ultimate && b.k === 1);
         burst(b.x, b.y, b.k, 9, 3);
         if (b.ultimate && b.k === 1 && !b.exploded) {
           b.exploded = true;
           burst(b.x, b.y, 1, 39, 9);
-          for (let foe of en) if (foe !== e && dist(foe, b) < 42) damage(foe, b.d * 0.4, 1);
+          for (let foe of en)
+            if (foe !== e && dist(foe, b) < 42) {
+              damage(foe, b.d * 0.4, 1);
+              inflict(foe, 1, true);
+            }
         }
         if (--b.pierce === 0) {
           b.len = 0;
@@ -459,6 +470,8 @@ function danger(x, y, r, delay, k = 4) {
 }
 function opponents(dt) {
   for (let e of en) {
+    if (e.hp <= 0) continue;
+    updateAilment(e);
     if (e.hp <= 0) continue;
     if (e.frozen > clock) {
       e.moving = false;

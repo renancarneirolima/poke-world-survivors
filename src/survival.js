@@ -105,7 +105,7 @@ function schedule(dt) {
   updateClimate();
   tier = Math.floor(clock / 150);
   pressure = Math.min(clock / 150, 6) + Math.max(0, clock - 900) / 220;
-  let region = biomeAt(p.x, p.y);
+  let region = biomeAt(p.x, p.y, biome);
   if (region !== biome) {
     biome = region;
     if (clock > msgUntil && !boss) say(region.name, 1);

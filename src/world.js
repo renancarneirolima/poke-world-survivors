@@ -199,20 +199,409 @@ function ruin(g, x, y, m) {
   rect(g, x - 3, y - 39, 7, 10, p[0]);
   rect(g, x - 2, y - 37, 5, 6, m.a);
 }
+// O mundo é reconstruído pela semente. As células de geometria também são
+// consultadas por IA e minimapa, sem precisar desenhar ou alocar canvas.
 const chunks = new Map(),
-  TILE = 320;
+  landCells = new Map(),
+  TILE = 288;
+const zoneIds = [
+  [1, 2, 3],
+  [4, 5, 7],
+  [0, 6, 7],
+  [0, 1, 2, 3, 4, 5, 6, 7],
+];
+let terrainSeed,
+  zoneX,
+  zoneY,
+  adjacentZones = [];
+function useSeed() {
+  if (terrainSeed === mapSeed) return;
+  terrainSeed = mapSeed;
+  chunks.clear();
+  landCells.clear();
+  zoneX = zoneY = null;
+}
+function lattice(x, y, salt) {
+  const a = Math.floor(x),
+    b = Math.floor(y);
+  const dx = x - a,
+    dy = y - b,
+    u = dx * dx * (3 - 2 * dx),
+    v = dy * dy * (3 - 2 * dy);
+  const left = a + salt,
+    right = left + 1;
+  return (
+    (seed(left, b) * (1 - u) + seed(right, b) * u) * (1 - v) +
+    (seed(left, b + 1) * (1 - u) + seed(right, b + 1) * u) * v -
+    0.5
+  );
+}
+function regionPoint(i, j) {
+  if (!i && !j) return { x: 0, y: 0, bias: 2 * 1100 * 380, id: 0 };
+  const k = mapSeed + i;
+  const x = (i + 0.6 * (seed(k, j + 71) - 0.5)) * 1100;
+  const y = (j + 0.6 * (seed(k, j - 27) - 0.5)) * 1100;
+  const radius = Math.hypot(x, y) / (0.9 + 0.2 * seed(k, j + 83));
+  const pool = zoneIds[radius < 2400 ? 0 : radius < 4400 ? 1 : radius < 7200 ? 2 : 3];
+  return { x, y, bias: 0, id: pool[Math.floor(seed(k, j + 214) * pool.length)] };
+}
+function biomeAt(x, y, previous, blend = false) {
+  useSeed();
+  const t = Math.min(1, (x * x + y * y) / 810000);
+  const a =
+    x +
+    t * (540 * lattice(x / 760, y / 760, terrainSeed + 811) + 48 * lattice(x / 120, y / 120, terrainSeed - 313));
+  const b =
+    y +
+    t * (540 * lattice(x / 760, y / 760, terrainSeed - 611) + 48 * lattice(x / 120, y / 120, terrainSeed + 525));
+  const i = Math.round(a / 1100),
+    j = Math.round(b / 1100);
+  if (i !== zoneX || j !== zoneY) {
+    zoneX = i;
+    zoneY = j;
+    let n = 0;
+    for (let yy = j - 1; yy <= j + 1; yy++)
+      for (let xx = i - 1; xx <= i + 1; xx++) adjacentZones[n++] = regionPoint(xx, yy);
+  }
+  let best = Infinity,
+    next = Infinity,
+    id = 0,
+    other = 0;
+  for (const site of adjacentZones) {
+    const d = (a - site.x) ** 2 + (b - site.y) ** 2 - site.bias - (site.id === previous?.id ? 20 * 2200 : 0);
+    if (d < best) {
+      if (blend && id !== site.id) {
+        next = best;
+        other = id;
+      }
+      best = d;
+      id = site.id;
+    } else if (blend && id !== site.id && d < next) {
+      next = d;
+      other = site.id;
+    }
+  }
+  // Pontilhado na faixa de 36 px. A troca de habitat usa só a região dominante.
+  if (blend && next - best < 36 * 2200 && seed(x, y) * 2 < 1 - (next - best) / (36 * 2200)) return biomes[other];
+  return biomes[id];
+}
 function pathAt(x, y) {
   return Math.min(
     Math.abs(x - 200 - Math.sin(y * 0.006) * 128 - Math.sin(y * 0.012) * 34),
     Math.abs(y - 110 - Math.cos(x * 0.008) * 46 - Math.sin(x * 0.003) * 132),
   );
 }
-function biomeAt(x, y) {
-  let i = Math.round((x + Math.sin(y * 0.005) * 74 + Math.cos(y * 0.018) * 19) / 1250);
-  let j = Math.round((y + Math.sin(x * 0.004) * 83 + Math.cos(x * 0.019) * 25) / 1190);
-  return biomes[(((i + j * 3) % 8) + 8) % 8];
+// A primeira tabela determina o grupo principal. A segunda controla as peças
+// isoladas, na ordem arbusto, pedra e árvore. Os pesos não são percentuais.
+const landRules = {
+  route: [{ open: 20, stone: 15, tree: 18, bush: 12, log: 7, cliff: 11, lake: 9, ruin: 4 }, 3, [5, 3, 3]],
+  plains: [{ open: 56, bush: 14, log: 6, stone: 5, tree: 6, lake: 8, cliff: 3, ruin: 2 }, 1, [6, 2, 2]],
+  archipelago: [{ bay: 64, lake: 8, open: 8, tree: 9, stone: 6, bush: 4, ruin: 2 }, 2, [3, 3, 4]],
+  canyon: [{ ridge: 56, cliff: 12, stone: 12, open: 11, log: 3, lake: 2, ruin: 4 }, 2, [2, 6, 1]],
+  forest: [{ thicket: 46, tree: 28, bush: 10, log: 7, open: 4, lake: 3, stone: 2 }, 4, [4, 1, 6]],
+  ruins: [{ columns: 56, open: 8, stone: 11, ruin: 7, bush: 8, tree: 6, cliff: 3, lake: 3 }, 3, [3, 5, 2]],
+};
+function mapStyle() {
+  const draw = seed(mapSeed, 7329) * 13;
+  return draw < 3
+    ? 'route'
+    : draw < 5
+      ? 'plains'
+      : draw < 7
+        ? 'archipelago'
+        : draw < 9
+          ? 'canyon'
+          : draw < 11
+            ? 'forest'
+            : 'ruins';
+}
+const landFeet = {
+  stone: [13, 6, 3],
+  tree: [7, 4, 1],
+  bush: [10, 4, 2],
+  log: [19, 5, 2],
+  ruin: [15, 7, 1],
+  column: [13, 6, 1],
+  cliff: [33, 17, 8],
+};
+function landCell(i, j) {
+  useSeed();
+  const key = i + '_' + j;
+  let cached = landCells.get(key);
+  if (cached) return cached;
+  const stuff = [],
+    X = i * TILE,
+    Y = j * TILE,
+    cell = { stuff, lake: null };
+  if (landCells.size >= 240) landCells.delete(landCells.keys().next().value);
+  landCells.set(key, cell);
+  if (Math.hypot(clamp(0, X, X + TILE), clamp(0, Y, Y + TILE)) < 320) return cell;
+  const [weights, max, scatter] = landRules[mapStyle()];
+  const random = rng(Math.floor(seed(mapSeed + i, j + 149) * 1e8));
+  const pick = (a, b) => a + Math.floor(random() * (b - a + 1));
+  let roll = random() * Object.values(weights).reduce((a, b) => a + b, 0);
+  const kind = Object.keys(weights).find((k) => (roll -= weights[k]) < 0);
+  const addPiece = (type, x, y, isScatter = false) => {
+    const s = type === 'cliff' ? 1 : 0.85 + 0.3 * random();
+    const [w, h, b] = landFeet[type];
+    const rx = w * s,
+      ry = h * s,
+      cy = y - b * s;
+    if (
+      x - rx < X + 22 ||
+      x + rx > X + TILE - 22 ||
+      cy - ry < Y + 22 ||
+      cy + ry > Y + TILE - 22 ||
+      landmarkSpace(x, y)
+    )
+      return;
+    if (
+      isScatter &&
+      (stuff.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < 1600 || containsFoot(o, x, y, 22)) ||
+        (cell.lake && containsFoot(cell.lake, x, y, 22)))
+    )
+      return;
+    stuff.push({ type, x, y, cy, rx, ry, s, m: biomeAt(x, y), v: pick(0, 4) });
+  };
+  const x = X + pick(90, 198),
+    y = Y + pick(82, 206);
+  if (kind === 'lake' || kind === 'bay') {
+    const bay = kind === 'bay',
+      rx = bay ? pick(95, 121) : pick(42, 80),
+      ry = bay ? pick(88, 116) : pick(28, 55);
+    const cx = X + pick(22 + rx, 266 - rx),
+      cy = Y + pick(22 + ry, 266 - ry);
+    const nearSite = [-rx, 0, rx].some((dx) => [-ry, 0, ry].some((dy) => landmarkSpace(cx + dx, cy + dy)));
+    if (!nearSite) {
+      const m = biomeAt(cx, cy);
+      cell.lake = { x: cx, cy, rx, ry, surface: m.id === 0 || m.id === 5 ? 'ice' : 'water' };
+    }
+  } else if (kind === 'ridge' || kind === 'cliff') {
+    const vertical = random() < 0.5,
+      span = kind === 'ridge' ? 2 : 1;
+    for (let n = -span; n <= span; n++) {
+      const dx = vertical ? pick(-5, 5) : n * 43,
+        dy = vertical ? n * 31 : pick(-5, 5);
+      addPiece('cliff', X + 144 + dx, Y + 144 + dy);
+    }
+  } else if (kind === 'columns' || kind === 'thicket') {
+    const grove = kind === 'thicket',
+      gap = pick(-2, 2);
+    for (let n = -2; n <= 2; n++)
+      for (const side of [-1, 1]) {
+        if (n === gap && side === 1) continue;
+        const bx = X + 144 + n * 44,
+          by = Y + 144 + side * 46;
+        addPiece(grove ? 'tree' : 'column', bx, by + pick(-5, 5));
+        if (grove && random() < 0.5) addPiece('bush', bx + 17, by + 10);
+      }
+  } else if (kind !== 'open') {
+    addPiece(kind, x, y);
+    if (kind !== 'ruin') {
+      const count = kind === 'log' ? 1 : kind === 'tree' ? pick(2, 4) : kind === 'bush' ? pick(1, 4) : pick(1, 2);
+      const start = random() * TAU;
+      for (let n = 0; n < count; n++) {
+        const angle = start + (TAU * n) / count;
+        addPiece(
+          kind === 'log' ? 'stone' : kind,
+          x + Math.round(36 * Math.cos(angle)),
+          y + Math.round(28 * Math.sin(angle)),
+        );
+      }
+    }
+  }
+  const count = Math.floor(random() * (max + 1)),
+    [bush, stone, tree] = scatter;
+  for (let n = 0; n < count; n++) {
+    const w = random() * (bush + stone + tree);
+    addPiece(w < bush ? 'bush' : w < bush + stone ? 'stone' : 'tree', X + pick(38, 250), Y + pick(38, 250), true);
+  }
+  return cell;
+}
+function terrainCell(x, y) {
+  return landCell(Math.floor(x / TILE), Math.floor(y / TILE));
+}
+function containsFoot(o, x, y, r) {
+  return ((x - o.x) / (o.rx + r)) ** 2 + ((y - o.cy) / (o.ry + r)) ** 2 < 1;
+}
+function terrainSurface(x, y) {
+  const { lake } = terrainCell(x, y);
+  return lake && containsFoot(lake, x, y, 0) ? lake.surface : 'land';
+}
+function terrainBlocked(x, y, r = 0) {
+  for (const o of terrainCell(x, y).stuff) if (containsFoot(o, x, y, r)) return true;
+  return false;
+}
+function terrainRadar(x, y) {
+  const m = biomeAt(x, y),
+    surface = terrainSurface(x, y);
+  if (surface === 'water') return '#3897cf';
+  if (surface === 'ice') return '#acf1ff';
+  if (terrainBlocked(x, y, 15)) return m.b[1];
+  return pathAt(x, y) < 33 ? m.p[1] : m.g[seed(Math.floor(x / 113), Math.floor(y / 117)) < 0.54 ? 1 : 0];
+}
+
+// A colisão usa a base, não a copa. Um tipo Fantasma atravessa peças pequenas.
+function terrainType(o, k) {
+  if (o.types) return o.types.includes(k);
+  if (o === p)
+    return (
+      (k === 2 && starter % 3 === 2) ||
+      (k === 5 && (o.id === 6 || o.id === 722 || o.id === 723)) ||
+      (k === 7 && (o.id === 724 || o.id === 911))
+    );
+  if (k === 5) return [16, 41, 177, 187, 278].includes(o.id);
+  if (k === 7) return [92, 200, 355].includes(o.id);
+  if (k === 2) return [54, 72, 86, 90, 98, 116, 120, 170, 278, 363].includes(o.id);
+  return false;
+}
+function floatsOver(o) {
+  return o.big || terrainType(o, 5) || terrainType(o, 7);
+}
+function wildTerrainPace(e) {
+  if (floatsOver(e) || terrainType(e, 2)) return 1;
+  return terrainSurface(e.x, e.y) === 'water' ? 0.62 : 1;
+}
+function pushOffLand(o, r, phase, slide) {
+  const pieces = terrainCell(o.x, o.y).stuff;
+  for (let pass = 0; pass < 3; pass++) {
+    let touched = false;
+    for (const w of pieces) {
+      if (phase && w.type !== 'cliff' && w.type !== 'ruin') continue;
+      const dx = o.x - w.x,
+        dy = o.y - w.cy,
+        rx = w.rx + r,
+        ry = w.ry + r;
+      if (Math.abs(dx) >= rx || Math.abs(dy) >= ry) continue;
+      const distance = (dx / rx) ** 2 + (dy / ry) ** 2;
+      if (distance >= 1) continue;
+      const scale = distance ? 1.00001 / Math.sqrt(distance) : 0;
+      o.x = w.x + dx * scale;
+      o.y = w.cy + (distance ? dy * scale : ry);
+      // Desvio tangencial no primeiro toque para não prender a horda numa quina.
+      if (slide && pass === 0) {
+        const a = Math.atan2((o.y - w.cy) / (ry * ry), (o.x - w.x) / (rx * rx));
+        const tx = -Math.sin(a),
+          ty = Math.cos(a);
+        const toward = (p.x - o.x) * tx + (p.y - o.y) * ty;
+        const dir = toward === 0 ? (o.uid % 2 ? -1 : 1) : Math.sign(toward);
+        o.x += dir * tx * slide;
+        o.y += dir * ty * slide;
+      }
+      touched = true;
+    }
+    if (!touched) return;
+  }
+  // Saltos e recuos podem acabar bem no meio de um grupo sobreposto.
+  if (!phase && terrainBlocked(o.x, o.y, r)) {
+    for (let reach = 6; reach <= 162; reach += 6)
+      for (let i = 0; i < 16; i++) {
+        const angle = (i * TAU) / 16,
+          x = o.x + Math.cos(angle) * reach,
+          y = o.y + Math.sin(angle) * reach;
+        if (!terrainBlocked(x, y, r)) {
+          o.x = x;
+          o.y = y;
+          return;
+        }
+      }
+  }
+}
+function settleTerrain(o, dt = 0) {
+  if (o === p) pushOffLand(o, 8, terrainType(o, 7), 0);
+  else if (floatsOver(o)) return;
+  else pushOffLand(o, Math.min(20, (o.r ?? 10) * 0.8), false, dt * (o.s || 0) * 0.5);
+  if (typeof collideLandmark === 'function') collideLandmark(o);
+}
+function clearTerrainDrop(o) {
+  pushOffLand(o, 10, false, 0);
+  return o;
+}
+function walkTerrain(a, dt) {
+  const surface = terrainSurface(p.x, p.y);
+  const water = terrainType(p, 2),
+    fly = terrainType(p, 5),
+    ice = terrainType(p, 9);
+  const pace = surface === 'water' ? (water ? 1.15 : fly ? 1 : 0.62) : surface === 'ice' && ice ? 1.1 : 1;
+  const speed = a === null ? 0 : walkSpeed() * pace;
+  const grip = surface === 'ice' && !ice && !fly ? Math.min(1, 2.6 * dt) : 1;
+  p.glideX = speed * Math.cos(a) * grip + (p.glideX || 0) * (1 - grip);
+  p.glideY = speed * Math.sin(a) * grip + (p.glideY || 0) * (1 - grip);
+  p.moving = a !== null;
+  if (p.moving) p.angle = a;
+  p.x += p.glideX * dt;
+  p.y += p.glideY * dt;
+  settleTerrain(p);
+}
+function paintLake(g, lake, X, Y, r) {
+  const { rx, ry } = lake;
+  const x = lake.x - X,
+    y = lake.cy - Y,
+    ice = lake.surface === 'ice';
+  const colors = ice
+    ? ['#d8f5ff', '#5a8ab3', '#d1ffff', '#80cbdf', '#91e1ee']
+    : ['#ebddaa', '#416e92', '#99efec', '#439fca', '#257ab7'];
+  for (let i = 0; i < 5; i++) {
+    const d = [7, 4, 1, -3, -10][i];
+    pixoval(g, x, y, rx + d, ry + d, colors[i]);
+  }
+  for (let n = 0; n < (rx * ry) / 130; n++) {
+    const angle = r() * TAU,
+      f = Math.sqrt(r());
+    const sx = Math.round(x + (rx - 13) * Math.cos(angle) * f),
+      sy = Math.round(y + (ry - 10) * Math.sin(angle) * f);
+    const len = 4 + Math.floor(r() * 8);
+    if (ice) {
+      for (let j = 0; j < len; j += 2) rect(g, sx + j, sy - j, 4, 2, '#eefeff50');
+    } else {
+      rect(g, sx, sy, len, 2, '#72dbf088');
+      rect(g, sx + 4, sy + 3, 5, 1, '#a8ffff70');
+    }
+  }
+}
+function drawShrub(g, m, variant) {
+  const snow = m.id === 0 || m.id === 5;
+  pixoval(g, 48, 95, 17, 4, '#282b4940');
+  for (const [x, y] of [
+    [40, 86],
+    [56, 87],
+    [48, 82],
+    [47, 89],
+  ]) {
+    pixoval(g, x, y, 9, 7, m.b[0]);
+    pixoval(g, x, y - 1, 8, 6, m.b[2]);
+    pixoval(g, x - 2, y - 4, 6, 3, snow ? '#e6faff' : m.b[3]);
+    rect(g, x + 2, y, 3, 2, m.b[1]);
+    if (variant % 2 === 0) rect(g, x - 4, y - 1, 2, 2, m.b[4]);
+  }
+}
+function drawFallenLog(g, m) {
+  pixoval(g, 48, 95, 24, 4, '#282b4945');
+  rect(g, 29, 80, 38, 16, '#392d40');
+  rect(g, 29, 82, 38, 11, '#75444b');
+  for (let j = 0; j < 3; j++) rect(g, 30, 83 + j * 3, 28 - j * 4, 1, '#b47558');
+  pixoval(g, 65, 87, 7, 8, '#392d40');
+  pixoval(g, 65, 87, 5, 6, '#d79a68');
+  pixoval(g, 65, 87, 3, 3, '#834f42');
+  rect(g, 31, 79, 18, 4, m.id === 0 || m.id === 5 ? '#e6faff' : m.b[2]);
+}
+function drawCrag(g, m, v) {
+  const snow = m.id === 0 || m.id === 5;
+  const lift = v * 2;
+  pixoval(g, 48, 88, 40, 14, '#241e39aa');
+  for (let i = 0; i < 3; i++) {
+    const x = 48 + (i - 1) * 17,
+      y = 90 - (i === 1 ? 13 + lift : 5);
+    pixoval(g, x, y - 6, 19, 17, '#2a3146');
+    pixoval(g, x, y - 8, 17, 15, '#51637a');
+    for (let j = 0; j < 3; j++) rect(g, x - 12 + j * 9, y - 9, 4, 8 + j * 2, '#39475e');
+    pixoval(g, x - 1, y - 16, 16, 8, '#8996a2');
+    pixoval(g, x - 3, y - 18, 13, 6, snow ? '#dff5ff' : '#a6b1ad');
+    rect(g, x + 2, y - 17, 5, 2, '#8b9aab');
+  }
 }
 function chunk(i, j) {
+  useSeed();
   let key = [i, j].join('_');
   if (chunks.has(key)) return chunks.get(key);
   let can = cv(TILE),
@@ -220,13 +609,14 @@ function chunk(i, j) {
     r = rng(Math.floor(seed(i + mapSeed, j + 17) * 1e7)),
     X = i * TILE,
     Y = j * TILE,
-    stuff = [];
+    cell = landCell(i, j),
+    stuff = cell.stuff;
 
   for (let y = 0; y < TILE; y += 4)
     for (let x = 0; x < TILE; x += 4) {
       let a = X + x,
         b = Y + y,
-        m = biomeAt(a, b),
+        m = biomeAt(a, b, null, true),
         G = m.g,
         t =
           Math.sin(a * 0.037 + Math.cos(b * 0.021)) +
@@ -275,15 +665,30 @@ function chunk(i, j) {
       }
     }
   }
-  for (let n = 0; n < 13; n++) {
-    let x = ((r() * TILE) | 0) + X,
-      y = ((r() * TILE) | 0) + Y;
-    if (landmarkSpace(x, y) || Math.hypot(x, y) < 108 || pathAt(x, y) < 32) continue;
-    let a = r(),
-      m = biomeAt(x, y),
-      type = a < 0.52 ? 'stone' : a < 0.6 || (m.id === 7 && a < 0.81) ? 'ruin' : 'tree';
-    stuff.push({ x, y, m, type, s: (type === 'tree' ? 0.76 : 0.45) + r() * 0.57, v: n % 5 });
-  }
+  if (cell.lake) paintLake(g, cell.lake, X, Y, r);
+  // No ponto de partida há só pedrinhas e folhas baixas, sem colisão.
+  if (Math.hypot(X + 144, Y + 144) < 600)
+    for (let n = 0; n < 12; n++) {
+      const x = Math.floor(r() * TILE),
+        y = Math.floor(r() * TILE),
+        u = X + x,
+        v = Y + y;
+      if (pathAt(u, v) < 33 || landmarkSpace(u, v) || Math.hypot(u, v) < 78 || terrainSurface(u, v) !== 'land')
+        continue;
+      const m = biomeAt(u, v);
+      if (r() < 0.4) {
+        rock(g, x, y, m, 0.32 + r() * 0.24);
+        rock(g, x + 8, y + 2, m, 0.22);
+      } else {
+        pixoval(g, x, y, 10, 3, '#34457433');
+        for (let j = -2; j <= 2; j++) {
+          let h = 4 + Math.floor(r() * 7);
+          rect(g, x + j * 3, y - h, 2, h, m.b[2]);
+          rect(g, x + j * 3, y - h, 2, 3, m.b[4]);
+          if (j % 2) rect(g, x + j * 3 - 1, y - h - 2, 4, 3, m.g[4]);
+        }
+      }
+    }
   let res = { can, stuff };
   chunks.set(key, res);
   if (chunks.size > 84) chunks.delete(chunks.keys().next().value);
@@ -298,6 +703,9 @@ function decor(g, o, m, alpha = 1) {
     let d = can.getContext('2d');
     if (o.type === 'stone') rock(d, 48, 95, m, 1);
     else if (o.type === 'tree') tree(d, 48, 95, m, 1, o.v);
+    else if (o.type === 'log') drawFallenLog(d, m);
+    else if (o.type === 'bush') drawShrub(d, m, o.v);
+    else if (o.type === 'cliff') drawCrag(d, m, o.v);
     else ruin(d, 48, 95, m);
   }
   g.globalAlpha = alpha;

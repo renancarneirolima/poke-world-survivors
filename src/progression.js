@@ -22,7 +22,7 @@ function dropCrystal(o) {
     let i = loot.findIndex((l) => l.kind === 0 && !l.pull);
     if (i >= 0) value += loot.splice(i, 1)[0].value || 1;
   }
-  loot.push({ x: o.x, y: o.y, kind: 0, value, pull: !!(o.elite || o.big) });
+  loot.push(clearTerrainDrop({ x: o.x, y: o.y, kind: 0, value, pull: !!(o.elite || o.big) }));
 }
 function firstEvolution() {
   return 12;

@@ -460,6 +460,11 @@ function project(dt) {
       continue;
     }
     if (b.bad) {
+      if (terrainBlocked(b.x, b.y, b.r * 0.4)) {
+        b.len = 0;
+        burst(b.x, b.y, 4, 12, 4);
+        continue;
+      }
       if (dist(p, b) < b.r + 10) {
         damage(p, b.d, 4);
         b.len = 0;
@@ -529,7 +534,7 @@ function opponents(dt) {
     }
     const repelled = !e.big && p.buffs[4] > clock && d < 135;
     if (e.moving || repelled) {
-      let speed = e.s * (e.chill > clock ? (e.big ? 0.8 : 0.48) : 1);
+      let speed = e.s * wildTerrainPace(e) * (e.chill > clock ? (e.big ? 0.8 : 0.48) : 1);
       if (repelled) {
         e.angle = move = a + Math.PI;
         speed = Math.max(speed, 185);
@@ -567,6 +572,7 @@ function opponents(dt) {
         b.y -= dy * z;
       }
     }
+  for (const e of en) if (e.hp > 0) settleTerrain(e, dt);
   for (let z of traps) {
     z.life -= dt;
     if (z.life <= 0) {

@@ -394,3 +394,15 @@ for(starter=0;starter<27;starter++){
 }
 `);
 console.log('OK · 200 níveis nas três dificuldades e bônus das 81 formas');
+
+run(`
+mapSeed=331;p={x:0,y:0,types:[1],pace:0};
+const visits=()=>Array.from({length:33},(_,i)=>biomeAt((i-16)*950,i*250).id)
+const path=visits()
+mapSeed=222;assert.notDeepEqual(visits(),path)
+mapSeed=331;assert.deepEqual(visits(),path)
+assert.equal(TILE,288)
+for(let x=-280;x<=280;x+=10)assert(!terrainBlocked(x,0,8))
+walkTerrain(0,1);assert.equal(p.x,142)
+`);
+console.log('OK · regiões por semente e área inicial transitável');

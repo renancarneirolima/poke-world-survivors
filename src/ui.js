@@ -463,7 +463,7 @@ function end(won) {
       Object.keys(p.moves).map(slot).join('') +
       '</div>' +
       (won
-        ? '<p>Continue com seus golpes e itens. Arceus chega aos 20:00.</p><button class="go" onclick="continueEndless()">Modo sem fim ▶</button>'
+        ? '<p>Continue com seus golpes e itens. Arceus chega a partir de 20:00.</p><button class="go" onclick="continueEndless()">Modo sem fim ▶</button>'
         : lastHits() +
           '<p>Melhor tempo · ' +
           fmt(record) +

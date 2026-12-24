@@ -38,7 +38,7 @@ function senseKill(e) {
   tension.reach = (49 * tension.reach + Math.min(1.5, fraction)) / 50;
 }
 function lootShare(e) {
-  return e.big ? 1 : tension.share;
+  return e.big ? 1 : tension.share * (e.weight || 1);
 }
 function tickTension(dt) {
   const t = tension,
@@ -78,7 +78,7 @@ function tensionDistance(a) {
   const edge = 0.5 / Math.max(Math.abs(Math.cos(a)) / W, Math.abs(Math.sin(a)) / H);
   return far - tension.near * Math.max(0, far - edge - 36);
 }
-function tensionSpawn(cap, regular, elites, traits) {
+function tensionSpawn(cap, regular, elites, traits, weight = 1) {
   if (regular === undefined || elites === undefined) {
     regular = 0;
     elites = 0;
@@ -98,7 +98,7 @@ function tensionSpawn(cap, regular, elites, traits) {
     wildRandom() < role.chance;
   const id = armed ? round.spitter : habitat(p.x, p.y, traits);
   const a = wildRandom() * TAU;
-  const e = spawnWild(false, a, tensionDistance(a), id);
+  const e = spawnWild(false, a, tensionDistance(a), id, false, weight);
   e.born = clock;
   if (e.shiny) {
     const d = Math.min(W, H) / 2 - 16;
@@ -126,12 +126,17 @@ function tensionSpawn(cap, regular, elites, traits) {
 }
 // A mesma formação serve para um evento fixo e para uma onda adicional.
 // No enxame a direção fica definida no nascimento, sem perseguir o parceiro.
-function tensionWave(kind, count, species = weightedDraw(currentRound().plain.slice(), 1, wildRandom)[0]) {
+function tensionWave(
+  kind,
+  count,
+  species = weightedDraw(currentRound().plain.slice(), 1, wildRandom)[0],
+  weight = 1,
+) {
   const ring = kind === 'ring';
   const radius = Math.hypot(W, H) * 0.5 + 12;
   if (ring) {
     for (let i = 0; i < count; i++) {
-      const e = spawnWild(false, (i * TAU) / count, radius - 20, species, true);
+      const e = spawnWild(false, (i * TAU) / count, radius - 20, species, true, weight);
       e.born = clock;
     }
     return;
@@ -144,7 +149,7 @@ function tensionWave(kind, count, species = weightedDraw(currentRound().plain.sl
     const across = wildRandom() * 140 - 70,
       back = radius + wildRandom() * 60;
     const a = heading + Math.atan2(across, -back);
-    const e = spawnWild(false, a, Math.hypot(back, across), species, true);
+    const e = spawnWild(false, a, Math.hypot(back, across), species, true, weight);
     e.born = clock;
     e.angle = heading;
     e.flyby = { vx: dx * speed, vy: dy * speed, time: (2 * radius + 120) / speed };
@@ -172,7 +177,7 @@ function flybyStep(e, dt) {
 // Antes de renovar remove só os selvagens fora da câmera, preservando shinies.
 // Um candidato com 12 s abre espaço no teto. Um com 60 s já pode sair mesmo
 // antes de a população lotar. Não atribuímos abate ou XP por essa saída.
-function fillHorde(cap) {
+function fillHorde(cap, weight = 1) {
   let regular = 0,
     traits = 0,
     elites = 0;
@@ -200,8 +205,9 @@ function fillHorde(cap) {
     if (regular >= cap) {
       if (retired === stale.length) continue;
       retire();
+      if (weight > 1 && regular >= cap) continue;
     }
-    const e = tensionSpawn(cap, regular, elites, traits);
+    const e = tensionSpawn(cap, regular, elites, traits, weight);
     if (!ordinary(e.id)) traits++;
     if (e.elite && !e.shiny) elites++;
     regular++;

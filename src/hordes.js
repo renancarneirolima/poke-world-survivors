@@ -49,14 +49,41 @@ const stages = [
 function wildStage(t) {
   return stages.find((row) => t < row[0]);
 }
-function wildRate(time, pressure) {
-  return wildStage(time)[1] + Math.max(0, pressure - 6) * 0.46;
+// O nível do parceiro não entra no orçamento. O relógio da partida define
+// a etapa e, após os 15 min, também a aceleração do modo sem fim.
+function hordeBudget(time = clock, mods = tension) {
+  const [, base, limit] = wildStage(time);
+  const more = rules().rate,
+    extra = endless ? Math.max(0, time - 900) / 60 : 0;
+  const speed = endless ? 1 + 0.12 * extra : mods.finale ? 0.2 : mods.bossNear ? 0.3 : 1;
+  const size = endless ? 1 + 0.08 * extra : mods.finale ? 0.25 : mods.cap;
+  const wanted = limit * more * size;
+  const weight = endless ? Math.max(1, wanted / 1200) : 1;
+  return { rate: (base * more * mods.rate * speed) / weight, cap: weight > 1 ? 1200 : wanted, weight };
 }
-function populationCap(mods = tension) {
-  return Math.round(wildStage(clock)[2] * rules().rate * mods.cap * (mods.finale ? 0.25 : 1));
+function weighWild(e, weight) {
+  if (weight > 1) {
+    e.weight = weight;
+    e.hp = e.max = Math.round(e.max * weight);
+    e.contact *= weight ** 0.25;
+  }
+  return e;
+}
+function overtimeWave(weight) {
+  if (clock < endless.nextWave) return;
+  const sources = currentRound().plain;
+  const fast = sources.filter(([id]) => canFly(id) || wildProfiles[id][3] >= 40);
+  const crossing = endless.waves % 2 === 1 && fast.length > 0;
+  const choices = crossing ? fast : sources.slice();
+  const id = weightedDraw(choices, 1, wildRandom)[0];
+  const amount = 30 + Math.round(Math.max(0, clock - 900) / 15);
+  const count = Math.max(12, Math.round(amount / weight));
+  tensionWave(crossing ? 'swarm' : 'ring', count, id, weight);
+  endless.waves++;
+  endless.nextWave = clock + 40;
 }
 function rarityOfWild(e, roll) {
-  if (e.big || roll >= 1 / 450) return;
+  if (e.big || roll >= (e.weight || 1) / 450) return;
   e.shiny = true;
   e.elite = true;
   e.r = 16;
@@ -167,15 +194,17 @@ function pursuit(e, d, a) {
   return a;
 }
 function relocate(e) {
-  // Inimigos fora de visão retornam pelas bordas, sem surgir em cima do jogador.
-  let a = e.big ? angle(p, e) : p.angle + Math.sin(e.uid * 31) * 1.7;
-  if (e.big) {
-    // Uma investida ou um disparo já anunciado deve terminar no ponto de origem.
-    if (e.cast || e.dash || e.rush?.until > clock) return;
-    if (p.moving) {
-      e.returnSide = e.returnSide === 1 ? -1 : 1;
-      a = p.angle + (e.returnSide * Math.PI) / 3;
-    }
+  if (!e.big) {
+    e.x = p.x + 0.7 * (p.x - e.x);
+    e.y = p.y + 0.7 * (p.y - e.y);
+    return;
+  }
+  let a = angle(p, e);
+  // Uma investida ou um disparo já anunciado deve terminar no ponto de origem.
+  if (e.cast || e.dash || e.rush?.until > clock) return;
+  if (p.moving) {
+    e.returnSide = e.returnSide === 1 ? -1 : 1;
+    a = p.angle + (e.returnSide * Math.PI) / 3;
   }
   const r = Math.max(entranceDistance(a) + 9, (p.r || 12) + (e.r || 11) + 35);
   e.x = p.x + r * Math.cos(a);

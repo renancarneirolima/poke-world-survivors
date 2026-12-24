@@ -14,7 +14,6 @@ let difficulty = 0,
   defeated,
   endless,
   tier,
-  pressure,
   biome,
   mapSeed,
   record = 0;
@@ -50,7 +49,6 @@ function startSurvival() {
   defeated = 0;
   endless = false;
   tier = 0;
-  pressure = 0;
   for (let id of [
     ...currentRound().ids,
     ...threats.map((e) => e.id),
@@ -62,14 +60,14 @@ function startSurvival() {
 }
 function continueEndless() {
   recordAction('continueEndless');
-  endless = true;
-  nextBoss = 1200;
+  endless = { nextWave: clock + 40, waves: 0, defeats: 0 };
+  nextBoss = Math.max(1200, clock + 60);
 
   p.hp = p.max;
   p.inv = 2;
   p.ult = 0;
   resume();
-  say('Modo sem fim · Arceus aos 20:00', 3);
+  say('Modo sem fim · Arceus aos ' + fmt(nextBoss), 3);
 }
 function beginBoss() {
   if (tape && tape.firstBoss == null) tape.firstBoss = clock;
@@ -81,14 +79,22 @@ function beginBoss() {
     shots = shots.filter((b) => !b.bad);
   }
   let spec = threats[index];
-  boss = spawnWild(true, wildRandom() * TAU, 188, spec.id);
+  const entry = endless ? H / 2 + 24 : Math.hypot(W, H) / 2 + 12;
+  boss = spawnWild(true, endless ? -Math.PI / 2 : wildRandom() * TAU, entry, spec.id);
+  if (endless) {
+    boss.hp = boss.max = Math.round(bossProfiles[493][1] * rules().life * 1.5 ** endless.defeats);
+  }
   Object.assign(boss, { ...spec, index, spawned: clock });
-  nextBoss = endless ? nextBoss + 100 : (bossTimes[index + 1] ?? Infinity);
+  nextBoss = endless ? Infinity : (bossTimes[index + 1] ?? Infinity);
   warn('Chefe · ' + boss.name, 2);
   burst(boss.x, boss.y, 4, 62, 19);
 }
 function finishBoss() {
   let { x, y, name, index } = boss;
+  if (endless) {
+    endless.defeats++;
+    nextBoss = clock + 120;
+  }
   boss = null;
   defeated++;
   p.banishes++;
@@ -101,21 +107,20 @@ function finishBoss() {
   else grantPrize('Recompensa de ' + name);
 }
 function schedule(dt) {
-  // The map and the encounter clock are independent. No scene transition or stat reset.
   tier = Math.floor(clock / 150);
-  pressure = Math.min(clock / 150, 6) + Math.max(0, clock - 900) / 220;
   let region = biomeAt(p.x, p.y, biome);
   if (region !== biome) {
     biome = region;
     if (clock > msgUntil && !boss) say(region.name, 1);
   }
   updateClimate();
+  const flow = hordeBudget(clock, tickTension(dt));
+  spawn += flow.rate * dt;
+  fillHorde(flow.cap, flow.weight);
+  if (endless) overtimeWave(flow.weight);
+  else scheduledWaves();
   if (clock >= nextBoss) beginBoss();
-  const mods = tickTension(dt);
-  const rate = mods.finale ? 0.2 : mods.bossNear ? 0.3 : 1;
-  spawn += dt * wildRate(clock, pressure) * rules().rate * mods.rate * rate;
-  fillHorde(populationCap(mods));
-  scheduledWaves();
+  if (endless && boss) boss.s = bossProfiles[493][3] * unitScale * Math.min(2, 1 + (clock - boss.spawned) / 150);
 }
 function bodyDamage(e) {
   return e.contact * outgoingFactor(e) * (e.ailment?.kind === 1 ? 0.5 : 1);

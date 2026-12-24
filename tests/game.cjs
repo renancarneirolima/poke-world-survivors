@@ -294,7 +294,7 @@ assert(runner.dash.a>-Math.PI/2&&runner.dash.a<0)
 runner.dash=null;windUpRush(runner,190);assert(!runner.dash)
 assert(targetInRange(runner));runner.y=330;assert.equal(targetInRange(runner),null)
 p.form=2;assert(targetInRange(runner))
-assert(wildRate(60,.4)<wildRate(150,1))
+assert(hordeBudget(60).rate<hordeBudget(150).rate)
 assert(statsAt(100,60).hp>statsAt(100,0).hp)
 `);
 console.log('OK · alcance de mira, investida e crescimento da horda');
@@ -353,7 +353,7 @@ run(`
 assert.deepEqual([...wildStage(59.99)],[60,1.4,40])
 assert.equal(wildStage(60)[1],2.2)
 assert.equal(wildStage(780)[1],9)
-clock=781;boss=null;assert.equal(populationCap(),300)
+clock=781;boss=null;assert.equal(hordeBudget().cap,300)
 let wild={hp:10,max:10};rarityOfWild(wild,1/450);assert(!wild.shiny)
 rarityOfWild(wild,0);assert(wild.shiny&&wild.hp===80)
 dropCrystal(wild);assert.equal(loot[0].value,10)
@@ -468,7 +468,7 @@ run(`
 const events=[];let at=0;mapSeed=127;clock=0;W=800;H=506;p={x:0,y:0,hp:100,max:100}
 for(let i=0;i<8;i++){
  clock=at;assert.equal(activeGrades(),stageGrades[i]);for(let j=0;j<100;j++)assert(activeGrades().includes(wildProfiles[habitat(0,0)][0]))
- for(difficulty=0;difficulty<3;difficulty++)assert.equal(populationCap(),Math.round(stages[i][2]*[1,1.25,1.5][difficulty]))
+ for(difficulty=0;difficulty<3;difficulty++)assert.equal(hordeBudget().cap,stages[i][2]*[1,1.25,1.5][difficulty])
  at=stages[i][0];
 }
 for(difficulty=0;difficulty<3;difficulty++){
@@ -804,3 +804,35 @@ clock=102;const r=currentRound();assert.deepEqual(r,planEncounters(5).rounds[1])
 p.lv=75;assert.equal(r,currentRound());clock=120;assert.notEqual(currentRound(),r)
 `);
 console.log('OK · 150 sementes com elencos, renovação de espécies, afinidades, corredores e atiradores');
+
+run(`
+const approx=(x,y)=>assert(Math.abs(x-y)<1e-7,x+' != '+y)
+W=900;H=500;en=[];p={x:0,y:0,hp:100,max:100};boss=null
+const perSecond=[1.4,2.2,3,3.6,4.2,5,7,9],limit=[40,70,100,130,160,200,250,300]
+for(difficulty=0;difficulty<3;difficulty++){
+ const more=[1,1.25,1.5][difficulty]
+ for(const [i,t] of [0,60,120,180,300,420,600,780].entries()){
+  clock=t
+  for(p.lv of [1,12,28,70]){
+   approx(hordeBudget().rate,perSecond[i]*more);approx(hordeBudget().cap,limit[i]*more)
+   if(i)approx(hordeBudget(t-.001).rate,perSecond[i-1]*more)
+  }
+ }
+}
+difficulty=0;clock=150;boss={x:150,y:0,spawned:150,index:0}
+tickTension(0);approx(hordeBudget().rate,.9);assert.equal(hordeBudget().cap,100)
+boss.x=1400;tickTension(0);approx(hordeBudget().rate,3)
+clock=210;boss.x=140;tickTension(0);approx(hordeBudget().rate,3.6)
+clock=901;boss.index=5;tickTension(0);approx(hordeBudget().rate,1.8);assert.equal(hordeBudget().cap,75)
+boss=null;endless={defeats:0,waves:0,nextWave:940};tickTension(0);
+clock=1200;approx(hordeBudget().rate,14.4);approx(hordeBudget().cap,420);
+clock=3600;let flow=hordeBudget();approx(flow.weight,1.15);approx(flow.cap,1200);approx(flow.rate*flow.weight,57.6)
+const one=weighWild({max:100,contact:20},flow.weight)
+assert.equal(one.hp,115);approx(one.contact,20*1.15**.25);approx(lootShare(one),1.15)
+const waves=[];function tensionWave(...values){waves.push(values)}
+clock=939;overtimeWave(1);assert.equal(waves.length,0)
+clock=940;overtimeWave(1);overtimeWave(1);assert.equal(waves.length,1);assert.equal(waves[0][0],'ring');assert.equal(waves[0][1],33)
+clock=980;overtimeWave(1);assert.equal(waves.length,2);assert.equal(waves[1][1],35)
+const far={x:-1000,y:1200};relocate(far);assert.equal(far.x,700);assert.equal(far.y,-840)
+`);
+console.log('OK · taxas por tempo, independência de nível, redução com chefes e escalada do modo sem fim');

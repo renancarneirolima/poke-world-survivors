@@ -173,7 +173,7 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
   say(biome.name + '  ·  ' + modes[difficulty], 1.75);
   draft(true);
 }
-function spawnWild(big = false, a = wildRandom() * TAU, range, override, event = false) {
+function spawnWild(big = false, a = wildRandom() * TAU, range, override, event = false, weight = 1) {
   let r = range || entranceDistance(a);
   let id = override || habitat(p.x, p.y);
   if (!available.has(id)) preload(id);
@@ -196,6 +196,7 @@ function spawnWild(big = false, a = wildRandom() * TAU, range, override, event =
 
   e.home = biomeAt(e.x, e.y).id;
   roleFor(e);
+  weighWild(e, weight);
   if (!big && !event) rarityOfWild(e, seed(mapSeed + 913, e.uid));
   en.push(e);
   return e;
@@ -425,6 +426,8 @@ function danger(x, y, r, delay, k = 4, source = 'Área de perigo') {
   traps.push({ x, y, r, life: delay, len: delay, k, source });
 }
 function opponents(dt) {
+  const diagonal = Math.hypot(W, H),
+    bossLimit = Math.hypot(W / 2 + 80, H / 2 + 80) + 130;
   for (let e of en) {
     if (e.hp <= 0) continue;
     if (e.push) tickPush(e, dt);
@@ -440,13 +443,14 @@ function opponents(dt) {
       continue;
     }
     if (voltStep(e, dt)) continue;
+    if (!e.big && Math.abs(e.x - p.x) + Math.abs(e.y - p.y) > diagonal * 0.85 * 1.3) relocate(e);
     if (e.spitter) {
       spitterStep(e, dt);
       continue;
     }
     let d = dist(e, p),
       a = angle(e, p);
-    if (d > Math.hypot(W / 2 + 80, H / 2 + 80) + 130) {
+    if (e.big && d > bossLimit) {
       relocate(e);
       d = dist(e, p);
       a = angle(e, p);

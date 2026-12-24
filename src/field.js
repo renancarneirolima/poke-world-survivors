@@ -132,7 +132,16 @@ function gift(kind, value) {
   if (kind === 13) heal(Math.round(p.max * 0.3));
   if (kind === 3) p.ult = 0;
   if (kind === 4) shots = shots.filter((b) => !b.bad || dist(p, b) > 176);
-  if (kind === 5) p.xp = needXP();
+  if (kind === 5) {
+    // Some o próximo nível sem perder cristais ou outro doce ainda pendente.
+    let level = p.lv,
+      carry = p.xp;
+    while (carry >= costFor(level)) {
+      carry -= costFor(level);
+      level++;
+    }
+    p.xp += costFor(level);
+  }
   if (kind === 6) p.balls = (p.balls || 0) + 1;
   if (kind === 8 || kind === 14) magnet = 0;
   if (kind === 10) {

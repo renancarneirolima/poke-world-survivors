@@ -686,3 +686,14 @@ for(const [width,height] of [[900,506],[506,900],[500,434]]){
 }
 `);
 console.log('OK · retorno alternado do chefe fora da câmera, sem mover ataques em curso');
+
+run(`
+function burst(){};let picks=0,forms=0;function draft(){picks++}function evolution(){forms++}
+starter=1;p={lv:10,xp:costFor(10)-2,x:0,y:0,form:0,hp:90,max:90,power:1,pace:0}
+const earned=p.xp
+gift(5);gift(5);assert.equal(p.xp,earned+costFor(10)+costFor(11))
+assert(advanceLevel());assert(advanceLevel());assert(!advanceLevel());assert.equal(p.xp,earned)
+assert.equal(p.lv,12);assert.equal(forms,1);assert.equal(picks,1)
+p.xp=costFor(12)+3;gift(5);assert.equal(p.xp,costFor(12)+costFor(13)+3)
+`);
+console.log('OK · Rare Candy conserva o XP e os níveis pendentes, incluindo a evolução');

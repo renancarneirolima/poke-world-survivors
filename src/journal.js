@@ -385,7 +385,7 @@ const fieldJournal = (() => {
   }
   function awards() {
     const m = metrics(data);
-    for (const [key, , goal, title] of tasks)
+    for (const [key, , goal, , title] of tasks)
       if (m[key] >= goal && !session.earned.has(key)) {
         session.earned.add(key);
         session.notices.push(title);

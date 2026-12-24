@@ -26,6 +26,7 @@ files.push(
   'kalos-alola',
   'galar-paldea',
 );
+files.push('field', 'world');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -192,3 +193,19 @@ for(let [w,h] of [[740,434],[500,880],[1340,440]]) {
 }
 `);
 console.log('OK · entrada das hordas fora da tela');
+
+run(`
+mapSeed=112
+p={x:0,y:0,hp:15,max:100,lv:3,xp:0,ult:4,prizes:0}
+clock=1
+function burst(){}
+resetField()
+const site=fieldPoints.find(o=>o.x===-176)
+p.x=site.x;p.y=site.y
+updateField(.01)
+assert.equal(p.buffs[1],16)
+p.x+=4000;updateField(.01);clock=3;p.x-=4000;updateField(.01);assert.equal(p.buffs[1],16)
+gift(0);gift(5);gift(6);gift(3)
+assert.equal(p.hp,50);assert.equal(p.xp,needXP());assert.equal(p.prizes,1);assert.equal(p.ult,0)
+`);
+console.log('OK · bônus do mapa e coleta única');

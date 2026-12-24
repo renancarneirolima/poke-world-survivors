@@ -278,7 +278,7 @@ function chunk(i, j) {
   for (let n = 0; n < 13; n++) {
     let x = ((r() * TILE) | 0) + X,
       y = ((r() * TILE) | 0) + Y;
-    if (Math.hypot(x, y) < 108 || pathAt(x, y) < 32) continue;
+    if (landmarkSpace(x, y) || Math.hypot(x, y) < 108 || pathAt(x, y) < 32) continue;
     let a = r(),
       m = biomeAt(x, y),
       type = a < 0.52 ? 'stone' : a < 0.6 || (m.id === 7 && a < 0.81) ? 'ruin' : 'tree';

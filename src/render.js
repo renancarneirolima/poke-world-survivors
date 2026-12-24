@@ -134,6 +134,7 @@ function hud(g) {
   g.fill();
   g.restore();
   label(g, 'N', X, top, 'white', 13);
+  buffHud(g);
   if (boss) bossDirection(g);
   if (stick) {
     let a = Math.atan2(stick.dy, stick.dx),
@@ -162,6 +163,7 @@ function playfield(g) {
     oval(g, l.x, l.y + 5, 6, 2, '#1a2b454a');
     stamp(g, ['gem', 'heart', 'star'][l.kind], [2, 4, 6][l.kind], l.x, y, l.kind ? 18 : l.value > 1 ? 20 : 13);
   }
+  paintField(g);
   for (let z of traps) {
     let a = 1 - z.life / z.len;
     disk(g, z.x, z.y, z.r, '#e51d353d');

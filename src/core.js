@@ -152,6 +152,7 @@ function begin() {
   links = [];
   wisps = [];
   startSurvival();
+  resetField();
   for (let i = 0; i < 8; i++) spawnWild(false, (TAU * i) / 8 + 0.3, 125 + i * 22);
   resume();
   say(biome.name + '  ·  ' + modes[difficulty], 1.75);
@@ -205,6 +206,7 @@ function damage(o, d, k, crit = false, special = false) {
       d *
         ((k === 5 ? 1 : k) === starter % 3 ? 1 + 0.09 * p.item : 1) *
         p.power *
+        (p.buffs?.[1] > clock ? 1.35 : 1) *
         (1 + 0.14 * p.band) *
         (crit ? 1.65 : 1),
     );
@@ -226,6 +228,7 @@ function damage(o, d, k, crit = false, special = false) {
     kills++;
     burst(o.x, o.y, k, 15, 6);
     dropCrystal(o);
+    if (o.elite) eliteDrop(o);
     if (kills % (difficulty === 0 ? 43 : 58 + Math.min(5, tier) * 4) === 0)
       loot.push({ x: o.x + 12, y: o.y - 5, kind: 1 });
     if (kills % 103 === 0) loot.push({ x: o.x - 12, y: o.y - 5, kind: 2 });
@@ -508,6 +511,10 @@ function opponents(dt) {
     }
     if (e.moving) {
       let speed = e.s * (e.chill > clock ? (e.big ? 0.8 : 0.48) : 1);
+      if (!e.big && p.buffs[4] > clock && d < 135) {
+        move = a + Math.PI;
+        speed = Math.max(speed, 185);
+      }
       e.x += Math.cos(move) * speed * dt;
       e.y += Math.sin(move) * speed * dt;
     }
@@ -556,7 +563,7 @@ function collect(dt) {
   loot = loot.filter((l) => {
     let d = dist(l, p);
     if (d < 13) {
-      if (!l.kind) p.xp += l.value || 1;
+      if (!l.kind) p.xp += (l.value || 1) * (p.buffs[2] > clock ? 2 : 1);
       else if (l.kind === 1) {
         p.hp = Math.min(p.max, p.hp + 16);
         numbers.push({ x: p.x, y: p.y - 24, age: 0, len: 0.72, c: '#8afa89', text: '+16', dx: 0 });
@@ -597,5 +604,6 @@ function step(dt) {
   if (p.hp <= 0) return end(false);
   if (boss && boss.hp <= 0) finishBoss();
   if (mode !== 'play') return;
+  updateField(dt);
   collect(dt);
 }

@@ -197,6 +197,7 @@ function take(i) {
   else if (a.passive) p[key]++;
   else p.moves[key] = (p.moves[key] || 0) + 1;
   resume();
+  if (advanceLevel()) return;
   say(a.name + '  ·  ' + (a.passive ? 'Equipado' : 'Nv. ' + p.moves[key]), 1.15);
   burst(p.x, p.y, a.type, 24, 10);
 }
@@ -211,10 +212,8 @@ function evolution() {
       ' · Nv. ' +
       p.lv +
       '</h3><p>' +
-      (p.item && p.form === 2
-        ? base[starter % 3] + ' evoluiu para ' + skill() + '!'
-        : 'Vida restaurada e um projétil extra por disparo.') +
-      '</p><button class="go" onclick="resume()">Continuar ▶</button>',
+      formSummary() +
+      '</p><button class="go" onclick="draft(false)">Escolher melhoria ▶</button>',
   );
 }
 function panel(title, body, cls = '') {
@@ -421,7 +420,8 @@ function keydown(e) {
     if (k === 'p' || k === 'escape' || (k === 'enter' && mode === 'pause')) hold();
     if (k === ' ') superMove();
   } else if (k === 'escape') {
-    if (mode === 'evo' || mode === 'leave') resume();
+    if (mode === 'evo') draft(false);
+    else if (mode === 'leave') resume();
     else menu();
   } else if (k === 'enter') ui.querySelector('.go')?.click();
   if (k === 'enter' || k === ' ' || k.startsWith('arrow')) e.preventDefault();

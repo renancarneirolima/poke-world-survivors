@@ -157,8 +157,9 @@ function playfield(g) {
   }
   for (let l of loot) {
     let y = l.y + Math.sin(clock * 5 + l.x) * 1.6;
+    if (l.value > 1) glow(g, l.x, y, 20, 2, 0.85);
     oval(g, l.x, l.y + 5, 6, 2, '#1a2b454a');
-    stamp(g, ['gem', 'heart', 'star'][l.kind], [2, 4, 6][l.kind], l.x, y, l.kind ? 18 : 13);
+    stamp(g, ['gem', 'heart', 'star'][l.kind], [2, 4, 6][l.kind], l.x, y, l.kind ? 18 : l.value > 1 ? 20 : 13);
   }
   for (let z of traps) {
     let a = 1 - z.life / z.len;

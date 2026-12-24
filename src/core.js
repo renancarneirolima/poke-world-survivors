@@ -86,10 +86,7 @@ function aid() {
 function skill() {
   return p.item && p.form === 2 ? finals[starter % 3] : base[starter % 3];
 }
-function needXP() {
-  let cost = [0, 25, 48, 43, 65, 60, 105, 140, 112][p.lv] || Math.min(211, 122 + (p.lv - 9) * 4);
-  return Math.round(cost * [0.86, 1, 1.12][difficulty]);
-}
+
 function say(s, d = 2) {
   msg = s;
   msgUntil = clock + d;
@@ -101,6 +98,8 @@ function begin() {
     hp: 100,
     max: 100,
     form: 0,
+    power: 1,
+    pace: 0,
     item: false,
     speed: 0,
     band: 0,
@@ -187,7 +186,7 @@ function damage(o, d, k, crit = false, special = false) {
     shake = 2.4;
     k = 4;
   } else {
-    d = Math.round(d * (1 + 0.14 * p.band) * (crit ? 1.65 : 1));
+    d = Math.round(d * p.power * (1 + 0.14 * p.band) * (crit ? 1.65 : 1));
     if (o.big) d = Math.min(special ? 350 : 58, d);
   }
   o.hp -= d;
@@ -205,7 +204,7 @@ function damage(o, d, k, crit = false, special = false) {
   if (o !== p && o.hp <= 0) {
     kills++;
     burst(o.x, o.y, k, 15, 6);
-    loot.push({ x: o.x, y: o.y, kind: 0 });
+    dropCrystal(o);
     if (kills % (difficulty === 0 ? 43 : 58 + Math.min(5, tier) * 4) === 0)
       loot.push({ x: o.x + 12, y: o.y - 5, kind: 1 });
     if (kills % 103 === 0) loot.push({ x: o.x - 12, y: o.y - 5, kind: 2 });
@@ -498,7 +497,7 @@ function collect(dt) {
   loot = loot.filter((l) => {
     let d = dist(l, p);
     if (d < 13) {
-      if (!l.kind) p.xp++;
+      if (!l.kind) p.xp += l.value || 1;
       else if (l.kind === 1) {
         p.hp = Math.min(p.max, p.hp + 16);
         numbers.push({ x: p.x, y: p.y - 24, age: 0, len: 0.72, c: '#8afa89', text: '+16', dx: 0 });
@@ -516,20 +515,7 @@ function collect(dt) {
     }
     return true;
   });
-  if (!p.dash && p.xp >= needXP()) {
-    p.xp -= needXP();
-    p.lv++;
-    p.hp = Math.min(p.max, p.hp + (difficulty === 0 ? 10 : 8));
-    if ([14, 28].includes(p.lv)) {
-      p.form++;
-      p.hp = p.max;
-      p.id = aid();
-      p.cast = null;
-      p.inv = 2;
-      burst(p.x, p.y, 6, 107, 42);
-      evolution();
-    } else draft(false);
-  }
+  advanceLevel();
 }
 function step(dt) {
   clock += dt;

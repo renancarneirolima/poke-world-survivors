@@ -6,7 +6,10 @@ const pw = require('playwright-core'),
 (async () => {
   const browser = await pw.chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
   try {
-    const a = await browser.newPage({ viewport: { width: 1440, height: 810 } });
+    const keyboard = process.argv.includes('--teclado');
+    const a = await browser.newPage({
+      viewport: keyboard ? { width: 1152, height: 648 } : { width: 1440, height: 810 },
+    });
     a.on('pageerror', (e) => {
       console.error(e.message);
       process.exitCode = 1;
@@ -29,6 +32,10 @@ const pw = require('playwright-core'),
       anim();
     });
 
+    if (keyboard) {
+      await playKeys(a);
+      return;
+    }
     const runs = process.argv.includes('--rotas')
       ? [0, 2].flatMap((d) =>
           [0, 1, 2].flatMap((id) => ['explorar', 'defender', 'fugir'].map((route) => [d, 1934, id, route])),
@@ -145,3 +152,84 @@ const pw = require('playwright-core'),
   console.error(e);
   process.exitCode = 1;
 });
+
+/** Percurso com os controles reais do navegador. A simulação só avança em combate. */
+async function playKeys(a) {
+  await a.keyboard.press('Enter');
+  const result = await a.evaluate(() => ({ seed: mapSeed, partner: names[starter], difficulty }));
+  const events = [],
+    milestones = [49, 69, 86, 114, 148, 172, 190];
+  async function pick() {
+    const key = await a.evaluate(() => {
+      if (mode === 'pick') {
+        if (offer.branch) return '1';
+        const priority = [
+          p.hp < p.max * 0.43 ? 'hp' : '',
+          ...['orbit', 'ball', 'trail', 'wisp', 'dragon', 'basic'].filter((k) => !p.moves[k]),
+          'pull',
+          'speed',
+          'basic',
+          'band',
+          'orbit',
+          'item',
+          'left',
+          'vest',
+        ];
+        const best = priority.find((k) => opts.includes(k));
+        return best ? String(1 + opts.indexOf(best)) : '1';
+      }
+      if (mode === 'passive') return '1';
+      if (mode === 'swap') return 'Escape';
+      return 'Enter';
+    });
+    await a.keyboard.press(key);
+  }
+  async function go(dir, frames, special = false) {
+    for (const key of 'wasd') await a.keyboard[dir.includes(key) ? 'down' : 'up'](key);
+    if (special) await a.keyboard.press('Space');
+    for (let i = 0; i < 15; i++) {
+      const part = await a.evaluate(
+        ([left, marks]) => {
+          const samples = [];
+          let index = 0;
+          while (mode === 'play' && left > 0) {
+            const oldLevel = p.lv,
+              oldBosses = defeated;
+            step(1 / 90);
+            left--;
+            const timed = clock + 1e-8 >= marks[index];
+            if (timed || oldLevel !== p.lv || oldBosses !== defeated || mode === 'lose') {
+              samples.push({ time: +clock.toFixed(2), lv: p.lv, kills, hp: p.hp, bosses: defeated });
+              if (timed) index++;
+            }
+          }
+          playfield(ctx);
+          return { left, mode, samples, index };
+        },
+        [frames, milestones],
+      );
+      frames = part.left;
+      events.push(...part.samples);
+      milestones.splice(0, part.index);
+      if (['play', 'lose', 'win'].includes(part.mode)) return part.mode === 'play';
+      await pick();
+      for (const k of dir) await a.keyboard.down(k);
+    }
+    throw Error('O menu não foi resolvido pelo teclado');
+  }
+  await pick();
+  for (const [dir, ticks, special] of [
+    ['d', 162],
+    ['ds', 54, true],
+    ['s', 144],
+    ['a', 180],
+    ['w', 171],
+  ]) {
+    if (!(await go(dir, ticks, special))) return console.log(JSON.stringify({ ...result, events }));
+  }
+  const route = ['dw', 'd', 'ds', 's', 'as', 'a', 'aw', 'w', 'd', 'ds', 's', 'as', 'a', 'aw', 'w', 'dw'];
+  for (let i = 0; i < 125 && milestones.length; i++) {
+    if (!(await go(route[i % route.length], i % 3 === 0 ? 162 : 126, i % 8 === 0))) break;
+  }
+  console.log(JSON.stringify({ ...result, events }));
+}

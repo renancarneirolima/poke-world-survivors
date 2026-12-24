@@ -149,6 +149,12 @@ function renderOffer() {
             a.description = technique(key);
           }
 
+          if (!card.evolve && unlockAt(card)) {
+            const names = forkChoices(key, unlockAt(card));
+            a.description = 'Escolha entre ' + names[0][1] + ' e ' + names[1][1] + '.';
+          } else if (!card.evolve && p.evolved[key]) {
+            a.description = 'Aprimora ' + a.name + '. ' + a.description;
+          }
           return (
             '<button class="pick ' +
             (card.evolve ? 'upgrade' : card.free ? 'shiny' : card.gain === 2 ? 'rare' : '') +
@@ -248,42 +254,82 @@ function resume() {
   stick = null;
   keys = {};
 }
+function buildRow(key) {
+  const a = info(key),
+    evo = p.evolved[key],
+    item = recipeItems[key];
+  const choices = (p.mods[key] || [])
+    .map((id, i) => forkChoices(key, i === 0 ? 4 : 7).find((f) => f[0] === id)?.[1])
+    .filter(Boolean);
+  let detail = evo
+    ? '★ Evoluído'
+    : readyFor(key)
+      ? 'Evolução pronta'
+      : a.lv +
+        '/8 + ' +
+        info(item).name +
+        (p[item] ? ' ✓' : '') +
+        (key === 'basic' && p.form < 2 ? ' + ' + third[starter] : '') +
+        ' → ' +
+        resultName(key);
+  return (
+    '<div class="build-row">' +
+    slot(key) +
+    '<div><b>' +
+    a.name +
+    '</b><small class="' +
+    (readyFor(key) || evo ? 'owned' : '') +
+    '">' +
+    detail +
+    '</small>' +
+    (choices.length ? '<small>' + choices.join(' · ') + '</small>' : '') +
+    '</div></div>'
+  );
+}
 function hold() {
   if (mode === 'pause') return resume();
   if (mode !== 'play') return;
   mode = 'pause';
+  const gearList = gear.filter((k) => p[k]);
+  const progress =
+    p.form === 2
+      ? 'Forma final'
+      : 'Próxima forma · ' +
+        (p.form === 1 ? third : second)[starter] +
+        ' no nível ' +
+        (p.form === 1 ? '28' : '14');
   panel(
-    'Pausa',
+    'Pausa · ' + fmt(clock),
     '<h3>' +
       monName() +
       ' · Nv. ' +
       p.lv +
-      '　' +
-      fmt(clock) +
-      '</h3><p>' +
+      ' · ' +
+      p.xp +
+      ' / ' +
+      needXP() +
+      ' XP</h3><div class="next">' +
+      progress +
+      '</div>' +
+      '<p>' +
       biome.name +
       ' · ' +
       kills +
       ' derrotados · ' +
       modes[difficulty] +
-      '</p><p>' +
+      '</p>' +
+      '<div class="build-grid">' +
+      Object.keys(p.moves).map(buildRow).join('') +
+      '</div>' +
+      (gearList.length
+        ? '<div class="held">' +
+          gearList.map((k) => '<span>' + slot(k) + info(k).name + '</span>').join('') +
+          '</div>'
+        : '') +
+      '<p>' +
       specialHint() +
-      '</p><div class="moves">' +
-      Object.keys(p.moves).map(slot).join('') +
-      '</div><div class="moves">' +
-      gear
-        .filter((k) => p[k])
-        .map(slot)
-        .join('') +
-      '</div><div class="book">' +
-      Object.keys(p.moves)
-        .map((k) => (p.evolved[k] ? '<span class="recipe owned">★ ' + resultName(k) + '</span>' : recipeLine(k)))
-        .join('') +
-      '</div><p>' +
-      skill() +
-      '　·　' +
-      (p.item ? items[starter % 3] : 'Sem item evolutivo') +
-      '</p><button class="go" onclick="resume()">Continuar ▶</button><p><button onclick="confirmExit()">Sair da partida</button></p>',
+      '</p><div class="row mid"><button onclick="confirmExit()">Sair</button><button class="go" onclick="resume()">Continuar ▶</button></div>',
+    'build-panel',
   );
 }
 function confirmExit() {
@@ -399,7 +445,7 @@ function guide() {
       second[starter] +
       ' (Nv. 14) → ' +
       third[starter] +
-      ' (Nv. 28)</p><p>Leve um golpe ao nível 8 e equipe o item da receita. A carta de evolução terá prioridade na próxima escolha.</p><h3>' +
+      ' (Nv. 28)</p><p>Nos níveis 4 e 7 de um golpe, escolha uma especialização. Cartas raras dão dois níveis. Cartas shiny deixam você escolher outra carta. Pressione R para trocar as opções até duas vezes por partida.</p><p>Leve um golpe ao nível 8 e equipe o item da receita. A carta de evolução terá prioridade na próxima escolha.</p><h3>' +
       base[starter % 3] +
       ' + ' +
       items[starter % 3] +

@@ -52,8 +52,10 @@ function recipeLine(key) {
     '<span class="recipe">' +
     slot(key) +
     ' ' +
-    levelOf(key) +
-    '/8 + <span class="' +
+    (levelOf(key) ? levelOf(key) + '/8' : 'Nv. 8') +
+    ' + ' +
+    slot(item) +
+    '<span class="' +
     (p[item] ? 'owned' : '') +
     '">' +
     text +

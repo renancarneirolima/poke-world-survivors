@@ -1,0 +1,12 @@
+# Arquivo gerado por node build.cjs
+/Poke World Survivors.html
+
+# Arquivos locais de desenvolvimento e distribuição
+node_modules/
+*.log
+*.zip
+*.mp4
+.env
+.env.*
+.DS_Store
+Thumbs.db

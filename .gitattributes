@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.woff2 binary
+assets/atlas.json binary
+# O gerador incorpora as quebras de linha deste arquivo no HTML.
+assets/credits.txt -text

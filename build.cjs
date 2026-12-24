@@ -1,0 +1,16 @@
+// Generates a self-contained offline HTML file with no extra dependencies.
+const fs = require('node:fs')
+const path = require('node:path')
+process.chdir(__dirname)
+const read = n => fs.readFileSync(n,'utf8')
+const files = ['import','core','survival','abilities','world','art','sprites','ui','render']
+const scripts = files.map(n=>read('src/'+n+'.js')).join('\n')
+  .replace('PWS_ATLAS',()=>read('assets/atlas.json'))
+  .replace('PWS_CREDITS',()=>JSON.stringify(read('assets/credits.txt')).replaceAll('<','\\u003c'))
+const css=read('src/layout.css').replace('__FONT__',()=>fs.readFileSync('assets/pixel.woff2').toString('base64'))
+const license=['Jersey10','fflate'].map(n=>read('vendor/LICENSE-'+n+'.txt')).join('\n')
+const html=read('src/page.html').replace('__STYLE__',()=>css)
+  .replace('__VENDOR__',()=>read('vendor/fflate.js'))
+  .replace('__GAME__',()=>scripts)
+fs.writeFileSync(path.join(__dirname,'Poke World Survivors.html'),html+'<!--\n'+license+'-->', 'utf8')
+console.log('Poké World Survivors · HTML pronto')

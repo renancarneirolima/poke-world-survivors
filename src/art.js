@@ -1,0 +1,384 @@
+const elements = ['grass', 'fire', 'water', 'dragon', 'danger', 'ghost', 'gold'];
+const tones = [
+  '174c46 268544 67c637 cff955 f4ffc7',
+  '931d25 e53613 ff8022 ffcc42 fffadd',
+  '1d439c 2676ea 32bcfc 8df5ff efffff',
+  '57119b 812bea b061ff e1a8ff ffffff',
+  '670c37 c11737 fb274e ff826a ffffff',
+  '293193 4162fc 829aff c2faff ffffff',
+  '87322a dc7618 fdb72d ffe971 ffffff',
+].map(ramp);
+const drawings = {
+  flame: [
+    '       a',
+    '      aba',
+    '     abba',
+    '     abca',
+    '   a abcca  a',
+    '   baabccabb',
+    '  abbbcdbbca',
+    '  abccdcccba',
+    ' abccddccbba',
+    ' abccdedccba',
+    ' abcddeedcba',
+    '  abdeeedba',
+    '   abcddba',
+    '    aaaa',
+  ],
+  leaf: [
+    '            aa',
+    '         aaada',
+    '      aaadddca',
+    '    aacdddcca',
+    '   acdeddcbca',
+    '  acdddcbcca',
+    ' acdddcbbcca',
+    ' acdccbbcca',
+    ' acdcbbcba',
+    ' accbbcba',
+    '  bbbaa',
+    ' aba',
+    'aa',
+  ],
+  orb: [
+    '    aaaaa',
+    '  aacdddcaa',
+    ' abdeeddccba',
+    ' acdeedcccca',
+    'acdddcccccbaa',
+    'acddcccccbbba',
+    'acccccccbbbba',
+    'abccccbbbbbba',
+    'abbccbbbbbaba',
+    ' abbbbbbbbaa',
+    ' aabbbbbbbaa',
+    '  aaaaaaaa',
+    '    aaaaa',
+  ],
+  drop: [
+    '      a',
+    '     aea',
+    '     ada',
+    '    acdda',
+    '   acddcca',
+    '   acdcdca',
+    '  acdcccdca',
+    ' acddcccdcca',
+    ' acedcccddba',
+    ' acecccccbba',
+    ' abcddcccbba',
+    ' abbcdddbbba',
+    '  abbbbbbba',
+    '    aaaaa',
+  ],
+  beam: [
+    '           e',
+    '        aade',
+    '     aaabcdde',
+    '   aabcdddeee',
+    'aabcdddeeeeee',
+    '   aabcdddeee',
+    '     aaabcdde',
+    '        aade',
+    '           e',
+  ],
+  ring: [
+    '    aaaaa',
+    '  abcccccca',
+    ' abcdddddcca',
+    ' acdeaaadcca',
+    'acda    adcca',
+    'acc      adca',
+    'acd      aeca',
+    'acc      adca',
+    'accda   adcca',
+    ' abccaaaccba',
+    ' abbcccccbaa',
+    '  abbbbbbba',
+    '    aaaaa',
+  ],
+  seed: [
+    '     aa aaa',
+    '     accddba',
+    '  aaaaccbaa',
+    ' acddaaba',
+    ' abbbabbaaa',
+    '  aaaadddcba',
+    '   abcddccba',
+    '  abccdeccba',
+    '  abccdcccba',
+    '  abcccccba',
+    '   abbbbba',
+    '    aaaaa',
+  ],
+  coal: [
+    '      aaa',
+    '     adecaa',
+    '    acddabba',
+    '   acddabbba',
+    '  acddabbbba',
+    ' acddabbbba',
+    'acddabbbba',
+    'acadabbba',
+    'abbaabba',
+    ' abbaaa',
+    '  aa',
+  ],
+  wing: [
+    '        aaa',
+    '      aadda',
+    '    aaddeaa',
+    '   acddaab',
+    '  acddaddaa',
+    ' acdaaddaa',
+    ' acdddaab',
+    ' acdaadba',
+    'abddcab',
+    ' aba a',
+    'aa',
+  ],
+  heart: [
+    ' aaaa   aaaa',
+    'abedda aaccba',
+    'aedddcaccccca',
+    'addcccccccdda',
+    'acccccccccbba',
+    'abcccccccbbba',
+    ' abbcccccbaa',
+    '  abbcccbba',
+    '   abbbbba',
+    '    abbba',
+    '     aba',
+    '      a',
+  ],
+  gem: [
+    '    aaaa',
+    '   adeeda',
+    '  acdddcca',
+    ' abcccddcca',
+    'abbbcccddbba',
+    ' abbbbcccba',
+    '  abbbccba',
+    '   abbbba',
+    '    aaaa',
+  ],
+  star: [
+    '     a',
+    '     d',
+    '    ada',
+    '    cdc',
+    ' aaacdcaaa',
+    'acddeeedddca',
+    ' aaacdcaaa',
+    '    cdc',
+    '    ada',
+    '     d',
+    '     a',
+  ],
+};
+const stamps = {};
+function art(name, type = 0) {
+  let id = name + type;
+  if (stamps[id]) return stamps[id];
+  let c = cv(16),
+    g = c.getContext('2d'),
+    a = drawings[name] || drawings.orb,
+    p = tones[type],
+    w = Math.max(...a.map((s) => s.length));
+  a.forEach((row, y) =>
+    [...row].forEach((v, x) => {
+      if (v !== ' ')
+        rect(g, x + Math.floor((16 - w) / 2), y + Math.floor((16 - a.length) / 2), 1, 1, p[v.charCodeAt(0) - 97]);
+    }),
+  );
+  stamps[id] = c;
+  return c;
+}
+function icon(n, k, cls = '') {
+  return '<img class="ico ' + cls + '" alt="" src="' + art(n, k).toDataURL() + '">';
+}
+const halos = [];
+function glow(g, x, y, size, k, str = 0.5) {
+  if (!halos[k]) {
+    let c = cv(64),
+      gg = c.getContext('2d'),
+      r = gg.createRadialGradient(32, 32, 1, 32, 32, 32);
+    r.addColorStop(0, tones[k][3]);
+    r.addColorStop(0.44, tones[k][2] + '75');
+    r.addColorStop(1, tones[k][1] + '00');
+    gg.fillStyle = r;
+    gg.fillRect(0, 0, 64, 64);
+    halos[k] = c;
+  }
+  let a = g.globalAlpha;
+  g.globalAlpha = a * str;
+  g.drawImage(halos[k], x - size, y - size, size * 2, size * 2);
+  g.globalAlpha = a;
+}
+function stamp(g, name, k, x, y, size, angle = 0) {
+  if (angle) {
+    g.save();
+    g.translate(Math.round(x), Math.round(y));
+    g.rotate(angle);
+    g.drawImage(art(name, k), -size / 2, -size / 2, size, size);
+    g.restore();
+  } else g.drawImage(art(name, k), Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+}
+function burst(x, y, k, r = 14, count = 8) {
+  rings.push({ x, y, k, r, age: 0, len: r > 36 ? 0.36 : 0.19 });
+  for (let i = 0; i < count; i++) {
+    let a = Math.random() * TAU,
+      s = (0.4 + Math.random()) * r * 3;
+    sparks.push({
+      x,
+      y,
+      k,
+      vx: s * Math.cos(a),
+      vy: s * Math.sin(a) - 26,
+      len: 0.18 + Math.random() * 0.25,
+      age: 0,
+      w: 2 + Math.random() * 3,
+    });
+  }
+}
+function tickFX(dt) {
+  for (let o of sparks) {
+    o.vy += 189 * dt;
+    o.x += o.vx * dt;
+    o.y += o.vy * dt;
+  }
+  for (let ar of [rings, sparks, numbers]) {
+    let j = 0;
+    for (let o of ar) {
+      o.age += dt;
+      if (o.age < o.len) ar[j++] = o;
+    }
+    ar.length = j;
+  }
+}
+function paintFX(g) {
+  for (let o of rings) {
+    let f = o.age / o.len,
+      r = o.r * (1 - (1 - f) ** 3),
+      p = tones[o.k];
+    g.globalAlpha = 1 - f;
+    glow(g, o.x, o.y, r * 1.4, o.k);
+    g.beginPath();
+    g.arc(o.x, o.y, r, 0, TAU);
+    g.lineWidth = 1 + 3 * (1 - f);
+    g.strokeStyle = p[3];
+    g.stroke();
+    if (o.r >= 36) {
+      for (let j = 0; j < 7; j++) {
+        let a = (j * TAU) / 7;
+        stamp(
+          g,
+          ['leaf', 'flame', 'drop', 'star'][o.k] || 'star',
+          o.k,
+          o.x + r * 0.58 * Math.cos(a),
+          o.y + r * 0.48 * Math.sin(a) - 10 * f,
+          28 - f * 12,
+          o.k === 0 ? a : 0,
+        );
+      }
+    }
+  }
+  for (let s of sparks) {
+    let f = s.age / s.len;
+    g.globalAlpha = 1 - f * 0.85;
+    rect(g, s.x, s.y, s.w * (1 - f) + 1, s.w * (1 - f) + 1, tones[s.k][4 - Math.floor(f * 4)]);
+  }
+  g.globalAlpha = 1;
+  for (let n of numbers) {
+    let f = n.age / n.len;
+    g.globalAlpha = Math.min(1, (1 - f) * 3);
+    label(
+      g,
+      n.text,
+      n.x + n.dx * f,
+      n.y - 28 * Math.sqrt(f),
+      n.c,
+      (n.big ? 22 : 17) + Math.round(5 * (1 - f) ** 5),
+      2,
+    );
+  }
+  g.globalAlpha = 1;
+}
+function paintBullet(g, b) {
+  let a = b.angle,
+    k = b.k,
+    x = b.x,
+    y = b.y,
+    t = tones[k],
+    r = b.r,
+    arc = b.arc ? Math.sin((Math.PI * b.age) / b.arc) * 37 : 0;
+  if (b.arc) {
+    oval(g, x, y + 3, r * 0.9, r * 0.4, '#15163351');
+    y -= arc;
+  }
+  let speed = b.arc ? 0.29 : 1;
+  if (b.ultimate && k === 2) {
+    for (let j = 1; j < 6; j++) stamp(g, 'orb', 2, x - Math.cos(a) * j * 9, y - Math.sin(a) * j * 9, 24 - j * 2);
+  }
+  for (let i = 8; i > 0; i--) {
+    let s = Math.ceil(r * (1 - i / 10)),
+      dx = Math.cos(a) * i * r * 0.66 * speed,
+      dy = Math.sin(a) * i * r * 0.66 * speed;
+    g.globalAlpha = (1 - i / 11) * 0.95;
+    rect(g, x - dx - s / 2, y - dy - s / 2 + Math.sin(31 * clock + i) * 1.55, s, s, t[i > 5 ? 1 : 2]);
+    if (i % 2 === 0) rect(g, x - dx - 3, y - dy + Math.sin(i + clock * 14) * 4, 2, 2, t[3]);
+  }
+  g.globalAlpha = 1;
+  glow(g, x, y, r * 2.8, k, 0.68);
+  if (b.bossShot) {
+    disk(g, x, y, r + 2, '#911e4c');
+    stamp(g, ['leaf', 'flame', 'star', 'orb', 'orb', 'orb', 'star'][k], k, x, y, 2.6 * r, clock * 4);
+  } else if (b.freeze) stamp(g, 'star', 2, x, y, 16, clock * 5);
+  else if (b.arc) stamp(g, 'orb', k, x, y, Math.ceil(r * 2.85), clock * 6);
+  else if (k === 0) stamp(g, 'leaf', k, x, y, b.ultimate ? 28 : 22, clock * 13);
+  else if (k === 1 || k === 2) stamp(g, k === 1 ? 'flame' : 'drop', k, x, y, r * 2.85, a - Math.PI / 2);
+  else if (k === 3) {
+    stamp(g, 'ring', 3, x, y, r * 2.6, clock * 10);
+    stamp(g, 'star', 3, x, y, r * 2);
+  } else stamp(g, 'orb', k, x, y, r * 2.5);
+}
+function paintOrbit(g) {
+  if (!p.moves.orbit) return;
+  let k = starter % 3;
+  for (let j = 0; j < orbCount(); j++) {
+    let a = orbAngle(j);
+    for (let h = 13; h >= 1; h--) {
+      let d = a - h * 0.074,
+        q = 7 * (1 - h / 16),
+        x = p.x + orbitRadius() * Math.cos(d),
+        y = p.y + orbitRadius() * Math.sin(d);
+      g.globalAlpha = 1 - h * 0.056;
+      rect(g, x - q / 2, y - q / 2, q, q, tones[k][h > 10 ? 0 : h > 6 ? 1 : h > 3 ? 2 : 3]);
+      if (h % 2) rect(g, x + Math.sin(h * j + clock * 13) * 6, y + 3, 2, 2, tones[k][1]);
+    }
+    g.globalAlpha = 1;
+    let x = p.x + orbitRadius() * Math.cos(a),
+      y = p.y + orbitRadius() * Math.sin(a);
+    glow(g, x, y, 22, k, 0.65);
+    stamp(
+      g,
+      ['leaf', 'flame', 'drop'][k],
+      k,
+      x,
+      y,
+      21 + Math.round(2 * Math.sin(20 * clock + j)),
+      k === 1 ? 0 : a,
+    );
+  }
+}
+function label(g, text, x, y, c = '#fff', s = 20, outline = 3, align = 'center') {
+  g.font = s + 'px pixel,monospace';
+  g.textAlign = align;
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = outline;
+  g.strokeStyle = '#10182e';
+  g.fillStyle = c;
+  g.strokeText(text, Math.round(x), Math.round(y));
+  g.fillText(text, Math.round(x), Math.round(y));
+}

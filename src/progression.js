@@ -17,6 +17,7 @@ function growthRate() {
 function dropCrystal(o) {
   let value = o.xp ?? (o.shiny ? 10 : o.elite ? 7 : o.big ? 12 : 1);
   if (!value) return;
+  value *= lootShare(o);
   // Agrupar sobras distantes sem descartar experiência.
   if (loot.length >= 260) {
     let i = loot.findIndex((l) => l.kind === 0 && !l.pull);

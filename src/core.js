@@ -56,7 +56,6 @@ let W,
   boss,
   kills,
   spawn,
-  nextWave,
   magnet,
   msg,
   msgUntil,
@@ -139,7 +138,7 @@ function begin() {
   };
   familyBonus();
   clock = spawn = seq = shake = kills = 0;
-  nextWave = 20;
+
   magnet = Infinity;
   boss = blast = null;
   effects = [];
@@ -163,7 +162,7 @@ function begin() {
   say(biome.name + '  ·  ' + modes[difficulty], 1.75);
   draft(true);
 }
-function spawnWild(big = false, a = Math.random() * TAU, range, override) {
+function spawnWild(big = false, a = Math.random() * TAU, range, override, event = false) {
   let r = range || entranceDistance(a);
   let id = override || habitat(p.x + r * Math.cos(a), p.y + r * Math.sin(a));
   if (!available.has(id)) preload(id);
@@ -178,20 +177,15 @@ function spawnWild(big = false, a = Math.random() * TAU, range, override) {
     r: big ? 27 : 11,
     walk: Math.random(),
     flash: 0,
-    shot: Math.random() < [0.14, 0.21, 0.28][difficulty] + 0.008 * Math.min(5, tier),
-    s:
-      (big
-        ? 61 + Math.min(tier, 8) * 3
-        : 47 + Math.random() * 31 + Math.min(42, clock * 0.23) + Math.min(24, pressure * 3)) *
-      [0.88, 1, 1.08][difficulty],
+    shot: false,
+    born: clock,
     cycle: 0,
+    ...statsAt(id, clock, big),
   };
-  e.hp = e.max = Math.round(
-    (big ? 2200 + 805 * tier + 455 * tier * tier : wildLife(clock, pressure)) * [0.8, 1, 1.2][difficulty],
-  );
+
   e.home = biomeAt(e.x, e.y).id;
   roleFor(e);
-  if (!big && !eliteIds.includes(id)) rarityOfWild(e, seed(mapSeed + 913, e.uid));
+  if (!big && !event) rarityOfWild(e, seed(mapSeed + 913, e.uid));
   en.push(e);
   return e;
 }
@@ -219,8 +213,11 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * Math.random())));
   }
   o.hp -= d;
-  if (o === p && o.hp <= 0) tryRevive();
-  if (o.elite) eliteWarning(o);
+  if (o === p) {
+    senseHit(d);
+    if (o.hp <= 0) tryRevive();
+  }
+  if (o.shiny) eliteWarning(o);
   o.flash = 0.14;
   numbers.push({
     x: o.x,
@@ -234,11 +231,12 @@ function damage(o, d, k, crit = false, special = false, element = k) {
   });
   if (o !== p && o.hp <= 0) {
     kills++;
+    senseKill(o);
     if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
     burst(o.x, o.y, k, 15, 6);
     dropCrystal(o);
     if (o.shiny) grantPrize('Shiny derrotado · Escolha uma carta');
-    else if (o.elite) eliteDrop(o);
+
     wildDrop(o);
   }
 }
@@ -396,8 +394,16 @@ function opponents(dt) {
     tickFoe(e);
     updateAilment(e);
     if (e.hp <= 0) continue;
+    if (e.flyby) {
+      flybyStep(e, dt);
+      continue;
+    }
     if (e.frozen > clock) {
       e.moving = false;
+      continue;
+    }
+    if (e.spitter) {
+      spitterStep(e, dt);
       continue;
     }
     let d = dist(e, p),
@@ -421,7 +427,7 @@ function opponents(dt) {
         e.x += Math.cos(z.a) * 610 * dt;
         e.y += Math.sin(z.a) * 610 * dt;
         z.life -= dt;
-        if (d < e.r + 9) damage(p, e.big ? 19 : 12, 4);
+        if (d < e.r + 9) damage(p, bodyDamage(e), 4);
         if (z.life <= 0) e.dash = null;
       }
       continue;
@@ -466,7 +472,7 @@ function opponents(dt) {
         b.y -= dy * z;
       }
     }
-  for (const e of en) if (e.hp > 0) settleTerrain(e, dt);
+  for (const e of en) if (e.hp > 0 && !e.flyby && !e.spitter) settleTerrain(e, dt);
   for (let z of traps) {
     z.life -= dt;
     if (z.life <= 0) {

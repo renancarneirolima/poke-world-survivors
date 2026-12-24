@@ -9,18 +9,18 @@ const threats = [
 ];
 const eliteIds = [95, 121, 26, 45, 94, 65, 59, 34];
 const modes = ['Normal', 'Difícil', 'Pesadelo'];
-let difficulty = 1,
+const bossTimes = [150, 300, 420, 570, 720, 900];
+let difficulty = 0,
   nextBoss,
   defeated,
   endless,
-  nextElite,
   tier,
   pressure,
   biome,
   mapSeed,
   record = 0;
 try {
-  difficulty = clamp(parseInt(localStorage.worldDifficulty ?? '1') || 0, 0, 2);
+  difficulty = clamp(parseInt(localStorage.worldDifficulty ?? '0') || 0, 0, 2);
 } catch {}
 function bestTime() {
   try {
@@ -42,10 +42,11 @@ function startSurvival() {
   mapSeed = Math.floor(Math.random() * 1e5);
   chunks.clear();
   biome = biomeAt(0, 0);
-  nextBoss = 150;
+  resetTension();
+  nextBoss = bossTimes[0];
   waveIndex = 0;
   sky = null;
-  nextElite = 42;
+
   defeated = 0;
   endless = false;
   tier = 0;
@@ -62,8 +63,7 @@ function startSurvival() {
 function continueEndless() {
   endless = true;
   nextBoss = 1200;
-  nextWave = clock + 10;
-  nextElite = clock + 15;
+
   p.hp = p.max;
   p.inv = 2;
   p.ult = 0;
@@ -71,7 +71,7 @@ function continueEndless() {
   say('Modo sem fim · Arceus aos 20:00', 3);
 }
 function beginBoss() {
-  let index = endless ? 6 : Math.round(nextBoss / 150) - 1;
+  let index = endless ? 6 : bossTimes.indexOf(nextBoss);
   if (boss) en = en.filter((e) => e !== boss);
   if (index === 5) {
     en = [];
@@ -81,7 +81,7 @@ function beginBoss() {
   let spec = threats[index];
   boss = spawnWild(true, Math.random() * TAU, 188, spec.id);
   Object.assign(boss, { ...spec, index, spawned: clock });
-  nextBoss = index === 5 ? Infinity : nextBoss + (endless ? 100 : 150);
+  nextBoss = endless ? nextBoss + 100 : (bossTimes[index + 1] ?? Infinity);
   say('Chefe · ' + boss.name, 2);
   burst(boss.x, boss.y, 4, 62, 19);
 }
@@ -92,11 +92,8 @@ function finishBoss() {
   traps = [];
   shots = shots.filter((b) => !b.bad);
   burst(x, y, 6, 78, 36);
-  p.hp = Math.min(p.max, p.hp + 24);
   p.inv = 1.4;
-  say(name + ' derrotado!  +24 PV', 2.1);
-  for (let i = 0; i < 12; i++)
-    loot.push({ x: x + Math.cos((TAU * i) / 12) * 33, y: y + Math.sin((TAU * i) / 12) * 33, kind: 0, pull: true });
+  say(name + ' derrotado!', 2.1);
   if (index === 5) end(true);
   else grantPrize('Recompensa de ' + name);
 }
@@ -110,43 +107,17 @@ function schedule(dt) {
     biome = region;
     if (clock > msgUntil && !boss) say(region.name, 1);
   }
-  if (boss && boss.index < 5 && clock - boss.spawned >= 114) {
-    en = en.filter((e) => e !== boss);
-    say(boss.name + ' escapou!', 1.5);
-    boss = null;
-  }
   if (clock >= nextBoss) beginBoss();
-  if (boss?.index === 5) return;
-  const cap = populationCap();
-  spawn += dt * wildRate(clock, pressure) * [0.86, 1, 1.13][difficulty] * (boss ? 0.55 : 1);
-  while (spawn >= 1) {
-    spawn--;
-    if (en.length < cap) spawnWild();
-  }
-  if (clock >= nextWave) {
-    wave(cap);
-    if (!boss) {
-      danger(p.x, p.y, 47, 1.24);
-      pincer();
-      if (tier > 0) {
-        let side = p.angle + Math.PI / 2;
-        for (let s of [-1, 1]) danger(p.x + Math.cos(side) * s * 90, p.y + Math.sin(side) * s * 90, 38, 1.6);
-      }
-    }
-    nextWave += Math.max(13, 22 - difficulty * 2 - tier * 0.67);
-  }
-  if (clock >= nextElite && en.length < cap) {
-    let a = Math.random() * TAU,
-      e = spawnWild(false, a, entranceDistance(a), eliteIds[biome.id]);
-    e.elite = true;
-    e.shot = true;
-    e.hp = e.max = Math.round(e.max * (5 + Math.min(tier, 5) * difficulty * 1.15));
-    e.s *= 1.19;
-    e.r = 16;
-    e.cd = 1.35;
-    nextElite += Math.max(21, 40 - 2 * tier);
-  }
+  const mods = tickTension(dt);
+  const rate = mods.finale ? 0.2 : mods.bossNear ? 0.3 : 1;
+  spawn += dt * wildRate(clock, pressure) * rules().rate * mods.rate * rate;
+  fillHorde(populationCap(mods));
+  scheduledWaves();
 }
+function bodyDamage(e) {
+  return e.contact * (e.ailment?.kind === 1 ? 0.5 : 1);
+}
+
 function bossTurn(e, a) {
   const hue = [2, 4, 2, 6, 1, 3, 6][e.index];
   const mark = (x, y, r, delay) => danger(x, y, r, delay, hue);
@@ -225,7 +196,7 @@ function basicHit(e) {
     age: 0,
     at: len * clip.release,
     fire: () => {
-      if (dist(e, p) < e.r + 21) damage(p, e.big ? 22 : e.elite ? 16 : 9 + Math.min(tier, 8), 4);
+      if (dist(e, p) < e.r + 21) damage(p, bodyDamage(e), 4);
     },
   };
 }

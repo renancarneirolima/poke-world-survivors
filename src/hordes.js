@@ -6,29 +6,44 @@ function entranceDistance(a) {
     (H / 2 + 35) / Math.max(0.0001, Math.abs(Math.sin(a))),
   );
 }
-function habitat(x, y) {
-  const pool = wilds[biomeAt(x, y).id];
-  // O habitat começa com espécies locais mais comuns.
-  const count = Math.min(pool.length, 4 + Math.floor(clock / 19));
-  return pool[Math.floor(Math.random() * count)];
+
+const stageGrades = [
+  [1, 1, 1],
+  [1, 1, 1, 2],
+  [1, 2, 2, 2],
+  [1, 2, 2, 2, 3],
+  [2, 3, 3, 3, 3],
+  [3, 3, 4, 4],
+  [3, 4, 4, 4, 5],
+  [4, 4, 5, 5],
+];
+const encounters = Array.from({ length: 6 }, (_, grade) =>
+  Object.keys(wildProfiles)
+    .map(Number)
+    .filter((id) => wildProfiles[id][0] === grade),
+);
+function activeGrades() {
+  return stageGrades[stages.indexOf(wildStage(clock))];
+}
+function habitat(x, y, grade = pickRandom(activeGrades())) {
+  const home = biomeAt(x, y).id;
+  const group = wilds[home];
+  const pool = encounters[grade];
+  const weighted = pool.map((id) => [
+    id,
+    wildProfiles[id][5] * (group.includes(id) || eliteIds[home] === id ? 5 : 1),
+  ]);
+  return weightedDraw(weighted, 1)[0];
 }
 function roleFor(e) {
   if (e.big) return;
-  const index = wilds[biomeAt(e.x, e.y).id].indexOf(e.id);
-  if (index === 4 || index === 7) {
+  if (e.grade >= 3 && e.max >= 65) {
     e.heavy = true;
-    e.hp = e.max = Math.ceil(e.hp * 1.48);
-    e.s *= 0.8;
     e.r = 14;
-    e.shot = false;
-  } else if (index === 1 || index === 6) {
-    e.flank = e.uid % 2 ? 1 : -1;
-    e.s *= 1.16;
-  } else if (index === 3) {
-    e.shot = true;
-    e.ranger = true;
   }
+  if (e.uid % 7 === 1 || e.uid % 7 === 3) e.flank = e.uid % 2 ? 1 : -1;
 }
+
 // Patamares de referência documentados em MAPA-E-ITENS.md.
 // A fração restante passa para o próximo quadro, mesmo com atualização irregular.
 const stages = [
@@ -47,8 +62,8 @@ function wildStage(t) {
 function wildRate(time, pressure) {
   return wildStage(time)[1] + Math.max(0, pressure - 6) * 0.46;
 }
-function populationCap() {
-  return boss ? Math.min(78, 18 + 2 * tier) : wildStage(clock)[2];
+function populationCap(mods = tension) {
+  return Math.round(wildStage(clock)[2] * rules().rate * mods.cap * (mods.finale ? 0.25 : 1));
 }
 function rarityOfWild(e, roll) {
   if (e.big || roll >= 1 / 450) return;
@@ -56,42 +71,29 @@ function rarityOfWild(e, roll) {
   e.elite = true;
   e.r = 16;
   e.hp = e.max = e.max * 8;
+  e.xp = (e.xp ?? 1) * 10;
   e.shot = true;
 }
-function wildLife(time, pressure) {
-  const phase = Math.min(150, time);
-  return (
-    21 +
-    phase * 0.21 +
-    Math.min(36, Math.max(0, time - 150) * 0.13) +
-    pressure * (12 + Math.min(7, pressure * 1.35))
-  );
-}
-function wave(cap) {
-  const kind = waveIndex++ % 3;
-  const a = p.moving ? p.angle : Math.random() * TAU;
-  const n = Math.min(cap - en.length, 22, 7 + 2 * difficulty + tier);
-  if (n <= 0) return;
-  const id = habitat(p.x, p.y);
-  if (!boss) say(['Cerco · procure uma saída!', 'Debandada!', 'Ataque pelos flancos!'][kind], 1.24);
-  for (let i = 0; i < n; i++) {
-    let angle =
-      kind === 0
-        ? a + (TAU * (i + 1)) / (n + 2)
-        : kind === 1
-          ? a + (i - (n - 1) / 2) * 0.091
-          : a + (i % 2 ? 1 : -1) * (1.1 + (i / n - 0.5) * 1.4);
-    let e = spawnWild(false, angle, entranceDistance(angle) + (i % 3) * 9, kind === 1 ? id : undefined);
-    if (kind === 1) {
-      e.rush = { angle: angle + Math.PI, until: clock + 3.2 };
-      e.s = Math.max(135, e.s * 1.5);
-      e.shot = false;
-    } else if (kind === 2) {
-      e.flank = i % 2 ? 1 : -1;
-      e.s *= 1.09;
-    }
+
+const waveEvents = [
+  [75, 'swarm', 16, 1],
+  [165, 'swarm', 24, 1],
+  [240, 'ring', 28, 2],
+  [270, 'ring', 10, null, 100],
+  [390, 'swarm', 36, 1],
+  [480, 'ring', 30, 3],
+  [540, 'swarm', 40, 1],
+  [660, 'ring', 40, 3],
+  [810, 'swarm', 60, 1],
+];
+function scheduledWaves() {
+  while (waveIndex < waveEvents.length && clock >= waveEvents[waveIndex][0]) {
+    const [, kind, count, grade, id] = waveEvents[waveIndex++];
+    tensionWave(kind, count, grade, id);
+    if (!boss) say(kind === 'ring' ? 'Cerco · procure uma saída!' : 'Debandada!', 1.24);
   }
 }
+
 function windUpRush(e, d) {
   if (!e.flank || e.rush || e.big || e.lunged || clock < 35 || e.uid % 3 === 0) return;
   e.lunged = true;
@@ -167,7 +169,7 @@ function wildVolley(e, a) {
       e,
       a + i * 0.22,
       k,
-      8 + Math.min(5, tier) + (e.elite ? 3 : 0),
+      e.contact ?? 8,
       (e.ranger ? 186 : 151) + Math.min(38, tier * 6) + (e.elite ? 24 : 0),
       6,
       1,
@@ -183,13 +185,4 @@ function eliteWarning(e) {
     k = habitatShots[e.home][0];
   for (let i = -1; i <= 1; i++)
     danger(p.x + i * 64 * Math.cos(a), p.y + i * 64 * Math.sin(a), 32, 1.04 + Math.abs(i) * 0.29, k);
-}
-function pincer() {
-  if (!difficulty || !tier || boss) return;
-  // Alterna o lado de ataque. A área de trás fica livre para recuar.
-  const side = p.angle + (waveIndex % 2 ? 1 : -1) * 0.58;
-  for (let i = 0; i < 2 + (difficulty === 2 ? 1 : 0); i++) {
-    const d = 116 + i * 64;
-    danger(p.x + Math.cos(side) * d, p.y + Math.sin(side) * d, 43, 1.05 + 0.27 * i, 6);
-  }
 }

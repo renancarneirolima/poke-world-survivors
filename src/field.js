@@ -79,8 +79,7 @@ function refreshField() {
   if (fieldArea === tag) return;
   fieldArea = tag;
   fieldPoints = [];
-  for (let y = j - 2; y <= j + 2; y++)
-    for (let x = i - 2; x <= i + 2; x++) fieldPoints.push(...district(x, y));
+  for (let y = j - 2; y <= j + 2; y++) for (let x = i - 2; x <= i + 2; x++) fieldPoints.push(...district(x, y));
 }
 function landmarkSpace(x, y) {
   const points = district(Math.round(x / districtSize), Math.round(y / districtSize));
@@ -122,7 +121,10 @@ function gift(kind, value) {
     return;
   }
   let duration = { 1: 20, 2: 12, 4: 6, 9: 20 }[kind];
-  if (duration) p.buffs[kind] = clock + duration;
+  if (duration) {
+    const until = p.buffs[kind] || 0;
+    p.buffs[kind] = Math.max(until, Math.min(clock + duration * 2, Math.max(clock, until) + duration));
+  }
   let tip = supplies[kind][3];
   if (kind === 0) heal(60);
   if (kind === 7) heal(30);
@@ -157,9 +159,7 @@ function gift(kind, value) {
 function dropSupply(x, y, kind, value) {
   fieldDrops.push(clearTerrainDrop({ x, y, kind, value, expires: clock + 120 }));
 }
-function eliteDrop(e) {
-  dropSupply(e.x, e.y, chooseSupply(0));
-}
+
 function scatterCoins(e, values) {
   for (let i = 0; i < values.length; i++) {
     const a = (TAU * i) / values.length;
@@ -171,8 +171,8 @@ function wildDrop(e, random = Math.random) {
   if (e.shiny) scatterCoins(e, [50, 10, 10]);
   else if (random() < (0.0125 + 0.005 * (e.xp ?? 1)) * (endless ? 0.5 : 1))
     dropSupply(e.x, e.y, 17, random() < 0.1 ? 50 : 10);
-  if (random() < 0.012) dropSupply(e.x + 6, e.y, 13);
-  else if (random() < 0.004) dropSupply(e.x - 6, e.y, chooseSupply(3, clock, random()));
+  if (random() < 0.012 * lootShare(e)) dropSupply(e.x + 6, e.y, 13);
+  else if (random() < 0.004 * lootShare(e)) dropSupply(e.x - 6, e.y, chooseSupply(3, clock, random()));
 }
 function checkSupply(o, dt) {
   const d = dist(o, p);

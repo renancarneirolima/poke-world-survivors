@@ -125,6 +125,7 @@ function playfield(g) {
     stamp(g, ['gem', 'heart', 'star'][l.kind], [2, 4, 6][l.kind], l.x, y, l.kind ? 18 : l.value > 1 ? 16 : 10);
   }
   paintField(g);
+  paintSpitters(g);
   for (let e of en) paintRush(g, e);
   for (let z of traps) {
     let a = 1 - z.life / z.len;

@@ -20,6 +20,7 @@ const files = [
 ];
 files.push(
   'hordes',
+  'tension',
   'families',
   'techniques',
   'kanto',
@@ -254,8 +255,7 @@ difficulty=1;assert(wildAim(e)>0)
 tier=1;wildVolley(e,wildAim(e));assert.equal(shots.length,5)
 assert(shots.every(b=>b.bad&&b.k===6&&b.hostileIcon==='star'))
 eliteWarning(e);eliteWarning(e);assert.equal(traps.length,3)
-boss=e;pincer();assert.equal(traps.length,3)
-boss=null;pincer();assert.equal(traps.length,5)
+assert.equal(bodyDamage({contact:10,ailment:{kind:1}}),5)
 `);
 console.log('OK · mira antecipada, tiros do bioma e contra-ataque de elite');
 
@@ -288,7 +288,7 @@ runner.dash=null;windUpRush(runner,190);assert(!runner.dash)
 assert(targetInRange(runner));runner.y=330;assert.equal(targetInRange(runner),null)
 p.form=2;assert(targetInRange(runner))
 assert(wildRate(60,.4)<wildRate(150,1))
-assert(wildLife(60,.4)>wildLife(0,0))
+assert(statsAt(100,60).hp>statsAt(100,0).hp)
 `);
 console.log('OK · alcance de mira, investida e crescimento da horda');
 
@@ -450,3 +450,24 @@ for(let t=0;t<150;t++){
 }
 `);
 console.log('OK · pesos das cartas, escolhas de caminho, trocas e bloqueio de cinco níveis');
+
+run(`
+const events=[];let at=0;mapSeed=127;clock=0;W=800;H=506;p={x:0,y:0,hp:100,max:100}
+for(let i=0;i<8;i++){
+ clock=at;assert.equal(activeGrades(),stageGrades[i]);for(let j=0;j<100;j++)assert(activeGrades().includes(wildProfiles[habitat(0,0)][0]))
+ for(difficulty=0;difficulty<3;difficulty++)assert.equal(populationCap(),Math.round(stages[i][2]*[1,1.25,1.5][difficulty]))
+ at=stages[i][0];
+}
+for(difficulty=0;difficulty<3;difficulty++){
+ resetTension();clock=601;tension.reach=1;p.hp=100
+ for(let i=0;i<182;i++)tickTension(.5)
+ assert.equal(tension.rate,[1.25,1.6,2.5][difficulty]);assert.equal(lootShare({})*tension.rate,1);assert.equal(lootShare({big:true}),1)
+ p.hp=40;for(let i=0;i<62;i++)tickTension(.5)
+ assert.equal(tension.level,0)
+}
+function tensionWave(k,n){events.push(n)}
+events.length=0;waveIndex=0;clock=74;scheduledWaves();assert.equal(events.length,0)
+clock=900;scheduledWaves();scheduledWaves();assert.equal(events.join(','),'16,24,28,10,36,30,40,40,60')
+assert.equal(bossTimes.join(','),'150,300,420,570,720,900')
+`);
+console.log('OK · faixas, limites, pressão adaptativa, queda de pressão, eventos e chefes');

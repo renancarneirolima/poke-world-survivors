@@ -428,6 +428,7 @@ function danger(x, y, r, delay, k = 4, source = 'Área de perigo') {
 function opponents(dt) {
   for (let e of en) {
     if (e.hp <= 0) continue;
+    if (e.push) tickPush(e, dt);
     tickFoe(e);
     updateAilment(e);
     if (e.hp <= 0) continue;

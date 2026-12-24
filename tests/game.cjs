@@ -742,3 +742,18 @@ clock=4;assert.equal(bodyDamage(e),20);assert.equal(shots.at(-1).d,15)
 assert.equal(incomingFactor(e),1.15);clock=5;assert.equal(incomingFactor(e),1)
 `);
 console.log('OK · marca e enfraquecimento, sem duplicação, com recarga e expiração independentes');
+
+run(`
+function collideLandmark(){};let obstacle=Infinity;function terrainBlocked(x,y,r){return x+r>=obstacle}
+starter=2;p={moves:{basic:8},evolved:{},mods:{}}
+function push(big,up,dt){
+ const e={x:0,y:0,r:11,hp:500,big,types:[0]},s=attackStats('basic',8,up),b={angle:0,wave:{}}
+ waterImpact(e,b,s);tickPush(e,dt);waterImpact(e,b,s)
+ for(let i=0;i<20;i++)tickPush(e,dt)
+ assert.equal(e.y,0);assert.equal(e.push,null);return e.x
+}
+const jet=push(false,false,1/90),pump=push(false,true,1/90)
+assert(jet>0&&jet<pump&&pump<=44);assert(push(true,true,1/90)<jet);assert(Math.abs(push(false,true,.025)-pump)<.001)
+obstacle=25;assert(push(false,true,1/90)<17)
+`);
+console.log('OK · recuo dos jatos, limite de uma vez por rajada e colisão com terreno');

@@ -29,7 +29,7 @@ function technique(key) {
     basic: [
       'Uma tempestade de folhas curvas corta vários alvos.',
       'Um jato contínuo queima vários alvos e deixa o chão em chamas na ponta.',
-      'Jatos concentrados ganham velocidade e atravessam a horda.',
+      'Jatos concentrados atravessam a horda e empurram com mais força.',
     ][starter % 3],
     ball: 'Mais um quique. Cada explosão lança seis projéteis ao redor.',
     orbit: 'A órbita se expande e contrai, acerta mais rápido e causa mais dano.',

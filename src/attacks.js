@@ -1132,12 +1132,40 @@ function attackStatus(e, s, hit) {
     };
   }
 }
+// O jato aplica um impulso por alvo e por rajada, mesmo com Loaded Dice.
+function waterImpact(e, shot, s) {
+  if (!shot.wave || p.training || e.hp <= 0 || e.lastWave === shot.wave) return;
+  e.lastWave = shot.wave;
+  const distance = Math.min(44, s.knockback * 0.22) * (e.big ? 0.2 : e.elite ? 0.55 : 1);
+  e.push = { x: Math.cos(shot.angle) * distance, y: Math.sin(shot.angle) * distance, remaining: 1 };
+}
+function tickPush(e, dt) {
+  const impulse = e.push;
+  if (!impulse) return;
+  const prev = impulse.remaining;
+  const f = (impulse.remaining = Math.max(0, prev - dt / 0.15));
+  const step = prev * prev - f * f;
+  const steps = Math.max(1, Math.ceil((Math.hypot(impulse.x, impulse.y) * step) / 4));
+  for (let n = 0; n < steps; n++) {
+    const x = e.x + (impulse.x * step) / steps,
+      y = e.y + (impulse.y * step) / steps;
+    if (!floatsOver(e) && terrainBlocked(x, y, e.r * 0.8)) {
+      e.push = null;
+      return;
+    }
+    e.x = x;
+    e.y = y;
+    collideLandmark(e);
+  }
+  if (!f) e.push = null;
+}
 function attackShot(o, a, k, s, r, tag = k) {
   shoot(o, a, k, s.damage, s.speed * shotScale, r * s.area, s.pierce);
   const b = shots.at(-1);
   b.impact = (e) => {
     damage(e, b.d, k, false, false, tag);
     attackStatus(e, s, b.d);
+    if (b.wave) waterImpact(e, b, s);
   };
   return b;
 }
@@ -1154,7 +1182,8 @@ function basicVolley(k, target, s, up) {
     igniteJet(a, foe);
     return;
   }
-  const n = s.amount;
+  const n = s.amount,
+    wave = k === 2 ? {} : null;
   function fire(j, rear = false) {
     if (!p.moves.basic) return;
     let dir = rear
@@ -1163,6 +1192,7 @@ function basicVolley(k, target, s, up) {
         ? a + (runRandom() - 0.5) * 0.16
         : shotAngle(a, j, n, k === 1 ? 0.2 : 0.45);
     const shot = attackShot(p, dir, k, s, up ? 9 : [8, 6, 7][k]);
+    if (wave) shot.wave = wave;
     if (k === 0) {
       if (!up) shot.returnAt = 0.67;
       shot.len = 2.2 * s.duration;

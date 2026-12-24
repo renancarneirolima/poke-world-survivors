@@ -37,6 +37,7 @@ const pw = require('playwright-core'),
         if (!ok) throw Error(s);
       }
       const first = opts.join(',');
+      let pausedOnce = false;
       for (let n = 0; n < 30000 && !['win', 'lose'].includes(mode); n++) {
         if (mode === 'pick') {
           if (!offer.initial && !offer.branch && p.rerolls) reroll();
@@ -58,6 +59,13 @@ const pw = require('playwright-core'),
         if (mode !== 'play') throw Error('Unexpected ' + mode);
         if (clock < 28) stick = { dx: Math.cos(clock * 1.4), dy: Math.sin(clock * 1.4) };
         else stick = null;
+        if (clock > 30 && !pausedOnce) {
+          pausedOnce = true;
+          hold();
+          openFusions();
+          closeFusions();
+          resume();
+        }
         if (clock > 1 && clock < 25 && p.ult <= 0) superMove();
         step(1 / 90);
       }
@@ -66,6 +74,13 @@ const pw = require('playwright-core'),
       const progress = JSON.stringify(localStorage);
       startPlayback();
       check(playback && p.watching, 'replay');
+      toggleFilm();
+      replayFrame(1);
+      check(clock === 0, 'pausa');
+      toggleFilm();
+      speedFilm();
+      speedFilm();
+      check(playback.speed === 4, 'velocidade');
       for (let n = 0; n < 3000 && playback; n++) replayFrame(0.2);
       check(
         mode === 'filmEnd' && ui.innerText.includes('repetiu'),

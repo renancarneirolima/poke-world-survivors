@@ -160,6 +160,8 @@ function replayFrame(dt) {
   const commands = f.run.commands;
   while (f.bank + 1e-9 >= f.dt) {
     while (f.index < commands.length && commands[f.index][0] === f.step) filmCommand(commands[f.index++]);
+    // Consultar fusões durante a pausa não consome tempo de jogo.
+    if (mode === 'pause') resume();
     if (f.step >= f.run.steps) break;
     if (mode !== 'play') {
       break;

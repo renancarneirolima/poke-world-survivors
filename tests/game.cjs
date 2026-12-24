@@ -497,3 +497,33 @@ for(let i=0;i<200;i++){
 }
 `);
 console.log('OK · Poké Ball, evolução automática, esquecimento e prêmio sem bifurcação');
+
+run(`
+const seen=new Set()
+for(starter=0;starter<27;starter++){
+ p={form:2,lv:30,moves:{},evolved:{},mods:{},buffs:{}}
+ for(const key of learnableMoves()){
+  for(const up of [false,true]){
+   if(up&&!recipeItems[key])continue
+   for(let rank=up?8:1;rank<=(up?12:8);rank++){
+    for(let variant=0;variant<4;variant++){
+     p.mods[key]=[routes[key][variant%2][0],forkChoices(key,7)[variant>>1][0]]
+     const stats=attackStats(key,rank,up)
+     for(const field of ['cooldown','damage','area','duration','amount','speed'])
+       assert(Number.isFinite(stats[field])&&stats[field]>=0,[starter,key,up,rank,field].join('/'))
+     if(stats.status)assert(Number.isFinite(stats.time+stats.chance+stats.power),key)
+    }
+   }
+   seen.add((up?'super':'')+(key==='basic'?['leaf','ember','gun'][starter%3]:key==='orbit'&&starter%3===2?'whirl':key))
+  }
+ }
+}
+assert.equal(Object.keys(moveTuning).length,111)
+for(let k in moveTuning)assert(seen.has(k),'Sem teste '+k)
+starter=1;p.mods={}
+assert.equal(attackStats('basic',1,false).damage,10)
+assert.equal(attackStats('basic',8,false).amount,4)
+assert.equal(attackStats('basic',8,true).damage,18)
+assert.equal(attackStats('basic',12,true).damage,23)
+`)
+console.log('OK · níveis e bifurcações dos 111 perfis de golpe')

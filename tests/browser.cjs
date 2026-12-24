@@ -207,6 +207,74 @@ const pw = require('playwright-core'),
         };
       }),
     );
+    await a.evaluate(() => {
+      const check = (ok, step) => {
+        if (!ok) throw Error('Teste de integração · ' + step);
+      };
+      keys = {};
+      stick = null;
+      starter = 1;
+      difficulty = 0;
+      begin();
+      take(0);
+      p.banishes = 1;
+      draft(false);
+      const previous = opts[0];
+      banishCard();
+      check(!opts.includes(previous) && p.banished.has(previous) && p.banishes === 0, 'Esquecer');
+      resume();
+      const random = Math.random;
+      Math.random = () => 0.99;
+      openBall();
+      check(mode === 'pick' && offer.ball && opts.length === 1, 'bola com item novo');
+      const received = opts[0];
+      passBall();
+      check(mode === 'play' && !levelOf(received), 'recusa de item');
+      Math.random = () => 0;
+      const lv = p.moves.basic;
+      openBall();
+      check(mode === 'play' && p.moves.basic === lv + 1, 'melhoria automática');
+      Math.random = random;
+      for (const next of [12, 28]) {
+        p.lv = next - 1;
+        p.xp = needXP();
+        advanceLevel();
+        check(mode === 'evo' && p.lv === next, 'evolução de forma');
+        resume();
+      }
+      p.moves.basic = 8;
+      p.item = 1;
+      openBall();
+      check(skill() === 'Flamethrower', 'receita na coleta');
+      for (const [i, t] of bossTimes.entries()) {
+        clock = t;
+        schedule(0.025);
+        check(boss?.index === i && boss.hp === bossProfiles[boss.id][1], 'chefe aos ' + t + ' s');
+        playfield(ctx);
+        damage(boss, boss.hp, 6, false, false, null);
+        check(boss.hp === 0, 'dano bruto');
+        finishBoss();
+        en = [];
+        shots = [];
+        traps = [];
+        fieldDrops = [];
+      }
+      check(mode === 'win' && defeated === 6, 'vitória contra Mewtwo');
+      continueEndless();
+      clock = 1200;
+      schedule(0.025);
+      check(boss?.id === 493 && endless, 'modo sem fim');
+      p.hp = 10;
+      p.inv = 0;
+      p.revive = true;
+      damage(p, 15, 4);
+      check(p.hp === Math.round(p.max / 2) && !p.revive, 'Revive');
+      p.inv = 0;
+      damage(p, 500, 4);
+      step(0.01);
+      check(mode === 'lose' && ui.innerText.includes('Últimos acertos'), 'causa da derrota');
+    });
+    console.log('OK · Esquecer, Poké Ball, evolução, sete chefes, vitória, Revive e derrota');
   } finally {
     await browser.close();
   }

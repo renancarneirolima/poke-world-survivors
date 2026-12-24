@@ -120,6 +120,26 @@ function slot(key) {
     '</span>'
   );
 }
+function openBall() {
+  const card = ballCard();
+  const item = info(card.key);
+  if (card.key !== 'hp' && !levelOf(card.key)) {
+    offer = { cards: [card], prize: true, ball: true, title: 'Poké Ball · Aceitar ' + item.name + '?' };
+    renderOffer();
+    return;
+  }
+  applyCard(card);
+  const title = card.evolve ? resultName(card.key) : item.name;
+  say('Poké Ball · ' + title + (card.key === 'hp' || card.evolve ? '' : ' Nv. ' + levelOf(card.key)), 1.7);
+  burst(p.x, p.y, 6, 29, 14);
+}
+function passBall() {
+  if (mode === 'pick' && offer.ball) {
+    const key = offer.cards[0].key;
+    if (gear.includes(key) && canReplace(key)) restItem(key);
+    resume();
+  }
+}
 function draft(initial = false, prize = false, previous = []) {
   offer = rollOffer(initial, prize, previous);
   if (prize) offer.title = p.prizeTitles?.shift();
@@ -217,6 +237,10 @@ function renderOffer() {
       '</div><div class="moves">Seus golpes ' +
       Object.keys(m).map(slot).join('') +
       '</div>' +
+      (offer.ball ? '<button onclick="passBall()">Esc · Deixar passar</button>' : '') +
+      (p.banishes && !offer.initial && !offer.prize
+        ? '<button class="redraw" id="banish" onclick="banishCard()"></button>'
+        : '') +
       (p.rerolls && !offer.initial && !offer.prize
         ? '<button class="redraw" onclick="reroll()">R · Trocar cartas (' + p.rerolls + ')</button>'
         : '') +
@@ -227,6 +251,13 @@ function renderOffer() {
 }
 function highlight(i) {
   chosen = i;
+  const forgetBtn = ui.querySelector('#banish');
+  if (forgetBtn) {
+    const c = offer.cards[i];
+    forgetBtn.hidden = !c || c.evolve || c.key === 'hp';
+    if (!forgetBtn.hidden)
+      forgetBtn.textContent = 'F · Esquecer ' + info(c.key).name + ' nesta partida (' + p.banishes + ')';
+  }
   ui.querySelectorAll('.pick').forEach((b, j) => b.classList.toggle('highlight', j === i));
 }
 function take(i) {
@@ -256,7 +287,7 @@ function take(i) {
     burst(p.x, p.y, a.type, 86, 35);
     return;
   }
-  say(a.name + '  ·  ' + (a.passive ? 'Equipado' : 'Nv. ' + p.moves[key]), 1.15);
+  say(key === 'hp' ? 'Oran Berry · Cura' : a.name + ' · Nv. ' + levelOf(key), 1.15);
   burst(p.x, p.y, a.type, 24, 10);
 }
 let evolutionTime = 0;
@@ -601,7 +632,9 @@ function keydown(e) {
     if (d) choose((starter + d + 27) % 27, true);
     if (k === 'enter') begin();
   } else if (mode === 'pick') {
-    if (k === 'escape' && offer.branch) backToCards();
+    if (k === 'escape' && offer.ball) passBall();
+    else if (k === 'f') banishCard();
+    else if (k === 'escape' && offer.branch) backToCards();
     else if (k === 'r' && !offer.branch) reroll();
     else if (['1', '2', '3'].includes(k)) take(+k - 1);
     else if (k === 'enter') take(chosen);

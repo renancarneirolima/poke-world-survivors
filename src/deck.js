@@ -72,12 +72,14 @@ function cardPool(previous = []) {
   const fresh = p.form > 0 && p.lv >= since && p.lv < since + 3 ? freshMoves() : [];
   const pool = [];
   for (const key of moves) {
+    if (p.banished?.has(key)) continue;
     const rank = levelOf(key);
     if (previous.includes(key) || rank >= capFor(key) || (!rank && slots.length >= 6)) continue;
     pool.push([key, rank ? 1.3 : fresh.includes(key) ? 2 : 1]);
   }
   const full = held().length >= 6;
   for (const key of gear) {
+    if (p.banished?.has(key)) continue;
     const rank = levelOf(key);
     if (previous.includes(key) || rank >= capFor(key) || p.resting?.[key] > p.lv) continue;
     if (
@@ -100,7 +102,8 @@ function rollOffer(initial, prize = false, previous = []) {
   for (const key of Object.keys(p.moves)) {
     if (!previous.includes(key) && readyFor(key) && cards.length < 3) cards.push({ key, evolve: true, gain: 0 });
   }
-  const picks = weightedDraw(cardPool(previous), 3 - cards.length);
+  const pool = cardPool(previous);
+  const picks = weightedDraw(prize ? pool.filter(([key]) => !unlockAt({ key, gain: 1 })) : pool, 3 - cards.length);
   for (const key of picks) {
     const roll = Math.random();
     const free = !prize && roll < shinyCardOdds;
@@ -147,4 +150,23 @@ function remainingChoices(cards, chosenIndex) {
     available = available.filter((c) => c.key === 'hp' || p.moves[c.key] || gear.includes(c.key));
   if (!available.length) available.push({ key: 'hp', gain: 1 });
   return available;
+}
+
+function ballCard() {
+  const ready = Object.keys(p.moves).find(readyFor);
+  if (ready) return { key: ready, evolve: true, gain: 0 };
+  const pool = cardPool().filter(([key]) => !unlockAt({ key, gain: 1 }));
+  const [key = 'hp'] = weightedDraw(pool, 1);
+  return { key, gain: 1 };
+}
+function banishCard() {
+  if (!p.banishes || mode !== 'pick' || offer.initial || offer.branch || offer.prize) return;
+  const card = offer.cards[chosen];
+  if (!card || card.evolve || card.key === 'hp') return;
+  p.banishes--;
+  p.banished.add(card.key);
+  offer.cards.splice(chosen, 1);
+  const [next] = rollOffer(false, false, opts).cards;
+  if (next?.key !== 'hp' || !offer.cards.length) offer.cards.push(next);
+  renderOffer();
 }

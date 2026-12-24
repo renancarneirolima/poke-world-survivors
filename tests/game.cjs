@@ -209,7 +209,7 @@ updateField(.01)
 assert.equal(p.buffs[1],21)
 p.x+=4000;updateField(.01);clock=3;p.x-=4000;updateField(.01);assert.equal(p.buffs[1],21)
 gift(0);gift(5);gift(6);gift(3)
-assert.equal(p.hp,75);assert.equal(p.xp,needXP());assert.equal(p.prizes,1);assert.equal(p.ult,0)
+assert.equal(p.hp,75);assert.equal(p.xp,needXP());assert.equal(p.balls,1);assert.equal(p.ult,0)
 `);
 console.log('OK · bônus do mapa e coleta única');
 
@@ -274,7 +274,7 @@ assert.equal(shots.length,1);assert.equal(shots[0].y,-105)
 assert.equal(effects.filter(v=>v.style==='beam').length,2)
 starter=6;p.ult=0;superMove();assert.equal(p.ult,0)
 grantPrizeTest()
-function grantPrizeTest(){p.prizes=0;grantPrize('Baú');gift(6);assert.equal(p.prizes,2);assert.equal(p.prizeTitles[0],'Baú')}
+function grantPrizeTest(){p.prizes=0;grantPrize('Baú');gift(6);assert.equal(p.prizes,1);assert.equal(p.balls,1);assert.equal(p.prizeTitles[0],'Baú')}
 `);
 console.log('OK · direção do dash, fogo na chegada, defesa do jato e recompensa certa');
 
@@ -485,3 +485,15 @@ en=[{x:47,y:1,r:11,hp:1},{x:49,y:0,r:11,hp:1},{x:390,y:0,r:11,hp:1}];spreadHorde
 assert(en[0].x<47&&en[1].x>49&&en[2].x===390)
 `);
 console.log('OK · contato sem atraso, proteção entre golpes, histórico e separação da horda');
+
+run(`
+starter=1;p={form:2,moves:{basic:8,wisp:3},evolved:{},mods:{},lv:30,banished:new Set(['speed'])}
+familyBonus();p.item=1
+let card=ballCard();assert(card.evolve);applyCard(card);assert(p.evolved.basic)
+for(let i=0;i<200;i++){
+ const pick=ballCard()
+ assert.equal(pick.gain,1);assert(!unlockAt(pick));assert(!['speed','wisp'].includes(pick.key))
+ for(const c of rollOffer(false,true).cards)assert(!unlockAt(c))
+}
+`);
+console.log('OK · Poké Ball, evolução automática, esquecimento e prêmio sem bifurcação');

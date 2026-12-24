@@ -6,7 +6,7 @@ const supplies = [
   ['Max Ether', 'drop', 5, 'Especial recarregado'],
   ['Max Repel', 'wing', 2, 'Proteção e repulsão por 6 s'],
   ['Rare Candy', 'gem', 3, '+1 nível'],
-  ['Poké Ball', 'orb', 4, 'Carta de recompensa'],
+  ['Poké Ball', 'orb', 4, 'Uma melhoria ou uma nova opção'],
   ['Potion', 'heart', 3, '+30 PV'],
   ['Exp. Share', 'star', 2, 'Atrai todos os cristais'],
   ['X Speed', 'wing', 5, 'Mais velocidade e ataques por 20 s'],
@@ -132,7 +132,7 @@ function gift(kind, value) {
   if (kind === 3) p.ult = 0;
   if (kind === 4) shots = shots.filter((b) => !b.bad || dist(p, b) > 176);
   if (kind === 5) p.xp = needXP();
-  if (kind === 6) grantPrize('Poké Ball · Escolha uma carta');
+  if (kind === 6) p.balls = (p.balls || 0) + 1;
   if (kind === 8 || kind === 14) magnet = 0;
   if (kind === 10) {
     if (p.revive) {

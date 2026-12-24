@@ -107,6 +107,9 @@ function begin() {
 
     rerolls: 2,
     prizes: 0,
+    balls: 0,
+    banishes: 0,
+    banished: new Set(),
     speed: 0,
     band: 0,
     pull: 0,
@@ -238,7 +241,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
     burst(o.x, o.y, k, 15, 6);
     dropCrystal(o);
-    if (o.shiny) grantPrize('Shiny derrotado · Escolha uma carta');
+    if (o.shiny || o.big) dropSupply(o.x, o.y, 6);
 
     wildDrop(o);
   }
@@ -493,6 +496,11 @@ function collect(dt) {
     }
     return true;
   });
+  if (!p.dash && p.balls) {
+    p.balls--;
+    openBall();
+    return;
+  }
   if (!p.dash && p.prizes) {
     p.prizes--;
     draft(false, true);

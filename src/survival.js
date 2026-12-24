@@ -89,11 +89,12 @@ function finishBoss() {
   let { x, y, name, index } = boss;
   boss = null;
   defeated++;
+  p.banishes++;
   traps = [];
   shots = shots.filter((b) => !b.bad);
   burst(x, y, 6, 78, 36);
   p.inv = 1.4;
-  say(name + ' derrotado!', 2.1);
+  say(name + ' derrotado! +1 Esquecer', 2.1);
   if (index === 5) end(true);
   else grantPrize('Recompensa de ' + name);
 }

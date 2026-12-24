@@ -218,6 +218,7 @@ const pw = require('playwright-core'),
         return 'OK · passiva e fusão, cancelamento, consumo, exclusão, diário e reprodução das decisões';
       }),
     );
+    await checkCombat(a);
   } finally {
     await browser.close();
   }
@@ -225,3 +226,82 @@ const pw = require('playwright-core'),
   console.error(e);
   process.exitCode = 1;
 });
+
+async function checkCombat(a) {
+  console.log(
+    await a.evaluate(() => {
+      const check = (ok, msg) => {
+        if (!ok) throw Error(msg);
+      };
+      difficulty = 0;
+      let count = 0;
+      for (const [i, key] of [
+        [0, 'basic'],
+        [1, 'basic'],
+        [2, 'basic'],
+        [2, 'ice'],
+        [1, 'dragon'],
+      ]) {
+        starter = i;
+        for (const range of [125, 220])
+          for (let rank = 1; rank <= 8; rank++) {
+            begin(56, true);
+            p.moves = { [key]: rank };
+            p.evolved = {};
+            p.mods = { [key]: rank >= 4 ? ['rear'] : [] };
+            p.angle = Math.PI;
+            const e = spawnWild(false, 0, range, 613, true);
+            Object.assign(e, { hp: 1e5, max: 1e5, types: [], r: 11, s: 0, moving: false });
+            auto(e, 1 / 90);
+            for (let n = 0; n < 117; n++) {
+              clock += 1 / 90;
+              tickActions();
+              tickPose(p, 1 / 90);
+              updateFire(1 / 90);
+              project(1 / 90);
+            }
+            check(e.hp < 1e5 && p.angle === Math.PI, 'Mira ' + [i, key, rank, range]);
+            count++;
+          }
+      }
+      function water(up) {
+        starter = 2;
+        begin(49);
+        take(0);
+        en = [];
+        p.moves = { basic: 8 };
+        p.evolved = { basic: up };
+        const t = spawnWild(false, 0, 90, 613, true);
+        Object.assign(t, { s: 0, types: [], hp: 1e5, max: 1e5, flank: 0 });
+        for (let j = 0; j < 60; j++) step(1 / 90);
+        check(t.hp < 1e5, 'impacto da água');
+        return Math.round(t.x - 90);
+      }
+      const soft = water(false),
+        hard = water(true);
+      check(hard > soft && soft > 0, 'recuo ' + soft + ' / ' + hard);
+      starter = 1;
+      begin(23211);
+      take(0);
+      en = [];
+      p.moves = {};
+      p.inv = 0;
+      const enemy = spawnWild(false, 0, 50, 100, true);
+      for (let j = 0; j < 55; j++) step(1 / 90);
+      check(enemy.fuse > 0 && p.hp === p.max, 'aviso');
+      window.voltTest = enemy;
+      playfield(ctx);
+      return { ensaios: count, waterGun: soft, hydroPump: hard };
+    }),
+  );
+
+  await a.keyboard.down('a');
+  await a.evaluate(() => {
+    for (let j = 0; j < 60; j++) step(1 / 90);
+    if (p.hp !== p.max || voltTest.hp > 0 || en.includes(voltTest) || p.x >= -40 || kills)
+      throw Error('A fuga de Voltorb falhou ' + [p.hp, voltTest.hp, p.x, kills]);
+    delete window.voltTest;
+  });
+  await a.keyboard.up('a');
+  console.log('OK · mira sem girar o parceiro, recuo dos jatos e fuga de Voltorb pelo teclado');
+}

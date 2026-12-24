@@ -184,7 +184,7 @@ function renderOffer() {
             sub = card.evolve ? '' : recipeLine(key);
           if (card.evolve) {
             a.name += ' → ' + resultName(key);
-            a.description = technique(key);
+            a.description = technique(key) + '<small class="delta">' + cardChange(card) + '</small>';
           }
 
           if (!card.evolve && unlockAt(card)) {
@@ -194,29 +194,7 @@ function renderOffer() {
             a.description = 'Aprimora ' + a.name + '. ' + a.description;
           }
           if (!a.passive && !card.evolve && !unlockAt(card) && a.lv) {
-            const before = attackStats(key, a.lv),
-              after = attackStats(key, a.lv + card.gain);
-            const n = (v) => String(+v.toFixed(2)).replace('.', ',');
-            const changes = [];
-            for (const [field, label] of Object.entries({
-              damage: 'Dano',
-              cooldown: 'Recarga (s)',
-              amount: 'Quantidade',
-              area: 'Área',
-              duration: 'Duração (s)',
-              pierce: 'Perfuração',
-              speed: 'Velocidade',
-              chance: 'Chance',
-            })) {
-              if (
-                !Number.isFinite(before[field]) ||
-                !Number.isFinite(after[field]) ||
-                before[field] === after[field]
-              )
-                continue;
-              changes.push(label + ' ' + n(before[field]) + ' → ' + n(after[field]));
-            }
-            if (changes.length) a.description = changes.join(' · ');
+            a.description = cardChange(card) || a.description;
           }
           return (
             '<button class="pick ' +
@@ -409,12 +387,11 @@ function hold() {
       p.max +
       ' · Defesa ' +
       (p.armor + p.vest) +
-      ' · Velocidade ' +
-      Math.round(walkSpeed() / unitScale) +
       (p.left || p.recovery
         ? ' · Cura ' + ((p.recovery + 0.3 * p.left) * rules().heal).toFixed(1).replace('.', ',') + ' PV/s'
         : '') +
       '</div>' +
+      activeStats() +
       passiveRow() +
       fusionButton() +
       '<div class="build-grid">' +
@@ -427,7 +404,7 @@ function hold() {
         : '') +
       '<p>' +
       specialHint() +
-      (sky ? '<br>' + sky.name + ' · ' + Math.ceil(sky.until - clock) + ' s · ' + sky.tip : '') +
+      (sky ? '<br>' + sky.tip : '') +
       '</p><div class="row mid"><button onclick="confirmExit()">Sair</button><button class="go" onclick="resume()">Continuar ▶</button></div>',
     'build-panel',
   );

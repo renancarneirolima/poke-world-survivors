@@ -195,6 +195,17 @@ function spawnWild(big = false, a = wildRandom() * TAU, range, override, event =
   en.push(e);
   return e;
 }
+function hitMultiplier(element, o) {
+  const strength = p.power + 0.1 * (p.band || 0);
+  return (
+    passiveDamage(element, o) *
+    typeFactor(element, o?.types) *
+    climateFactor(element) *
+    (1 + damageBonus(element)) *
+    strength *
+    (p.buffs?.[1] > clock ? 1.5 : 1)
+  );
+}
 function damage(o, d, k, crit = false, special = false, element = k) {
   if (o.hp <= 0) return;
   if (o === p) {
@@ -220,14 +231,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
   } else if (element === null) {
     d = Math.max(1, Math.round(d));
   } else {
-    const strength = p.power + 0.1 * (p.band || 0);
-    const multiplier =
-      passiveDamage(element, o) *
-      typeFactor(element, o.types) *
-      climateFactor(element) *
-      (1 + damageBonus(element)) *
-      strength *
-      (p.buffs?.[1] > clock ? 1.5 : 1);
+    const multiplier = hitMultiplier(element, o);
     d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * runRandom())));
   }
   if (tape) tape[o === p ? 'hpLost' : 'damage'] += Math.min(o.hp, d);

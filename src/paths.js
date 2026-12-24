@@ -42,17 +42,17 @@ function unlockAt(card) {
   let rank = levelOf(card.key);
   return [4, 7].find((n) => rank < n && rank + card.gain >= n) || 0;
 }
-function hasPath(key, id) {
-  return !!p.mods[key]?.includes(id);
+function hasPath(key, id, preview) {
+  return (preview !== undefined && preview === id) || !!p.mods[key]?.includes(id);
 }
-function boostHit(key) {
-  return hasPath(key, 'force') ? 1.3 : 1;
+function boostHit(key, preview) {
+  return hasPath(key, 'force', preview) ? 1.3 : 1;
 }
-function paceOf(key) {
+function paceOf(key, preview) {
   const cd = 1 + (p.cooldown || 0) - 0.08 * (p.speed || 0);
   return (
     (cd >= 0.7 ? cd : 0.7 + 0.5 * (cd - 0.7)) *
-    (hasPath(key, 'tempo') ? 0.78 : 1) *
+    (hasPath(key, 'tempo', preview) ? 0.78 : 1) *
     (p.buffs?.[9] > clock ? 0.85 : 1)
   );
 }
@@ -64,6 +64,68 @@ function forkChoices(key, rank) {
       ['tempo', 'Rajada', 'Reduz a recarga em 22%.'],
     ];
   return mastery;
+}
+function prettyStat(value) {
+  return String(+value.toFixed(2)).replace('.', ',');
+}
+// Mantém o estado do parceiro intacto mesmo quando a escolha é cancelada.
+function projectedStats(card, path) {
+  const key = card.key;
+  const rank = Math.min(capFor(key), levelOf(key) + card.gain);
+  return attackStats(key, rank, card.evolve || !!p.evolved[key], path);
+}
+function statPreview(key, s, up) {
+  const multiplier = hitMultiplier(moveType(key));
+  const row = {
+    'Dano/acerto': s.damage * multiplier,
+    'Recarga (s)': s.cooldown,
+    Quantidade: s.amount,
+    'Área ×': s.area,
+    'Duração (s)': s.duration,
+    Perfuração: s.pierce,
+    Velocidade: s.speed,
+  };
+  if (s.status && !(up && key === 'basic' && starter % 3 === 1)) {
+    row['Chance (%)'] = Math.min(1, s.chance) * 100;
+    row['Estado (s)'] = s.time;
+    if (s.status === 'burn' || s.status === 'poison')
+      row[s.status === 'burn' ? 'Queimadura/s' : 'Veneno/s'] =
+        2 * Math.max(1, Math.round(s.damage * s.power * 0.5 * (1 + 0.2 * (p.toxin || 0))));
+  }
+  return row;
+}
+function cardChange(card, path) {
+  const key = card.key;
+  const before = statPreview(key, attackStats(key), p.evolved[key]);
+  const after = statPreview(key, projectedStats(card, path), card.evolve || p.evolved[key]);
+  return Object.keys(after)
+    .filter(
+      (k) =>
+        Number.isFinite(after[k]) && Number.isFinite(before[k]) && prettyStat(before[k]) !== prettyStat(after[k]),
+    )
+    .map((k) => k + ' ' + prettyStat(before[k]) + ' → ' + prettyStat(after[k]))
+    .join(' · ');
+}
+function activeStats() {
+  const percent = (v) => prettyStat(v * 100) + '%';
+  const lasting = [
+    'Dano ' + percent(p.power + 0.1 * p.band),
+    'Área ' + percent(areaScale()),
+    'Duração ' + percent(durationScale()),
+    'Velocidade ' + prettyStat(walkSpeed() / unitScale - (p.buffs[9] > clock ? 30 : 0)),
+  ];
+  const temp = Object.entries(p.buffs)
+    .filter(([, until]) => until > clock)
+    .map(([key, until]) => supplies[key][0] + ' ' + Math.ceil(until - clock) + ' s');
+  if (sky) temp.push(sky.name + ' ' + Math.ceil(sky.until - clock) + ' s');
+  if (p.guardUntil > clock) temp.push('Guarda ' + Math.ceil(p.guardUntil - clock) + ' s');
+  return (
+    '<div class="stat-summary"><b>Forma e itens</b> ' +
+    lasting.join(' · ') +
+    '<br><b>Temporários</b> ' +
+    (temp.join(' · ') || 'Nenhum') +
+    '</div>'
+  );
 }
 function selectPath(i) {
   let card = offer.cards[i],
@@ -89,7 +151,9 @@ function selectPath(i) {
             name +
             '</strong>' +
             desc +
-            '</span></button>',
+            '<small class="delta">' +
+            cardChange(card, id) +
+            '</small></span></button>',
         )
         .join('') +
       '</div><p><button onclick="backToCards()">Voltar às cartas</button></p><div class="help">1 ou 2 para escolher · Esc para voltar</div>',

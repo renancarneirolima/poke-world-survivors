@@ -1078,7 +1078,7 @@ const moveTuning = {
 // Os tempos e o dano usam unidades de combate. A velocidade dos projéteis
 // é convertida para a escala do mundo da beta somente no lançamento.
 const shotScale = unitScale;
-function attackStats(key, rank = p.moves[key], up = !!p.evolved[key]) {
+function attackStats(key, rank = p.moves[key], up = !!p.evolved[key], preview) {
   const id =
     key === 'basic' ? ['leaf', 'ember', 'gun'][starter % 3] : key === 'orbit' && starter % 3 === 2 ? 'whirl' : key;
   const row = moveTuning[(up ? 'super' : '') + id];
@@ -1097,14 +1097,14 @@ function attackStats(key, rank = p.moves[key], up = !!p.evolved[key]) {
     for (let j = 1; j < curve.length; j++) {
       const [at, left, right] = curve[j];
       if (at > stage) break;
-      n += right !== undefined && hasPath(key, at === 4 ? branch4 : branch7) ? right : left;
+      n += right !== undefined && hasPath(key, at === 4 ? branch4 : branch7, preview) ? right : left;
     }
     stats[field] = n;
   }
-  stats.damage = Math.max(0, stats.damage) * boostHit(key);
+  stats.damage = Math.max(0, stats.damage) * boostHit(key, preview);
   stats.amount = Math.max(1, stats.amount) + (p.amount || 0);
   stats.area = Math.max(0.35, stats.area) * areaScale();
-  stats.cooldown = Math.max(0.1, stats.cooldown * paceOf(key));
+  stats.cooldown = Math.max(0.1, stats.cooldown * paceOf(key, preview));
   stats.duration *= durationScale();
   if (stats.status) {
     stats.chance += (stats.statusChance || 0) + (p.crown || 0) * 0.06;

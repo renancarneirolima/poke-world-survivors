@@ -605,3 +605,14 @@ assert.equal(availableFusions()[0].recipe.name,'Freeze-Dry')
 assert.equal(fusionCatalog().length,8)
 `);
 console.log('OK · limiar das habilidades das 27 famílias e receitas de fusão');
+
+run(`
+for(starter=0;starter<27;starter++){
+ for(const key of families[starter].sets.flat())for(const rank of [4,7])for(const gain of [1,2])for(const [path] of forkChoices(key,rank)){
+ p={moves:{[key]:rank-1},mods:{[key]:rank===7?[routes[key][0][0]]:[]},evolved:{},hp:90,max:90,form:2,power:1}
+ const card={key,gain};const snapshot=JSON.stringify(p);const stats=projectedStats(card,path);cardChange(card,path)
+ assert.equal(JSON.stringify(p),snapshot);applyCard(card,path);assert.deepEqual(attackStats(key),stats)
+ }
+}
+`);
+console.log('OK · prévia das duas opções em cartas normais e raras de todas as famílias');

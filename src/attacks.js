@@ -1115,6 +1115,7 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
 }
 function attackStatus(e, s, hit) {
   if (!s.status || e.hp <= 0 || runRandom() >= s.chance) return;
+  if (s.status === 'mark' || s.status === 'weaken') setModifier(e, s);
   if (s.status === 'slow') e.chill = Math.max(e.chill || 0, clock + s.time);
   if ((s.status === 'freeze' || s.status === 'paralysis' || s.status === 'confuse') && !e.big)
     e.frozen = clock + s.time;

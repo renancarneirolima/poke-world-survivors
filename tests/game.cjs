@@ -728,3 +728,17 @@ p.evolved.shell=true;runTechniques(far);assert.equal(hits.pop(),far)
 for(const key of Object.keys(meleeReach)){p.evolved={};p.moves={[key]:1};p.cooldowns={};runTechniques(far);assert(!p.cooldowns[key],key)}
 `);
 console.log('OK · alcance corpo a corpo, proteção de perto e onda de Liquidation à distância');
+
+run(`
+starter=2;clock=1;p={power:1,form:0,moves:{shell:1,mud:1},mods:{},evolved:{}};Math.random=()=>.5
+const e={x:0,y:0,uid:101,hp:900,max:900,contact:20,r:10}
+const mark=attackStats('shell');attackStatus(e,mark,10);assert.equal(incomingFactor(e),1)
+mark.chance=1;attackStatus(e,mark,10);attackStatus(e,mark,10)
+damage(e,100,2);assert.equal(e.hp,785);assert.equal(bodyDamage(e),20)
+attackStatus(e,attackStats('mud'),10);assert.equal(bodyDamage(e),15);shoot(e,0,1,20,100,5,1)
+assert.equal(shots.at(-1).d,15)
+attackStatus(e,attackStats('tail',8,true),10);attackStatus(e,attackStats('mud'),10);assert.equal(bodyDamage(e),14)
+clock=4;assert.equal(bodyDamage(e),20);assert.equal(shots.at(-1).d,15)
+assert.equal(incomingFactor(e),1.15);clock=5;assert.equal(incomingFactor(e),1)
+`);
+console.log('OK · marca e enfraquecimento, sem duplicação, com recarga e expiração independentes');

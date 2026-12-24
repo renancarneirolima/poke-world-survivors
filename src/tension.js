@@ -259,7 +259,7 @@ function spitVolley(e) {
         x: b.x + b.vx * duration,
         y: b.y + b.vy * duration,
         at: clock + duration,
-        d: power * 0.5,
+        d: b.d * 0.5,
         source: hitSource(e, 'Poça de veneno'),
       };
       b.puddle.inFlight = b;

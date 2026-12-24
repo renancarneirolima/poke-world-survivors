@@ -1,3 +1,16 @@
+// Marca e fraqueza afetam impactos futuros e podem coexistir com veneno.
+// Reaplicar renova o prazo. Um efeito fraco não substitui outro mais forte.
+function setModifier(foe, s) {
+  const current = foe[s.status];
+  if (current?.until > clock && current.power > s.power) return;
+  foe[s.status] = { until: clock + s.time, power: s.power };
+}
+function incomingFactor(e) {
+  return e?.mark?.until > clock ? 1 + e.mark.power : 1;
+}
+function outgoingFactor(e) {
+  return e.weaken?.until > clock ? 1 - e.weaken.power : 1;
+}
 // Um efeito de dano por alvo. Reaplicá-lo prolonga o efeito sem adiar o próximo pulso.
 function inflict(e, kind, guaranteed = false) {
   if (e.hp <= 0 || kind > 2) return;
@@ -32,6 +45,22 @@ function updateAilment(e) {
   }
 }
 function ailmentIcon(g, e, size) {
+  if (e.mark?.until > clock) {
+    const x = e.x - size * 0.33,
+      y = e.y - size * 0.42;
+    stamp(g, 'ring', 1, x, y, 13);
+    disk(g, x, y, 2, '#ffe284');
+  }
+  if (e.weaken?.until > clock) {
+    const x = e.x,
+      y = e.y - size * 0.57;
+    for (let i = 0; i < 4; i++) {
+      rect(g, x - 5 + i, y + i, 3, 2, '#292453');
+      rect(g, x + 3 - i, y + i, 3, 2, '#292453');
+      rect(g, x - 5 + i, y + i - 1, 3, 1, '#b0f4ff');
+      rect(g, x + 3 - i, y + i - 1, 3, 1, '#b0f4ff');
+    }
+  }
   let a = e.ailment;
   const frozen = e.frozen > clock;
   if (!a && !frozen) return;

@@ -178,7 +178,7 @@ defineMove(
   'FIGHTING',
   'star',
   1.3,
-  'Dois chutes rápidos. O segundo empurra o alvo.',
+  'O primeiro chute marca o alvo por 0,5 s para receber 50% mais dano. O segundo empurra.',
   '',
   ({ cut, a, amount }) => {
     multiple(amount, 0.05, (j) =>
@@ -236,7 +236,7 @@ defineMove(
   'GROUND',
   'coal',
   1.8,
-  'Lança lama que explode e atrasa o grupo.',
+  'A lama explode, atrasa o grupo e reduz em 25% o dano de contato e dos disparos por 3 s.',
   '',
   ({ fire, circle, a, amount }) => {
     for (let i = 0; i < amount; i++)

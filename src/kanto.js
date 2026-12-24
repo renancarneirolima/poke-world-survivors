@@ -180,7 +180,7 @@ defineMove(
   'wing',
   1.8,
   'Varre um arco amplo e afasta o grupo.',
-  'fang|Breaking Swipe|Uma segunda varrida atordoa os inimigos.',
+  'fang|Breaking Swipe|Enfraquece os inimigos por 3 s (−30% no contato e nos tiros). A segunda varrida atordoa.',
   ({ cut, a, up, amount }) =>
     multiple(up ? Math.max(2, amount) : amount, 0.23, (i) =>
       cut(a, meleeReach.tail, 1.93, 1, (e) => {
@@ -258,8 +258,8 @@ defineMove(
   'WATER',
   'wing',
   1.2,
-  'Corta os inimigos à frente com uma concha afiada.',
-  'crown|Liquidation|O corte solta uma onda perfurante.',
+  'Corta à frente. Pode marcar o alvo por 4 s para receber 15% mais dano.',
+  'crown|Liquidation|O corte solta uma onda perfurante que pode marcar o alvo (+15% de dano recebido por 4 s).',
   ({ cut, line, a, up, amount }) => {
     multiple(amount, 0.14, (i) => cut(a + (i % 2) * Math.PI, meleeReach.shell, 1.35));
     if (up) line(a, fixedReach.liquidation, 23);

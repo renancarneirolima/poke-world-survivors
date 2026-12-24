@@ -204,6 +204,7 @@ function spawnWild(big = false, a = wildRandom() * TAU, range, override, event =
 function hitMultiplier(element, o) {
   const strength = p.power + 0.1 * (p.band || 0);
   return (
+    incomingFactor(o) *
     passiveDamage(element, o) *
     typeFactor(element, o?.types) *
     climateFactor(element) *
@@ -274,6 +275,7 @@ function shoot(o, a, k, d, speed, r, pierce, arc = 0) {
   let l = Math.min(o === p ? 12 : (o.r || 0) * 0.75, 17),
     x = o.x + l * Math.cos(a),
     y = o.y + l * Math.sin(a) - 2;
+  if (o.uid !== undefined) d *= outgoingFactor(o);
   if (o.uid === undefined && !arc) speed *= 1 + (p.projectileSpeed || 0);
   shots.push({
     x,

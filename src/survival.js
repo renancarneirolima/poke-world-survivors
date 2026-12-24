@@ -119,7 +119,7 @@ function schedule(dt) {
   scheduledWaves();
 }
 function bodyDamage(e) {
-  return e.contact * (e.ailment?.kind === 1 ? 0.5 : 1);
+  return e.contact * outgoingFactor(e) * (e.ailment?.kind === 1 ? 0.5 : 1);
 }
 
 function bossTurn(e, a) {

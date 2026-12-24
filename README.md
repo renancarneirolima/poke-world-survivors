@@ -20,6 +20,7 @@ A tag `beta-inicial` marca a primeira versão registrada neste repositório. Par
 
 ## Documentação e créditos
 
+- [Golpes, receitas, especializações e comparação de ritmo](PROGRESSAO.md)
 - [Guia do jogo, progressão e estrutura do código](LEIA-ME.md)
 - [Créditos dos sprites e retratos da PMDCollab](assets/credits.txt)
 - Licenças de [Jersey 10](vendor/LICENSE-Jersey10.txt) e [fflate](vendor/LICENSE-fflate.txt)

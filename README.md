@@ -18,11 +18,13 @@ Use **WASD** ou as setas para andar e **Espaço** para o especial. A mira é aut
 
 Cada um dos 27 parceiros tem um golpe de assinatura. Use **G** na seleção para consultar os dez golpes da família, as formas dos níveis 12 e 28 e os itens das receitas. Durante a partida, **M** abre um mapa pausado. Clique ou toque para marcar uma casa, enfermaria, item ou ponto livre. A seta dourada mostra para onde ir.
 
-As ondas alternam entre cercos, debandadas e ataques laterais. A espécie do selvagem depende de onde ele aparece. As elites deixam itens no chão. Procure um baú se quiser uma carta de recompensa, ou uma enfermaria para recuperar os PV e o especial.
+Os inimigos ficam mais resistentes com o tempo. Os golpes automáticos podem quebrar bolas de item, árvores de frutas e moitas. Explore o mapa em busca de um baú, entre em túneis, defenda faróis e confira na pausa o efeito do clima. Depois de vencer um chefe, use **F** para retirar uma opção dos sorteios daquela partida.
 
 ## Testes
 
 Execute `node tests/game.cjs` para verificar as regras sem dependências. O teste adicional `node tests/browser.cjs` usa o HTML compilado, o pacote `playwright-core` e o Edge instalado. Para usar o Chrome defina a variável de ambiente `BROWSER_CHANNEL` como `chrome`. O teste abre o mapa em duas larguras, verifica o baú e percorre os 270 pares de parceiro e golpe.
+
+Para repetir as 14 partidas de controle com Charmander no Normal, execute `node tests/pacing.cjs`. O teste usa as mesmas dependências de navegador. O resultado registra em segundos as subidas de nível, os abates e o tempo de sobrevivência.
 
 ## Histórico
 
@@ -30,6 +32,8 @@ A tag `beta-inicial` marca a primeira versão registrada neste repositório. Par
 
 ## Documentação e créditos
 
+- [Mapa, distribuição dos itens, dano e geração de selvagens](MAPA-E-ITENS.md)
+- [Revisão da referência e propostas priorizadas](SUGESTOES.md)
 - [Golpes, receitas, especializações e comparação de ritmo](PROGRESSAO.md)
 - [Guia do jogo, progressão e estrutura do código](LEIA-ME.md)
 - [Créditos dos sprites e retratos da PMDCollab](assets/credits.txt)

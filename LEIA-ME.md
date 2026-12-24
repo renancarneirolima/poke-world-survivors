@@ -11,7 +11,8 @@ Abra **Poke World Survivors.html** no Chrome ou no Edge. Escolha um dos 27 parce
 - **G** abre o guia de golpes na seleção de parceiro. Selecione um golpe para ver o efeito e a receita.
 - **M** ou um toque no minimapa abre o mapa e para o relógio. Marque um destino para ver direção e distância. M ou Esc fecha o mapa.
 - **1, 2 e 3** escolhem uma carta. Também é possível usar as setas e Enter.
-- **R** troca as opções durante uma escolha de nível. Você dispõe de duas trocas por partida.
+- **R** troca as opções durante uma escolha de nível. Você começa com duas trocas. Defender faróis e juntar moedas concede trocas extras.
+- **F** retira a carta destacada das próximas escolhas da partida. Cada chefe derrotado dá uma carga. Numa Poké Ball, **Esc** permite recusar uma novidade.
 - **P ou Esc** pausa ou retoma a partida. A pausa mostra os golpes, as receitas e o próximo nível de evolução.
 - **V** abre a prévia de animações no menu. Experimente a rotação e a troca de forma.
 
@@ -19,50 +20,40 @@ Abra **Poke World Survivors.html** no Chrome ou no Edge. Escolha um dos 27 parce
 
 | Parceiros | Especial inicial → forma final | Recarga | Como usar |
 | --- | --- | --- | --- |
-| Fogo | Flare Blitz → Blast Burn | 8 s | O dash segue a direção atual ou a última direção de movimento. A explosão na chegada dissipa disparos. A forma final deixa fogo no chão. |
+| Fogo | Flare Blitz → Blast Burn | 10 s | O dash segue a direção atual ou a última direção de movimento. A explosão na chegada dissipa disparos. A forma final deixa fogo no chão. |
 | Água | Hydro Pump → Hydro Cannon | 12 s | O jato mira no inimigo mais próximo e dissipa disparos. Na forma final os jatos se abrem em leque. |
 | Treecko e Sprigatito | Leaf Blade → Solar Blade | 10 s | Avance de um alvo a outro. O quarto corte da forma final termina com um impacto maior. |
-| Demais parceiros de planta | Grass Knot → Frenzy Plant | 12 s | As raízes prendem grupos. Na forma final semeiam inimigos sobreviventes e drenam PV. |
+| Demais parceiros de planta | Grass Knot → Frenzy Plant | 11 s | As raízes prendem grupos. Na forma final semeiam inimigos sobreviventes e drenam PV. |
 
 ## Exploração
 
-A casa dourada tem um baú que concede uma escolha de carta e restaura até 20 PV. A enfermaria vermelha restaura todos os PV e recarrega o especial. Entre e permaneça meio segundo perto do baú ou kit médico. A casa fica marcada como visitada até a próxima partida. Os selvagens continuam se movendo enquanto você entra.
+A primeira casa fica a leste. Entre e permaneça 0,6 s junto ao baú para receber uma carta e até 20 PV. A enfermaria recupera vida e recarrega o especial. Defenda o farol a sudeste por 7 s para atrair os cristais soltos, receber uma carta e ganhar uma troca. Sair da área reduz a carga. Chefes interrompem a defesa.
 
-| Item no mapa | Efeito |
-| --- | --- |
-| Super Potion | Recupera até 35 PV. Fica no chão se os PV estiverem cheios. |
-| X Attack | Aumenta o dano em 35% durante 15 s. |
-| Lucky Egg | Dobra a experiência de cristais durante 12 s. |
-| Max Ether | Recarrega o especial. Fica no chão se o especial estiver pronto. |
-| Repel | Afasta selvagens por 6 s e dissipa os disparos mais próximos na coleta. |
-| Rare Candy | Acrescenta a experiência necessária para ganhar um nível. |
-| Poké Ball | Concede uma escolha de carta. |
-
-Os itens do terreno ficam disponíveis até a coleta. As recompensas deixadas por elites no chão expiram após 60 segundos. Os consumíveis não ocupam os espaços de equipamento.
+Deixe os ataques acertarem as bolas, árvores de frutas e moitas. Uma árvore precisa de três acertos. A maior parte dos consumíveis é ativada ao encostar. Procure Exp. Share depois de deixar vários cristais para trás. A [tabela de mapa e itens](MAPA-E-ITENS.md) explica os efeitos e as chances.
 
 ## Sobrevivência
 
-O mapa tem oito biomas conectados. Recolha os cristais azuis para ganhar experiência. Corações recuperam vida e estrelas atraem os cristais. Desvie dos círculos vermelhos e fique de olho nos inimigos de elite, que têm uma barra de vida vermelha.
+O mapa tem oito biomas conectados. Recolha os cristais azuis para ganhar experiência. Poções e frutas recuperam vida. Um Revive guardado evita uma derrota. Desvie dos círculos vermelhos e fique de olho nos inimigos de elite, que têm uma barra de vida vermelha.
 
-Todos os parceiros evoluem nos níveis 12 e 28. Cada evolução recupera os PV, aumenta os atributos e acrescenta dois golpes ao sorteio. Se todos os seis espaços estiverem preenchidos, você pode trocar um golpe quando receber a oferta de uma técnica nova. O golpe de assinatura permanece com o parceiro. Há também seis espaços para itens equipados.
+Todos os parceiros evoluem nos níveis 12 e 28. Cada evolução recupera os PV, aumenta os atributos e acrescenta dois golpes ao sorteio. Com os seis espaços de golpes ocupados, o sorteio passa a oferecer melhorias, evoluções e itens. Há seis espaços de equipamento. Um item exigido por uma receita pode aparecer para troca mesmo quando a mochila está cheia.
 
 Cada golpe pode ganhar especializações nos níveis 4 e 7. Quando houver uma receita, leve o golpe ao nível 8, equipe o item e escolha a carta de evolução. Razor Leaf, Ember e Water Gun também exigem a forma final. Com Charcoal, Ember pode se tornar Flamethrower e Will-O-Wisp pode se tornar Inferno.
 
 Veja as [receitas e os tempos de progressão](PROGRESSAO.md).
 
-O relógio para durante as escolhas de cartas e as evoluções. Os chefes chegam a cada dois minutos e meio. Os cinco primeiros podem fugir se demorarem mais de 114 segundos para serem derrotados.
+O relógio para durante as escolhas de cartas e as evoluções. Quando o próximo chefe chega, o anterior foge se ainda estiver em campo.
 
 | Tempo de combate | Chefe | Golpe |
 | --- | --- | --- |
 | 02:30 | Beartic | Blizzard |
 | 05:00 | Snorlax | Body Slam |
-| 07:30 | Articuno | Ice Beam |
-| 10:00 | Zapdos | Thunder |
-| 12:30 | Moltres | Fire Blast |
+| 07:00 | Articuno | Ice Beam |
+| 09:30 | Zapdos | Thunder |
+| 12:00 | Moltres | Fire Blast |
 | 15:00 | Mewtwo | Psystrike |
 | 20:00 no modo sem fim | Arceus | Judgment |
 
-Derrote Mewtwo para vencer e escolher se deseja continuar no modo sem fim com seus golpes e itens. A dificuldade inicial é Difícil. O navegador guarda a última dificuldade e o recorde de tempo por dificuldade quando o armazenamento local está disponível. Sair da partida encerra o progresso atual.
+Derrote Mewtwo para vencer e escolher se deseja continuar no modo sem fim com seus golpes e itens. A dificuldade inicial é Normal. O navegador guarda a última dificuldade e o recorde de tempo por dificuldade quando o armazenamento local está disponível. Sair da partida encerra o progresso atual.
 
 ## Código-fonte
 
@@ -70,6 +61,8 @@ Para gerar outra cópia do HTML, extraia o ZIP de código-fonte e execute `node 
 
 | Arquivo | Conteúdo |
 | --- | --- |
+| src/balance.js, src/attacks.js e src/tension.js | Atributos, parâmetros por nível e pressão da horda |
+| src/props.js, src/climate.js e src/beacons.js | Objetos, clima e faróis |
 | src/core.js | Combate, projéteis, inimigos e coleta |
 | src/progression.js | Experiência e evolução do parceiro |
 | src/deck.js e src/paths.js | Sorteio, raridade e caminhos de melhoria |

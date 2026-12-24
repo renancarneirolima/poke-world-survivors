@@ -10,7 +10,7 @@ A cada nível, compare o ganho imediato da carta com o item necessário à evolu
 | --- | --- |
 | Carta rara | Concede dois níveis quando há espaço. Não pula especializações. |
 | Carta shiny | Permite outra escolha entre as cartas restantes. O limite de seis golpes continua valendo. |
-| Trocar cartas | R ou o botão de troca. Duas trocas por partida, fora da abertura e das recompensas de chefe. |
+| Trocar cartas | R ou o botão de troca. Duas trocas iniciais e bônus por faróis e moedas. Indisponível na abertura e em prêmios. |
 | Derrotar chefe intermediário | Concede uma rodada de cartas que prioriza melhorias duplas quando são possíveis. |
 | Níveis 12 e 28 do parceiro | A forma muda, os PV voltam ao máximo e dois golpes entram no sorteio. A forma final também melhora o especial. |
 | Golpe com receita no nível 8 | Quando os requisitos estão completos, a carta de evolução tem prioridade na escolha seguinte. |
@@ -112,24 +112,30 @@ Os golpes de fogo podem queimar. Folhas podem envenenar e jatos de água podem e
 
 ## Comparação com a referência
 
-- **Ritmo.** O [sistema de níveis da referência](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/game/leveling.ts) aumenta o custo de XP por etapas, prioriza evoluções prontas e diferencia escolhas comuns, raras e shiny. Nesta beta, a quantidade de inimigos varia com a dificuldade. O custo inicial foi calibrado pelos tempos do vídeo. Depois, a curva fica mais inclinada após os níveis 20 e 40.
+- **Ritmo.** O [sistema de níveis da referência](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/game/leveling.ts) aumenta o custo de XP por etapas, prioriza evoluções prontas e diferencia escolhas comuns, raras e shiny. Nesta beta, a quantidade de inimigos varia com a dificuldade. A mesma curva de XP vale nos três modos. A primeira subida custa 5 XP, e o acréscimo por nível começa em 9. Depois, a curva fica mais inclinada após os níveis 20 e 40.
 - **Golpes.** As [definições de ataques](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/game/moves.ts) mostram como as decisões intermediárias alteram a trajetória e o efeito dos disparos. Aqui, cada família de golpe tem duas decisões. Por exemplo, Ember pode seguir o alvo ou cobrir a retaguarda no nível 4 e pode se fragmentar ou disparar mais rápido no 7.
 - **Formas.** As [linhas de evolução dos parceiros](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/data/starters.ts) e os [golpes por forma](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/game/learnsets.ts) associam a evolução a atributos e opções de ataque. Nesta beta, as 27 famílias evoluem nos níveis 12 e 28. Os dez golpes disponíveis em cada família incluem opções compartilhadas e uma assinatura diferente para cada inicial.
-- **Receitas.** A [tabela pública de evoluções](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/data/evolutions.ts) combina golpe no máximo e item. Seguimos as combinações de Charcoal com Ember e Will-O-Wisp e estudamos o [comportamento dos ataques evoluídos](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/game/evolvedMoves.ts). A nossa beta exige a forma final para evoluir Ember, Water Gun e Razor Leaf. Os efeitos, os tempos de ataque e os valores de dano são próprios desta versão.
+- **Receitas.** A [tabela pública de evoluções](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/data/evolutions.ts) combina golpe no máximo e item. Seguimos as combinações de Charcoal com Ember e Will-O-Wisp e estudamos o [comportamento dos ataques evoluídos](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/game/evolvedMoves.ts). A nossa beta exige a forma final para evoluir Ember, Water Gun e Razor Leaf. Os valores de dano, recarga e melhorias usam os parâmetros de cada golpe correspondente. Bifurcações, trajetórias e áreas de acerto da beta podem alterar o dano efetivo.
 
 ## Tempos de controle
 
-O vídeo fornecido serve de referência para o começo da partida. A coluna da beta corresponde a uma simulação no navegador com Charmander no Difícil, deslocamento circular, uso frequente do dash e prioridade para evoluções e golpes já aprendidos. O relógio fica parado durante as escolhas. As medições são de uma partida e variam com a rota, a coleta e as cartas sorteadas.
+Comparei o vídeo enviado com 14 simulações de Charmander no Normal. A tabela usa o relógio da partida. A mediana considera só as partidas que chegaram àquele nível, e cada linha informa o tamanho dessa amostra.
 
-| Nível do parceiro | Vídeo | Beta |
-| --- | --- | --- |
-| 3 | 00:37 | 00:35 |
-| 4 | 00:49 | 00:51 |
-| 5 | 01:09 | 01:15 |
-| 6 | 01:26 | 01:31 |
-| 7 | 01:54 | 01:51 |
-| 8 | 02:28 | 02:17 |
+| Nível | Vídeo | Mediana da beta | Faixa observada | Partidas |
+| --- | --- | --- | --- | --- |
+| 4 | 00:49 | 00:42 | 00:23 a 00:55 | 14 |
+| 5 | 01:09 | 01:13 | 01:06 a 01:22 | 13 |
+| 6 | 01:26 | 01:33 | 01:13 a 01:42 | 13 |
+| 7 | 01:54 | 01:48 | 01:32 a 02:04 | 11 |
+| 8 | 02:28 | 02:14 | 02:06 a 02:24 | 9 |
+| 12 | Fora do trecho | 03:27 | 03:06 a 03:27 | 3 |
 
-Na mesma simulação, Charmeleon apareceu aos 03:46 e Charizard aos 10:26. O primeiro chefe continua aparecendo aos 02:30, independentemente do nível.
+Sete das 14 simulações alcançaram Beartic aos 02:30. Três ainda estavam em andamento no limite de 04:20. Em uma execução prolongada com a sequência 1925, Charmeleon apareceu aos 03:06 e Charizard aos 07:43. O desempenho varia com o caminho, a coleta, as cartas e os encontros. A amostra usa uma estratégia fixa e não mede a taxa de vitória de jogadores humanos.
 
-Execute `node tests/game.cjs` para testar as regras de progressão, os requisitos das receitas, as decisões de especialização, os efeitos de estado e o limite de golpes. Esses testes verificam regras e não simulam a duração de uma partida.
+### Como repetir
+
+1. Gere o HTML com `node build.cjs` e execute `node tests/pacing.cjs` com Edge e playwright-core disponíveis.
+2. O [teste de ritmo](tests/pacing.cjs) usa a janela de 1440 × 810, passos de 25 ms, sequências 1921 a 1934, deslocamento circular e especial sempre que disponível depois dos dois primeiros segundos. O relógio para nas cartas. Cada linha do resultado inclui os instantes de nível em segundos inteiros.
+3. Compare o resultado com a [tabela de balanceamento](MAPA-E-ITENS.md). As sequências do teste controlam a aleatoriedade desde o início. O mapa recebe sua própria semente a partir de cada sequência.
+
+Em uma rota pelo teclado com trechos longos em linha reta, Charmander demorou até 02:01 para chegar ao nível 6. Ao atrair os cristais que ficaram pelo caminho, passou ao nível 9 em menos de um segundo. Por isso, alterar o custo de XP sozinho tende a distorcer a experiência de quem volta para recolher cristais.

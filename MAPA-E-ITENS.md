@@ -37,13 +37,15 @@ Os pesos em [props.js](src/props.js) variam linearmente do início até 15 minut
 | X Speed | +30 de velocidade e recarga ×0,85 por 20 s |
 | Max Repel | Proteção e repulsão por 6 s |
 | Poké Flute | Adormece adversários visíveis por 6 s |
-| Voltorb | Derruba selvagens comuns visíveis e retira 10% da vida máxima dos chefes visíveis |
+| Voltorb coletável | Derruba selvagens comuns visíveis e retira 10% da vida máxima dos chefes visíveis |
 | Revive | Permite retornar uma vez com 50% dos PV e 2 s de proteção |
 | Rare Candy | Completa a barra de XP atual |
 | Exp. Share | Atrai os cristais no chão |
 | Super Rod, Berry Pouch ou Coin Case | Atrai todos os itens e cristais, apenas as frutas ou apenas as moedas |
 | Moedas | A cada ₽ 250, ganhe uma troca de cartas na partida |
 | Poké Ball de recompensa | Uma carta comum. Melhoria conhecida ou evolução pronta entra automaticamente. Para uma novidade, decida entre aceitar e passar |
+
+O Voltorb selvagem comum para a até 62 unidades do parceiro e sinaliza uma explosão de raio 82 por 1,1 s. Sair do círculo evita o dano. Derrotá-lo antes da explosão rende o XP normal. A autodestruição não dá XP nem conta como abate.
 
 Sem bônus de pressão, cada selvagem comum tem 1,2% de chance de deixar uma fruta. Se falhar, o sorteio seguinte tem 0,4% de chance de consumível. A moeda tem sorteio independente de 1,25% mais 0,5 ponto percentual por XP da espécie, reduzido pela metade no modo sem fim. Das moedas comuns, 90% valem ₽ 10 e 10% valem ₽ 50. Itens soltos expiram após 120 s quando fora da tela e sem atração. O avanço de nível não recolhe todos os cristais.
 
@@ -83,6 +85,7 @@ O tempo de combate na hora de nascer determina os atributos de um selvagem. Subi
 | Pesadelo | 1,8 | 2 | 1,5 | 1,2 | 1,25 | 0,5 | 0,3 s |
 
 - Com `m` minutos e `a = max(0, m − 8)`, o multiplicador de PV é `1 + (0,24m + 0,60a) × crescimento`. O de dano é `1 + (0,07m + 0,12a) × crescimento`. A partir do minuto 30 ambos recebem mais 8% compostos por minuto, com fator máximo de 10.000. Chefes usam seus próprios valores sem a curva por tempo.
+- Depois que um selvagem comum causa dano de contato, ele precisa esperar 0,72 s antes de repetir o acerto. Outros inimigos podem atingir o parceiro assim que a proteção da tabela terminar. Chefes e elites seguem suas regras de ataque.
 - A defesa reduz no máximo metade do acerto. O dano é arredondado com mínimo de 1. Queimadura reduz pela metade o dano de contato. Os ataques do parceiro consideram tipo, equipamentos, clima e sorteio entre 90% e 110%. A [tabela de tipos](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/types.ts) limita os extremos a ×0,5 e ×2.
 - A primeira mudança do [clima local](src/climate.js) acontece aos 40 s. A previsão seguinte dura entre 50 e 85 s. A troca de bioma substitui o clima se ele for incompatível. Golpes que chamam sol ou chuva suspendem a previsão local. Sol e chuva aumentam o tipo favorecido em 50% e reduzem o oposto em 25%.
 - Neve e areia atingem os vulneráveis a cada 2,5 s. O parceiro perde cerca de 1,2% dos PV máximos por pulso, sem passar de 30% de vida restante. O dano é de 4% nos selvagens e 0,5% nos chefes. Gelo é imune à neve. Terra, Pedra e Aço são imunes à areia. A neblina afeta a visibilidade nas bordas.

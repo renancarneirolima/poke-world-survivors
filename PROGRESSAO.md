@@ -119,36 +119,66 @@ Os golpes de fogo podem queimar. Folhas podem envenenar e jatos de água podem e
 
 ## Tempos de controle
 
-Comparei o relógio do vídeo enviado com 14 partidas simuladas de Charmander no Normal. O combate usado nesta medição corresponde ao commit `676a4d4`. A mediana considera só as partidas que chegaram ao nível indicado. Os tempos são registrados em segundos inteiros e a mediana de meio segundo foi arredondada para cima.
+### Charmander pelo teclado
 
-| Nível | Vídeo | Mediana da beta | Faixa observada | Partidas |
-| --- | --- | --- | --- | --- |
-| 4 | 00:49 | 00:48 | 00:34 a 01:01 | 14 |
-| 5 | 01:09 | 01:14 | 00:57 a 01:25 | 14 |
-| 6 | 01:26 | 01:30 | 01:22 a 01:53 | 13 |
-| 7 | 01:54 | 01:51 | 01:32 a 02:07 | 10 |
-| 8 | 02:28 | 02:09 | 01:53 a 02:33 | 6 |
-| 12 | Fora do trecho | 03:27 | 03:12 a 03:42 | 2 |
+O vídeo enviado mostra uma partida no Normal. Repeti um percurso de teclado no navegador com as duas versões da beta, usando a semente 41110509. A tabela compara o relógio de combate e arredonda os tempos para o segundo mais próximo. As três partidas têm escolhas e oportunidades de cura diferentes.
 
-Quatro das 14 simulações chegaram a Beartic aos 02:30, três o derrotaram e duas alcançaram o limite de 04:20. As duas que chegaram ao nível 12 usaram as sementes 1929 e 1934. A rota circular deixa muitos cristais no campo. A amostra descreve essa estratégia automatizada e não estima a taxa de vitória de jogadores humanos.
+| Marco | Vídeo enviado | Beta anterior (`54b4ed2`) | Beta com os ajustes (`892f41c`) |
+| --- | ---: | ---: | ---: |
+| Nível 4 | 00:49 | 00:46 | 00:46 |
+| Nível 5 | 01:09 | 01:02 | 01:02 |
+| Nível 6 | 01:26 | 01:30 | 01:29 |
+| Nível 7 | 01:54 | 01:43 | 01:55 |
+| Nível 8 | 02:28 | 02:06 | 02:14 |
+| Nível aos 02:52 | 9 | 10 | 9 |
+| Abates aos 02:52 | 358 | 334 | 351 |
+| PV aos 02:52 | 2 | 68 | 60 |
+| Vitória sobre Beartic | ≈02:52 | Ainda vivo aos 03:10 | 03:01 |
+
+O novo percurso atingiu o nível 12 aos 03:09. A vida caiu a 31 PV aos 01:26 e voltou a 90 aos 02:28. O nível e a contagem de abates se aproximaram da gravação, mas houve mais margem de vida no combate com o chefe. Uma partida isolada com cura disponível não justifica aumentar o dano de toda a horda.
+
+### 14 partidas em círculos
+
+Na segunda comparação, Charmander corre em círculos no Normal. A mediana de cada linha considera só as partidas que chegaram àquele nível. Os tempos de cada partida são registrados em segundos inteiros. A tabela mantém meios segundos quando a mediana fica entre duas medições.
+
+| Nível | Mediana anterior | Chegaram | Mediana atual | Chegaram |
+| --- | ---: | ---: | ---: | ---: |
+| 4 | 51 s | 14 | 51,5 s | 14 |
+| 5 | 76,5 s | 14 | 78 s | 14 |
+| 6 | 92 s | 13 | 92 s | 13 |
+| 7 | 118 s | 10 | 115 s | 11 |
+| 8 | 141,5 s | 6 | 137,5 s | 4 |
+| 9 | 151 s | 3 | 142 s | 3 |
+| 12 | 217 s | 1 | 181 s | 1 |
+
+A sobrevivência mediana passou de 136 para 133,5 segundos. Antes, cinco partidas chegaram a Beartic aos 02:30 e uma venceu o chefe. Agora quatro chegaram e duas venceram. A queda de seis para quatro chegadas ao nível 8 merece acompanhamento com mais sementes. Os tempos das poucas sobreviventes variam bastante. Mantivemos o custo de XP e o raio de coleta.
 
 ### As três rotas de Kanto
 
-Com a semente 1934, cada parceiro fez três percursos no Normal e no Pesadelo. A exploração muda de direção a cada seis segundos. Na defesa, o parceiro anda por um segundo a cada oito. Na fuga, ele avança com pequenas mudanças de direção. Os números abaixo são os tempos atingidos em cada percurso. O teste encerra aos 04:20 mesmo com o parceiro vivo.
+Cada parceiro explorou, defendeu e fugiu na mesma semente (1934). A exploração muda de direção a cada seis segundos. Na defesa, o parceiro anda por um segundo a cada oito. Na fuga, ele avança com pequenas mudanças de direção. Os tempos são da versão atual. O teste termina em 04:20 mesmo com o parceiro vivo.
 
 | Dificuldade | Parceiro | Exploração | Defesa | Fuga |
 | --- | --- | --- | --- | --- |
-| Normal | Bulbasaur | 04:20 | 02:20 | 04:20 |
-| Normal | Charmander | 04:20 | 02:44 | 04:20 |
-| Normal | Squirtle | 04:20 | 01:56 | 04:20 |
-| Pesadelo | Bulbasaur | 01:04 | 00:19 | 00:33 |
-| Pesadelo | Charmander | 00:53 | 00:08 | 00:26 |
-| Pesadelo | Squirtle | 01:04 | 00:13 | 02:24 |
+| Normal | Bulbasaur | 04:20 | 02:34 | 04:20 |
+| Normal | Charmander | 03:45 | 02:37 | 04:20 |
+| Normal | Squirtle | 04:20 | 02:36 | 04:20 |
+| Pesadelo | Bulbasaur | 01:14 | 00:20 | 00:40 |
+| Pesadelo | Charmander | 01:11 | 00:07 | 00:57 |
+| Pesadelo | Squirtle | 01:31 | 00:20 | 02:22 |
 
-A defesa quase parada teve o pior tempo para cada parceiro nas duas dificuldades. Uma única semente por rota limita o que é possível concluir sobre o equilíbrio entre parceiros.
+Durante a fuga no Normal, Beartic podia ficar atrás da câmera por quase toda a luta. Agora ele se aproxima pelos lados quando perde contato. A presença na tela mede a fração dos passos de combate com o chefe vivo em que seu centro fica dentro da câmera ou até 16 unidades além da borda.
+
+| Parceiro em fuga | Presença anterior | Presença atual | Derrotou Beartic na versão atual |
+| --- | ---: | ---: | --- |
+| Bulbasaur | 2% | 63% | Sim |
+| Charmander | 4% | 57% | Sim |
+| Squirtle | 3% | 55% | Não |
+
+Nenhuma das três fugas anteriores derrotou o chefe. No Pesadelo, nenhum dos nove percursos alcançou Beartic. A defesa quase parada ainda é a pior estratégia nos três casos. Esses resultados descrevem rotas automatizadas com uma única semente por parceiro e dificuldade. Eles não estimam a taxa de vitória de jogadores.
 
 ### Como repetir
 
-1. Gere o HTML com `node build.cjs`. Os testes de ritmo usam Edge e `playwright-core`.
-2. Rode `node tests/pacing.cjs` para as sementes 1921 a 1934 e `node tests/pacing.cjs --rotas` para os 18 percursos de Kanto. A janela é de 1440 × 810. O teste usa passos de 25 ms e ativa o especial assim que possível depois dos dois primeiros segundos. As decisões de menu são imediatas e não avançam o relógio. O jogo interativo usa passos de 1/90 s.
-3. Cada linha do [teste](tests/pacing.cjs) registra a semente, o parceiro, os níveis, a experiência recolhida e no solo, os últimos acertos, as opções distintas, a chegada e a duração do primeiro chefe. As mesmas sequências de direção e decisões permitem conferir o efeito de cada ajuste.
+1. Gere o HTML com `node build.cjs`. Os testes usam Edge e `playwright-core`. Para comparar com outra versão, defina a variável de ambiente `GAME` com o caminho do HTML daquela versão e mantenha o mesmo [teste de ritmo](tests/pacing.cjs).
+2. Rode `node tests/pacing.cjs --teclado` para jogar pelo teclado em 1152 × 648 até 03:10. O roteiro usa WASD, Espaço e atalhos de escolha. Os registros indicam mudanças de nível, vitórias sobre chefes e os instantes da gravação.
+3. Rode `node tests/pacing.cjs` para as sementes 1921 a 1934 e `node tests/pacing.cjs --rotas` para os 18 percursos de Kanto. A janela é de 1440 × 810. O especial é ativado assim que possível depois dos dois primeiros segundos.
+4. Todas as medições usam passos de 1/90 s, como o jogo. Os menus pausam o relógio. As versões anteriores deste relatório usavam passos de 25 ms, por isso as duas versões foram medidas de novo.

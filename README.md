@@ -16,9 +16,11 @@ Use **WASD** ou as setas para andar e **Espaço** para o especial. A mira é aut
 
 ## O que explorar nesta versão
 
-Cada um dos 27 parceiros tem um golpe de assinatura. Use **G** na seleção para consultar os dez golpes da família, as formas dos níveis 12 e 28 e os itens das receitas. Durante a partida, **M** abre um mapa pausado. Clique ou toque para marcar uma casa, enfermaria, item ou ponto livre. A seta dourada mostra para onde ir.
+Cada um dos 27 parceiros tem um golpe de assinatura. Use **G** na seleção para consultar os dez golpes da família, as formas dos níveis 12 e 28 e os itens das receitas. Durante a partida, **M** abre um mapa pausado. Clique ou toque para marcar uma casa, enfermaria, item ou ponto livre. A seta dourada mostra para onde ir. O mapa também indica grupos de cristais de XP. Clique em um deles para traçar a rota de coleta.
 
 Os inimigos ficam mais resistentes com o tempo. Os golpes automáticos podem quebrar bolas de item, árvores de frutas e moitas. Explore o mapa em busca de um baú, entre em túneis, defenda faróis e confira na pausa o efeito do clima. Depois de vencer um chefe, use **F** para retirar uma opção dos sorteios daquela partida.
+
+Golpes curtos como Rapid Spin esperam um alvo ao alcance. Os jatos de água empurram os selvagens e os disparos automáticos preservam a direção de caminhada. Ao ver o círculo vermelho de Voltorb, saia da área ou derrote-o antes da explosão.
 
 Use **T** para testar um golpe por 10 segundos e **J** para consultar a Pokédex de 159 formas, medalhas e títulos. O diário pode ser exportado e importado em JSON. O treino deixa os recordes intactos.
 
@@ -28,9 +30,9 @@ No nível 12, escolha uma das três habilidades disponíveis. Use **U** durante 
 
 Execute `node tests/game.cjs` para verificar as regras sem dependências. O teste adicional `node tests/browser.cjs` usa o HTML compilado, o pacote `playwright-core` e o Edge instalado. Para usar o Chrome defina a variável de ambiente `BROWSER_CHANNEL` como `chrome`. O teste abre o mapa em duas larguras, verifica o baú e percorre os 270 pares de parceiro e golpe.
 
-Para repetir as 14 partidas de controle com Charmander no Normal, execute `node tests/pacing.cjs`. O teste usa as mesmas dependências de navegador. O resultado registra em segundos as subidas de nível, os abates e o tempo de sobrevivência.
+Execute `node tests/pacing.cjs --teclado` para conferir o percurso de Charmander nos [tempos da gravação](PROGRESSAO.md#tempos-de-controle). Para repetir as 14 partidas de controle com Charmander no Normal, execute `node tests/pacing.cjs`. O teste usa as mesmas dependências de navegador. O resultado registra em segundos as subidas de nível, os abates e o tempo de sobrevivência.
 
-Use `node tests/pacing.cjs --rotas` para comparar os três iniciais de Kanto em exploração, defesa e fuga no Normal e no Pesadelo. Execute `node tests/features.cjs` para testar o treino, o diário, as fusões e o replay no navegador. A medição de separação com 300 selvagens usa apenas Node.js e roda com `node tests/horde.cjs`.
+Use `node tests/pacing.cjs --rotas` para comparar os três iniciais de Kanto em exploração, defesa e fuga no Normal e no Pesadelo. Execute `node tests/features.cjs` para testar o treino, o diário, as fusões, o replay, a mira de 80 disparos, o recuo da água e a fuga de Voltorb no navegador. A medição de separação com 300 selvagens usa apenas Node.js e roda com `node tests/horde.cjs`.
 
 ## Histórico
 

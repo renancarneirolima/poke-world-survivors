@@ -32,13 +32,17 @@ Abra **Poke World Survivors.html** no Chrome ou no Edge. Escolha um dos 27 parce
 
 A primeira casa fica a leste. Entre e permaneça 0,6 s junto ao baú para receber uma carta e até 20 PV. A enfermaria recupera vida e recarrega o especial. Defenda o farol a sudeste por 7 s para atrair os cristais soltos, receber uma carta e ganhar uma troca. Sair da área reduz a carga. Chefes interrompem a defesa.
 
-Deixe os ataques acertarem as bolas, árvores de frutas e moitas. Uma árvore precisa de três acertos. A maior parte dos consumíveis é ativada ao encostar. Procure Exp. Share depois de deixar vários cristais para trás. A [tabela de mapa e itens](MAPA-E-ITENS.md) explica os efeitos e as chances.
+Deixe os ataques acertarem as bolas, árvores de frutas e moitas. Uma árvore precisa de três acertos. A maior parte dos consumíveis é ativada ao encostar. O minimapa destaca até três concentrações de cristais. Pressione **M** para ver até cinco e marcar um cristal do grupo. Procure Exp. Share depois de deixar vários cristais para trás. A [tabela de mapa e itens](MAPA-E-ITENS.md) explica os efeitos e as chances.
 
 Fontes de cura têm seis cargas. Entre no círculo de uma arca e permaneça por três segundos para abrir. Prepare-se para a emboscada. A partir de 03:15, o mapa pode sugerir coleta de fragmentos, defesa do ninho ou escolta de Cubchoo. Afaste-se para ignorar a missão.
 
 ## Sobrevivência
 
 O mapa tem oito biomas conectados. Recolha os cristais azuis para ganhar experiência. Poções e frutas recuperam vida. Um Revive guardado evita uma derrota. Desvie dos círculos vermelhos e fique de olho nos inimigos de elite, que têm uma barra de vida vermelha.
+
+Quando o Voltorb selvagem parar e mostrar um círculo vermelho, você tem 1,1 s para sair ou derrotá-lo. O Voltorb coletável continua ajudando a limpar a tela.
+
+Deixe os inimigos entrarem no alcance de golpes curtos como Rapid Spin. Water Gun e Hydro Pump empurram os alvos, com menos efeito em elites e chefes. A marca aumenta o dano direto recebido pelo inimigo. O enfraquecimento reduz o dano de contato e dos disparos dele.
 
 Todos os parceiros evoluem nos níveis 12 e 28. Cada evolução recupera os PV, aumenta os atributos e acrescenta dois golpes ao sorteio. Com os seis espaços de golpes ocupados, o sorteio passa a oferecer melhorias, evoluções e itens. Há seis espaços de equipamento. Um item exigido por uma receita pode aparecer para troca mesmo quando a mochila está cheia.
 

@@ -120,7 +120,7 @@ function drawRadar(g, large = false) {
     let { x: a, y: v } = mapCoord(b, e, e.big);
     if (e.big || e.elite) {
       disk(g, a, v, large ? 9 : 5, '#351839');
-      stamp(g, 'star', e.big ? 4 : 1, a, v, large ? 18 : 10);
+      stamp(g, 'star', e.shiny ? 6 : e.big ? 4 : 1, a, v, large ? 18 : 10);
     } else {
       disk(g, a, v, large ? 3 : 1.35, '#80153a');
       disk(g, a, v, large ? 2 : 1, '#ff5b69');

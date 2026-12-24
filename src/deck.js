@@ -20,6 +20,8 @@ function weightedDraw(candidates, amount) {
   }
   return out;
 }
+const shinyCardOdds = 1 / 64,
+  rareCardOdds = 0.1;
 function rollOffer(initial, prize = false, previous = []) {
   const cards = [];
   if (initial) {
@@ -92,8 +94,9 @@ function rollOffer(initial, prize = false, previous = []) {
   if (!picks.length && !cards.length) picks.push('hp');
   for (let key of picks.slice(0, 3 - cards.length)) {
     let roll = Math.random();
-    let free = key !== 'hp' && !prize && (cards.length > 0 || picks.length > 1) && roll < 0.018;
-    let double = key !== 'hp' && !free && (prize || roll < 0.13) && levelOf(key) + 2 <= capFor(key);
+    let free = key !== 'hp' && !prize && (cards.length > 0 || picks.length > 1) && roll < shinyCardOdds;
+    let double =
+      key !== 'hp' && !free && (prize || roll < rareCardOdds + shinyCardOdds) && levelOf(key) + 2 <= capFor(key);
     cards.push({ key, gain: double ? 2 : 1, free });
   }
   return { initial, prize, cards };

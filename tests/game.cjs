@@ -49,7 +49,7 @@ for(starter=0;starter<27;starter++){
 }
 for(let i=0;i<800;i++)dropCrystal({x:i,y:0})
 dropCrystal({elite:true,x:1,y:2})
-assert(loot.length<=240)
+assert(loot.length<=260)
 assert.equal(loot.reduce((s,l)=>s+l.value,0),807)
 `);
 console.log('OK · XP, cristais e evolução dos 27 parceiros');
@@ -339,3 +339,15 @@ checkPin();assert.equal(waypoint,null)
 chargeBeacon(8);assert.equal(p.prizes,1)
 `);
 console.log('OK · defesa do farol, duas ondas, recompensa única e pausa no chefe');
+
+run(`
+assert.deepEqual([...wildStage(59.99)],[60,1.4,40])
+assert.equal(wildStage(60)[1],2.2)
+assert.equal(wildStage(780)[1],9)
+clock=781;boss=null;assert.equal(populationCap(),300)
+let wild={hp:10,max:10};rarityOfWild(wild,1/450);assert(!wild.shiny)
+rarityOfWild(wild,0);assert(wild.shiny&&wild.hp===80)
+dropCrystal(wild);assert.equal(loot[0].value,10)
+let main={big:true,hp:60,max:60};rarityOfWild(main,0);assert(!main.shiny)
+`);
+console.log('OK · patamares da horda e probabilidades de shiny');

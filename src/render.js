@@ -201,6 +201,12 @@ function playfield(g) {
       const hp = clamp(e.hp / e.max, 0, 1);
       rect(g, e.x - 18, y + 1, 36 * hp, 4, hp > 0.5 ? '#61df69' : hp > 0.25 ? '#ffcb40' : '#ff4b4b');
     }
+    if (e.shiny) {
+      for (let j = 0; j < 4; j++) {
+        const a = clock * 2.4 + (j * TAU) / 4;
+        stamp(g, 'star', 6, e.x + Math.cos(a) * s * 0.68, e.y + Math.sin(a) * s * 0.57, 10 + 4 * Math.sin(2 * a));
+      }
+    }
     if (e.bud) stamp(g, 'seed', 0, e.x - s * 0.32, e.y - s * 0.42, 14);
     if (me && p.guardUntil > clock) stamp(g, 'ring', 2, e.x, e.y, s * 1.55, clock * 9);
     if (!me) ailmentIcon(g, e, s);

@@ -29,10 +29,34 @@ function roleFor(e) {
     e.ranger = true;
   }
 }
-// A cadência sobe em duas etapas. Depois do segundo chefe, cresce com a pressão.
+// Patamares de referência documentados em MAPA-E-ITENS.md.
+// A fração restante passa para o próximo quadro, mesmo com atualização irregular.
+const stages = [
+  [60, 1.4, 40],
+  [120, 2.2, 70],
+  [180, 3, 100],
+  [300, 3.6, 130],
+  [420, 4.2, 160],
+  [600, 5, 200],
+  [780, 7, 250],
+  [Infinity, 9, 300],
+];
+function wildStage(t) {
+  return stages.find((row) => t < row[0]);
+}
 function wildRate(time, pressure) {
-  const base = 1.04 + Math.min(time, 300) * 0.009;
-  return base + Math.max(0, pressure - 1) * 0.46;
+  return wildStage(time)[1] + Math.max(0, pressure - 6) * 0.46;
+}
+function populationCap() {
+  return boss ? Math.min(78, 18 + 2 * tier) : wildStage(clock)[2];
+}
+function rarityOfWild(e, roll) {
+  if (e.big || roll >= 1 / 450) return;
+  e.shiny = true;
+  e.elite = true;
+  e.r = 16;
+  e.hp = e.max = e.max * 8;
+  e.shot = true;
 }
 function wildLife(time, pressure) {
   const phase = Math.min(150, time);

@@ -156,6 +156,7 @@ function begin() {
   links = [];
   wisps = [];
   startSurvival();
+  p.shiny = seed(1762, mapSeed) < 1 / 64;
   resetField();
   for (let i = 0; i < 8; i++) spawnWild(false, (TAU * i) / 8 + 0.3, 125 + i * 22);
   resume();
@@ -190,6 +191,7 @@ function spawnWild(big = false, a = Math.random() * TAU, range, override) {
   );
   e.home = biomeAt(e.x, e.y).id;
   roleFor(e);
+  if (!big && !eliteIds.includes(id)) rarityOfWild(e, seed(mapSeed + 913, e.uid));
   en.push(e);
   return e;
 }
@@ -232,7 +234,8 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     kills++;
     burst(o.x, o.y, k, 15, 6);
     dropCrystal(o);
-    if (o.elite) eliteDrop(o);
+    if (o.shiny) grantPrize('Shiny derrotado · Escolha uma carta');
+    else if (o.elite) eliteDrop(o);
     if (kills % (difficulty === 0 ? 43 : 58 + Math.min(5, tier) * (difficulty === 2 ? 15 : 10)) === 0)
       loot.push({ x: o.x + 12, y: o.y - 5, kind: 1 });
     if (kills % 103 === 0) loot.push({ x: o.x - 12, y: o.y - 5, kind: 2 });

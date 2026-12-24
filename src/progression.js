@@ -9,9 +9,9 @@ function needXP() {
   return costFor(p.lv, difficulty);
 }
 function dropCrystal(o) {
-  let value = o.elite ? 7 : o.big ? 12 : 1;
+  let value = o.shiny ? 10 : o.elite ? 7 : o.big ? 12 : 1;
   // Agrupar sobras distantes sem descartar experiência.
-  if (loot.length >= 240) {
+  if (loot.length >= 260) {
     let i = loot.findIndex((l) => l.kind === 0 && !l.pull);
     if (i >= 0) value += loot.splice(i, 1)[0].value || 1;
   }

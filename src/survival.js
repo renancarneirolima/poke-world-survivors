@@ -117,12 +117,11 @@ function schedule(dt) {
   }
   if (clock >= nextBoss) beginBoss();
   if (boss?.index === 5) return;
-  let cap = boss ? Math.min(78, 18 + 2 * tier) : Math.min(145, 90 + tier * 9);
-  spawn -= dt;
-  if (spawn <= 0 && en.length < cap) {
-    spawnWild();
-    let rate = wildRate(clock, pressure);
-    spawn = (boss ? 1.65 : 1) / ([0.83, 1, 1.23][difficulty] * rate);
+  const cap = populationCap();
+  spawn += dt * wildRate(clock, pressure) * [0.86, 1, 1.13][difficulty] * (boss ? 0.55 : 1);
+  while (spawn >= 1) {
+    spawn--;
+    if (en.length < cap) spawnWild();
   }
   if (clock >= nextWave) {
     wave(cap);
@@ -136,7 +135,7 @@ function schedule(dt) {
     }
     nextWave += Math.max(13, 22 - difficulty * 2 - tier * 0.67);
   }
-  if (clock >= nextElite) {
+  if (clock >= nextElite && en.length < cap) {
     let a = Math.random() * TAU,
       e = spawnWild(false, a, entranceDistance(a), eliteIds[biome.id]);
     e.elite = true;

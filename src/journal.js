@@ -368,7 +368,7 @@ const fieldJournal = (() => {
       session.defeated.add(e);
       r[1]++;
       if (e.shiny) r[3]++;
-      if (e.big) data.counts.bosses++;
+      if (e.big && !e.alpha) data.counts.bosses++;
       dirty = true;
     }
   }

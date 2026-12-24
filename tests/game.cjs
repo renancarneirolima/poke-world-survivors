@@ -24,6 +24,7 @@ const files = [
 files.push(
   'hordes',
   'encounters',
+  'alphas',
   'tension',
   'families',
   'passives',
@@ -866,3 +867,29 @@ for(const id of Object.keys(wildProfiles)){
 }
 `);
 console.log('OK · câmera, 159 medidas, velocidades por forma e desaceleração por dano');
+
+run(`
+mapSeed=230;W=1000;H=600;p={x:0,y:0,hp:80,max:90,lv:12,r:12};en=[];clock=239;difficulty=0;
+function spawnWild(big,dir,range,id){const e={id, x:range,y:0, hp:40,max:40, s:90,contact:10,r:11,flash:0};en.push(e);return e}
+function journalName(){return 'Teste'}
+function burst(){}function tickPose(){}function damage(){hits++}
+let hits=0
+scheduleAlpha();assert(!en.length);clock=240;scheduleAlpha()
+const a=en[0];assert(a.alpha&&a.big&&ordinary(a.id));assert.equal(a.max,480);assert.equal(a.r,22)
+assert.equal(wildTier(a.id),Math.max(...currentRound().plain.map(([id])=>wildTier(id))))
+assert(nextAlpha>=325&&nextAlpha<=340)
+a.x=120;a.alpha.wait=0;alphaStep(a,.01);assert.equal(a.dash.delay,.6)
+for(let n=0;n<50;n++)alphaStep(a,1/90)
+assert.equal(a.x,120);assert(!hits)
+for(let n=0;n<100;n++)alphaStep(a,1/90)
+assert(!a.dash);assert.equal(hits,1)
+clock=390;scheduleAlpha();assert.equal(en.length,1)
+a.hp=0;alphaPrize(a);assert.equal(loot.length,6);assert(loot.every(g=>g.value===Math.ceil(costFor(12)/6)))
+assert(fieldDrops.some(o=>o.kind===18));assert.equal(nextAlpha,415)
+clock=417;boss={spawned:400};scheduleAlpha();assert.equal(en.length,1)
+clock=450;scheduleAlpha();assert.equal(en.length,2)
+difficulty=2;clock=610;scheduleAlpha();assert.equal(en.length,3);assert.equal(en[2].hp,896)
+clock=810;scheduleAlpha();assert.equal(en.length,3)
+en=[];clock=870;scheduleAlpha();assert.equal(en.length,0)
+`);
+console.log('OK · Alfas por etapa, limite simultâneo, espera, aviso da investida e prêmio por nível');

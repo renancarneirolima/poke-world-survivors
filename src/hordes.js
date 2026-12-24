@@ -169,7 +169,7 @@ function paintRush(g, e) {
   g.save();
   g.translate(e.x, e.y);
   g.rotate(z.a);
-  const length = z.life * 610;
+  const length = z.length ?? z.life * 610;
   rect(g, 0, -8, length, 16, '#ca143731');
   for (let side of [-1, 1]) rect(g, 0, side * 8, length, 1, '#e93a54b2');
   for (let j = 0; j < length - 20; j += 32) {

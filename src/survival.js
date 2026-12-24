@@ -41,6 +41,7 @@ function startSurvival() {
   chunks.clear();
   biome = biomeAt(0, 0);
   resetTension();
+  nextAlpha = 240;
   nextBoss = bossTimes[0];
   waveIndex = 0;
   resetClimate();
@@ -120,6 +121,7 @@ function schedule(dt) {
   if (endless) overtimeWave(flow.weight);
   else scheduledWaves();
   if (clock >= nextBoss) beginBoss();
+  scheduleAlpha();
   if (endless && boss) boss.s = bossProfiles[493][3] * unitScale * Math.min(2, 1 + (clock - boss.spawned) / 150);
 }
 function bodyDamage(e) {

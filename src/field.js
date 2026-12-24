@@ -18,6 +18,7 @@ const supplies = [
   ['Berry Pouch', 'leaf', 0, 'Atrai as frutas'],
   ['Coin Case', 'ring', 6, 'Atrai as moedas'],
   ['Pokédollar', 'orb', 6, 'Troca extra a cada ₽ 250'],
+  ['Prêmio Alfa', 'star', 1, 'Escolha uma melhoria rara'],
 ];
 const districtSize = 864;
 let spent = new Set(),
@@ -109,6 +110,7 @@ function tryRevive() {
   return true;
 }
 function gift(kind, value) {
+  if (kind === 18) return grantPrize('Prêmio Alfa · Escolha uma melhoria');
   if (kind === 17) {
     const coins = value || 10;
     p.coins += coins;
@@ -155,7 +157,8 @@ function gift(kind, value) {
       if (!(e.hp > 0) || !inFieldView(e)) continue;
       if (kind === 11) {
         e.frozen = Math.max(e.frozen || 0, clock + 6);
-        e.cast = e.dash = null;
+        e.cast = null;
+        if (!e.alpha) e.dash = null;
       } else damage(e, e.big ? Math.round(e.max * 0.1) : Math.ceil(e.hp), 6, false, false, null);
     }
   if (kind === 12) shake = 6;

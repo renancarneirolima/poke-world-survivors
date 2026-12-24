@@ -273,6 +273,10 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     journalKO(o);
     if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
     burst(o.x, o.y, k, 15, 6);
+    if (o.alpha) {
+      alphaPrize(o);
+      return;
+    }
     dropCrystal(o);
     if (o.shiny || o.big) dropSupply(o.x, o.y, 6);
 
@@ -430,8 +434,8 @@ function project(dt) {
   }
   shots = shots.filter((b) => b.age < b.len);
 }
-function danger(x, y, r, delay, k = 4, source = 'Área de perigo') {
-  traps.push({ x, y, r, life: delay, len: delay, k, source });
+function danger(x, y, r, delay, k = 4, source = 'Área de perigo', power) {
+  traps.push({ x, y, r, life: delay, len: delay, k, source, power });
 }
 function opponents(dt) {
   const diagonal = Math.hypot(W, H),
@@ -447,7 +451,16 @@ function opponents(dt) {
       continue;
     }
     if (e.frozen > clock) {
+      if (e.alpha && e.dash) {
+        e.dash = null;
+        e.alpha.rest = 0.6;
+        e.alpha.wait = 4;
+      }
       e.moving = false;
+      continue;
+    }
+    if (e.alpha) {
+      alphaStep(e, dt);
       continue;
     }
     if (voltStep(e, dt)) continue;
@@ -513,7 +526,7 @@ function opponents(dt) {
     z.life -= dt;
     if (z.life <= 0) {
       burst(z.x, z.y, z.k, z.r, 15);
-      if (dist(z, p) < z.r) damage(p, 16 + Math.min(6, tier), 4, false, false, z.source);
+      if (dist(z, p) < z.r) damage(p, z.power ?? 16 + Math.min(6, tier), 4, false, false, z.source);
     }
   }
   traps = traps.filter((z) => z.life > 0);

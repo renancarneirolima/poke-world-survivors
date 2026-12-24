@@ -137,7 +137,15 @@ function pursuit(e, d, a) {
 function relocate(e) {
   // Inimigos fora de visão retornam pelas bordas, sem surgir em cima do jogador.
   let a = e.big ? angle(p, e) : p.angle + Math.sin(e.uid * 31) * 1.7;
-  let r = entranceDistance(a) + 9;
+  if (e.big) {
+    // Uma investida ou um disparo já anunciado deve terminar no ponto de origem.
+    if (e.cast || e.dash || e.rush?.until > clock) return;
+    if (p.moving) {
+      e.returnSide = e.returnSide === 1 ? -1 : 1;
+      a = p.angle + (e.returnSide * Math.PI) / 3;
+    }
+  }
+  const r = Math.max(entranceDistance(a) + 9, (p.r || 12) + (e.r || 11) + 35);
   e.x = p.x + r * Math.cos(a);
   e.y = p.y + r * Math.sin(a);
   e.rush = null;

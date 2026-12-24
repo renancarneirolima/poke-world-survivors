@@ -664,3 +664,25 @@ for(let n=1;n<=30;n++){
 }
 `);
 console.log('OK · leques no eixo sem duplicação, círculos uniformes e Leech Seed sem nível');
+
+run(`
+clock=171
+p={x:211,y:-107,r:12,angle:0,moving:true}
+for(const [width,height] of [[900,506],[506,900],[500,434]]){
+ W=width;H=height
+ const e={big:true,x:-1200,y:-107,r:27,hp:742,cd:1.35}
+ const place=()=>{e.x=p.x-1200;e.y=p.y}
+ const far=()=>Math.abs(e.x-p.x)>W/2+e.r||Math.abs(e.y-p.y)>H/2+e.r
+ for(let i=0;i<8;i++){
+  place();p.angle=i*Math.PI/4;relocate(e)
+  const expected=p.angle+(i%2?-1:1)*Math.PI/3
+  assert(Math.abs(Math.cos(angle(p,e)-expected)-1)<1e-8)
+  assert(far()&&dist(e,p)>p.r+e.r+34)
+  assert.equal(e.hp,742);assert.equal(e.cd,1.35)
+ }
+ place();const cast={fire:()=>{}};e.cast=cast;relocate(e);assert.equal(e.x,p.x-1200);assert.equal(e.cast,cast)
+ e.cast=null;const dash={a:0,delay:.23,life:.3};e.dash=dash;relocate(e);assert.equal(e.x,p.x-1200);assert.equal(e.dash,dash)
+ e.dash=null;p.moving=false;relocate(e);assert(far()&&e.x<p.x&&Math.abs(e.y-p.y)<1e-8);p.moving=true
+}
+`);
+console.log('OK · retorno alternado do chefe fora da câmera, sem mover ataques em curso');

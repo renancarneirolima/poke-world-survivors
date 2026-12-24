@@ -31,13 +31,14 @@ function hud(g) {
       label(g, a.lv, x + sz - 2, 18 + sz - 3, 'white', 13);
     }
   }
-  let equipment = ['item', 'band', 'speed', 'pull'].filter((i) => p[i]);
-  for (let i = 0; i < 4; i++) {
+  let equipment = gear.filter((i) => p[i]);
+  for (let i = 0; i < 6; i++) {
     let x = sz / 2 + 6 + i * sz;
     disk(g, x, sz + 32, sz * 0.42, '#202644bd');
     if (i < equipment.length) {
       let a = info(equipment[i]);
       stamp(g, a.symbol, a.type, x, sz + 32, sz * 0.82);
+      label(g, a.lv, x + 8, sz + 40, 'white', 11, 2);
     }
   }
   let sx = specialX(),

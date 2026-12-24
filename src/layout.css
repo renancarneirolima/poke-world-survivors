@@ -759,3 +759,24 @@ aside button.reel {
     padding: 2px 3px 3px;
   }
 }
+
+.pick.rare {
+  background: linear-gradient(108deg, #49395b, #2c334e 83%);
+}
+.pick.rare strong small {
+  color: #f6bcff;
+}
+.pick.shiny {
+  background: linear-gradient(108deg, #1b5864, #303450);
+}
+.pick.shiny strong small {
+  color: #82ffdc;
+}
+.redraw {
+  font-size: 18px;
+  padding: 4px 18px 6px;
+  margin-bottom: 10px;
+}
+.offer .moves {
+  margin: 15px 0 10px;
+}

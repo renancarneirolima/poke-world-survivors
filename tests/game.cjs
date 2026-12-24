@@ -4,7 +4,7 @@ const fs = require('node:fs'),
   vm = require('node:vm'),
   assert = require('node:assert/strict');
 process.chdir(path.join(__dirname, '..'));
-const files = ['core', 'progression', 'abilities', 'survival'];
+const files = ['core', 'progression', 'deck', 'abilities', 'survival'];
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -30,3 +30,21 @@ assert(loot.length<=240)
 assert.equal(loot.reduce((s,l)=>s+l.value,0),807)
 `);
 console.log('OK · XP, cristais e evolução dos 27 parceiros');
+
+run(`
+for(starter=0;starter<27;starter++){
+ p={lv:1,hp:100,max:100,moves:{basic:1},form:0}
+ for(let k of gear)p[k]=0
+ let first=rollOffer(true)
+ assert.equal(first.cards.length,3)
+ for(let lv=1;lv<=110;lv++){
+  p.lv=lv;p.form=lv>=28?2:lv>=14?1:0
+  let offer=lv===1?first:rollOffer(false,lv%11===0)
+  assert.equal(new Set(offer.cards.map(c=>c.key)).size,offer.cards.length)
+  for(const c of offer.cards)if(c.key!=='hp')assert(levelOf(c.key)+c.gain<=capFor(c.key))
+  applyCard(offer.cards[0])
+  assert(Object.keys(p.moves).length<=6)
+ }
+}
+`);
+console.log('OK · escolha inicial, limites e cartas sem repetições');

@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 process.chdir(__dirname)
 const read = n => fs.readFileSync(n,'utf8')
-const files = ['import','core','progression','survival','abilities','world','art','sprites','ui','render']
+const files = ['import','core','progression','deck','survival','abilities','world','art','sprites','ui','render']
 const scripts = files.map(n=>read('src/'+n+'.js')).join('\n')
   .replace('PWS_ATLAS',()=>read('assets/atlas.json'))
   .replace('PWS_CREDITS',()=>JSON.stringify(read('assets/credits.txt')).replaceAll('<','\\u003c'))

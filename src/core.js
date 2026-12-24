@@ -100,7 +100,11 @@ function begin() {
     form: 0,
     power: 1,
     pace: 0,
-    item: false,
+    item: 0,
+    clay: 0,
+    lens: 0,
+    rerolls: 2,
+    prizes: 0,
     speed: 0,
     band: 0,
     pull: 0,
@@ -186,7 +190,9 @@ function damage(o, d, k, crit = false, special = false) {
     shake = 2.4;
     k = 4;
   } else {
-    d = Math.round(d * p.power * (1 + 0.14 * p.band) * (crit ? 1.65 : 1));
+    d = Math.round(
+      d * (k === starter % 3 ? 1 + 0.09 * p.item : 1) * p.power * (1 + 0.14 * p.band) * (crit ? 1.65 : 1),
+    );
     if (o.big) d = Math.min(special ? 350 : 58, d);
   }
   o.hp -= d;
@@ -319,7 +325,7 @@ function auto(target, dt) {
     if (z.cd <= 0) {
       z.cd = 0.22;
       for (let e of en)
-        if (e.hp > 0 && dist(e, z) < e.r + 15 && !(e.hot > clock)) {
+        if (e.hp > 0 && dist(e, z) < e.r + 15 * areaScale() && !(e.hot > clock)) {
           damage(e, 10 + 6 * m.trail, k);
           e.hot = clock + 0.21;
         }
@@ -331,7 +337,7 @@ function auto(target, dt) {
       let a = orbAngle(j),
         pos = { x: p.x + orbitRadius() * Math.cos(a), y: p.y + orbitRadius() * Math.sin(a) };
       for (let e of en)
-        if (e.hp > 0 && dist(e, pos) < e.r + 11 && !(e.lastOrb > clock)) {
+        if (e.hp > 0 && dist(e, pos) < e.r + 11 * areaScale() && !(e.lastOrb > clock)) {
           e.lastOrb = clock + 0.31;
           damage(e, 19 + p.lv + 2 * m.orbit, k);
         }
@@ -370,10 +376,10 @@ function project(dt) {
     b.y += b.vy * dt;
     if (b.arc) {
       if (b.age >= b.arc) {
-        burst(b.x, b.y, b.k, 47, 18);
+        burst(b.x, b.y, b.k, 47 * areaScale(), 18);
         let last = null;
         for (let e of en)
-          if (dist(e, b) < 50 + e.r) {
+          if (dist(e, b) < 50 * areaScale() + e.r) {
             damage(e, b.d, b.k, true);
             last = e;
           }
@@ -402,7 +408,7 @@ function project(dt) {
       if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r) {
         b.hit.add(e.uid);
         if (b.freeze) e.chill = clock + 1.45;
-        damage(e, b.d, b.k, Math.random() < 0.12);
+        damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens);
         burst(b.x, b.y, b.k, 9, 3);
         if (b.ultimate && b.k === 1 && !b.exploded) {
           b.exploded = true;
@@ -515,7 +521,10 @@ function collect(dt) {
     }
     return true;
   });
-  advanceLevel();
+  if (!p.dash && p.prizes) {
+    p.prizes--;
+    draft(false, true);
+  } else advanceLevel();
 }
 function step(dt) {
   clock += dt;

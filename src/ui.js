@@ -71,20 +71,16 @@ function info(key) {
       3,
       l ? 'Aumenta o dano do pulso em 13.' : 'Um pulso violeta atravessa até 12 inimigos em linha reta.',
     ],
-    item: [
-      items[k],
-      ['seed', 'coal', 'drop'][k],
-      k,
-      'Na forma final, ' + base[k] + ' evolui para ' + finals[k] + '.',
-    ],
+    item: [items[k], ['seed', 'coal', 'drop'][k], k, '+9% de dano do seu tipo. Permite evoluir ' + base[k] + '.'],
     pull: ['Ímã de cristais', 'gem', 2, 'Atrai cristais e corações de mais longe.'],
     band: ['Muscle Band', 'ring', 6, 'Aumenta em 14% o dano de todos os golpes.'],
     speed: ['Passos leves', 'wing', 5, 'Aumenta a velocidade de movimento.'],
-    guard: ['Casca dura', 'seed', 0, 'Aumenta a vida máxima e recupera 25 PV.'],
+    clay: ['Light Clay', 'coal', 5, '+9% no raio de explosões, rastros e ataques em órbita.'],
+    lens: ['Scope Lens', 'star', 4, '+5 pontos percentuais de chance de crítico nos disparos diretos.'],
     hp: ['Vitalidade', 'heart', 4, 'Recupera 55 PV e aumenta a vida máxima em 15.'],
   };
   let [name, symbol, type, description] = list[key],
-    passive = ['item', 'pull', 'band', 'speed', 'hp', 'guard'].includes(key);
+    passive = gear.includes(key) || key === 'hp';
   return { name, symbol, type, description, passive, lv: passive ? (key === 'hp' ? 0 : p[key] || 0) : l };
 }
 function tag(k) {
@@ -107,39 +103,35 @@ function slot(key) {
     '</span>'
   );
 }
-function draft(initial) {
+function draft(initial = false, prize = false, previous = []) {
+  offer = rollOffer(initial, prize, previous);
+  renderOffer();
+}
+function rankText(card) {
+  let { key, gain, free } = card;
+  if (key === 'hp') return '+ PV';
+  if (free) return '✦ SHINY · GRÁTIS';
+  if (gain === 2) return 'RARA · +2 NV.';
+  return levelOf(key) ? 'Nv. ' + (levelOf(key) + gain) + ' / ' + capFor(key) : 'NOVO!';
+}
+function renderOffer() {
   mode = 'pick';
   chosen = 0;
-  let m = p.moves,
-    alts = ['ball', 'orbit', 'trail', 'dragon', 'wisp', 'bolt', 'ice'],
-    fresh = Object.keys(m).length < 6 ? alts.filter((i) => !m[i]) : [],
-    others = alts.filter((i) => m[i] && m[i] < 5),
-    offerItem = p.lv >= 8 && !p.item;
-  if (initial) opts = starter === 1 ? ['wisp', 'ball', 'trail'] : ['ball', 'orbit', 'trail'];
-  else {
-    let pool = ['band', 'pull', 'speed'].filter((i) => p[i] < 4);
-    let support = offerItem ? 'item' : p.hp < p.max * 0.6 ? 'hp' : pickRandom([...pool, 'hp']);
-    let main = p.lv % 3 === 1 && others.length ? pickRandom(others) : 'basic';
-    let option = pickRandom(fresh);
-    if (p.lv === 3 && fresh.includes('orbit')) option = 'orbit';
-    if (p.lv === 5 && fresh.includes('dragon')) option = 'dragon';
-    if (!option)
-      option =
-        pickRandom(others.filter((i) => i !== main)) ||
-        (main !== 'basic' ? 'basic' : pickRandom(pool.filter((i) => i !== support)));
-    if (!option) {
-      option = 'hp';
-      if (support === 'hp') support = 'guard';
-    }
-    opts = [main, option, support];
-  }
-  let s = initial ? monName() + ' · Escolha o 2º golpe' : monName() + ' chegou ao nível ' + p.lv + '!';
+  opts = offer.cards.map((c) => c.key);
+  let m = p.moves;
+  let s = offer.initial
+    ? monName() + ' · Escolha o 2º golpe'
+    : offer.prize
+      ? 'Recompensa do chefe'
+      : monName() + ' chegou ao nível ' + p.lv + '!';
+
   panel(
     s,
     '<div class="picks">' +
       opts
         .map((key, i) => {
-          let a = info(key),
+          let card = offer.cards[i],
+            a = info(key),
             sub =
               key === 'item' || (key === 'basic' && !p.item)
                 ? '<span class="recipe">' +
@@ -151,7 +143,9 @@ function draft(initial) {
                   '</span>'
                 : '';
           return (
-            '<button class="pick" onpointerenter="highlight(' +
+            '<button class="pick ' +
+            (card.free ? 'shiny' : card.gain === 2 ? 'rare' : '') +
+            '" onpointerenter="highlight(' +
             i +
             ')" onclick="take(' +
             i +
@@ -162,7 +156,7 @@ function draft(initial) {
             '<span class="desc"><strong>' +
             a.name +
             ' <small>' +
-            (a.lv ? 'Nv. ' + (a.lv + 1) : key === 'hp' ? '+ PV' : 'NOVO!') +
+            rankText(card) +
             '</small></strong>' +
             a.description +
             sub +
@@ -174,7 +168,11 @@ function draft(initial) {
         .join('') +
       '</div><div class="moves">Seus golpes ' +
       Object.keys(m).map(slot).join('') +
-      '</div><div class="help">↑ ↓ escolher　 Enter confirmar　 1 – 3 atalho</div>',
+      '</div>' +
+      (p.rerolls && !offer.initial && !offer.prize
+        ? '<button class="redraw" onclick="reroll()">R · Trocar cartas (' + p.rerolls + ')</button>'
+        : '') +
+      '<div class="help">↑ ↓ escolher　 Enter confirmar　 1 – 3 atalho</div>',
     'offer',
   );
   highlight(0);
@@ -187,15 +185,13 @@ function take(i) {
   if (mode !== 'pick' || !opts[i]) return;
   let key = opts[i],
     a = info(key);
-  if (key === 'guard') {
-    p.max += 25;
-    p.hp += 25;
-  } else if (key === 'hp') {
-    p.max += 15;
-    p.hp = Math.min(p.hp + 55, p.max);
-  } else if (key === 'item') p.item = 1;
-  else if (a.passive) p[key]++;
-  else p.moves[key] = (p.moves[key] || 0) + 1;
+  let card = offer.cards[i];
+  applyCard(card);
+  if (card.free && offer.cards.length > 1) {
+    offer.cards.splice(i, 1);
+    renderOffer();
+    return;
+  }
   resume();
   if (advanceLevel()) return;
   say(a.name + '  ·  ' + (a.passive ? 'Equipado' : 'Nv. ' + p.moves[key]), 1.15);
@@ -413,9 +409,11 @@ function keydown(e) {
     if (d) choose((starter + d + 27) % 27, true);
     if (k === 'enter') begin();
   } else if (mode === 'pick') {
-    if (['1', '2', '3'].includes(k)) take(+k - 1);
+    if (k === 'r') reroll();
+    else if (['1', '2', '3'].includes(k)) take(+k - 1);
     else if (k === 'enter') take(chosen);
-    else if (k === 'arrowup' || k === 'arrowdown') highlight((chosen + (k === 'arrowup' ? 2 : 1)) % 3);
+    else if (k === 'arrowup' || k === 'arrowdown')
+      highlight((chosen + (k === 'arrowup' ? opts.length - 1 : 1)) % opts.length);
   } else if (mode === 'play' || mode === 'pause') {
     if (k === 'p' || k === 'escape' || (k === 'enter' && mode === 'pause')) hold();
     if (k === ' ') superMove();

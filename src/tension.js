@@ -244,9 +244,9 @@ function spitVolley(e) {
   const power = e.contact * role.power * 1.1 * mul;
   const venom = e.types[0] === 4;
   const speed = baseSpeed * unitScale;
-  const range = venom ? Math.min(dist(e, p), 260) : 260;
+  const range = venom ? Math.min(e.spitter.range ?? dist(e, p), 260) : 260;
   const duration = range / speed;
-  const aim = angle(e, p);
+  const aim = e.spitter.aim ?? angle(e, p);
   for (let i = 0; i < n; i++) {
     const a = aim + (i - (n - 1) * 0.5) * spread;
     shoot(e, a, k, power, speed, radius, 1);
@@ -254,14 +254,16 @@ function spitVolley(e) {
     b.spit = true;
     b.hostileIcon = icon;
     b.len = duration;
-    if (venom)
-      tension.puddles.push({
-        x: e.x + Math.cos(a) * range,
-        y: e.y + Math.sin(a) * range,
+    if (venom) {
+      b.puddle = {
+        x: b.x + b.vx * duration,
+        y: b.y + b.vy * duration,
         at: clock + duration,
         d: power * 0.5,
         source: hitSource(e, 'Poça de veneno'),
-      });
+      };
+      tension.puddles.push(b.puddle);
+    }
   }
 }
 function spitterStep(e, dt) {
@@ -281,11 +283,13 @@ function spitterStep(e, dt) {
     s.cool -= dt;
     e.angle = a;
     if (s.cool <= 0 && inset >= 0 && d <= 230 && !tension.finale) {
+      s.aim = a;
+      s.range = d;
       s.charging = s.flavor[3];
       attack(e, a, s.charging * 1.5, null);
     } else {
       const stride = inset < 14 || d > 190 ? 1 : d < Math.min(110, 0.4 * Math.min(W, H)) ? -0.6 : 0;
-      const pace = stride * e.s * dt * (e.chill > clock ? 0.48 : 1);
+      const pace = stride * wildTerrainPace(e) * e.s * dt * (e.chill > clock ? 0.48 : 1);
       e.moving = pace !== 0;
       if (e.moving) {
         e.walk += dt * 0.9;

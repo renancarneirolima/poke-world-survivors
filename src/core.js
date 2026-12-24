@@ -371,11 +371,13 @@ function project(dt) {
     }
     if (b.bad) {
       if (terrainBlocked(b.x, b.y, b.r * 0.4)) {
+        if (b.puddle) tension.puddles = tension.puddles.filter((o) => o !== b.puddle);
         b.len = 0;
         burst(b.x, b.y, 4, 12, 4);
         continue;
       }
       if (dist(p, b) < b.r + 10) {
+        if (b.puddle) Object.assign(b.puddle, { x: b.x, y: b.y, at: clock });
         damage(p, b.d, 4, false, false, b.source || 'Disparo');
         b.len = 0;
         burst(b.x, b.y, 4, 12, 4);

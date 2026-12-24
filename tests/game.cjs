@@ -579,3 +579,12 @@ clock=200;assert(startMission('collect'));for(let o of [...missionMarks()]){p.x=
 tickMissions(.01);assert.equal(rewards,1);assert(!activeMission)
 `);
 console.log('OK · imunidades, piso de PV, fontes, arcas e janelas das missões');
+
+run(`
+function burst(){};function terrainBlocked(){return true}
+p={x:0,y:100,hp:100,max:100};clock=220;difficulty=0
+spitVolley({x:0,y:0,uid:5,types:[4],r:10,contact:10,spitter:{aim:0,range:92,flavor:shotTraits(4)}})
+assert(tension.puddles.length);assert(shots.every(s=>s.vx>0))
+project(.01);assert.equal(tension.puddles.length,0);assert.equal(shots.length,0);assert.equal(p.hp,100)
+`);
+console.log('OK · direção do disparo fixada na carga e veneno bloqueado pelo terreno');

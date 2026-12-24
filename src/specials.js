@@ -69,6 +69,7 @@ function lineAttack(from, a, len, width, k, hit) {
   effect('beam', from, k, len, 0.4, a, width);
   let x = Math.cos(a),
     y = Math.sin(a);
+  sliceProps(from.x, from.y, from.x + len * x, from.y + len * y, width);
   for (let e of en)
     if (e.hp > 0) {
       let dx = e.x - from.x,

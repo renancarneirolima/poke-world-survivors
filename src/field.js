@@ -1,13 +1,25 @@
-// Pontos fixos por partida. Os objetos coletados não voltam ao recarregar o terreno.
+// Os números identificam consumíveis tanto no chão quanto nos indicadores ativos.
 const supplies = [
-  ['Super Potion', 'heart', 4, '+35 PV'],
-  ['X Attack', 'star', 1, '+35% de dano por 15 s'],
+  ['Super Potion', 'heart', 4, '+60 PV'],
+  ['X Attack', 'star', 1, '+50% de dano por 20 s'],
   ['Lucky Egg', 'seed', 6, 'Experiência em dobro por 12 s'],
   ['Max Ether', 'drop', 5, 'Especial recarregado'],
-  ['Repel', 'wing', 2, 'Afasta os selvagens por 6 s'],
+  ['Max Repel', 'wing', 2, 'Proteção e repulsão por 6 s'],
   ['Rare Candy', 'gem', 3, '+1 nível'],
   ['Poké Ball', 'orb', 4, 'Carta de recompensa'],
+  ['Potion', 'heart', 3, '+30 PV'],
+  ['Exp. Share', 'star', 2, 'Atrai todos os cristais'],
+  ['X Speed', 'wing', 5, 'Mais velocidade e ataques por 20 s'],
+  ['Revive', 'gem', 6, 'Revive com metade dos PV'],
+  ['Poké Flute', 'ring', 3, 'Adormece a horda por 6 s'],
+  ['Voltorb', 'orb', 4, 'Explosão em toda a tela'],
+  ['Oran Berry', 'seed', 2, '+30% dos PV'],
+  ['Super Rod', 'beam', 1, 'Atrai todos os itens e cristais'],
+  ['Berry Pouch', 'leaf', 0, 'Atrai as frutas'],
+  ['Coin Case', 'ring', 6, 'Atrai as moedas'],
+  ['Pokédollar', 'orb', 6, 'Troca extra a cada ₽ 250'],
 ];
+const districtSize = 864;
 let spent = new Set(),
   fieldPoints = [],
   fieldArea = '',
@@ -22,58 +34,61 @@ function resetField() {
   visit = null;
   defense = null;
   waypoint = null;
+  p.coins = 0;
+  p.revive = false;
+  transit = null;
+  namedSites.clear();
+  resetProps();
   refreshField();
+  refreshProps();
 }
+
 function district(i, j) {
   const id = i + ',' + j;
   if (siteCache.has(id)) return siteCache.get(id);
-  const sample = rng(Math.floor(seed(mapSeed + i * 4187, j * 719 - 97) * 1e7));
-  const X = i * 900,
-    Y = j * 800,
-    start = i === 0 && j === 0;
-  let points = [];
-  // Três faixas mantêm os tesouros afastados uns dos outros e das casas.
-  for (let n = 0; n < 3; n++) {
-    const x = X + [-282, 64, 309][n] + Math.round(sample() * 118 - 59);
-    const y = Y + [54, 259, -307][n] + Math.round(sample() * 106 - 53);
-    let roll = sample(),
-      kind = roll < 0.07 ? 5 : roll < 0.17 ? 6 : Math.floor(sample() * 5);
-    points.push({
-      key: id + '/' + n,
-      x: start && n === 0 ? -176 : x,
-      y: start && n === 0 ? 86 : y,
-      kind: start && n === 0 ? 1 : kind,
-    });
+  const random = rng(Math.floor(seed(mapSeed + i * 4187, j * 719 - 97) * 4294967296));
+  const points = [];
+  if (!i && !j) {
+    points.push(
+      { key: id + '/0', x: -176, y: 86, kind: 1 },
+      { key: id + '/cabin', kind: -1, x: 197, y: -18, site: 'cottage', tutorial: true },
+      { key: id + '/beacon', kind: -2, x: 291, y: 185 },
+    );
+  } else if ((i === 1 && !j) || random() < 0.8) {
+    const x = i * districtSize + 288 * (Math.floor(random() * 3) - 1),
+      y = j * districtSize + 288 * (Math.floor(random() * 3) - 1);
+    const clinic = i === 1 && !j;
+    const r = random() * 12;
+    const site = clinic || r < 3 ? 'cottage' : r < 5 ? 'tunnel' : r < 7 ? 'maze' : r < 9 ? 'ruins' : 'camp';
+    points.push({ key: id + '/cabin', kind: -1, x, y, site, clinic });
+    if (site === 'tunnel') {
+      points[0].x = x - 71;
+      points.push({ ...points[0], key: id + '/exit', x: x + 71, exit: true });
+    }
+  } else if (random() < 0.5) {
+    points.push({ key: id + '/beacon', kind: -2, x: i * districtSize, y: j * districtSize });
   }
-  points.push({
-    key: id + '/cabin',
-    kind: -1,
-    x: start ? 197 : X + Math.round(sample() * 368 - 184),
-    y: start ? -18 : Y + Math.round(sample() * 160 - 100),
-    clinic: !start && (i + j) % 2 !== 0,
-  });
-  if (start || biomeAt(X + 291, Y + 185).id === 1 || seed(i + 94, j - 42) < 0.12)
-    points.push({ key: id + '/beacon', kind: -2, x: X + 291, y: Y + 185 });
   if (siteCache.size > 75) siteCache.delete(siteCache.keys().next().value);
   siteCache.set(id, points);
   return points;
 }
 function refreshField() {
-  const i = Math.round(p.x / 900),
-    j = Math.round(p.y / 800);
+  const i = Math.round(p.x / districtSize),
+    j = Math.round(p.y / districtSize);
   let tag = i + ',' + j;
   if (fieldArea === tag) return;
   fieldArea = tag;
   fieldPoints = [];
-  for (let y = j - 2; y <= j + 2; y++) for (let x = i - 2; x <= i + 2; x++) fieldPoints.push(...district(x, y));
+  for (let y = j - 2; y <= j + 2; y++)
+    for (let x = i - 2; x <= i + 2; x++) fieldPoints.push(...district(x, y));
 }
 function landmarkSpace(x, y) {
-  const points = district(Math.round(x / 900), Math.round(y / 800));
+  const points = district(Math.round(x / districtSize), Math.round(y / districtSize));
   return points.some((o) =>
     o.kind === -2
       ? Math.abs(o.x - x) < 96 && y > o.y - 158 && y < o.y + 97
       : o.kind === -1
-        ? Math.abs(o.x - x) < 105 && y > o.y - 134 && y < o.y + 103
+        ? Math.abs(o.x - x) < (o.site === 'tunnel' ? 72 : 115) && y > o.y - 134 && y < o.y + 103
         : Math.abs(o.x - x) < 43 && Math.abs(o.y - y) < 62,
   );
 }
@@ -81,55 +96,143 @@ function grantPrize(title) {
   p.prizes++;
   (p.prizeTitles ??= []).push(title);
 }
-function gift(kind) {
-  let duration = [0, 15, 12, 0, 6][kind] || 0;
+
+function inFieldView(o, margin = 16) {
+  return Math.abs(p.x - o.x) < W / 2 + margin && Math.abs(p.y - o.y) < H / 2 + margin;
+}
+function tryRevive() {
+  if (!p.revive || p.hp > 0) return false;
+  p.revive = false;
+  p.hp = Math.round(p.max * 0.5);
+  p.inv = 2;
+  burst(p.x, p.y - 15, 6, 53, 25);
+  say('Revive · Você voltou com metade dos PV!', 2);
+  return true;
+}
+function gift(kind, value) {
+  if (kind === 17) {
+    const coins = value || 10;
+    p.coins += coins;
+    if (p.coins >= 250) {
+      p.coins -= 250;
+      p.rerolls++;
+      say('₽ 250 · +1 troca de cartas', 1.7);
+    }
+    numbers.push({ x: p.x, y: p.y - 25, age: 0, len: 0.72, c: '#ffec6e', text: '+₽ ' + coins, dx: 0 });
+    return;
+  }
+  let duration = { 1: 20, 2: 12, 4: 6, 9: 20 }[kind];
   if (duration) p.buffs[kind] = clock + duration;
-  if (kind === 0) heal(35);
+  let tip = supplies[kind][3];
+  if (kind === 0) heal(60);
+  if (kind === 7) heal(30);
+  if (kind === 13) heal(Math.round(p.max * 0.3));
   if (kind === 3) p.ult = 0;
   if (kind === 4) shots = shots.filter((b) => !b.bad || dist(p, b) > 176);
-  if (kind === 5) p.xp += needXP();
+  if (kind === 5) p.xp = needXP();
   if (kind === 6) grantPrize('Poké Ball · Escolha uma carta');
-  say(supplies[kind][0] + ' · ' + supplies[kind][3], 1.7);
-  burst(p.x, p.y, supplies[kind][2], 37, 12);
+  if (kind === 8 || kind === 14) magnet = 0;
+  if (kind === 10) {
+    if (p.revive) {
+      heal(Math.round(p.max * 0.5));
+      tip = 'Recuperou metade dos PV';
+    } else p.revive = true;
+  }
+  if (kind === 11 || kind === 12)
+    for (const e of en) {
+      if (!(e.hp > 0) || !inFieldView(e)) continue;
+      if (kind === 11) {
+        e.frozen = Math.max(e.frozen || 0, clock + 6);
+        e.cast = e.dash = null;
+      } else damage(e, e.big ? Math.round(e.max * 0.1) : Math.ceil(e.hp), 6, false, false, null);
+    }
+  if (kind === 12) shake = 6;
+  if (kind >= 14)
+    for (const item of fieldDrops) {
+      if (kind === 14 || item.kind === (kind === 15 ? 13 : 17)) item.pull = true;
+    }
+  say(supplies[kind][0] + ' · ' + tip, 1.7);
+  burst(p.x, p.y, supplies[kind][2], kind === 12 ? 130 : 37, kind === 12 ? 42 : 12);
+}
+function dropSupply(x, y, kind, value) {
+  fieldDrops.push(clearTerrainDrop({ x, y, kind, value, expires: clock + 120 }));
 }
 function eliteDrop(e) {
-  fieldDrops.push({ x: e.x, y: e.y, kind: pickRandom([0, 1, 2, 3, 4, 6]), expires: clock + 60 });
+  dropSupply(e.x, e.y, chooseSupply(0));
 }
-function checkSupply(o) {
-  if (Math.abs(o.x - p.x) > 23 || dist(o, p) > 22 || p.dash) return false;
-  if ((o.kind === 0 && p.hp >= p.max) || (o.kind === 3 && p.ult <= 0)) return false;
-  gift(o.kind);
-  return true;
+function scatterCoins(e, values) {
+  for (let i = 0; i < values.length; i++) {
+    const a = (TAU * i) / values.length;
+    dropSupply(e.x + Math.cos(a) * 16, e.y + Math.sin(a) * 16, 17, values[i]);
+  }
+}
+function wildDrop(e, random = Math.random) {
+  if (e.big) return scatterCoins(e, [50, 50, 50, 50, 50]);
+  if (e.shiny) scatterCoins(e, [50, 10, 10]);
+  else if (random() < (0.0125 + 0.005 * (e.xp ?? 1)) * (endless ? 0.5 : 1))
+    dropSupply(e.x, e.y, 17, random() < 0.1 ? 50 : 10);
+  if (random() < 0.012) dropSupply(e.x + 6, e.y, 13);
+  else if (random() < 0.004) dropSupply(e.x - 6, e.y, chooseSupply(3, clock, random()));
+}
+function checkSupply(o, dt) {
+  const d = dist(o, p);
+  if (d <= 22 && !p.dash) {
+    gift(o.kind, o.value);
+    return true;
+  }
+  if (o.expires && (o.pull || d < pickupRadius())) {
+    o.pull = true;
+    const v = Math.min(1, (dt * (380 + d * 1.4)) / Math.max(1, d));
+    o.x += (p.x - o.x) * v;
+    o.y += (p.y - o.y) * v;
+  }
+  return false;
 }
 function updateField(dt) {
   refreshField();
+  updateProps();
   visitCabin(dt);
   chargeBeacon(dt);
-  for (let o of fieldPoints)
-    if (o.kind >= 0 && Math.abs(o.x - p.x) < 24 && !spent.has(o.key) && checkSupply(o)) spent.add(o.key);
+  for (const o of fieldPoints) if (o.kind >= 0 && !spent.has(o.key) && checkSupply(o, dt)) spent.add(o.key);
   checkPin();
-  fieldDrops = fieldDrops.filter((o) => o.expires > clock && !checkSupply(o));
+  // Voltorb pode gerar outros itens enquanto há coletas em andamento.
+  const count = fieldDrops.length;
+  let keep = 0;
+  for (let i = 0; i < fieldDrops.length; i++) {
+    const o = fieldDrops[i];
+    if (i < count) {
+      if (clock > o.expires && !o.pull && !inFieldView(o, 32)) continue;
+      if (checkSupply(o, dt)) continue;
+    }
+    fieldDrops[keep++] = o;
+  }
+  fieldDrops.length = keep;
 }
 function drawSupply(g, o) {
   let { x, y, kind } = o;
   let [name, symbol, k] = supplies[kind];
+  if (kind === 17) {
+    const r = o.value === 50 ? 7 : 5;
+    oval(g, x, y + 4, r, 3, '#191d4659');
+    disk(g, x, y - 2, r + 1, '#693120');
+    disk(g, x, y - 2, r, '#ffb024');
+    disk(g, x, y - 2, r - 2, '#ffe894');
+    rect(g, x - 1, y - r + 1, 2, 2 * r - 6, '#b26a19');
+    return;
+  }
   oval(g, x, y + 7, 11, 4, '#191d4659');
   y -= 6 + Math.sin(clock * 3 + x) * 2.7;
   glow(g, x, y, 24, k, 0.65);
   disk(g, x, y, 12, '#191d45');
   disk(g, x, y, 10, '#fff1ac');
   disk(g, x, y, 9, '#272344');
-  if (kind === 6) {
-    disk(g, x, y, 8, '#ff4d48');
-    rect(g, x - 6, y + 2, 13, 4, '#fff');
-    rect(g, x - 7, y - 1, 15, 3, '#171933');
-    disk(g, x, y, 4, '#191933');
-    disk(g, x, y, 2, 'white');
-  } else stamp(g, symbol, k, x, y, 17);
+  if (kind === 6 || kind === 12) itemBall(g, x, y);
+  else stamp(g, symbol, k, x, y, 17);
   stamp(g, 'star', 6, x + 10, y - 8, 6 + 3 * Math.sin(clock * 7));
   if (dist(p, o) < 104) label(g, name, x, y - 19, '#fff1af', 15, 2);
 }
 function paintField(g) {
+  paintProps(g);
   const visible = (o) => Math.abs(o.x - p.x) < W / 2 + 70 && Math.abs(o.y - p.y) < H / 2 + 110;
   for (let o of fieldPoints) if (o.kind >= 0 && visible(o) && !spent.has(o.key)) drawSupply(g, o);
   for (let o of fieldDrops) if (visible(o)) drawSupply(g, o);
@@ -143,7 +246,13 @@ function paintField(g) {
 }
 function buffHud(g) {
   let y = H - 81;
-  for (let kind of [1, 2, 4]) {
+  if (p.coins || p.revive) {
+    hudBox(g, 10, y - 9, 83, 18, 4);
+    label(g, '₽ ' + p.coins + ' / 250', 49, y, '#ffde6b', 14, 1);
+    if (p.revive) stamp(g, 'gem', 6, 107, y, 19);
+    y -= 23;
+  }
+  for (let kind of [1, 2, 4, 9]) {
     if (!(p.buffs[kind] > clock)) continue;
     let [name, symbol, k] = supplies[kind];
     hudBox(g, 10, y - 9, 106, 18, 4);

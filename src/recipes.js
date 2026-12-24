@@ -68,6 +68,7 @@ function recipeLine(key) {
   );
 }
 function explode(x, y, r, d, k, element = k) {
+  hitProps(x, y, r);
   for (let e of en) if (e.hp > 0 && Math.hypot(x - e.x, y - e.y) < r + e.r) damage(e, d, k, false, false, element);
   burst(x, y, k, r, 9);
 }

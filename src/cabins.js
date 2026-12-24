@@ -1,30 +1,206 @@
-// Uma casa por região. O telhado sai quando o parceiro atravessa a soleira.
-let visit = null;
+// Os marcos e a geometria que os acompanha são estáveis para a semente.
+let visit = null,
+  transit = null;
+const namedSites = new Set();
+const siteNames = {
+  cottage: 'Casa do baú',
+  camp: 'Acampamento',
+  ruins: 'Ruínas antigas',
+  tunnel: 'Túnel de pedra',
+  maze: 'Labirinto',
+};
+function siteName(h) {
+  return h.clinic ? 'Enfermaria' : siteNames[h.site];
+}
 function insideCabin(h) {
   return Math.abs(p.x - h.x) < 59 && p.y > h.y - 101 && p.y < h.y + 10;
 }
-function visitCabin(dt) {
-  const h = fieldPoints.find((o) => o.kind === -1 && insideCabin(o) && !spent.has(o.key));
-  if (!h || p.dash || Math.hypot(p.x - h.x, p.y - h.y + 37) > 38) {
-    visit = null;
-    return;
-  }
-  if (visit?.key !== h.key) visit = { key: h.key, t: 0 };
-  visit.t += dt;
-  if (visit.t < 0.5) return;
-  visit = null;
+function openSite(h) {
   spent.add(h.key);
   p.inv = Math.max(1.6, p.inv || 0);
   if (h.clinic) {
     heal(p.max);
     p.ult = 0;
     say('Enfermaria · PV e especial restaurados');
-  } else {
+  } else if (h.tutorial) {
     heal(20);
     grantPrize('Baú · Escolha uma carta');
     say('Baú aberto · Carta e cura');
+  } else {
+    const y = h.site === 'cottage' ? h.y - 37 : h.y;
+    const value = { cottage: 2, maze: 5, camp: 1, ruins: 1 }[h.site];
+    scatterCoins({ x: h.x, y }, Array(value).fill(50));
+    if (h.site === 'camp') {
+      for (let dx of [-16, 16]) dropSupply(h.x + dx, y + 5, 13);
+      dropSupply(h.x, y, chooseSupply(1));
+    } else if (h.site === 'ruins') {
+      p.xp += Math.round(0.6 * needXP());
+    } else {
+      dropSupply(h.x, y, chooseSupply(0));
+      if (h.site === 'maze') dropSupply(h.x + 6, y, chooseSupply(0));
+    }
+    say(siteName(h) + ' · Tesouro encontrado!');
   }
-  burst(h.x, h.y - 45, h.clinic ? 4 : 6, 42, 20);
+  burst(h.x, h.y - (h.site === 'cottage' ? 45 : 0), h.clinic ? 4 : 6, 42, 20);
+}
+function visitCabin(dt) {
+  if (transit) {
+    transit.t += dt;
+    const t = Math.min(1, transit.t / 1.3);
+    p.x = transit.from.x + (transit.to.x - transit.from.x) * t;
+    p.y = transit.from.y + 14 * t;
+    p.inv = Math.max(0.15, p.inv || 0);
+    p.glideX = p.glideY = 0;
+    if (t >= 1) {
+      burst(p.x, p.y, 2, 22, 9);
+      transit = null;
+    }
+    return;
+  }
+  let h = null;
+  for (const o of fieldPoints) {
+    if (o.kind !== -1 || spent.has(o.key) || Math.abs(p.x - o.x) > 150 || dist(p, o) > 150) continue;
+    if (!namedSites.has(o.key)) {
+      namedSites.add(o.key);
+      if (!o.exit && !o.tutorial) say(siteName(o), 1.2);
+    }
+    const d = Math.hypot(p.x - o.x, p.y - o.y + (o.site === 'cottage' ? 37 : 0));
+    if (d <= (o.site === 'tunnel' ? 12 : 20)) {
+      h = o;
+      break;
+    }
+  }
+  if (!h || p.dash) {
+    visit = null;
+    return;
+  }
+  if (visit?.key !== h.key) visit = { key: h.key, t: 0 };
+  visit.t += dt;
+  if (visit.t + 1e-8 < (h.site === 'tunnel' ? 0.4 : 0.6)) return;
+  visit = null;
+  if (h.site === 'tunnel') {
+    transit = { from: h, to: { x: h.x + (h.exit ? -142 : 142), y: h.y }, t: 0 };
+    p.inv = Math.max(p.inv || 0, 1.4);
+    p.moving = false;
+    burst(p.x, p.y, 2, 22, 9);
+  } else openSite(h);
+}
+// Caminho único da entrada sul até cada célula. Seis traçados de 5x5.
+function mazeWalls(h) {
+  if (h.walls) return h.walls;
+  const rand = rng(17 + Math.floor(seed(h.x + mapSeed, h.y) * 6) * 8761);
+  const seen = new Set(),
+    gaps = new Set();
+  function carve(cell) {
+    seen.add(cell);
+    const neighbors = [cell - 5, cell + 5];
+    if (cell % 5) neighbors.push(cell - 1);
+    if (cell % 5 !== 4) neighbors.push(cell + 1);
+    while (neighbors.length) {
+      const i = Math.floor(rand() * neighbors.length);
+      const to = neighbors.splice(i, 1)[0];
+      if (to < 0 || to >= 25 || seen.has(to)) continue;
+      gaps.add(Math.min(cell, to) * 25 + Math.max(cell, to));
+      carve(to);
+    }
+  }
+  carve(22);
+  const walls = [
+    [-80, 0, 5, 85],
+    [0, -80, 85, 5],
+  ];
+  for (let i = 0; i < 25; i++) {
+    const x = (i % 5) * 32 - 64,
+      y = Math.floor(i / 5) * 32 - 64;
+    if (!gaps.has(i * 25 + i + 1)) walls.push([x + 16, y, 5, 21]);
+    if (i !== 22 && !gaps.has(i * 25 + i + 5)) walls.push([x, y + 16, 21, 5]);
+  }
+  return (h.walls = walls);
+}
+function collideLandmark(actor) {
+  if (actor === p && transit) return;
+  const i = Math.round(actor.x / districtSize),
+    j = Math.round(actor.y / districtSize);
+  const h = district(i, j)[0];
+  if (!h || h.kind !== -1 || Math.abs(actor.y - h.y) > 108) return;
+  if (h.site === 'maze' && Math.abs(actor.x - h.x) < 108) {
+    for (const [x, y, w, v] of mazeWalls(h)) {
+      const dx = actor.x - h.x - x,
+        dy = actor.y - h.y - y;
+      const mx = w + 7 - Math.abs(dx),
+        my = v + 7 - Math.abs(dy);
+      if (mx <= 0 || my <= 0) continue;
+      if (mx < my) actor.x += dx < 0 ? -mx : mx;
+      else actor.y += dy < 0 ? -my : my;
+    }
+  }
+}
+function drawSite(g, o) {
+  const used = spent.has(o.key),
+    near = dist(p, o) <= 150;
+  const ink = '#20203c',
+    b = (x, y, w, h, c) => rect(g, x, y, w, h, c);
+  g.save();
+  g.translate(o.x, o.y);
+  if (o.site === 'maze') {
+    b(-84, -84, 168, 168, '#70513a');
+    b(-79, -79, 158, 159, '#d8ae76');
+    for (const [x, y, w, h] of mazeWalls(o)) {
+      b(x - w, y - h, w * 2, h * 2, '#133b39');
+      b(x - w + 1, y - h - 3, w * 2 - 2, h * 2, '#227542');
+      b(x - w + 2, y - h - 3, w * 2 - 4, h * 2 - 4, '#65b538');
+      b(x - w + 2, y - h - 3, w * 2 - 4, 2, '#b1dc41');
+    }
+  } else if (o.site === 'tunnel') {
+    for (let i = 0; i < 6; i++) {
+      const r = 39 - i * 5;
+      b(-r, -8 - i * 7, r * 2, 9, ink);
+      b(-r + 2, -7 - i * 7, r * 2 - 4, 6, i % 2 ? '#8c7c73' : '#9f9286');
+    }
+    disk(g, 0, -10, 16, ink);
+    b(-16, -11, 32, 15, ink);
+    b(-12, 2, 24, 4, '#e9bc79');
+    if (near) label(g, 'Entre no túnel', 0, -55, '#fff4c2', 15, 2);
+  } else if (o.site === 'camp') {
+    pixoval(g, 0, -8, 66, 35, '#dec48d');
+    for (let r = 0; r < 20; r++) {
+      b(-35 - r, -39 + r * 2, r * 2 + 2, 3, ink);
+      b(-34 - r, -38 + r * 2, r * 2, 2, '#c04d28');
+      if (r > 6) b(-35 - r / 2, -37 + r * 2, r, 2, '#552835');
+    }
+    for (let n = 0; n < 8; n++)
+      disk(g, 33 + 12 * Math.cos(n * 0.78), -4 + 6 * Math.sin(n * 0.78), 4, '#574653');
+    glow(g, 33, -11, 26, 1, 0.9);
+    stamp(g, 'flame', 1, 33, -14, 23 + 2 * Math.sin(clock * 10));
+  } else {
+    pixoval(g, 0, -1, 60, 38, '#555077');
+    pixoval(g, 0, -1, 54, 34, '#9188a4');
+    for (const x of [-38, 38])
+      for (const y of [-22, 20]) {
+        const h = y < 0 ? 42 : 26;
+        b(x - 8, y - h, 16, h, ink);
+        b(x - 6, y - h + 1, 12, h - 3, '#847f99');
+        b(x - 5, y - h + 2, 3, h - 8, '#b8b1c3');
+        b(x - 11, y - h, 22, 8, ink);
+        b(x - 9, y - h + 2, 18, 4, '#d8cfe4');
+        if (!used) stamp(g, 'gem', 3, x, y - h / 2, 10);
+      }
+  }
+  if (o.site !== 'tunnel') {
+    b(-10, -10, 20, 15, ink);
+    b(-8, -8, 16, 11, '#ad512e');
+    if (!used) {
+      glow(g, 0, -3, 26, 6, 0.66);
+      b(-9, -6, 18, 4, '#ffa929');
+      b(-2, -6, 4, 8, '#fffe9b');
+    } else b(-9, -10, 18, 9, '#321f32');
+    if (near && !used) label(g, siteName(o), 0, o.site === 'maze' ? -102 : -70, '#fff4c2', 16, 2);
+  }
+  if (visit?.key === o.key) {
+    b(-22, 10, 44, 6, ink);
+    b(-21, 11, (42 * visit.t) / (o.site === 'tunnel' ? 0.4 : 0.6), 4, '#ffe768');
+  }
+  g.restore();
 }
 const roofs = new Map();
 function roofImage(snow) {
@@ -41,6 +217,10 @@ function roofImage(snow) {
 function paintCabins(g, actors) {
   for (let h of fieldPoints) {
     if (h.kind !== -1 || Math.abs(h.x - p.x) > W / 2 + 94 || Math.abs(h.y - p.y) > H / 2 + 160) continue;
+    if (h.site !== 'cottage') {
+      drawSite(g, h);
+      continue;
+    }
     if (insideCabin(h)) paintCabin(g, h);
     else actors.push({ type: 'cabin', x: h.x, y: h.y, site: h });
   }
@@ -65,7 +245,7 @@ function paintCabin(g, h) {
       box(x - 3, 3, 5, 4, j === 1 ? '#ffd450' : '#ff7891');
     }
   }
-  let near = dist(p, h) < 135,
+  let near = dist(p, h) < 150,
     inside = insideCabin(h);
   if (!inside) {
     const behind = (o) => Math.abs(o.x - h.x) < 71 && o.y < h.y && o.y > h.y - 121;
@@ -131,7 +311,7 @@ function paintCabin(g, h) {
     label(g, used ? 'Visitada' : h.clinic ? 'Restaurar PV' : 'Abrir baú', 0, -111, '#fff2b5', 16, 2);
     if (!used) {
       box(-24, -102, 48, 6, '#23213a');
-      box(-23, -101, (visit?.t || 0) * 92, 4, '#fbde59');
+      box(-23, -101, ((visit?.t || 0) * 46) / 0.6, 4, '#fbde59');
     }
   }
   g.restore();

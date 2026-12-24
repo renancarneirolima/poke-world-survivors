@@ -49,7 +49,12 @@ function boostHit(key) {
   return hasPath(key, 'force') ? 1.3 : 1;
 }
 function paceOf(key) {
-  return hasPath(key, 'tempo') ? 0.78 : 1;
+  const cd = 1 + (p.cooldown || 0) - 0.08 * (p.speed || 0);
+  return (
+    (cd >= 0.7 ? cd : 0.7 + 0.5 * (cd - 0.7)) *
+    (hasPath(key, 'tempo') ? 0.78 : 1) *
+    (p.buffs?.[9] > clock ? 0.85 : 1)
+  );
 }
 function forkChoices(key, rank) {
   if (rank === 4) return routes[key];

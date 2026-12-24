@@ -5,7 +5,7 @@ function radarBounds(large = false) {
     h = large ? 396 : w;
   const x = large ? 0 : W - w - 10,
     y = large ? 0 : 61;
-  return { x, y, w, h, X: x + w / 2, Y: y + h / 2, scale: large ? 5 : Math.max(1120, W * 1.3, H * 1.2) / w };
+  return { x, y, w, h, X: x + w / 2, Y: y + h / 2, scale: large ? 5 : Math.max(1664, W * 1.3, H * 1.2) / w };
 }
 function radarHit(x, y) {
   const b = radarBounds();
@@ -19,20 +19,20 @@ function mapCoord(b, o, pin = false) {
 }
 function mapName(o) {
   if (o.kind === -2) return 'Farol · defenda por 7 s';
-  if (o.kind === -1) return o.clinic ? 'Enfermaria' : 'Casa do baú';
+  if (o.kind === -1) return siteName(o);
+  if (o.key?.startsWith('prop/')) return ['Bola de item', 'Árvore de frutas', 'Mato alto'][o.kind];
   if (o.kind >= 0) return supplies[o.kind][0];
   return biomeAt(o.x, o.y).name;
 }
 function pinAt(point) {
   let sites = [...fieldPoints, ...fieldDrops].filter((o) => !spent.has(o.key) && dist(o, point) < 75);
   sites.sort((a, b) => dist(a, point) - dist(b, point));
-  waypoint = sites[0] || point;
+  waypoint = sites[0] || props.find((o) => o.hp && dist(o, point) < 28) || point;
 }
 function checkPin() {
   if (
     waypoint &&
     (spent.has(waypoint.key) ||
-      waypoint.expires <= clock ||
       dist(p, waypoint) < 22 ||
       (waypoint.expires && !fieldDrops.includes(waypoint)))
   )
@@ -70,6 +70,13 @@ function mapSite(g, o, x, y, large) {
     rect(g, -2, 0, 5, 3, '#e74948');
     rect(g, -4, -6, 9, 3, '#28304c');
     disk(g, 0, -6, 2.5, used ? '#fbe156' : '#55edff');
+  } else if (o.kind === -1 && o.site !== 'cottage') {
+    disk(g, 0, 0, large ? 10 : 4, '#131b38');
+    const [icon, k] = { tunnel: ['ring', 5], maze: ['leaf', 0], ruins: ['gem', 3], camp: ['flame', 1] }[
+      o.site
+    ];
+    if (used) g.globalAlpha = 0.5;
+    stamp(g, icon, k, 0, 0, large ? 19 : 9);
   } else if (o.kind === -1) {
     let k = large ? 2 : 1;
     g.scale(k, k);
@@ -106,10 +113,8 @@ function drawRadar(g, large = false) {
   for (let j = 0; j < h; j += pitch)
     for (let i = 0; i < w; i += pitch) {
       const a = p.x + (i - w / 2) * scale,
-        v = p.y + (j - h / 2) * scale,
-        m = biomeAt(a, v);
-      let forest = seed(Math.floor(a / 113), Math.floor(v / 117));
-      let c = pathAt(a, v) < 33 ? m.p[1] : forest < 0.17 ? m.b[2] : m.g[forest < 0.54 ? 1 : 0];
+        v = p.y + (j - h / 2) * scale;
+      const c = terrainRadar(a, v);
       rect(g, x + i, y + j, pitch, pitch, c);
     }
   rect(g, x, y, w, h, '#171d4148');
@@ -126,6 +131,13 @@ function drawRadar(g, large = false) {
       disk(g, a, v, large ? 2 : 1, '#ff5b69');
     }
   }
+  if (large)
+    for (const o of props) {
+      if (!o.hp) continue;
+      const pos = mapCoord(b, o);
+      disk(g, pos.x, pos.y, 5, '#1b1c3d');
+      stamp(g, ['orb', 'seed', 'leaf'][o.kind], [4, 2, 0][o.kind], pos.x, pos.y, 10);
+    }
   for (let o of [...fieldPoints, ...fieldDrops]) {
     let pos = mapCoord(b, o);
     if (pos.x > x - 6 && pos.y > y - 6 && pos.x < x + w + 6 && pos.y < y + h + 6)
@@ -177,7 +189,11 @@ function openMap() {
         ' · ' +
         Math.round(dist(waypoint, p) / 10) +
         ' m' +
-        (waypoint.kind >= 0 ? ' · ' + supplies[waypoint.kind][3] : '')
+        (waypoint.key?.startsWith('prop/')
+          ? ' · Acerte ' + waypoint.hp + '×'
+          : waypoint.kind >= 0
+            ? ' · ' + supplies[waypoint.kind][3]
+            : '')
       : 'Toque no mapa para marcar seu destino.';
     $('#erasePin').disabled = !waypoint;
   }

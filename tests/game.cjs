@@ -27,7 +27,7 @@ files.push(
   'kalos-alola',
   'galar-paldea',
 );
-files.push('field', 'world', 'cabins', 'beacons', 'map', 'climate');
+files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -204,10 +204,10 @@ resetField()
 const site=fieldPoints.find(o=>o.x===-176)
 p.x=site.x;p.y=site.y
 updateField(.01)
-assert.equal(p.buffs[1],16)
-p.x+=4000;updateField(.01);clock=3;p.x-=4000;updateField(.01);assert.equal(p.buffs[1],16)
+assert.equal(p.buffs[1],21)
+p.x+=4000;updateField(.01);clock=3;p.x-=4000;updateField(.01);assert.equal(p.buffs[1],21)
 gift(0);gift(5);gift(6);gift(3)
-assert.equal(p.hp,50);assert.equal(p.xp,needXP());assert.equal(p.prizes,1);assert.equal(p.ult,0)
+assert.equal(p.hp,75);assert.equal(p.xp,needXP());assert.equal(p.prizes,1);assert.equal(p.ult,0)
 `);
 console.log('OK · bônus do mapa e coleta única');
 
@@ -222,7 +222,7 @@ for(let i=0;i<2;i++){
  p.dash={};updateField(1);assert(!spent.has(h.key))
  p.dash=null;updateField(.2);assert(!spent.has(h.key))
  p.y+=110;updateField(.5);p.y-=110;updateField(.26);assert(!spent.has(h.key))
- updateField(.3);assert(spent.has(h.key))
+ updateField(.36);assert(spent.has(h.key))
  updateField(1);assert.equal(p.prizes,1)
 }
 assert.equal(p.hp,100);assert.equal(p.ult,0)
@@ -406,3 +406,29 @@ for(let x=-280;x<=280;x+=10)assert(!terrainBlocked(x,0,8))
 walkTerrain(0,1);assert.equal(p.x,142)
 `);
 console.log('OK · regiões por semente e área inicial transitável');
+
+run(`function burst(){};mapSeed=284;clock=2;W=800;H=506;p={x:0,y:0,hp:100,max:100};resetField();
+let berryTree
+for(let i=0;i<200&&!berryTree;i++){
+ p.x=800*i;refreshProps()
+ berryTree=props.find(o=>o.kind===1)
+}
+assert(berryTree);hitProps(berryTree.x,berryTree.y,8);hitProps(berryTree.x,berryTree.y,8);assert.equal(berryTree.hp,2)
+clock+=.21;hitProps(berryTree.x,berryTree.y,8); clock+=.21;sliceProps(berryTree.x-30,berryTree.y,berryTree.x+30,berryTree.y,2);assert.equal(berryTree.hp,0);assert.equal(fieldDrops.length,1)
+p.x+=10000;refreshProps();p.x-=10000;refreshProps();assert(!props.some(o=>o.key===berryTree.key))
+let j=0,counters=[0,0,0],sites={}
+for(let i=10;i<100010;i++){const o=propSpot(i,-2,'route');if(o){j++;counters[o.kind]++}
+const h=district(i,3)[0];if(h?.site)sites[h.site]=(sites[h.site]||0)+1}
+assert(Object.keys(sites).length===5)
+assert(j>21000&&j<23000)
+let tunnel,maze
+for(let i=0;i<200&&!(tunnel&&maze);i++){
+ let h=district(i,6)[0]
+ if(h?.site==='maze')maze=h
+ if(h?.site==='tunnel')tunnel=h
+}
+assert(tunnel&&maze)
+p.x=tunnel.x;p.y=tunnel.y;updateField(.4);assert(transit);updateField(1.3);assert.equal(transit,null);assert.equal(p.x,tunnel.x+142);assert.equal(p.y,tunnel.y+14)
+assert.equal(mazeWalls(maze).length,27)
+assert.equal(supplyWeight(7,0,450),5.5);gift(10);p.hp=0;assert(tryRevive());assert.equal(p.hp,50);assert.equal(p.inv,2)`);
+console.log('OK · objetos, probabilidades, túneis, labirintos e Revive');

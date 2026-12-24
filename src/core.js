@@ -140,7 +140,7 @@ function begin() {
   familyBonus();
   clock = spawn = seq = shake = kills = 0;
   nextWave = 20;
-  magnet = 15;
+  magnet = Infinity;
   boss = blast = null;
   effects = [];
   delayed = [];
@@ -198,7 +198,7 @@ function spawnWild(big = false, a = Math.random() * TAU, range, override) {
 function damage(o, d, k, crit = false, special = false, element = k) {
   if (o.hp <= 0) return;
   if (o === p) {
-    if (p.inv > 0) return;
+    if (p.inv > 0 || p.buffs?.[4] > clock) return;
     if (p.thornsUntil > clock) p.retaliate?.();
     if (p.guardUntil > clock) d *= 0.54;
     p.inv = [0.85, 0.68, 0.55][difficulty];
@@ -213,13 +213,14 @@ function damage(o, d, k, crit = false, special = false, element = k) {
         climateFactor(element) *
         (element === starter % 3 ? 1 + 0.09 * p.item : 1) *
         p.power *
-        (p.buffs?.[1] > clock ? 1.35 : 1) *
+        (p.buffs?.[1] > clock ? 1.5 : 1) *
         (1 + 0.14 * p.band) *
         (crit ? 1.65 : 1),
     );
     if (o.big) d = Math.min(special ? 350 : 58, d);
   }
   o.hp -= d;
+  if (o === p && o.hp <= 0) tryRevive();
   if (o.elite) eliteWarning(o);
   o.flash = 0.14;
   numbers.push({
@@ -238,9 +239,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     dropCrystal(o);
     if (o.shiny) grantPrize('Shiny derrotado · Escolha uma carta');
     else if (o.elite) eliteDrop(o);
-    if (kills % (difficulty === 0 ? 43 : 58 + Math.min(5, tier) * (difficulty === 2 ? 15 : 10)) === 0)
-      loot.push({ x: o.x + 12, y: o.y - 5, kind: 1 });
-    if (kills % 103 === 0) loot.push({ x: o.x - 12, y: o.y - 5, kind: 2 });
+    wildDrop(o);
   }
 }
 function shoot(o, a, k, d, speed, r, pierce, arc = 0) {
@@ -437,6 +436,7 @@ function project(dt) {
     if (b.arc) {
       if (b.age >= b.arc) {
         let radius = 50 * areaScale() * (hasPath('ball', 'splash') ? 1.35 : 1);
+        hitProps(b.x, b.y, radius);
         burst(b.x, b.y, b.k, radius, 18);
         let last = null;
         for (let e of en)
@@ -472,6 +472,7 @@ function project(dt) {
       }
       continue;
     }
+    sliceProps(b.x - b.vx * dt, b.y - b.vy * dt, b.x, b.y, b.r);
     for (let e of en)
       if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r) {
         b.hit.add(e.uid);
@@ -584,11 +585,11 @@ function opponents(dt) {
 }
 function collect(dt) {
   let all = clock > magnet;
-  if (all) magnet = clock + 15;
+  if (all) magnet = Infinity;
   loot = loot.filter((l) => {
     let d = dist(l, p);
     if (d < 13) {
-      if (!l.kind) p.xp += (l.value || 1) * (p.buffs[2] > clock ? 2 : 1);
+      if (!l.kind) p.xp += (l.value || 1) * growthRate() * (p.buffs[2] > clock ? 2 : 1);
       else if (l.kind === 1) {
         heal([14, 10, 8][difficulty]);
       } else {
@@ -597,7 +598,7 @@ function collect(dt) {
       }
       return false;
     }
-    if (d < 84 + p.pull * 32 || all || l.pull) {
+    if (d < pickupRadius() || all || l.pull) {
       l.pull = true;
       let v = Math.min(1, (dt * (380 + d * 1.4)) / d);
       l.x += (p.x - l.x) * v;

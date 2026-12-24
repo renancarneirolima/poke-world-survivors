@@ -6,10 +6,11 @@ const recipeItems = {
   trail: 'clay',
   wisp: 'item',
   bolt: 'pull',
-  ice: 'clay',
-  dragon: 'lens',
+  ice: 'frost',
+  dragon: 'fang',
 };
 function resultName(key) {
+  if (techniques[key]) return techniques[key].result;
   const k = starter % 3;
   return {
     basic: finals[k],
@@ -17,12 +18,13 @@ function resultName(key) {
     ball: ['Bullet Seed', 'Searing Shot', 'Aqua Jet'][k],
     trail: ['Grass Pledge', 'Raging Fury', 'Water Pledge'][k],
     wisp: 'Inferno',
-    bolt: 'Thunder',
+    bolt: 'Thunderbolt',
     ice: 'Blizzard',
     dragon: 'Outrage',
   }[key];
 }
 function technique(key) {
+  if (techniques[key]) return techniques[key].detail;
   return {
     basic: [
       'Uma tempestade de folhas curvas corta vários alvos.',

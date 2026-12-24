@@ -925,3 +925,42 @@ aside button.reel {
     font-size: 16px;
   }
 }
+
+.b10 {
+  background: #747382;
+}
+.b11 {
+  background: #ab483a;
+}
+.b12 {
+  background: #a27842;
+}
+.b13 {
+  background: #bb5186;
+}
+.b14 {
+  background: #48405d;
+}
+.b15 {
+  background: #707da0;
+}
+.b16 {
+  background: #759a3c;
+}
+.b17 {
+  background: #93794e;
+}
+.b18 {
+  background: #bd699c;
+}
+.trades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 9px;
+}
+.trades button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 20px;
+}

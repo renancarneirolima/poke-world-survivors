@@ -55,7 +55,7 @@ function info(key) {
         : 'Deixa um fogo-fátuo que atira sozinho no inimigo mais próximo. Pode queimar.',
     ],
     bolt: [
-      'Thunderbolt',
+      'Shock Wave',
       'star',
       6,
       l
@@ -63,7 +63,7 @@ function info(key) {
         : 'Uma descarga elétrica salta entre três inimigos próximos.',
     ],
     ice: [
-      'Icy Wind',
+      'Ice Shard',
       'wing',
       2,
       l
@@ -71,7 +71,7 @@ function info(key) {
         : 'Dispara cristais em todas as direções e reduz a velocidade dos inimigos atingidos.',
     ],
     dragon: [
-      'Dragon Pulse',
+      'Dragon Breath',
       'beam',
       3,
       l ? 'Aumenta o dano do pulso em 13.' : 'Um pulso violeta atravessa até 12 inimigos em linha reta.',
@@ -84,7 +84,9 @@ function info(key) {
     lens: ['Scope Lens', 'star', 4, '+5 pontos percentuais de chance de crítico nos disparos diretos.'],
     hp: ['Vitalidade', 'heart', 4, 'Recupera 55 PV e aumenta a vida máxima em 15.'],
   };
-  let [name, symbol, type, description] = list[key],
+  const custom = techniques[key];
+  if (custom) list[key] = [custom.name, custom.icon, custom.k, custom.text];
+  let [name, symbol, type, description] = list[key] || trinkets[key],
     passive = gear.includes(key) || key === 'hp';
   if (boost) {
     name = resultName(key);
@@ -93,13 +95,7 @@ function info(key) {
   return { name, symbol, type, description, passive, lv: passive ? (key === 'hp' ? 0 : p[key] || 0) : l };
 }
 function tag(k) {
-  return (
-    '<em class="badge b' +
-    k +
-    '">' +
-    ['GRASS', 'FIRE', 'WATER', 'DRAGON', 'POISON', 'FLYING', 'ITEM', 'GHOST', 'ELECTRIC', 'ICE'][k] +
-    '</em>'
-  );
+  return '<em class="badge b' + k + '">' + tags[k] + '</em>';
 }
 function slot(key) {
   let a = info(key);
@@ -119,6 +115,7 @@ function draft(initial = false, prize = false, previous = []) {
 function rankText(card) {
   let { key, gain, free } = card;
   if (card.evolve) return 'EVOLUÇÃO';
+  if (canReplace(card.key)) return 'TROCAR';
   if (key === 'hp') return '+ PV';
   if (free) return '✦ SHINY · GRÁTIS';
   if (unlockAt(card)) return (gain === 2 ? 'RARA +2 · ' : '') + 'NV. ' + unlockAt(card) + ' · ESCOLHA';
@@ -174,7 +171,7 @@ function renderOffer() {
             a.description +
             sub +
             '</span>' +
-            tag(a.passive ? 6 : ({ bolt: 8, ice: 9, wisp: 1 }[key] ?? a.type)) +
+            tag(a.passive ? 6 : (techniques[key]?.tag ?? { bolt: 8, ice: 9, wisp: 1 }[key] ?? a.type)) +
             '</button>'
           );
         })
@@ -196,6 +193,7 @@ function highlight(i) {
 }
 function take(i) {
   if (mode !== 'pick' || !opts[i]) return;
+  if (!offer.branch && canReplace(offer.cards[i].key)) return swapPrompt(i);
   let choice;
   if (offer.branch) {
     choice = offer.branch.options[i][0];
@@ -233,9 +231,8 @@ function evolution() {
       p.lv +
       '</h3><p>' +
       formSummary() +
-      (p.form === 1
-        ? '<br>Dragon Pulse liberado!'
-        : '<br>Forma final · ' + base[starter % 3] + ' pode evoluir para ' + finals[starter % 3] + '.') +
+      '<br>' +
+      newlyLearned() +
       '</p><button class="go" onclick="draft(false)">Escolher melhoria ▶</button>',
   );
 }
@@ -261,17 +258,19 @@ function buildRow(key) {
   const choices = (p.mods[key] || [])
     .map((id, i) => forkChoices(key, i === 0 ? 4 : 7).find((f) => f[0] === id)?.[1])
     .filter(Boolean);
-  let detail = evo
-    ? '★ Evoluído'
-    : readyFor(key)
-      ? 'Evolução pronta'
-      : a.lv +
-        '/8 + ' +
-        info(item).name +
-        (p[item] ? ' ✓' : '') +
-        (key === 'basic' && p.form < 2 ? ' + ' + third[starter] : '') +
-        ' → ' +
-        resultName(key);
+  let detail = !item
+    ? 'Assinatura · ' + a.lv + '/8 · Especializações'
+    : evo
+      ? '★ Evoluído'
+      : readyFor(key)
+        ? 'Evolução pronta'
+        : a.lv +
+          '/8 + ' +
+          info(item).name +
+          (p[item] ? ' ✓' : '') +
+          (key === 'basic' && p.form < 2 ? ' + ' + third[starter] : '') +
+          ' → ' +
+          resultName(key);
   return (
     '<div class="build-row">' +
     slot(key) +
@@ -494,6 +493,7 @@ function keydown(e) {
     if (k === ' ') superMove();
   } else if (k === 'escape') {
     if (mode === 'evo') draft(false);
+    else if (mode === 'swap') renderOffer();
     else if (mode === 'leave') resume();
     else menu();
   } else if (k === 'enter') ui.querySelector('.go')?.click();

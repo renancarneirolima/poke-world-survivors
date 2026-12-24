@@ -228,6 +228,8 @@ function playfield(g) {
       rect(g, e.x - 19, y, 38, 6, '#172234');
       rect(g, e.x - 18, y + 1, 36 * clamp(e.hp / e.max, 0, 1), 4, '#61df69');
     }
+    if (e.bud) stamp(g, 'seed', 0, e.x - s * 0.32, e.y - s * 0.42, 14);
+    if (me && p.guardUntil > clock) stamp(g, 'ring', 2, e.x, e.y, s * 1.55, clock * 9);
     if (!me) ailmentIcon(g, e, s);
     if (e.big) stamp(g, 'star', 6, e.x, e.y - s * 0.54, 18);
   }

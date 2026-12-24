@@ -16,6 +16,7 @@ const files = [
   'specials',
   'survival',
 ];
+files.push('families', 'techniques', 'kanto');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -45,7 +46,7 @@ console.log('OK · XP, cristais e evolução dos 27 parceiros');
 
 run(`
 for(starter=0;starter<27;starter++){
- p={lv:1,hp:100,max:100,moves:{basic:1},evolved:{},form:0}
+ p={lv:1,hp:100,max:100,moves:{[opening()]:1},evolved:{},form:0}
  for(let k of gear)p[k]=0
  let first=rollOffer(true)
  assert.equal(first.cards.length,3)
@@ -54,7 +55,7 @@ for(starter=0;starter<27;starter++){
   let offer=lv===1?first:rollOffer(false,lv%11===0)
   assert.equal(new Set(offer.cards.map(c=>c.key)).size,offer.cards.length)
   for(const c of offer.cards)if(c.key!=='hp')assert(levelOf(c.key)+c.gain<=capFor(c.key))
-  applyCard(offer.cards[0])
+  let chosen=offer.cards.find(c=>!canReplace(c.key));if(chosen)applyCard(chosen)
   assert(Object.keys(p.moves).length<=6)
  }
 }
@@ -112,7 +113,7 @@ console.log('OK · queimadura, veneno, lentidão e empurrão');
 run(`
 p={lv:12,hp:100,max:100,form:1,moves:{basic:1,orbit:1,ball:1,trail:1,wisp:1},evolved:{}}
 for(let k of gear)p[k]=0
-assert(rollOffer(false).cards.some(c=>c.key==='dragon'))
+assert(rollOffer(false).cards.some(c=>freshMoves().includes(c.key)))
 applyCard({key:'dragon',gain:1})
 let choices=remainingChoices([{key:'dragon'},{key:'bolt'},{key:'speed'}],0)
 assert.equal(choices.length,1);assert.equal(choices[0].key,'speed')
@@ -147,3 +148,27 @@ assert.equal(specialName(0,0),'Grass Knot')
 assert.equal(specialName(2,6),'Solar Blade')
 `);
 console.log('OK · especiais por forma');
+
+run(`
+let signatures=new Set()
+for(const id of Object.keys(families)){
+ starter=+id
+ let line=families[id]
+ assert(!signatures.has(opening()));signatures.add(opening())
+ assert.equal(line.sets.map(x=>x.length).join(','),'6,2,2')
+ p={moves:{[opening()]:1},form:0,mods:{},evolved:{},lv:1,hp:100,max:100}
+ familyBonus()
+ assert(!rollOffer(true).cards.some(c=>c.key===opening()))
+ for(const form of [0,1,2]){
+   p.form=form
+   p.lv=[1,12,28][form]
+   assert.equal(new Set(learnableMoves()).size,6+2*form)
+   for(let key of learnableMoves()){
+     assert(routes[key],names[starter]+' '+key)
+     if(recipeItems[key])assert(gear.includes(recipeItems[key])&&resultName(key)&&technique(key),key)
+   }
+   if(form)assert(rollOffer(false).cards.some(c=>freshMoves().includes(c.key)))
+ }
+}
+console.log('OK · '+signatures.size+' assinaturas, estágios e receitas')
+`);

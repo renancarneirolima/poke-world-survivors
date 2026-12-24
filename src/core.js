@@ -107,7 +107,7 @@ function begin() {
     speed: 0,
     band: 0,
     pull: 0,
-    moves: { basic: 1 },
+    moves: { [opening()]: 1 },
     evolved: {},
     mods: {},
     jet: null,
@@ -133,6 +133,7 @@ function begin() {
     wisp: 0,
     dash: null,
   };
+  familyBonus();
   clock = spawn = seq = shake = kills = 0;
   nextWave = 20;
   magnet = 15;
@@ -192,6 +193,7 @@ function damage(o, d, k, crit = false, special = false) {
   if (o.hp <= 0) return;
   if (o === p) {
     if (p.inv > 0) return;
+    if (p.guardUntil > clock) d *= 0.54;
     p.inv = [0.85, 0.68, 0.55][difficulty];
     d = Math.ceil(d * [0.8, 1, 1.15][difficulty]);
     shake = 2.4;
@@ -285,7 +287,7 @@ function auto(target, dt) {
   let k = starter % 3,
     l = p.moves.basic,
     evo = !!p.evolved.basic;
-  if (target && p.cd <= 0) {
+  if (l && target && p.cd <= 0) {
     p.cd = (paceOf('basic') * [0.74, 0.58, 0.49][k]) / (1 + 0.014 * p.lv + 0.05 * (l - 1));
     if (evo && k === 1) p.cd = 0.98 * paceOf('basic');
     let a = angle(p, target);
@@ -319,6 +321,7 @@ function auto(target, dt) {
       burst(p.x + 17 * Math.cos(a), p.y + 17 * Math.sin(a), k, 6, 3);
     });
   }
+  runTechniques(target);
   updateFire(dt);
   extraAttacks(dt, target);
   let m = p.moves;
@@ -396,6 +399,13 @@ function orbitRadius() {
 function project(dt) {
   for (let b of shots) {
     b.age += dt;
+    if (b.returnAt && b.age >= b.returnAt) {
+      b.returnAt = 0;
+      b.hit.clear();
+      b.angle = angle(b, p);
+      b.vx = Math.cos(b.angle) * 252;
+      b.vy = Math.sin(b.angle) * 252;
+    }
     if (b.ultimate && b.k === 0) {
       b.angle += b.turn * dt * 2.8;
       b.vx = Math.cos(b.angle) * 318;
@@ -445,8 +455,9 @@ function project(dt) {
           e.chill = clock + 1.45 + (hasPath('ice', 'stay') ? 1.5 : 0);
           if (b.freeze === 2 && !e.big) e.frozen = clock + 0.73;
         }
-        damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens);
-        if (!b.freeze) inflict(e, b.k === 5 ? 1 : b.k, b.ignite === true);
+        if (b.impact) b.impact(e);
+        else damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens);
+        if (!b.freeze && !b.impact) inflict(e, b.k === 5 ? 1 : b.k, b.ignite === true);
         burst(b.x, b.y, b.k, 9, 3);
 
         if (--b.pierce === 0) {
@@ -463,6 +474,7 @@ function danger(x, y, r, delay, k = 4) {
 function opponents(dt) {
   for (let e of en) {
     if (e.hp <= 0) continue;
+    tickFoe(e);
     updateAilment(e);
     if (e.hp <= 0) continue;
     if (e.frozen > clock) {

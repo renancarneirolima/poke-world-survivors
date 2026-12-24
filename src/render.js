@@ -209,7 +209,7 @@ function playfield(g) {
       continue;
     }
     let me = e === p,
-      s = me ? 32 + p.form * 6 : e.big ? 65 : e.elite ? 39 : 27;
+      s = me ? 32 + p.form * 6 : e.big ? 65 : e.elite ? 39 : e.heavy ? 32 : 27;
     if (e.x < l - 70 || e.y < u - 70 || e.x > l + W + 70 || e.y > u + H + 70) continue;
     oval(g, e.x, e.y + s * 0.39, s * 0.41, s * 0.145, '#20234947');
     if (me) oval(g, e.x, e.y + 3, 36, 25, '#ffffff33');

@@ -43,6 +43,7 @@ function startSurvival() {
   chunks.clear();
   biome = biomeAt(0, 0);
   nextBoss = 150;
+  waveIndex = 0;
   nextElite = 42;
   defeated = 0;
   endless = false;
@@ -122,9 +123,7 @@ function schedule(dt) {
     spawn = (boss ? 1.65 : 1) / ([0.83, 1, 1.23][difficulty] * rate);
   }
   if (clock >= nextWave) {
-    let a = Math.random() * TAU,
-      n = Math.min(23, 10 + 2 * difficulty + tier);
-    for (let j = 0; j < n && en.length < cap; j++) spawnWild(false, a + (TAU * j) / n, 245 + Math.random() * 36);
+    wave(cap);
     if (!boss) {
       danger(p.x, p.y, 47, 1.24);
       if (tier > 0) {
@@ -136,7 +135,7 @@ function schedule(dt) {
   }
   if (clock >= nextElite) {
     let a = Math.random() * TAU,
-      e = spawnWild(false, a, 265, eliteIds[biome.id]);
+      e = spawnWild(false, a, entranceDistance(a), eliteIds[biome.id]);
     e.elite = true;
     e.shot = true;
     e.hp = e.max = Math.round(e.max * 5);

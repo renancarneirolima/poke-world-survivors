@@ -158,8 +158,8 @@ function begin() {
   draft(true);
 }
 function spawnWild(big = false, a = Math.random() * TAU, range, override) {
-  let r = range || Math.min(404, Math.min(W, H) * 0.64 + 54);
-  let id = override || pickRandom(wilds[biome.id]);
+  let r = range || entranceDistance(a);
+  let id = override || habitat(p.x + r * Math.cos(a), p.y + r * Math.sin(a));
   if (!available.has(id)) preload(id);
   let e = {
     x: p.x + r * Math.cos(a),
@@ -186,6 +186,7 @@ function spawnWild(big = false, a = Math.random() * TAU, range, override) {
       : 17 + Math.min(45, clock * 0.14) + pressure * (13 + Math.min(7, pressure * 1.4))) *
       [0.8, 1, 1.2][difficulty],
   );
+  roleFor(e);
   en.push(e);
   return e;
 }
@@ -485,15 +486,13 @@ function opponents(dt) {
     }
     let d = dist(e, p),
       a = angle(e, p);
-    if (d > Math.max(630, W * 0.6, H * 0.6)) {
-      let side = e.big ? -1 : 1;
-      let r = clamp(Math.min(W, H) * 0.81, 330, 480);
-      e.x = p.x + side * r * Math.cos(a);
-      e.y = p.y + side * r * Math.sin(a);
+    if (d > Math.hypot(W / 2 + 80, H / 2 + 80) + 130) {
+      relocate(e);
+      d = dist(e, p);
       a = angle(e, p);
-      d = r;
     }
-    e.angle = a;
+    let move = pursuit(e, d, a);
+    e.angle = move;
     e.moving = d > 10;
     if (e.dash) {
       let z = e.dash;
@@ -509,8 +508,8 @@ function opponents(dt) {
     }
     if (e.moving) {
       let speed = e.s * (e.chill > clock ? (e.big ? 0.8 : 0.48) : 1);
-      e.x += Math.cos(a) * speed * dt;
-      e.y += Math.sin(a) * speed * dt;
+      e.x += Math.cos(move) * speed * dt;
+      e.y += Math.sin(move) * speed * dt;
     }
     if (d < e.r + 13 && !e.cast) basicHit(e);
     tickPose(e, dt);

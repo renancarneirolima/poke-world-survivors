@@ -16,7 +16,16 @@ const files = [
   'specials',
   'survival',
 ];
-files.push('families', 'techniques', 'kanto', 'johto-hoenn', 'sinnoh-unova', 'kalos-alola', 'galar-paldea');
+files.push(
+  'hordes',
+  'families',
+  'techniques',
+  'kanto',
+  'johto-hoenn',
+  'sinnoh-unova',
+  'kalos-alola',
+  'galar-paldea',
+);
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -172,3 +181,14 @@ for(const id of Object.keys(families)){
 }
 console.log('OK · '+signatures.size+' assinaturas, estágios e receitas')
 `);
+
+run(`
+for(let [w,h] of [[740,434],[500,880],[1340,440]]) {
+ W=w;H=h
+ for(let i=0;i<360;i++){
+  let a=i*TAU/360,r=entranceDistance(a)
+  assert(Math.abs(r*Math.cos(a))>W/2+34||Math.abs(r*Math.sin(a))>H/2+34)
+ }
+}
+`);
+console.log('OK · entrada das hordas fora da tela');

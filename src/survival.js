@@ -61,6 +61,7 @@ function startSurvival() {
     preload(id);
 }
 function continueEndless() {
+  recordAction('continueEndless');
   endless = true;
   nextBoss = 1200;
 
@@ -71,6 +72,7 @@ function continueEndless() {
   say('Modo sem fim · Arceus aos 20:00', 3);
 }
 function beginBoss() {
+  if (tape && tape.firstBoss == null) tape.firstBoss = clock;
   let index = endless ? 6 : bossTimes.indexOf(nextBoss);
   if (boss) en = en.filter((e) => e !== boss);
   if (index === 5) {

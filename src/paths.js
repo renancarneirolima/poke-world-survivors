@@ -98,6 +98,7 @@ function selectPath(i) {
   highlight(0);
 }
 function backToCards() {
+  recordAction('backToCards');
   delete offer.branch;
   renderOffer();
 }

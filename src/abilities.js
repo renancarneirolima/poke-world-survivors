@@ -7,6 +7,7 @@ let embers = [],
   wisps = [],
   blast = null;
 function heading() {
+  if (playback) return playback.angle;
   let x = stick ? stick.dx : +!!(keys.d || keys.arrowright) - !!(keys.a || keys.arrowleft);
   let y = stick ? stick.dy : +!!(keys.s || keys.arrowdown) - !!(keys.w || keys.arrowup);
   return Math.hypot(x, y) > 0.08 ? Math.atan2(y, x) : null;
@@ -97,15 +98,7 @@ function paintDash(g) {
     let a = (TAU * i) / 26,
       b = r * (0.86 + 0.12 * Math.sin(i * 7)),
       s = (25 + 18 * seed(i, 25)) * (1 - u * 0.65);
-    stamp(
-      g,
-      'flame',
-      1,
-      x + b * Math.cos(a),
-      y + b * Math.sin(a) - 18 * u,
-      s,
-      0.24 * Math.sin(i + clock * 19),
-    );
+    stamp(g, 'flame', 1, x + b * Math.cos(a), y + b * Math.sin(a) - 18 * u, s, 0.24 * Math.sin(i + clock * 19));
   }
   g.globalAlpha = 1;
 }

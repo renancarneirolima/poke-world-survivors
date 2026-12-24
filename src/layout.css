@@ -1150,3 +1150,45 @@ aside button.reel {
   width: 7px;
   height: 12px;
 }
+
+.watching #ui,
+.watching #pause {
+  display: none;
+}
+.watching #world {
+  object-fit: contain;
+}
+#filmbar {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  background: #161c36f5;
+  border: 2px solid #5b688f;
+  border-radius: 14px;
+  padding: 8px 10px;
+  font-size: 18px;
+  white-space: nowrap;
+}
+#filmbar b {
+  color: #ffe17b;
+}
+#filmbar button {
+  font-size: 18px;
+  padding: 4px 9px;
+}
+@media (max-width: 480px) {
+  #filmbar {
+    font-size: 16px;
+    gap: 5px;
+    padding: 5px;
+  }
+  #filmbar button {
+    font-size: 16px;
+    padding: 4px 5px;
+  }
+}

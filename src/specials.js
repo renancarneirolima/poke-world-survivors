@@ -126,6 +126,7 @@ function superMove() {
   if (mode !== 'play' || p.ult > 0 || p.dash) return;
   const kind = specialKind(),
     final = p.form === 2;
+  recordAction('special', heading());
   if (kind === 1) {
     launchDash();
     return comboMove(DASH_TIME);

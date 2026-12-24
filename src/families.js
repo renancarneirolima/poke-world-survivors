@@ -147,18 +147,23 @@ function swapPrompt(index) {
       keys
         .map((k, i) => '<button onclick="trade(' + index + ',' + i + ')">' + slot(k) + info(k).name + '</button>')
         .join('') +
-      '</div><p><button onclick="renderOffer()">Voltar às cartas</button></p>',
+      '</div><p><button onclick="cancelSwap()">Voltar às cartas</button></p>',
     'offer',
   );
+}
+function cancelSwap() {
+  recordAction('cancelSwap');
+  renderOffer();
 }
 function trade(index, i) {
   if (mode !== 'swap') return;
   let card = offer.cards[index];
   let old = (gear.includes(card.key) ? held() : Object.keys(p.moves).filter((k) => k !== opening()))[i];
   if (!old) return;
+  recordAction('trade', index, i);
   forget(old);
   mode = 'pick';
-  take(index);
+  take(index, true);
 }
 function familyBonus() {
   const f = families[starter];

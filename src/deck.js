@@ -120,6 +120,7 @@ function restItem(key) {
 
 function reroll() {
   if (mode !== 'pick' || !p.rerolls || offer.initial || offer.prize) return;
+  recordAction('reroll');
   p.rerolls--;
   draft(false, false, opts);
 }
@@ -163,6 +164,7 @@ function banishCard() {
   if (!p.banishes || mode !== 'pick' || offer.initial || offer.branch || offer.prize) return;
   const card = offer.cards[chosen];
   if (!card || card.evolve || card.key === 'hp') return;
+  recordAction('banish', chosen);
   p.banishes--;
   p.banished.add(card.key);
   offer.cards.splice(chosen, 1);

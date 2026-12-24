@@ -69,6 +69,7 @@ let W,
   ready = false;
 
 function resize() {
+  if (playback) return;
   let ratio = clamp(
     Math.min(innerWidth / 500, innerHeight / (innerWidth > innerHeight && innerHeight >= 600 ? 506 : 434)),
     0.55,
@@ -93,9 +94,12 @@ function say(s, d = 2) {
   msg = s;
   msgUntil = clock + d;
 }
-function begin(runSeed = Math.floor(Math.random() * 1000000000)) {
+function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = false) {
   resetStreams(runSeed);
+  startTape(practice);
   p = {
+    watching: !!playback,
+    training: practice,
     lv: 1,
     xp: 0,
     hp: 100,
@@ -219,6 +223,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
       (p.buffs?.[1] > clock ? 1.5 : 1);
     d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * runRandom())));
   }
+  if (tape) tape[o === p ? 'hpLost' : 'damage'] += Math.min(o.hp, d);
   o.hp -= d;
   if (o === p) {
     senseHit(d);
@@ -480,8 +485,11 @@ function collect(dt) {
   loot = loot.filter((l) => {
     let d = dist(l, p);
     if (d < 13) {
-      if (!l.kind) p.xp += (l.value || 1) * growthRate() * (p.buffs[2] > clock ? 2 : 1);
-      else if (l.kind === 1) {
+      if (!l.kind) {
+        const gained = (l.value || 1) * growthRate() * (p.buffs[2] > clock ? 2 : 1);
+        p.xp += gained;
+        if (tape) tape.xp += gained;
+      } else if (l.kind === 1) {
         heal([14, 10, 8][difficulty]);
       } else {
         magnet = 0;
@@ -508,6 +516,7 @@ function collect(dt) {
   } else advanceLevel();
 }
 function step(dt) {
+  captureStep(dt);
   clock += dt;
   tickFX(dt);
   shake = Math.max(0, shake - dt * 11);

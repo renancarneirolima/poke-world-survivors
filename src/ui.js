@@ -135,6 +135,7 @@ function openBall() {
 }
 function passBall() {
   if (mode === 'pick' && offer.ball) {
+    recordAction('passBall');
     const key = offer.cards[0].key;
     if (gear.includes(key) && canReplace(key)) restItem(key);
     resume();
@@ -260,8 +261,9 @@ function highlight(i) {
   }
   ui.querySelectorAll('.pick').forEach((b, j) => b.classList.toggle('highlight', j === i));
 }
-function take(i) {
+function take(i, fromTrade = false) {
   if (mode !== 'pick' || !opts[i]) return;
+  if (!fromTrade) recordAction('take', i);
   if (!offer.branch && canReplace(offer.cards[i].key)) return swapPrompt(i);
   let choice;
   if (offer.branch) {
@@ -291,6 +293,10 @@ function take(i) {
   burst(p.x, p.y, a.type, 24, 10);
 }
 let evolutionTime = 0;
+function advanceChoice() {
+  recordAction('advanceChoice');
+  draft(false);
+}
 function evolution() {
   evolutionTime = wall;
   mode = 'evo';
@@ -305,7 +311,7 @@ function evolution() {
       '<br>' +
       newlyLearned() +
       (p.form === 2 ? '<br>Especial · ' + specialName(2) : '') +
-      '</p><button class="go" onclick="draft(false)">Escolher melhoria ▶</button>',
+      '</p><button class="go" onclick="advanceChoice()">Escolher melhoria ▶</button>',
   );
 }
 function panel(title, body, cls = '') {
@@ -426,6 +432,7 @@ function confirmExit() {
   );
 }
 function saveBest() {
+  if (!progressAllowed()) return;
   if (clock > record) {
     record = Math.floor(clock);
     try {
@@ -443,6 +450,7 @@ function lastHits() {
 }
 function end(won) {
   mode = won ? 'win' : 'lose';
+  finishTape(won);
   saveBest();
   panel(
     won ? 'Mewtwo foi derrotado!' : monName() + ' desmaiou',
@@ -469,7 +477,7 @@ function end(won) {
           '<p>Melhor tempo · ' +
           fmt(record) +
           '</p><button class="go" onclick="begin()">Tentar de novo ▶</button>') +
-      '<p><button onclick="begin(mapSeed)">Repetir semente ' +
+      '<p><button onclick="startPlayback()">Assistir replay</button> <button onclick="begin(mapSeed)">Repetir semente ' +
       mapSeed +
       '</button> <button onclick="menu()">Escolher parceiro</button></p>',
   );
@@ -619,6 +627,7 @@ function credits() {
   $('.creditList').textContent = artistText;
 }
 function keydown(e) {
+  if (playback) return filmKey(e);
   if (e.target === files || e.target === zip || e.ctrlKey || e.metaKey || e.altKey) return;
   let k = e.key.toLowerCase();
   keys[k] = true;
@@ -651,8 +660,8 @@ function keydown(e) {
   } else if (mode === 'map') {
     if (['m', 'escape', 'enter'].includes(k)) resume();
   } else if (k === 'escape') {
-    if (mode === 'evo') draft(false);
-    else if (mode === 'swap') renderOffer();
+    if (mode === 'evo') advanceChoice();
+    else if (mode === 'swap') cancelSwap();
     else if (mode === 'leave') resume();
     else menu();
   } else if (k === 'enter') ui.querySelector('.go')?.click();
@@ -661,10 +670,15 @@ function keydown(e) {
 window.addEventListener('keydown', keydown);
 onkeyup = (e) => (keys[e.key.toLowerCase()] = false);
 onblur = () => {
+  if (playback) {
+    if (!playback.paused) toggleFilm();
+    return;
+  }
   keys = {};
   if (mode === 'play') hold();
 };
 world.onpointerdown = (e) => {
+  if (playback) return;
   if (mode !== 'play') return;
   let x = (e.clientX * W) / innerWidth,
     y = (e.clientY * H) / innerHeight;

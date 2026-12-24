@@ -7,6 +7,7 @@ process.chdir(path.join(__dirname, '..'));
 const files = [
   'core',
   'streams',
+  'replay',
   'balance',
   'progression',
   'deck',

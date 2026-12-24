@@ -245,7 +245,8 @@ function frame(now) {
   let dt = Math.min(0.085, (now - prev) / 1000);
   prev = now;
   wall += dt;
-  if (mode === 'play') {
+  if (playback) replayFrame(dt);
+  else if (mode === 'play') {
     acc += dt;
     while (acc >= 1 / 90 && mode === 'play') {
       step(1 / 90);

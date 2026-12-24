@@ -757,3 +757,15 @@ assert(jet>0&&jet<pump&&pump<=44);assert(push(true,true,1/90)<jet);assert(Math.a
 obstacle=25;assert(push(false,true,1/90)<17)
 `);
 console.log('OK · recuo dos jatos, limite de uma vez por rajada e colisão com terreno');
+
+run(`
+function burst(){};function voltorb(){return {x:60,y:0,id:100,contact:12,hp:25,r:11,flash:0}}
+p={x:0,y:0,inv:0,hp:90,max:90,buffs:{}};difficulty=0;clock=72;resetFeedback()
+let v=voltorb();assert(voltStep(v,.2));assert(urgent.text.includes('Voltorb'));assert.equal(p.hp,90)
+p.x=-23;voltStep(v,.9);assert.equal(v.hp,0);assert.equal(p.hp,90);assert.equal(loot.length,0)
+p.x=0;v=voltorb();voltStep(v,.55);v.hp=0;assert(!voltStep(v,.56));assert.equal(p.hp,90)
+v=voltorb();for(let i=1;i<99;i++)voltStep(v,1/90)
+assert.equal(p.hp,90);voltStep(v,1/90);assert.equal(p.hp,74);assert(p.recentHits[0].source.includes('Self-Destruct'))
+assert(!voltStep({...voltorb(),elite:true},.2))
+`);
+console.log('OK · Voltorb selvagem, tempo para fugir, interrupção e explosão sem XP gratuito');

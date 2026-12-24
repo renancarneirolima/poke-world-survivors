@@ -440,6 +440,7 @@ function opponents(dt) {
       e.moving = false;
       continue;
     }
+    if (voltStep(e, dt)) continue;
     if (e.spitter) {
       spitterStep(e, dt);
       continue;

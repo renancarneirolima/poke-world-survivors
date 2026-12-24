@@ -94,7 +94,49 @@ function scheduledWaves() {
   }
 }
 
+// O Voltorb selvagem dá tempo de sair da área ou interromper a explosão.
+// O Voltorb coletável (field.js) continua sendo um bônus para o parceiro.
+const fuseTime = 1.1,
+  fuseRadius = 82;
+function voltStep(e, dt) {
+  if (e.id !== 100 || e.elite || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
+  if (e.fuse == null) {
+    if (dist(e, p) > 62 || p.buffs?.[4] > clock) return false;
+    e.fuse = fuseTime;
+    e.moving = false;
+    e.angle = angle(e, p);
+    if (!p.voltTip && !urgent) {
+      p.voltTip = true;
+      warn('Voltorb · Afaste-se da explosão!', 1.35);
+    }
+  }
+  tickPose(e, dt);
+  e.fuse -= dt;
+  if (e.fuse > 1e-9) return true;
+  burst(e.x, e.y, 1, fuseRadius, 24);
+  burst(e.x, e.y, 6, fuseRadius * 0.65, 12);
+  if (dist(e, p) < fuseRadius) damage(p, bodyDamage(e) * 1.35, 1, false, false, hitSource(e, 'Self-Destruct'));
+  e.hp = 0;
+  return true;
+}
+function paintFuse(g, e) {
+  const f = clamp(1 - e.fuse / fuseTime, 0, 1);
+  const pulse = Math.sin(f * 33 + f * f * 12) > 0;
+  const ice = e.frozen > clock;
+  disk(g, e.x, e.y, fuseRadius, ice ? '#278db235' : '#ec173536');
+  disk(g, e.x, e.y, f * fuseRadius, ice ? '#7defff55' : '#ed253954');
+  g.save();
+  g.beginPath();
+  g.arc(e.x, e.y, fuseRadius, 0, TAU);
+  g.lineWidth = 2;
+  g.strokeStyle = ice ? '#aaeaff' : pulse ? '#fff1ad' : '#a21539';
+  g.stroke();
+  g.restore();
+  glow(g, e.x, e.y, pulse ? 36 : 19, ice ? 2 : 1, pulse ? 0.92 : 0.55);
+  label(g, '!', e.x, e.y - 24, pulse ? 'white' : '#ffdd64', 24, 2);
+}
 function windUpRush(e, d) {
+  if (e.id === 100 && !e.elite) return;
   if (!e.flank || e.rush || e.big || e.lunged || clock < 35 || e.uid % 3 === 0) return;
   e.lunged = true;
   const lead = p.moving ? Math.min(102, d * 0.57) : 0;

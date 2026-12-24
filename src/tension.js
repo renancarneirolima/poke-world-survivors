@@ -175,7 +175,8 @@ function fillHorde(cap) {
     if (e.big || e.hp <= 0) continue;
     if (!e.flyby || endless) regular++;
     if (e.elite && !e.shiny) elites++;
-    if (e.shiny || e.flyby || e.dash || e.cast || e.spitter?.charging || clock - (e.born ?? 0) < 12) continue;
+    if (e.shiny || e.flyby || e.dash || e.cast || e.spitter?.charging || e.fuse > 0 || clock - (e.born ?? 0) < 12)
+      continue;
     if (Math.abs(e.x - p.x) > W / 2 + 32 || Math.abs(e.y - p.y) > H / 2 + 32) stale.push(e);
   }
   // A lista de inimigos mantém a ordem de nascimento.

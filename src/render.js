@@ -136,7 +136,10 @@ function playfield(g) {
     paintEvents(g);
     paintSpitters(g);
   }
-  for (let e of en) paintRush(g, e);
+  for (let e of en) {
+    if (e.fuse > 0) paintFuse(g, e);
+    else paintRush(g, e);
+  }
   for (let z of traps) {
     let a = 1 - z.life / z.len;
     disk(g, z.x, z.y, z.r, '#e51d353d');

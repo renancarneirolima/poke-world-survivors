@@ -163,6 +163,12 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
   p.shiny = seed(1762, mapSeed) < 1 / 64;
   resetField();
   journalStart();
+  if (practice) {
+    mode = 'training';
+    stick = null;
+    keys = {};
+    return;
+  }
   for (let i = 0; i < 8; i++) spawnWild(false, (TAU * i) / 8 + 0.3, 125 + i * 22);
   resume();
   say(biome.name + '  ·  ' + modes[difficulty], 1.75);
@@ -234,6 +240,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     const multiplier = hitMultiplier(element, o);
     d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * runRandom())));
   }
+  if (p.training && o !== p) trainingHit(o, d, element === null || o.draining);
   if (tape) tape[o === p ? 'hpLost' : 'damage'] += Math.min(o.hp, d);
   o.hp -= d;
   if (o === p) {

@@ -156,7 +156,9 @@ function tickFoe(e) {
   }
   if (bud.next > clock) return;
   bud.next += 0.5;
+  if (p.training) e.draining = true;
   damage(e, bud.power, 0);
+  if (p.training) e.draining = false;
   if ((p.drain || 0) <= clock) {
     heal(1);
     p.drain = clock + 0.9;

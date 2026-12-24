@@ -106,16 +106,23 @@ function playfield(g) {
     u = Math.round(p.y - H / 2 + shake * Math.cos(clock * 95)),
     m = biome;
   g.save();
+  if (p.training) {
+    l = -160;
+    u = -96;
+  }
   g.translate(-l, -u);
-  let scenery = terrain(g, l, u, W, H, m);
+  if (p.training) paintTraining(g);
+  let scenery = p.training ? [] : terrain(g, l, u, W, H, m);
   // Paint ground details first. Sort canopies against feet, keeping threats visible.
   let trees = [];
   for (let o of scenery) {
     if (o.type === 'stone') decor(g, o, o.m);
     else trees.push(o);
   }
-  paintCabins(g, trees);
-  beaconBase(g, trees);
+  if (!p.training) {
+    paintCabins(g, trees);
+    beaconBase(g, trees);
+  }
   const leftBound = l;
   for (let l of loot) {
     if (l.x < -24 + leftBound || l.y < u - 24 || l.x > leftBound + W + 24 || l.y > u + H + 24) continue;
@@ -124,9 +131,11 @@ function playfield(g) {
     oval(g, l.x, l.y + 5, 6, 2, '#1a2b454a');
     stamp(g, ['gem', 'heart', 'star'][l.kind], [2, 4, 6][l.kind], l.x, y, l.kind ? 18 : l.value > 1 ? 16 : 10);
   }
-  paintField(g);
-  paintEvents(g);
-  paintSpitters(g);
+  if (!p.training) {
+    paintField(g);
+    paintEvents(g);
+    paintSpitters(g);
+  }
   for (let e of en) paintRush(g, e);
   for (let z of traps) {
     let a = 1 - z.life / z.len;
@@ -219,6 +228,7 @@ function playfield(g) {
   for (let b of shots) paintBullet(g, b);
   paintFX(g);
   g.restore();
+  if (p.training) return;
   weather(g, W, H, m, clock, m.id === 0 ? 84 : 24, p.x, p.y);
   paintClimate(g);
   hud(g);
@@ -258,6 +268,9 @@ function frame(now) {
       lobby();
       skyCacheStamp = now;
     }
+  } else if (mode === 'training') {
+    if (!skyCache) lobby();
+    trainFrame(dt);
   } else if (p) {
     playfield(ctx);
     if (mode === 'evo') showEvolution();

@@ -474,6 +474,7 @@ function end(won) {
   );
 }
 function menu() {
+  lab = null;
   mode = 'menu';
   pause.hidden = true;
   stick = null;
@@ -566,7 +567,7 @@ function learnGuide() {
     .join('');
   panel(
     'Golpes de ' + names[starter],
-    '<div class="guide-tip">PV ' +
+    '<button onclick="openTraining()" class="lab-launch">T · Treinar golpes por 10 s</button><div class="guide-tip">PV ' +
       (100 + families[starter].health) +
       ' · Ataque ' +
       (100 + families[starter].power) +
@@ -618,6 +619,10 @@ function credits() {
   $('.creditList').textContent = artistText;
 }
 function keydown(e) {
+  if (mode === 'training') {
+    if (e.key === 'Escape') menu();
+    return;
+  }
   if (mode === 'journal') {
     if (e.key === 'Escape') menu();
     return;
@@ -639,6 +644,7 @@ function keydown(e) {
   let cols = innerWidth <= 640 ? 3 : innerWidth <= 920 ? 6 : 9;
   if (mode === 'menu') {
     if (k === 'j') openJournal();
+    if (k === 't') openTraining();
     if (k === 'v') demo();
     if (k === 'g') learnGuide();
     let d = { arrowleft: -1, arrowright: 1, arrowup: -cols, arrowdown: cols }[k];

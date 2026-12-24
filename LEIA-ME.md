@@ -9,6 +9,9 @@ Abra **Poke World Survivors.html** no Chrome ou no Edge. Escolha um dos 27 parce
 - **WASD, setas ou arraste** controlam o movimento. A mira automática funciona em qualquer direção, inclusive para trás.
 - **Espaço** ou um toque no ícone dourado ativa o especial. O ícone mostra a recarga.
 - **G** abre o guia de golpes na seleção de parceiro. Selecione um golpe para ver o efeito e a receita.
+- **T** abre o treino pela seleção. No celular, abra **Golpes** e toque em **Treinar golpes por 10 s**. Escolha forma, golpe, nível, item e um ou três alvos. As variações com estrela equipam o item exigido. **Reposicionar** muda a distância e reinicia a contagem.
+- **J** abre o diário. Consulte a Pokédex, missões, biomas e receitas. Na aba **Arquivo**, exporte ou importe o progresso em JSON. O arquivo preserva os registros do diário, os títulos e os recordes. Não inclui a partida em andamento, o replay ou os controles.
+- **U** abre as fusões. Também é possível usar a pausa ou tocar no aviso de fusão ao lado dos PV.
 - **M** ou um toque no minimapa abre o mapa e para o relógio. Marque um destino para ver direção e distância. M ou Esc fecha o mapa.
 - **1, 2 e 3** escolhem uma carta. Também é possível usar as setas e Enter.
 - **R** troca as opções durante uma escolha de nível. Você começa com duas trocas. Defender faróis e juntar moedas concede trocas extras.
@@ -31,13 +34,21 @@ A primeira casa fica a leste. Entre e permaneça 0,6 s junto ao baú para recebe
 
 Deixe os ataques acertarem as bolas, árvores de frutas e moitas. Uma árvore precisa de três acertos. A maior parte dos consumíveis é ativada ao encostar. Procure Exp. Share depois de deixar vários cristais para trás. A [tabela de mapa e itens](MAPA-E-ITENS.md) explica os efeitos e as chances.
 
+Fontes de cura têm seis cargas. Entre no círculo de uma arca e permaneça por três segundos para abrir. Prepare-se para a emboscada. A partir de 03:15, o mapa pode sugerir coleta de fragmentos, defesa do ninho ou escolta de Cubchoo. Afaste-se para ignorar a missão.
+
 ## Sobrevivência
 
 O mapa tem oito biomas conectados. Recolha os cristais azuis para ganhar experiência. Poções e frutas recuperam vida. Um Revive guardado evita uma derrota. Desvie dos círculos vermelhos e fique de olho nos inimigos de elite, que têm uma barra de vida vermelha.
 
 Todos os parceiros evoluem nos níveis 12 e 28. Cada evolução recupera os PV, aumenta os atributos e acrescenta dois golpes ao sorteio. Com os seis espaços de golpes ocupados, o sorteio passa a oferecer melhorias, evoluções e itens. Há seis espaços de equipamento. Um item exigido por uma receita pode aparecer para troca mesmo quando a mochila está cheia.
 
+No nível 12, escolha uma das três habilidades da família. Ela se mantém após a segunda evolução. Por exemplo, Blaze aumenta em 50% o dano de Fogo abaixo de um terço dos PV. Essa habilidade deixa de dar o bônus ao se curar até o limite ou acima dele.
+
 Cada golpe pode ganhar especializações nos níveis 4 e 7. Quando houver uma receita, leve o golpe ao nível 8, equipe o item e escolha a carta de evolução. Razor Leaf, Ember e Water Gun também exigem a forma final. Com Charcoal, Ember pode se tornar Flamethrower e Will-O-Wisp pode se tornar Inferno.
+
+Com dois golpes de tipos compatíveis no nível 8 ou já evoluídos, é possível fundi-los uma vez por partida. A tela mostra os dois golpes e os caminhos que serão perdidos. Cancelar mantém os dois. Confirmar libera um espaço, conserva os equipamentos e retira os golpes usados dos sorteios. Água e Gelo, por exemplo, liberam Freeze-Dry.
+
+Ao terminar, consulte os últimos acertos, repita a semente ou assista ao replay. Espaço pausa a reprodução, V troca entre 1×, 2× e 4×, e Esc sai. O replay fica na memória da aba. A mesma semente permite outra tentativa. Seu percurso e suas escolhas mudam o resultado.
 
 Veja as [receitas e os tempos de progressão](PROGRESSAO.md).
 
@@ -63,6 +74,11 @@ Para gerar outra cópia do HTML, extraia o ZIP de código-fonte e execute `node 
 | --- | --- |
 | src/balance.js, src/attacks.js e src/tension.js | Atributos, parâmetros por nível e pressão da horda |
 | src/props.js, src/climate.js e src/beacons.js | Objetos, clima e faróis |
+| src/streams.js e src/replay.js | Semente, sorteios e reprodução da partida |
+| src/feedback.js e src/tension.js | Alertas, acertos, pressão adaptativa e atiradores |
+| src/passives.js e src/fusions.js | Habilidades e fusões |
+| src/events.js e src/missions.js | Encontros e objetivos entre chefes |
+| src/journal.js e src/training.js | Diário e campo de treino |
 | src/core.js | Combate, projéteis, inimigos e coleta |
 | src/progression.js | Experiência e evolução do parceiro |
 | src/deck.js e src/paths.js | Sorteio, raridade e caminhos de melhoria |

@@ -12,12 +12,12 @@ A cada nível, compare o ganho imediato da carta com o item necessário à evolu
 | Carta shiny | Permite outra escolha entre as cartas restantes. O limite de seis golpes continua valendo. |
 | Trocar cartas | R ou o botão de troca. Duas trocas iniciais e bônus por faróis e moedas. Indisponível na abertura e em prêmios. |
 | Derrotar chefe intermediário | Concede uma rodada de cartas que prioriza melhorias duplas quando são possíveis. |
-| Níveis 12 e 28 do parceiro | A forma muda, os PV voltam ao máximo e dois golpes entram no sorteio. A forma final também melhora o especial. |
+| Níveis 12 e 28 do parceiro | A forma muda, os PV voltam ao máximo e dois golpes entram no sorteio. No nível 12, escolha a habilidade. A forma final também melhora o especial. |
 | Golpe com receita no nível 8 | Quando os requisitos estão completos, a carta de evolução tem prioridade na escolha seguinte. |
 
 ## Golpes por família
 
-O golpe em negrito já vem equipado no nível 1. Os outros cinco começam disponíveis para sorteio. Você escolhe o segundo entre três opções. Na evolução do parceiro, as novas técnicas recebem prioridade por três níveis. Durante essa janela você pode trocar outro golpe se os seis espaços já estiverem ocupados.
+O golpe em negrito já vem equipado no nível 1. Os outros cinco começam disponíveis para sorteio. Você escolhe o segundo entre três opções. Na evolução do parceiro, as novas técnicas recebem prioridade por três níveis. Com os seis espaços ocupados, só aparecem melhorias de golpes conhecidos e itens. Uma fusão pode liberar um espaço.
 
 | Parceiro | Assinatura | Demais golpes iniciais | Nível 12 | Nível 28 |
 | --- | --- | --- | --- | --- |
@@ -119,23 +119,36 @@ Os golpes de fogo podem queimar. Folhas podem envenenar e jatos de água podem e
 
 ## Tempos de controle
 
-Comparei o vídeo enviado com 14 simulações de Charmander no Normal. A tabela usa o relógio da partida. A mediana considera só as partidas que chegaram àquele nível, e cada linha informa o tamanho dessa amostra.
+Comparei o relógio do vídeo enviado com 14 partidas simuladas de Charmander no Normal. O combate usado nesta medição corresponde ao commit `676a4d4`. A mediana considera só as partidas que chegaram ao nível indicado. Os tempos são registrados em segundos inteiros e a mediana de meio segundo foi arredondada para cima.
 
 | Nível | Vídeo | Mediana da beta | Faixa observada | Partidas |
 | --- | --- | --- | --- | --- |
-| 4 | 00:49 | 00:42 | 00:23 a 00:55 | 14 |
-| 5 | 01:09 | 01:13 | 01:06 a 01:22 | 13 |
-| 6 | 01:26 | 01:33 | 01:13 a 01:42 | 13 |
-| 7 | 01:54 | 01:48 | 01:32 a 02:04 | 11 |
-| 8 | 02:28 | 02:14 | 02:06 a 02:24 | 9 |
-| 12 | Fora do trecho | 03:27 | 03:06 a 03:27 | 3 |
+| 4 | 00:49 | 00:48 | 00:34 a 01:01 | 14 |
+| 5 | 01:09 | 01:14 | 00:57 a 01:25 | 14 |
+| 6 | 01:26 | 01:30 | 01:22 a 01:53 | 13 |
+| 7 | 01:54 | 01:51 | 01:32 a 02:07 | 10 |
+| 8 | 02:28 | 02:09 | 01:53 a 02:33 | 6 |
+| 12 | Fora do trecho | 03:27 | 03:12 a 03:42 | 2 |
 
-Sete das 14 simulações alcançaram Beartic aos 02:30. Três ainda estavam em andamento no limite de 04:20. Em uma execução prolongada com a sequência 1925, Charmeleon apareceu aos 03:06 e Charizard aos 07:43. O desempenho varia com o caminho, a coleta, as cartas e os encontros. A amostra usa uma estratégia fixa e não mede a taxa de vitória de jogadores humanos.
+Quatro das 14 simulações chegaram a Beartic aos 02:30, três o derrotaram e duas alcançaram o limite de 04:20. As duas que chegaram ao nível 12 usaram as sementes 1929 e 1934. A rota circular deixa muitos cristais no campo. A amostra descreve essa estratégia automatizada e não estima a taxa de vitória de jogadores humanos.
+
+### As três rotas de Kanto
+
+Com a semente 1934, cada parceiro fez três percursos no Normal e no Pesadelo. A exploração muda de direção a cada seis segundos. Na defesa, o parceiro anda por um segundo a cada oito. Na fuga, ele avança com pequenas mudanças de direção. Os números abaixo são os tempos atingidos em cada percurso. O teste encerra aos 04:20 mesmo com o parceiro vivo.
+
+| Dificuldade | Parceiro | Exploração | Defesa | Fuga |
+| --- | --- | --- | --- | --- |
+| Normal | Bulbasaur | 04:20 | 02:20 | 04:20 |
+| Normal | Charmander | 04:20 | 02:44 | 04:20 |
+| Normal | Squirtle | 04:20 | 01:56 | 04:20 |
+| Pesadelo | Bulbasaur | 01:04 | 00:19 | 00:33 |
+| Pesadelo | Charmander | 00:53 | 00:08 | 00:26 |
+| Pesadelo | Squirtle | 01:04 | 00:13 | 02:24 |
+
+A defesa quase parada teve o pior tempo para cada parceiro nas duas dificuldades. Uma única semente por rota limita o que é possível concluir sobre o equilíbrio entre parceiros.
 
 ### Como repetir
 
-1. Gere o HTML com `node build.cjs` e execute `node tests/pacing.cjs` com Edge e playwright-core disponíveis.
-2. O [teste de ritmo](tests/pacing.cjs) usa a janela de 1440 × 810, passos de 25 ms, sequências 1921 a 1934, deslocamento circular e especial sempre que disponível depois dos dois primeiros segundos. O relógio para nas cartas. Cada linha do resultado inclui os instantes de nível em segundos inteiros.
-3. Compare o resultado com a [tabela de balanceamento](MAPA-E-ITENS.md). As sequências do teste controlam a aleatoriedade desde o início. O mapa recebe sua própria semente a partir de cada sequência.
-
-Em uma rota pelo teclado com trechos longos em linha reta, Charmander demorou até 02:01 para chegar ao nível 6. Ao atrair os cristais que ficaram pelo caminho, passou ao nível 9 em menos de um segundo. Por isso, alterar o custo de XP sozinho tende a distorcer a experiência de quem volta para recolher cristais.
+1. Gere o HTML com `node build.cjs`. Os testes de ritmo usam Edge e `playwright-core`.
+2. Rode `node tests/pacing.cjs` para as sementes 1921 a 1934 e `node tests/pacing.cjs --rotas` para os 18 percursos de Kanto. A janela é de 1440 × 810. O teste usa passos de 25 ms e ativa o especial assim que possível depois dos dois primeiros segundos. As decisões de menu são imediatas e não avançam o relógio. O jogo interativo usa passos de 1/90 s.
+3. Cada linha do [teste](tests/pacing.cjs) registra a semente, o parceiro, os níveis, a experiência recolhida e no solo, os últimos acertos, as opções distintas, a chegada e a duração do primeiro chefe. As mesmas sequências de direção e decisões permitem conferir o efeito de cada ajuste.

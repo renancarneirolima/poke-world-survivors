@@ -20,11 +20,17 @@ Cada um dos 27 parceiros tem um golpe de assinatura. Use **G** na seleção para
 
 Os inimigos ficam mais resistentes com o tempo. Os golpes automáticos podem quebrar bolas de item, árvores de frutas e moitas. Explore o mapa em busca de um baú, entre em túneis, defenda faróis e confira na pausa o efeito do clima. Depois de vencer um chefe, use **F** para retirar uma opção dos sorteios daquela partida.
 
+Use **T** para testar um golpe por 10 segundos e **J** para consultar a Pokédex de 159 formas, medalhas e títulos. O diário pode ser exportado e importado em JSON. O treino deixa os recordes intactos.
+
+No nível 12, escolha uma das três habilidades disponíveis. Use **U** durante a partida para conferir as fusões. Uma fusão consome dois golpes compatíveis e libera uma vaga. Procure fontes, arcas e missões no mapa. Na tela de resultado é possível repetir a semente ou assistir ao replay da partida nesta aba.
+
 ## Testes
 
 Execute `node tests/game.cjs` para verificar as regras sem dependências. O teste adicional `node tests/browser.cjs` usa o HTML compilado, o pacote `playwright-core` e o Edge instalado. Para usar o Chrome defina a variável de ambiente `BROWSER_CHANNEL` como `chrome`. O teste abre o mapa em duas larguras, verifica o baú e percorre os 270 pares de parceiro e golpe.
 
 Para repetir as 14 partidas de controle com Charmander no Normal, execute `node tests/pacing.cjs`. O teste usa as mesmas dependências de navegador. O resultado registra em segundos as subidas de nível, os abates e o tempo de sobrevivência.
+
+Use `node tests/pacing.cjs --rotas` para comparar os três iniciais de Kanto em exploração, defesa e fuga no Normal e no Pesadelo. Execute `node tests/features.cjs` para testar o treino, o diário, as fusões e o replay no navegador. A medição de separação com 300 selvagens usa apenas Node.js e roda com `node tests/horde.cjs`.
 
 ## Histórico
 
@@ -33,7 +39,7 @@ A tag `beta-inicial` marca a primeira versão registrada neste repositório. Par
 ## Documentação e créditos
 
 - [Mapa, distribuição dos itens, dano e geração de selvagens](MAPA-E-ITENS.md)
-- [Revisão da referência e propostas priorizadas](SUGESTOES.md)
+- [Revisão da referência e implementação das 16 propostas](SUGESTOES.md)
 - [Golpes, receitas, especializações e comparação de ritmo](PROGRESSAO.md)
 - [Guia do jogo, progressão e estrutura do código](LEIA-ME.md)
 - [Créditos dos sprites e retratos da PMDCollab](assets/credits.txt)

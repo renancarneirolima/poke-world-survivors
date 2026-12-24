@@ -1,4 +1,4 @@
-# O que mudaria a próxima partida
+# Melhorias de gameplay e critérios de teste
 
 **Parecer de gameplay do Poké World Survivors.** Eu priorizaria tornar os acertos compreensíveis e as partidas comparáveis antes de aumentar a dificuldade de novo. Se dois jogadores chegam ao mesmo nível na mesma hora, a posição em que derrotam os selvagens e a vida que perdem no caminho ainda podem exigir pressões diferentes.
 
@@ -12,18 +12,28 @@ A beta já tem 27 famílias, melhorias de golpes, receitas com itens, oito faixa
 
 ## O que já entrou nesta beta
 
-| Proposta | Estado depois da revisão |
-| --- | --- |
-| 1 · Últimos acertos | [Histórico básico](https://github.com/renancarneirolima/poke-world-survivors/commit/784e38a) com três fontes, tempos e dano. Ainda cabe detalhar o autor e o golpe de cada área. |
-| 2 · Repetir uma partida | O [teste de ritmo](tests/pacing.cjs) repete sequências aleatórias para comparação. O jogador ainda não escolhe a semente na interface. |
-| 3 a 5 · Pressão, atiradores e renovação | [Integrados à horda](https://github.com/renancarneirolima/poke-world-survivors/commit/baa2120). Os atiradores usam a seleção de espécies da beta. |
-| 6 · Atributos das cartas | [As melhorias mostram diferenças](https://github.com/renancarneirolima/poke-world-survivors/commit/c3a41f0) quando mudam atributos. Ainda cabe detalhar os efeitos das bifurcações. |
-| 7 · Poké Ball | [Implementada](https://github.com/renancarneirolima/poke-world-survivors/commit/b946910). Melhoria automática, opção de recusar novidades e prêmio de chefe separado. |
-| 8 · Cartas com a mochila cheia | [Bloqueio de cinco níveis](https://github.com/renancarneirolima/poke-world-survivors/commit/64bf443), troca de item de receita e cura de reserva. |
-| 9 a 16 | Propostas para as próximas versões. Sol e chuva já afetam o dano. A previsão ainda segue o relógio global. |
+As 16 propostas estão implementadas. Os quatro ciclos abaixo preservam o parecer original, as estimativas e os critérios de teste. A tabela descreve o comportamento atual.
 
-Minha próxima prioridade seria oferecer uma revanche com a mesma semente na tela de derrota. Em seguida, testaria habilidades de evolução dos três parceiros de Kanto e mediria se as escolhas mudam de uma partida para outra.
+| Nº | Entrega | Onde conferir |
+| --- | --- | --- |
+| 1 | A derrota destaca o último acerto e mostra os dois anteriores, a origem, o dano efetivo e os PV restantes. | [Histórico](src/core.js) |
+| 2 | Revanche com a mesma semente, sorteios independentes, comandos por passo e resumos a cada 30 s. O replay fica na aba atual. | [Sorteios](src/streams.js) e [replay](src/replay.js) |
+| 3 | Pressão adaptativa dos 90 aos 600 s, com redução proporcional da parcela de XP e dos consumíveis. | [Pressão](src/tension.js) |
+| 4 | O atirador fixa a direção ao começar a carga. Terreno bloqueia projéteis e a poça de veneno associada. | [Atiradores](src/tension.js) |
+| 5 | A renovação preserva oponentes visíveis, raros, chefes e ataques em curso. A separação usa células de 48 px. | [Horda](src/hordes.js) e [medição](tests/horde.cjs) |
+| 6 | As cartas mostram o que muda por acerto ou por segundo. A pausa separa forma, equipamento e efeitos temporários. | [Prévia](src/paths.js) |
+| 7 | A Poké Ball melhora algo existente ou oferece uma novidade com direito a recusa. Não escolhe caminhos. | [Coleta](src/ui.js) |
+| 8 | Os itens substituídos ou recusados com a mochila cheia descansam cinco níveis. Se restar só uma cura, ela é automática. | [Sorteio](src/deck.js) |
+| 9 | Cada família tem três opções no nível 12. A escolha fica até o fim da partida. | [Habilidades](src/passives.js) |
+| 10 | Sete pares de tipos produzem oito fusões. É possível confirmar uma por partida. | [Fusões](src/fusions.js) |
+| 11 | Cinco climas e céu aberto, com sorteios locais, imunidades e limite para o dano ambiental. | [Clima](src/climate.js) |
+| 12 | Fontes de cura e arcas com emboscada aparecem no campo, no minimapa e no mapa aberto. | [Encontros](src/events.js) |
+| 13 | Coleta, defesa do ninho e escolta de Cubchoo usam janelas entre chefes. | [Missões](src/missions.js) |
+| 14 | Alertas de perigo e recompensas têm espaços próprios. Acertos, curas e moedas são agrupados por alvo e categoria. | [Avisos](src/feedback.js) |
+| 15 | O treino reproduz o combate por dez segundos, com um ou três alvos e soma dos estados separada. | [Campo de treino](src/training.js) |
+| 16 | Diário local com Pokédex de 159 formas, biomas, receitas, fusões, 20 medalhas, títulos e arquivo JSON. | [Diário](src/journal.js) |
 
+Os [testes de integração](tests/features.cjs) cobrem treino, diário, evolução, fusão e reprodução de comandos. Os resultados das 32 simulações ficam no [relatório de progressão](PROGRESSAO.md). A medição da separação com 300 criaturas registrou medianas locais de 0,047 ms por passo com a grade e 0,104 ms ao percorrer todos os pares. Essa medição isola a separação e usa uma rotina de comparação no mesmo cenário. O tempo total de quadro também depende da renderização e do restante do combate.
 
 ## Primeiro ciclo · Entender e medir a dificuldade
 

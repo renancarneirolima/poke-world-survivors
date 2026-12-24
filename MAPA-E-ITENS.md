@@ -47,6 +47,12 @@ Os pesos em [props.js](src/props.js) variam linearmente do início até 15 minut
 
 Sem bônus de pressão, cada selvagem comum tem 1,2% de chance de deixar uma fruta. Se falhar, o sorteio seguinte tem 0,4% de chance de consumível. A moeda tem sorteio independente de 1,25% mais 0,5 ponto percentual por XP da espécie, reduzido pela metade no modo sem fim. Das moedas comuns, 90% valem ₽ 10 e 10% valem ₽ 50. Itens soltos expiram após 120 s quando fora da tela e sem atração. O avanço de nível não recolhe todos os cristais.
 
+## Encontros temporários
+
+A partir dos 22 s, o jogo tenta posicionar uma [fonte ou arca](src/events.js) próxima e acessível. Quando consegue, o próximo intervalo varia entre 24 e 38 s. Até três encontros podem ficar ativos. A fonte recupera 7% dos PV por carga, antes do modificador de cura, a cada 0,45 s. São seis cargas, sem consumo com a vida cheia. A arca exige três segundos de defesa, perde meio segundo de progresso por segundo fora do círculo e atrai oito adversários.
+
+As [missões de campo](src/missions.js) começam a partir de 03:15 e até antes de 13:30. Não são abertas nos 25 s anteriores nem nos 45 s seguintes à chegada de um chefe. Duram até 72 s e terminam pelo menos seis segundos antes do próximo chefe. Colete três fragmentos, proteja o ninho por nove segundos ou acompanhe Cubchoo ao abrigo. Concluir dá uma única recompensa.
+
 ## Quem aparece
 
 Os tempos e taxas seguem os [estágios de ondas](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/waves.ts). A taxa é a quantidade de novos selvagens por segundo antes de modificadores. Eventos, faróis e chefes são contabilizados à parte.
@@ -78,7 +84,8 @@ O tempo de combate na hora de nascer determina os atributos de um selvagem. Subi
 
 - Com `m` minutos e `a = max(0, m − 8)`, o multiplicador de PV é `1 + (0,24m + 0,60a) × crescimento`. O de dano é `1 + (0,07m + 0,12a) × crescimento`. A partir do minuto 30 ambos recebem mais 8% compostos por minuto, com fator máximo de 10.000. Chefes usam seus próprios valores sem a curva por tempo.
 - A defesa reduz no máximo metade do acerto. O dano é arredondado com mínimo de 1. Queimadura reduz pela metade o dano de contato. Os ataques do parceiro consideram tipo, equipamentos, clima e sorteio entre 90% e 110%. A [tabela de tipos](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/types.ts) limita os extremos a ×0,5 e ×2.
-- Sol e chuva aumentam o tipo favorecido em 50% e reduzem o oposto em 25%. O clima desta versão é global. A chuva começa em 01:02, o sol em 02:12, e eles se alternam a cada 70 s com duração de 28 s. A [referência](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/weather.ts) tem outros climas e variações por bioma.
+- A primeira mudança do [clima local](src/climate.js) acontece aos 40 s. A previsão seguinte dura entre 50 e 85 s. A troca de bioma substitui o clima se ele for incompatível. Golpes que chamam sol ou chuva suspendem a previsão local. Sol e chuva aumentam o tipo favorecido em 50% e reduzem o oposto em 25%.
+- Neve e areia atingem os vulneráveis a cada 2,5 s. O parceiro perde cerca de 1,2% dos PV máximos por pulso, sem passar de 30% de vida restante. O dano é de 4% nos selvagens e 0,5% nos chefes. Gelo é imune à neve. Terra, Pedra e Aço são imunes à areia. A neblina afeta a visibilidade nas bordas.
 - O movimento usa uma conversão de 142/68 para as dimensões dos sprites da beta. As velocidades exibidas na interface são as de antes da conversão.
 
 A [pressão adaptativa](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/tension.ts) observa a distância dos abates e o dano recente. Dos 90 aos 600 s, o teto sobe gradualmente. Quando o campo fica livre, a geração pode chegar a ×1,25, ×1,6 ou ×2,5 conforme a dificuldade. A parcela de XP e a chance de consumíveis caem na proporção inversa. Com menos de metade dos PV ou dano recente alto, a pressão recua. Os [atiradores](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/spitters.ts) só surgem a partir de 03:00, 02:30 e 02:00, com 6%, 9% e 13% de chance e limites de 4, 7 e 10. O código da beta fica em [tension.js](src/tension.js).
@@ -87,7 +94,7 @@ A [pressão adaptativa](https://github.com/pedrobarretto/pokemon-survivors/blob/
 
 - A primeira subida custa 5 XP. O próximo custo cresce 9 por nível até o nível 20, 15 até o nível 40 e 25 a partir daí. Os custos nos níveis 20, 40 e 41 são 176, 476 e 501 XP. O excedente continua na próxima barra.
 - A primeira escolha sorteia três dos cinco golpes iniciais restantes. Nas escolhas seguintes, evoluções prontas têm prioridade. Os pesos são 1,3 para aprimorar golpe, 1 para aprender golpe ou melhorar item, 0,8 para item novo e 2 para golpe recém-liberado durante os três primeiros níveis da forma. O sorteio não repete opções.
-- A chance por carta elegível é de 10% para rara e 1 em 64 para shiny. A rara dá dois níveis quando não cruza uma bifurcação. A shiny permite outra escolha. A troca de item faz o descartado descansar cinco níveis. Esquecer uma carta a retira do sorteio pela partida.
+- A chance por carta elegível é de 10% para rara e 1 em 64 para shiny. A rara concede dois níveis quando há espaço e pausa para escolher o caminho ao atingir ou cruzar o nível 4 ou 7. Prêmios e Poké Balls evitam bifurcações. A shiny permite outra escolha. A troca de item faz o descartado descansar cinco níveis. Esquecer uma carta a retira do sorteio pela partida.
 - Os atributos de cada forma se somam. Charmander tem 90 PV e +15% de dano. Charmeleon ganha 25 PV e mais 10 pontos percentuais no nível 12. Charizard ganha outros 40 PV e 20 pontos no nível 28, chegando a 155 PV sem equipamento. Ember no nível 8 com Charcoal e Charizard pode evoluir para Flamethrower. O golpe evoluído começa no primeiro de cinco estágios.
 - A beta tem 111 perfis numéricos, incluindo 46 evoluções. Ember começa com 10 de dano base, um projétil e 1 s de recarga. O dash de fogo recarrega em 10 s, dura 0,3 s e causa 34 de dano base na passagem, ou 60 na forma final. Esse dano cresce 4% por nível posterior ao primeiro. A explosão na chegada usa 120% do dano da passagem.
 

@@ -593,7 +593,7 @@ function guide() {
     'Guia do treinador',
     '<p>Ande com WASD, setas ou arrastando a tela. A mira é automática, mesmo quando você corre para longe. Use Espaço ou toque no ícone dourado para o especial. Esc ou P pausa.</p><p>Use M ou toque no minimapa para marcar um destino. Entre nas casas e fique meio segundo perto do baú ou do kit médico. Cada casa dá uma recompensa por partida. Defenda um farol por 7 s para ganhar uma carta e mais uma troca.</p><p>' +
       specialHint() +
-      '</p><p>Chuva favorece golpes de água. Sol forte favorece fogo. Consulte os bônus na pausa.</p><p>Recolha cristais, desvie das áreas vermelhas e explore oito biomas. O primeiro chefe aparece aos 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
+      '</p><p>Chuva favorece Água e sol forte favorece Fogo. Neve e areia podem tirar PV até restarem 30%. O clima muda conforme o bioma. Fontes curam e arcas atraem emboscadas. Entre chefes, procure as missões no mapa.</p><p>Recolha cristais, desvie das áreas vermelhas e explore oito biomas. O primeiro chefe aparece aos 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
       names[starter] +
       ' → ' +
       second[starter] +
@@ -601,7 +601,7 @@ function guide() {
       firstEvolution() +
       ') → ' +
       third[starter] +
-      ' (Nv. 28)</p><p>Os golpes ganham especializações nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas até duas vezes. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button>',
+      ' (Nv. 28)</p><p>Os golpes ganham especializações nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><p>No nível 12, escolha uma habilidade. Com dois golpes compatíveis no nível 8 ou evoluídos, use U ou a pausa para conferir a fusão. Você só pode confirmar uma por partida.</p><p>Na seleção, T abre o treino de 10 s e J abre o diário. Depois da partida, assista ao replay ou repita a semente.</p><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button>',
   );
 }
 function imports() {

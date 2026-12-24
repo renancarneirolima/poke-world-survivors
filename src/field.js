@@ -20,6 +20,7 @@ function resetField() {
   fieldDrops = [];
   p.buffs = {};
   visit = null;
+  waypoint = null;
   refreshField();
 }
 function district(i, j) {
@@ -96,6 +97,7 @@ function updateField(dt) {
   visitCabin(dt);
   for (let o of fieldPoints)
     if (o.kind >= 0 && Math.abs(o.x - p.x) < 24 && !spent.has(o.key) && checkSupply(o)) spent.add(o.key);
+  checkPin();
   fieldDrops = fieldDrops.filter((o) => o.expires > clock && !checkSupply(o));
 }
 function drawSupply(g, o) {

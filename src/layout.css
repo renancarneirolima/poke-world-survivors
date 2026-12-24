@@ -164,8 +164,8 @@ aside button:first-child {
 }
 #pause {
   position: fixed;
-  top: 23px;
-  right: 14px;
+  top: max(10px, 2.9vh);
+  right: clamp(5px, 1vw, 14px);
   z-index: 5;
   font: bold 18px sans-serif;
   width: clamp(30px, 3vw, 44px);
@@ -1069,5 +1069,78 @@ aside button.reel {
   aside button,
   aside button.reel {
     width: 29px;
+  }
+}
+
+.map-panel {
+  width: min(640px, 100%);
+  padding: 16px;
+  text-align: center;
+}
+.map-panel h2 {
+  margin: 0 0 10px;
+}
+#atlasView {
+  cursor: crosshair;
+  width: min(100%, 78vh);
+  border-radius: 8px;
+  box-shadow: 0 0 0 3px #161d36;
+  image-rendering: pixelated;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  font-size: 19px;
+  margin: 6px 0;
+}
+.legend b {
+  font-weight: 400;
+}
+.legend b::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  background: #ffac22;
+  box-shadow: 0 1px 0 2px #181d32;
+}
+.legend b:nth-child(2)::before {
+  background: #ff4e67;
+  content: '+';
+  line-height: 9px;
+  text-shadow: none;
+}
+.legend b:nth-child(3)::before {
+  border-radius: 9px;
+  background: #76fbff;
+}
+.legend b:nth-child(4)::before {
+  border-radius: 9px;
+  background: #ff5b69;
+}
+#mapTip {
+  min-height: 28px;
+  font-size: 20px;
+  color: #ffe487;
+  margin-bottom: 6px;
+}
+#erasePin:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 500px) {
+  .map-panel {
+    padding: 12px;
+  }
+  .map-panel button {
+    font-size: 18px;
+    padding: 6px 12px;
+  }
+  .legend {
+    font-size: 16px;
+    gap: 5px 9px;
   }
 }

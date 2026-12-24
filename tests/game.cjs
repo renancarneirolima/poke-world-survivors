@@ -26,7 +26,7 @@ files.push(
   'kalos-alola',
   'galar-paldea',
 );
-files.push('field', 'world', 'cabins');
+files.push('field', 'world', 'cabins', 'map');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -228,3 +228,18 @@ assert.equal(p.hp,100);assert.equal(p.ult,0)
 resetField();assert.equal(spent.size,0)
 `);
 console.log('OK · entrada, saída, baú e cura nas casas');
+
+run(`
+W=738;H=434;p={x:0,y:0}
+mapSeed=12;resetField()
+for(let full of [true,false]){
+ let b=radarBounds(full),z=mapCoord(b,p)
+ assert(z.x===b.X&&z.y===b.Y)
+ assert(mapCoord(b,{x:-8000,y:7000},true).x>=b.x)
+ if(!full)assert(radarHit(b.X,b.Y))
+}
+pinAt({x:210,y:-24});assert.equal(mapName(waypoint),'Casa do baú')
+spent.add(waypoint.key);checkPin();assert.equal(waypoint,null)
+pinAt({x:-170,y:91});assert.equal(mapName(waypoint),'X Attack');resetField();assert.equal(waypoint,null)
+`);
+console.log('OK · escalas, ícones e destino do mapa');

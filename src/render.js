@@ -56,7 +56,7 @@ function hud(g) {
   } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
   if (specialKind() === 1 && !sm) label(g, 'DASH', sx, dy + 26, '#ffdf84', 13, 2);
   label(g, fmt(clock), W / 2, 30, '#fff', sm ? 26 : 31, 4);
-  let cx = W - 51;
+  let cx = W - (sm || innerHeight < 620 ? 75 : 51);
   stamp(g, 'star', 6, cx - 31, 26, 16);
   label(g, kills, cx, 26, 'white', 18);
   label(g, endless ? 'Sem fim' : modes[difficulty], cx - 10, 45, '#ffe289', 16);
@@ -89,51 +89,7 @@ function hud(g) {
   rect(g, 76, y + 23, 92, 7, '#151b31');
   rect(g, 77, y + 24, 90 * hp, 5, hp > 0.5 ? '#5fd85d' : hp > 0.25 ? '#f1bb2d' : '#f64d44');
   label(g, Math.max(0, Math.ceil(p.hp)) + ' / ' + p.max, 59, y + 41, 'white', 15, 1, 'left');
-  let s = sm ? 61 : 88,
-    x = W - s - 10,
-    top = 61;
-  hudBox(g, x, top, s, s, 5, '#dde2e8');
-  g.save();
-  g.beginPath();
-  g.rect(x + 2, top + 2, s - 4, s - 4);
-  g.clip();
-  let m = biome;
-  rect(g, x, top, s, s, m.g[0]);
-  for (let j = 0; j < s; j += 3)
-    for (let i = 0; i < s; i += 3) {
-      let a = p.x + (i - s / 2) * 13,
-        b = p.y + (j - s / 2) * 13;
-      m = biomeAt(a, b);
-      rect(g, x + i, top + j, 3, 3, m.g[0]);
-      if (pathAt(a, b) < 29) rect(g, x + i, top + j, 3, 3, m.p[1]);
-      else if (seed(Math.floor(a / 85), Math.floor(b / 85)) < 0.22) rect(g, x + i, top + j, 3, 3, m.b[1]);
-    }
-  let X = x + s / 2,
-    Y = top + s / 2;
-  g.strokeStyle = '#ffffff59';
-  g.lineWidth = 1;
-  g.strokeRect(X - W / 26, Y - H / 26, W / 13, H / 13);
-  for (let e of en) {
-    let a = X + (e.x - p.x) / 13,
-      b = Y + (e.y - p.y) / 13;
-    if (e.big) stamp(g, 'star', 4, a, b, 14);
-    else rect(g, a, b, 2, 2, '#e52f56');
-  }
-  g.translate(X, Y);
-  g.rotate(p.angle);
-  g.beginPath();
-  g.moveTo(6, 0);
-  g.lineTo(-4, -4);
-  g.lineTo(-2, 0);
-  g.lineTo(-4, 4);
-  g.closePath();
-  g.lineWidth = 2;
-  g.strokeStyle = '#10162c';
-  g.stroke();
-  g.fillStyle = 'white';
-  g.fill();
-  g.restore();
-  label(g, 'N', X, top, 'white', 13);
+  drawRadar(g);
   buffHud(g);
   if (boss) bossDirection(g);
   if (stick) {

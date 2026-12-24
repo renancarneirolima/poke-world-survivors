@@ -484,7 +484,7 @@ function guide() {
   mode = 'guide';
   panel(
     'Guia do treinador',
-    '<p>Ande com WASD, setas ou arrastando a tela. A mira é automática, mesmo quando você corre para longe. Use Espaço ou toque no ícone dourado para o especial. Esc ou P pausa.</p><p>' +
+    '<p>Ande com WASD, setas ou arrastando a tela. A mira é automática, mesmo quando você corre para longe. Use Espaço ou toque no ícone dourado para o especial. Esc ou P pausa.</p><p>Use M ou toque no minimapa para marcar um destino. Entre nas casas e fique meio segundo perto do baú ou do kit médico. Cada casa dá uma recompensa por partida.</p><p>' +
       specialHint() +
       '</p><p>Recolha cristais, desvie das áreas vermelhas e explore oito biomas. Um chefe aparece a cada 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
       names[starter] +
@@ -537,7 +537,10 @@ function keydown(e) {
       highlight((chosen + (k === 'arrowup' ? opts.length - 1 : 1)) % opts.length);
   } else if (mode === 'play' || mode === 'pause') {
     if (k === 'p' || k === 'escape' || (k === 'enter' && mode === 'pause')) hold();
+    if (k === 'm') openMap();
     if (k === ' ') superMove();
+  } else if (mode === 'map') {
+    if (['m', 'escape', 'enter'].includes(k)) resume();
   } else if (k === 'escape') {
     if (mode === 'evo') draft(false);
     else if (mode === 'swap') renderOffer();
@@ -556,6 +559,7 @@ world.onpointerdown = (e) => {
   if (mode !== 'play') return;
   let x = (e.clientX * W) / innerWidth,
     y = (e.clientY * H) / innerHeight;
+  if (radarHit(x, y)) return openMap();
   if (Math.hypot(x - specialX(), y - 37) < 24) return superMove();
   world.setPointerCapture(e.pointerId);
   stick = { x, y, dx: 0, dy: 0, id: e.pointerId };

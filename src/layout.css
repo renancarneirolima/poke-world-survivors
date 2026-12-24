@@ -1144,3 +1144,9 @@ aside button.reel {
     gap: 5px 9px;
   }
 }
+
+.legend b:nth-child(5)::before {
+  background: linear-gradient(#70f7ff 25%, white 25% 50%, #e74948 50% 74%, white 74%);
+  width: 7px;
+  height: 12px;
+}

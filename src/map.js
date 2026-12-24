@@ -18,6 +18,7 @@ function mapCoord(b, o, pin = false) {
   return { x: b.X + x / edge, y: b.Y + y / edge };
 }
 function mapName(o) {
+  if (o.kind === -2) return 'Farol · defenda por 7 s';
   if (o.kind === -1) return o.clinic ? 'Enfermaria' : 'Casa do baú';
   if (o.kind >= 0) return supplies[o.kind][0];
   return biomeAt(o.x, o.y).name;
@@ -57,10 +58,19 @@ function arrowOnMap(g, x, y, a, size, color) {
 }
 function mapSite(g, o, x, y, large) {
   const used = spent.has(o.key);
-  if (used && o.kind !== -1) return;
+  if (used && o.kind >= 0) return;
   g.save();
   g.translate(Math.round(x), Math.round(y));
-  if (o.kind === -1) {
+  if (o.kind === -2) {
+    const s = large ? 2 : 1;
+    g.scale(s, s);
+    if (used) g.globalAlpha = 0.48;
+    rect(g, -3, -5, 7, 12, '#1c2641');
+    rect(g, -2, -4, 5, 10, '#fff8dd');
+    rect(g, -2, 0, 5, 3, '#e74948');
+    rect(g, -4, -6, 9, 3, '#28304c');
+    disk(g, 0, -6, 2.5, used ? '#fbe156' : '#55edff');
+  } else if (o.kind === -1) {
     let k = large ? 2 : 1;
     g.scale(k, k);
     if (used) g.globalAlpha = 0.49;
@@ -154,7 +164,7 @@ function openMap() {
   panel(
     'Mapa · ' + biome.name,
     '<canvas id="atlasView" width="580" height="396" aria-label="Mapa da região. Toque para marcar um destino"></canvas>' +
-      '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b></div>' +
+      '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b><b>Farol</b></div>' +
       '<div id="mapTip" role="status"></div><button id="erasePin">Limpar marca</button> <button class="go" onclick="resume()">Voltar</button>',
     'map-panel',
   );

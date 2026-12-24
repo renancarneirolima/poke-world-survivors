@@ -20,6 +20,7 @@ function resetField() {
   fieldDrops = [];
   p.buffs = {};
   visit = null;
+  defense = null;
   waypoint = null;
   refreshField();
 }
@@ -51,6 +52,8 @@ function district(i, j) {
     y: start ? -18 : Y + Math.round(sample() * 160 - 100),
     clinic: !start && (i + j) % 2 !== 0,
   });
+  if (start || biomeAt(X + 291, Y + 185).id === 1 || seed(i + 94, j - 42) < 0.12)
+    points.push({ key: id + '/beacon', kind: -2, x: X + 291, y: Y + 185 });
   if (siteCache.size > 75) siteCache.delete(siteCache.keys().next().value);
   siteCache.set(id, points);
   return points;
@@ -67,9 +70,11 @@ function refreshField() {
 function landmarkSpace(x, y) {
   const points = district(Math.round(x / 900), Math.round(y / 800));
   return points.some((o) =>
-    o.kind === -1
-      ? Math.abs(o.x - x) < 105 && y > o.y - 134 && y < o.y + 103
-      : Math.abs(o.x - x) < 43 && Math.abs(o.y - y) < 62,
+    o.kind === -2
+      ? Math.abs(o.x - x) < 96 && y > o.y - 158 && y < o.y + 97
+      : o.kind === -1
+        ? Math.abs(o.x - x) < 105 && y > o.y - 134 && y < o.y + 103
+        : Math.abs(o.x - x) < 43 && Math.abs(o.y - y) < 62,
   );
 }
 function grantPrize(title) {
@@ -99,6 +104,7 @@ function checkSupply(o) {
 function updateField(dt) {
   refreshField();
   visitCabin(dt);
+  chargeBeacon(dt);
   for (let o of fieldPoints)
     if (o.kind >= 0 && Math.abs(o.x - p.x) < 24 && !spent.has(o.key) && checkSupply(o)) spent.add(o.key);
   checkPin();

@@ -26,7 +26,7 @@ files.push(
   'kalos-alola',
   'galar-paldea',
 );
-files.push('field', 'world', 'cabins', 'map', 'climate');
+files.push('field', 'world', 'cabins', 'beacons', 'map', 'climate');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -322,3 +322,20 @@ let victim={x:5,y:0,r:10,hp:70,ailment:{kind:1,pulse:0,until:1,power:10}}
 updateAilment(victim);assert.equal(victim.hp,58)
 `);
 console.log('OK · regeneração, defesa, velocidade, dano contínuo e troca de equipamento');
+
+run(`
+mapSeed=28;clock=1;p={x:0,y:0,angle:0,prizes:0,rerolls:2,inv:0}
+W=900;H=500;function burst(){};function spawnWild(){let e={s:1};en.push(e);return e}
+resetField()
+const tower=district(0,0).find(o=>o.kind===-2)
+assert(tower&&landmarkSpace(tower.x,tower.y))
+pinAt(tower);assert(mapName(waypoint).includes('Farol'))
+p.x=tower.x;p.y=tower.y
+chargeBeacon(.5);p.x+=190;chargeBeacon(.5);assert.equal(defense,null)
+p.x=tower.x;boss={};chargeBeacon(5);assert.equal(defense,null);boss=null
+for(let i=0;i<160;i++)chargeBeacon(.05)
+assert.equal(p.rerolls,3);assert.equal(p.prizes,1);assert.equal(en.length,10);assert(spent.has(tower.key))
+checkPin();assert.equal(waypoint,null)
+chargeBeacon(8);assert.equal(p.prizes,1)
+`);
+console.log('OK · defesa do farol, duas ondas, recompensa única e pausa no chefe');

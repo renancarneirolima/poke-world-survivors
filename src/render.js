@@ -93,6 +93,7 @@ function hud(g) {
   drawRadar(g);
   buffHud(g);
   climateHud(g);
+  defenseHud(g);
   if (boss) bossDirection(g);
   if (stick) {
     let a = Math.atan2(stick.dy, stick.dx),
@@ -116,6 +117,7 @@ function playfield(g) {
     else trees.push(o);
   }
   paintCabins(g, trees);
+  beaconBase(g, trees);
   for (let l of loot) {
     let y = l.y + Math.sin(clock * 5 + l.x) * 1.6;
     if (l.value > 1) glow(g, l.x, y, 20, 2, 0.85);
@@ -164,6 +166,10 @@ function playfield(g) {
   paintActions(g);
   let actors = [...en, p, ...trees].sort((a, b) => a.y + (a.r || 0) - (b.y + (b.r || 0)));
   for (let e of actors) {
+    if (e.type === 'beacon') {
+      paintBeacon(g, e.site);
+      continue;
+    }
     if (e.type === 'cabin') {
       paintCabin(g, e.site);
       continue;

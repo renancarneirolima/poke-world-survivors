@@ -6,6 +6,7 @@ const fs = require('node:fs'),
 process.chdir(path.join(__dirname, '..'));
 const files = [
   'core',
+  'balance',
   'progression',
   'deck',
   'recipes',
@@ -351,3 +352,26 @@ dropCrystal(wild);assert.equal(loot[0].value,10)
 let main={big:true,hp:60,max:60};rarityOfWild(main,0);assert(!main.shiny)
 `);
 console.log('OK · patamares da horda e probabilidades de shiny');
+
+run(`
+for(const id of wilds.flat().concat(eliteIds)){
+ const r=wildProfiles[id];assert(r,id)
+ for(difficulty=0;difficulty<3;difficulty++)for(let t of [0,60,480,540,900,1800,1860]){
+  let e=statsAt(id,t,false,rules(),.5)
+  let m=t/60, extra=Math.max(0,m-8), scale=1.08**Math.max(m-30,0)
+  assert.equal(e.max,Math.round(r[1]*rules().life*scale*(1+(m*.24+extra*.60)*rules().ramp)))
+  assert(Math.abs(e.contact-r[2]*scale*(1+(m*.07+extra*.12)*rules().ramp))<1e-6)
+ }
+}
+difficulty=0
+assert.equal(statsAt(10,0).max,10)
+assert.equal(statsAt(100,60).max,25)
+assert.equal(statsAt(614,150,true).max,1100)
+assert.equal(statsAt(150,900,true).xp,0)
+assert.equal(typeFactor(1,[0,16]),2)
+assert.equal(typeFactor(1,[9,2]),1)
+assert.equal(typeFactor(8,[12,2]),.5)
+assert.equal(typeFactor(1,[9]),1.5)
+assert.equal(typeFactor(1,[2]),.75)
+`);
+console.log('OK · curvatura de PV e dano, tipos, tempo, dificuldades e chefes');

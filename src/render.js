@@ -114,7 +114,7 @@ function playfield(g) {
     if (o.type === 'stone') decor(g, o, o.m);
     else trees.push(o);
   }
-  paintCabins(g);
+  paintCabins(g, trees);
   for (let l of loot) {
     let y = l.y + Math.sin(clock * 5 + l.x) * 1.6;
     if (l.value > 1) glow(g, l.x, y, 20, 2, 0.85);
@@ -162,6 +162,10 @@ function playfield(g) {
   paintActions(g);
   let actors = [...en, p, ...trees].sort((a, b) => a.y + (a.r || 0) - (b.y + (b.r || 0)));
   for (let e of actors) {
+    if (e.type === 'cabin') {
+      paintCabin(g, e.site);
+      continue;
+    }
     if (e.type) {
       let overlaps = (o) => o.y < e.y && e.y - o.y < 85 * e.s + 14 && Math.abs(e.x - o.x) < 32 * e.s + 9;
       let opacity = overlaps(p) ? 0.31 : en.some(overlaps) ? 0.55 : traps.some(overlaps) ? 0.45 : 1;

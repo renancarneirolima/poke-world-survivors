@@ -964,3 +964,110 @@ aside button.reel {
   gap: 8px;
   font-size: 20px;
 }
+
+.learn-panel {
+  width: min(700px, 100%);
+  padding: 18px;
+}
+.guide-tip {
+  font-size: 19px;
+  color: #cfddff;
+}
+.form-block h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 3px;
+  text-align: left;
+}
+.form-block small {
+  color: #bdd2eb;
+  font-size: 18px;
+}
+.learnset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  text-align: left;
+}
+.learnset details {
+  background: #1b2342;
+  border-radius: 7px;
+  overflow: hidden;
+  font-size: 20px;
+}
+.learnset summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  padding: 6px 10px;
+}
+.learnset summary:hover {
+  background: #394770;
+}
+.learnset summary:after {
+  content: '+';
+  margin-left: auto;
+  color: #c4d9fa;
+}
+.learnset details[open] summary:after {
+  content: '−';
+}
+.learnset .ico {
+  width: 27px;
+  height: 27px;
+}
+.learnset details div {
+  color: #cfdcf8;
+  padding: 0 10px 10px;
+  font-size: 18px;
+}
+.learnset strong {
+  color: #ffcf78;
+}
+.learn-panel p {
+  margin: 13px 0;
+  font-size: 21px;
+}
+@media (max-width: 840px) {
+  aside button.reel.learn {
+    font-size: 0;
+    width: 33px;
+    padding: 0;
+  }
+  aside button.reel.learn:before {
+    content: '★';
+    font-size: 19px;
+    color: #ffda77;
+  }
+}
+@media (max-width: 640px) {
+  .learn-panel {
+    padding: 13px;
+  }
+  .learnset summary {
+    font-size: 17px;
+    padding: 5px 4px;
+    gap: 4px;
+  }
+  .learnset .ico {
+    width: 21px;
+    height: 21px;
+  }
+  .learnset details div {
+    font-size: 16px;
+  }
+  .menu header h1 {
+    font-size: min(5.85vw, 30px);
+  }
+}
+@media (max-width: 370px) {
+  .menu header h1 {
+    font-size: 5.4vw;
+  }
+  aside button,
+  aside button.reel {
+    width: 29px;
+  }
+}

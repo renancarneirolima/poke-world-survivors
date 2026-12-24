@@ -9,18 +9,7 @@ function capFor(key) {
   return ranks[key] || (p.evolved[key] ? 10 : moveLimit);
 }
 function learnableMoves() {
-  if (families[starter]) return families[starter].sets.slice(0, p.form + 1).flat();
-  const alternatives = [
-    ['orbit', 'ball', 'trail', 'bolt'],
-    ['ball', 'orbit', 'trail', 'wisp'],
-    ['ball', 'orbit', 'trail', 'ice'],
-  ][starter % 3];
-  const unlocked = [
-    ['dragon', 'ice'],
-    ['dragon', 'bolt'],
-    ['dragon', 'bolt'],
-  ][starter % 3];
-  return ['basic', ...alternatives, ...(p.form ? unlocked : [])];
+  return families[starter].sets.slice(0, p.form + 1).flat();
 }
 function weightedDraw(candidates, amount) {
   let out = [];

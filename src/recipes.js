@@ -84,7 +84,7 @@ function coldWave(rank, offset, enhanced) {
       p,
       (TAU * i) / count + offset,
       2,
-      (10 + 6 * rank) * boostHit('ice'),
+      (10 + 6 * rank) * (1 + 0.12 * p.frost) * boostHit('ice'),
       enhanced ? 249 : 210,
       5,
       enhanced ? 4 : 2,

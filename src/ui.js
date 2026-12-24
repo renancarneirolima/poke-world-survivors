@@ -1,10 +1,10 @@
 function info(key) {
   let k = starter % 3,
-    l = p?.moves[key] || 0,
-    boost = p?.evolved[key];
+    l = mode === 'guide' ? 0 : p?.moves[key] || 0,
+    boost = mode !== 'guide' && p?.evolved[key];
   let list = {
     basic: [
-      p ? skill() : base[k],
+      mode !== 'guide' && p ? skill() : base[k],
       ['leaf', 'flame', 'drop'][k],
       k,
       l === 1 || l === 4 || l === 7
@@ -92,7 +92,7 @@ function info(key) {
     name = resultName(key);
     description = technique(key);
   }
-  return { name, symbol, type, description, passive, lv: passive ? (key === 'hp' ? 0 : p[key] || 0) : l };
+  return { name, symbol, type, description, passive, lv: passive ? (key === 'hp' ? 0 : p?.[key] || 0) : l };
 }
 function tag(k) {
   return '<em class="badge b' + k + '">' + tags[k] + '</em>';
@@ -383,7 +383,7 @@ function menu() {
   keys = {};
   ui.className = 'menu';
   ui.innerHTML =
-    '<header><div class="brand">POKÉ WORLD<span>S U R V I V O R S</span></div><h1>Escolha seu parceiro</h1><aside><button class="reel" title="Ver animações do parceiro" onclick="demoForm=0;demoAction=&quot;Walk&quot;;demo()">Animações</button><button title="Animações e créditos" aria-label="Animações e créditos" onclick="imports()">⚙</button><button aria-label="Como jogar" title="Como jogar" onclick="guide()">?</button></aside></header><section class="scroll"><div class="regions">' +
+    '<header><div class="brand">POKÉ WORLD<span>S U R V I V O R S</span></div><h1>Escolha seu parceiro</h1><aside><button class="reel learn" title="Golpes e evoluções" aria-label="Golpes e evoluções" onclick="learnGuide()">Golpes</button><button class="reel" title="Ver animações do parceiro" onclick="demoForm=0;demoAction=&quot;Walk&quot;;demo()">Animações</button><button title="Animações e créditos" aria-label="Animações e créditos" onclick="imports()">⚙</button><button aria-label="Como jogar" title="Como jogar" onclick="guide()">?</button></aside></header><section class="scroll"><div class="regions">' +
     regions
       .map(
         (name, j) =>
@@ -424,10 +424,62 @@ function choose(i, scroll = false) {
     el.classList.toggle('active', n === i);
     el.setAttribute('aria-pressed', n === i);
   });
+  $('.learn').title = 'Golpes de ' + names[i] + ' (G)';
   $('#confirm').textContent = 'Ir com ' + names[i] + '  ▶';
   if (scroll) ui.querySelectorAll('.card')[i].scrollIntoView({ block: 'nearest' });
 }
 
+function learnGuide() {
+  mode = 'guide';
+  const rows = families[starter].sets
+    .map((set, i) => {
+      const id = ids[starter] + i;
+      return (
+        '<section class="form-block"><h3><canvas width="48" height="48" data-dex="' +
+        id +
+        '"></canvas>' +
+        [names, second, third][i][starter] +
+        '<small>Nv. ' +
+        [1, 12, 28][i] +
+        '</small></h3><div class="learnset">' +
+        set
+          .map((key) => {
+            let a = info(key),
+              held = recipeItems[key];
+            let detail = held
+              ? info(held).name + (key === 'basic' ? ' + forma final' : '') + ' → ' + resultName(key)
+              : 'Especializações nos níveis 4 e 7';
+            return (
+              '<details><summary>' +
+              icon(a.symbol, a.type) +
+              '<span>' +
+              (key === opening() ? '★ ' : '') +
+              a.name +
+              '</span></summary><div>' +
+              a.description +
+              '<br><strong>' +
+              detail +
+              '</strong></div></details>'
+            );
+          })
+          .join('') +
+        '</div></section>'
+      );
+    })
+    .join('');
+  panel(
+    'Golpes de ' + names[starter],
+    '<div class="guide-tip">★ Golpe inicial · Abra um golpe para ver sua receita.</div>' +
+      rows +
+      '<p>Especial · ' +
+      specialName(0) +
+      ' → ' +
+      specialName(2) +
+      '</p><button class="go" onclick="menu()">Voltar</button>',
+    'learn-panel',
+  );
+  for (const c of ui.querySelectorAll('[data-dex]')) preload(+c.dataset.dex);
+}
 function guide() {
   mode = 'guide';
   panel(
@@ -442,13 +494,7 @@ function guide() {
       firstEvolution() +
       ') → ' +
       third[starter] +
-      ' (Nv. 28)</p><p>Nos níveis 4 e 7 de um golpe, escolha uma especialização. Cartas raras dão dois níveis. Cartas shiny deixam você escolher outra carta. Pressione R para trocar as opções até duas vezes por partida.</p><p>Leve um golpe ao nível 8 e equipe o item da receita. A carta de evolução terá prioridade na próxima escolha.</p><h3>' +
-      base[starter % 3] +
-      ' + ' +
-      items[starter % 3] +
-      ' na forma final → ' +
-      finals[starter % 3] +
-      '</h3><button class="go" onclick="menu()">Voltar</button>',
+      ' (Nv. 28)</p><p>Os golpes ganham especializações nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas até duas vezes. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button>',
   );
 }
 function imports() {
@@ -478,6 +524,7 @@ function keydown(e) {
   let cols = innerWidth <= 640 ? 3 : innerWidth <= 920 ? 6 : 9;
   if (mode === 'menu') {
     if (k === 'v') demo();
+    if (k === 'g') learnGuide();
     let d = { arrowleft: -1, arrowright: 1, arrowup: -cols, arrowdown: cols }[k];
     if (d) choose((starter + d + 27) % 27, true);
     if (k === 'enter') begin();

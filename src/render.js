@@ -251,6 +251,7 @@ function lobby() {
   weather(ctx, W, H, biomes[0], wall, 128);
   if (mode === 'menu') ui.querySelectorAll('.card canvas').forEach((c, i) => preview(c, ids[i], 70, i * 0.19));
 
+  if (mode === 'guide') for (const c of ui.querySelectorAll('[data-dex]')) preview(c, +c.dataset.dex, 37, 0.5);
   if (mode === 'demo') showDemo();
 }
 let prev = 0,

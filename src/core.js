@@ -193,6 +193,7 @@ function damage(o, d, k, crit = false, special = false) {
   if (o.hp <= 0) return;
   if (o === p) {
     if (p.inv > 0) return;
+    if (p.thornsUntil > clock) p.retaliate?.();
     if (p.guardUntil > clock) d *= 0.54;
     p.inv = [0.85, 0.68, 0.55][difficulty];
     d = Math.ceil(d * [0.8, 1, 1.15][difficulty]);
@@ -334,13 +335,14 @@ function auto(target, dt) {
         p,
         angle(p, target) + delta,
         3,
-        (23 + 13 * m.dragon) * boostHit('dragon'),
+        (23 + 13 * m.dragon) * (1 + 0.12 * p.fang) * boostHit('dragon'),
         273,
         hasPath('dragon', 'wide') ? 18 : 12,
         12,
       );
   }
   if (m.ball && target && p.ball <= 0) {
+    if (opening() === 'ball' && !p.cast) attack(p, angle(p, target), 1, () => {});
     p.ball = 1.77 * paceOf('ball');
     for (let j = 0; j < Math.min(m.ball, 3); j++) {
       let hit = j === 0 ? target : en[(j * 5) % en.length];

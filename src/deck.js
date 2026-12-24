@@ -87,7 +87,8 @@ function reroll() {
   p.rerolls--;
   draft(false, false, opts);
 }
-function applyCard(card) {
+function applyCard(card, choice) {
+  if (choice) (p.mods[card.key] ??= []).push(choice);
   let { key, gain } = card;
   if (card.evolve) {
     if (readyFor(key)) p.evolved[key] = true;

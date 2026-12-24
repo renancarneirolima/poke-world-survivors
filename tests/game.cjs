@@ -4,7 +4,7 @@ const fs = require('node:fs'),
   vm = require('node:vm'),
   assert = require('node:assert/strict');
 process.chdir(path.join(__dirname, '..'));
-const files = ['core', 'progression', 'deck', 'recipes', 'abilities', 'survival'];
+const files = ['core', 'progression', 'deck', 'recipes', 'paths', 'abilities', 'survival'];
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -67,3 +67,20 @@ for(starter=0;starter<3;starter++)for(let key in recipeItems){
 }
 `);
 console.log('OK · receitas, prioridade, requisitos e itens preservados');
+
+run(`
+for(let key of Object.keys(routes)){
+ p={moves:{[key]:2},mods:{},evolved:{}}
+ let card={key,gain:2}
+ assert.equal(unlockAt(card),4)
+ applyCard(card,forkChoices(key,4)[0][0])
+ assert.equal(levelOf(key),4)
+ assert.equal(unlockAt(card),0)
+ applyCard(card)
+ assert.equal(unlockAt(card),7)
+ applyCard(card,'tempo')
+ assert.equal(paceOf(key),.78)
+ assert.equal(p.mods[key].length,2)
+}
+`);
+console.log('OK · caminhos dos golpes e saltos de nível raro');

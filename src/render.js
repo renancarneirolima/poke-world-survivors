@@ -186,7 +186,14 @@ function playfield(g) {
   for (let z of zones) {
     g.globalAlpha = clamp(z.life * 2, 0, 1);
     glow(g, z.x, z.y, 19, z.k);
-    stamp(g, ['leaf', 'flame', 'drop'][z.k], z.k, z.x, z.y, 18 + Math.sin(clock * 22 + z.x) * 3);
+    stamp(
+      g,
+      ['leaf', 'flame', 'drop'][z.k],
+      z.k,
+      z.x,
+      z.y,
+      (hasPath('trail', 'wide') ? 27 : 18) + Math.sin(clock * 22 + z.x) * 3,
+    );
   }
   g.globalAlpha = 1;
   paintDash(g);

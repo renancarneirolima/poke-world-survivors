@@ -7,14 +7,18 @@ function info(key) {
       p ? skill() : base[k],
       ['leaf', 'flame', 'drop'][k],
       k,
-      'Mais dano e disparos mais rápidos. No nível 4, lança um projétil extra.',
+      l === 1 || l === 4 || l === 7
+        ? 'Dispara mais um projétil por ataque.'
+        : 'Aumenta o dano e a velocidade de disparo.',
     ],
     orbit: [
       ['Leaf Tornado', 'Fire Spin', 'Whirlpool'][k],
       k === 1 ? 'star' : 'ring',
       k,
       l
-        ? 'Adiciona um projétil à órbita e aumenta o dano.'
+        ? l < 5
+          ? 'Adiciona um projétil à órbita e aumenta o dano.'
+          : 'Aumenta o dano causado pela órbita.'
         : [
             'Duas folhas afiadas giram ao seu redor.',
             'Duas chamas giram ao seu redor e atingem quem se aproxima.',
@@ -116,6 +120,7 @@ function rankText(card) {
   if (card.evolve) return 'EVOLUÇÃO';
   if (key === 'hp') return '+ PV';
   if (free) return '✦ SHINY · GRÁTIS';
+  if (unlockAt(card)) return (gain === 2 ? 'RARA +2 · ' : '') + 'NV. ' + unlockAt(card) + ' · ESCOLHA';
   if (gain === 2) return 'RARA · +2 NV.';
   return levelOf(key) ? 'Nv. ' + (levelOf(key) + gain) + ' / ' + capFor(key) : 'NOVO!';
 }
@@ -162,7 +167,7 @@ function renderOffer() {
             a.description +
             sub +
             '</span>' +
-            tag(a.passive ? 6 : ({ bolt: 8, ice: 9, wisp: 7 }[key] ?? a.type)) +
+            tag(a.passive ? 6 : ({ bolt: 8, ice: 9, wisp: 1 }[key] ?? a.type)) +
             '</button>'
           );
         })
@@ -184,10 +189,16 @@ function highlight(i) {
 }
 function take(i) {
   if (mode !== 'pick' || !opts[i]) return;
-  let key = opts[i],
+  let choice;
+  if (offer.branch) {
+    choice = offer.branch.options[i][0];
+    i = offer.branch.i;
+    delete offer.branch;
+  } else if (unlockAt(offer.cards[i])) return selectPath(i);
+  let card = offer.cards[i],
+    key = card.key,
     a = info(key);
-  let card = offer.cards[i];
-  applyCard(card);
+  applyCard(card, choice);
   if (card.free && offer.cards.length > 1) {
     offer.cards.splice(i, 1);
     renderOffer();
@@ -424,7 +435,8 @@ function keydown(e) {
     if (d) choose((starter + d + 27) % 27, true);
     if (k === 'enter') begin();
   } else if (mode === 'pick') {
-    if (k === 'r') reroll();
+    if (k === 'escape' && offer.branch) backToCards();
+    else if (k === 'r' && !offer.branch) reroll();
     else if (['1', '2', '3'].includes(k)) take(+k - 1);
     else if (k === 'enter') take(chosen);
     else if (k === 'arrowup' || k === 'arrowdown')

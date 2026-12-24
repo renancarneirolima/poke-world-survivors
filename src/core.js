@@ -110,6 +110,7 @@ function begin() {
     pull: 0,
     moves: { basic: 1 },
     evolved: {},
+    mods: {},
     x: 0,
     y: 0,
     r: 12,
@@ -276,11 +277,12 @@ function auto(target, dt) {
     l = p.moves.basic,
     evo = !!p.evolved.basic;
   if (target && p.cd <= 0) {
-    p.cd = [0.64, 0.53, 0.46][k] / (1 + 0.014 * p.lv + 0.05 * (l - 1));
+    p.cd = (paceOf('basic') * [0.74, 0.58, 0.49][k]) / (1 + 0.014 * p.lv + 0.05 * (l - 1));
     let a = angle(p, target);
     attack(p, a, p.cd, () => {
       a = angle(p, target.hp > 0 ? target : nearest(p) || target);
-      let n = (k === 0 ? 3 : 1) + p.form + (l >= 4 ? 1 : 0) + (evo ? 2 : 0);
+      let n = (k === 0 ? 2 : 1) + (l >= 2 ? 1 : 0) + (l >= 5 ? 1 : 0) + (l >= 8 ? 1 : 0) + (evo ? 2 : 0);
+      if (hasPath('basic', 'rear')) shoot(p, a + Math.PI, k, 24 + 4 * l + p.lv, 304, 6, 2);
       for (let j = 0; j < n; j++) {
         let off = (j % 2 ? 1 : -1) * Math.ceil(j * 0.5);
         shoot(
@@ -292,6 +294,8 @@ function auto(target, dt) {
           evo ? 10 : 6,
           (k === 2 ? 3 : 2) + (evo ? 3 : 0),
         );
+        if (hasPath('basic', 'guide')) shots.at(-1).target = target.hp > 0 ? target : nearest(p);
+        if (hasPath('basic', 'split')) shots.at(-1).split = true;
         if (evo) {
           let b = shots.at(-1);
           b.ultimate = true;
@@ -304,34 +308,48 @@ function auto(target, dt) {
   extraAttacks(dt, target);
   let m = p.moves;
   if (m.dragon && target && p.dragon <= 0) {
-    p.dragon = 1.07;
-    for (let delta of p.evolved.dragon ? [0, -0.36, 0.36] : [0])
-      shoot(p, angle(p, target) + delta, 3, 23 + m.dragon * 13, 273, 12, 12);
+    p.dragon = 1.07 * paceOf('dragon');
+    let spread = p.evolved.dragon ? [0, -0.36, 0.36] : [0];
+    if (hasPath('dragon', 'rear')) spread.push(Math.PI);
+    for (let delta of spread)
+      shoot(
+        p,
+        angle(p, target) + delta,
+        3,
+        (23 + 13 * m.dragon) * boostHit('dragon'),
+        273,
+        hasPath('dragon', 'wide') ? 18 : 12,
+        12,
+      );
   }
   if (m.ball && target && p.ball <= 0) {
-    p.ball = 1.77;
+    p.ball = 1.77 * paceOf('ball');
     for (let j = 0; j < Math.min(m.ball, 3); j++) {
       let hit = j === 0 ? target : en[(j * 5) % en.length];
       let d = dist(p, hit),
         sec = clamp(d / 305, 0.3, 0.83);
-      shoot(p, angle(p, hit), k, 28 + 9 * m.ball, d / sec, 10, 1, sec);
+      shoot(p, angle(p, hit), k, (28 + 9 * m.ball) * boostHit('ball'), d / sec, 10, 1, sec);
       shots.at(-1).scatter = p.evolved.ball;
     }
   }
   if (m.trail && p.moving && p.trail <= 0) {
-    p.trail = 0.18;
-    zones.push({ x: p.x, y: p.y, life: 1.55 + 0.34 * m.trail, k, cd: 0 });
+    p.trail = 0.18 * paceOf('trail');
+    zones.push({ x: p.x, y: p.y, life: 1.55 + 0.34 * m.trail + (hasPath('trail', 'stay') ? 2 : 0), k, cd: 0 });
   }
   for (let z of zones) {
     z.life -= dt;
     if (z.life <= 0 && p.evolved.trail) explode(z.x, z.y, 37 * areaScale(), 15 + 3 * m.trail, z.k);
     z.cd -= dt;
     if (z.cd <= 0) {
-      z.cd = 0.22;
+      z.cd = 0.22 * paceOf('trail');
       for (let e of en)
-        if (e.hp > 0 && dist(e, z) < e.r + 15 * areaScale() && !(e.hot > clock)) {
-          damage(e, 10 + 6 * m.trail, k);
-          e.hot = clock + 0.21;
+        if (
+          e.hp > 0 &&
+          dist(e, z) < e.r + (hasPath('trail', 'wide') ? 23 : 15) * areaScale() &&
+          !(e.hot > clock)
+        ) {
+          damage(e, (10 + 6 * m.trail) * boostHit('trail'), k);
+          e.hot = clock + 0.21 * paceOf('trail');
         }
     }
   }
@@ -342,8 +360,8 @@ function auto(target, dt) {
         pos = { x: p.x + orbitRadius() * Math.cos(a), y: p.y + orbitRadius() * Math.sin(a) };
       for (let e of en)
         if (e.hp > 0 && dist(e, pos) < e.r + 11 * areaScale() && !(e.lastOrb > clock)) {
-          e.lastOrb = clock + (p.evolved.orbit ? 0.19 : 0.31);
-          damage(e, (19 + p.lv + 2 * m.orbit) * (p.evolved.orbit ? 1.48 : 1), k);
+          e.lastOrb = clock + (p.evolved.orbit ? 0.19 : 0.31) * paceOf('orbit');
+          damage(e, boostHit('orbit') * (19 + p.lv + 2 * m.orbit) * (p.evolved.orbit ? 1.48 : 1), k);
         }
     }
 }
@@ -351,10 +369,12 @@ function orbCount() {
   return Math.min(6, 1 + p.moves.orbit);
 }
 function orbAngle(j) {
-  return clock * 3.96 + (j * TAU) / orbCount();
+  return clock * (hasPath('orbit', 'spin') ? 5.55 : 3.96) + (j * TAU) / orbCount();
 }
 function orbitRadius() {
-  return 57 + 2 * p.form + (p.evolved.orbit ? 26 + 25 * Math.sin(clock * 3) : 0);
+  return (
+    57 + (hasPath('orbit', 'reach') ? 21 : 0) + 2 * p.form + (p.evolved.orbit ? 26 + 25 * Math.sin(clock * 3) : 0)
+  );
 }
 function superMove() {
   if (mode !== 'play' || p.ult > 0) return;
@@ -376,20 +396,22 @@ function project(dt) {
       b.vx = Math.cos(b.angle) * 318;
       b.vy = Math.sin(b.angle) * 318;
     }
+    if (b.target) steer(b, dt);
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     if (b.arc) {
       if (b.age >= b.arc) {
-        burst(b.x, b.y, b.k, 47 * areaScale(), 18);
+        let radius = 50 * areaScale() * (hasPath('ball', 'splash') ? 1.35 : 1);
+        burst(b.x, b.y, b.k, radius, 18);
         let last = null;
         for (let e of en)
-          if (dist(e, b) < 50 * areaScale() + e.r) {
+          if (dist(e, b) < radius + e.r) {
             damage(e, b.d, b.k, true);
             last = e;
           }
         let next = nearest(b, last);
         if (b.scatter) fireShards(b);
-        if (b.ric < (b.scatter ? 2 : 1) && next && dist(next, b) < 270) {
+        if (b.ric < (b.scatter ? 2 : 1) + (hasPath('ball', 'bounce') ? 1 : 0) && next && dist(next, b) < 270) {
           b.ric++;
           b.age = 0;
           b.arc = 0.45;
@@ -412,8 +434,9 @@ function project(dt) {
     for (let e of en)
       if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r) {
         b.hit.add(e.uid);
+        if (b.split) splitOnHit(b, e);
         if (b.freeze) {
-          e.chill = clock + 1.45;
+          e.chill = clock + 1.45 + (hasPath('ice', 'stay') ? 1.5 : 0);
           if (b.freeze === 2 && !e.big) e.frozen = clock + 0.73;
         }
         damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens);

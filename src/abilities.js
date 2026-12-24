@@ -93,19 +93,19 @@ function extraAttacks(dt, target) {
   const m = p.moves;
   links = links.filter((v) => clock - v.t < 0.2);
   if (m.bolt && target && clock >= p.bolt) {
-    p.bolt = clock + 2.4 - m.bolt * 0.13;
+    p.bolt = clock + (2.4 - m.bolt * 0.13) * paceOf('bolt');
     let start = p,
       end = target,
       hit = new Set();
-    for (let i = 0; i < 2 + m.bolt && end; i++) {
+    for (let i = 0; i < 2 + m.bolt + (hasPath('bolt', 'jump') ? 3 : 0) && end; i++) {
       links.push({ x: start.x, y: start.y, bx: end.x, by: end.y, t: clock });
       hit.add(end);
-      damage(end, 17 + m.bolt * 7, 6);
+      damage(end, (17 + m.bolt * 7) * boostHit('bolt') * Math.pow(0.91, i), 6);
       burst(end.x, end.y, 6, 13, 5);
       start = end;
       end = null;
       if (p.evolved.bolt) explode(start.x, start.y, 39, 9 + 3 * m.bolt, 6);
-      let best = p.evolved.bolt ? 254 : 170;
+      let best = (p.evolved.bolt ? 254 : 170) * (hasPath('bolt', 'reach') ? 1.45 : 1);
       for (let e of en) {
         let d = dist(start, e);
         if (!hit.has(e) && e.hp > 0 && d < best) {
@@ -124,7 +124,7 @@ function extraAttacks(dt, target) {
       wisps.push({
         x: p.x + r * Math.cos(a),
         y: p.y + r * Math.sin(a),
-        until: clock + 3.7 + 0.34 * m.wisp,
+        until: clock + 3.7 + 0.34 * m.wisp + (hasPath('wisp', 'stay') ? 2 : 0),
         cd: 0,
       });
     }
@@ -133,13 +133,13 @@ function extraAttacks(dt, target) {
   for (let w of wisps)
     if (clock >= w.cd) {
       let e = nearest(w);
-      if (e && dist(e, w) < 285) {
-        w.cd = clock + 0.72;
-        shoot(w, angle(w, e), 5, 12 + 7 * m.wisp, 264, 6, 1);
+      if (e && dist(e, w) < (hasPath('wisp', 'reach') ? 413 : 285)) {
+        w.cd = clock + 0.72 * paceOf('wisp');
+        shoot(w, angle(w, e), 5, (12 + 7 * m.wisp) * boostHit('wisp'), 290, 6, 1);
       }
     }
   if (m.ice && target && clock >= p.ice) {
-    p.ice = clock + 3.2 - 0.16 * m.ice;
+    p.ice = clock + (3.2 - 0.16 * m.ice) * paceOf('ice');
     coldWave(m.ice, clock, false);
     if (p.evolved.ice) p.blizzard = clock + 0.26;
   }

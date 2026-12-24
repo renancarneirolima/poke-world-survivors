@@ -1,6 +1,6 @@
 let skyCache = null;
 function specialX() {
-  return W < 545 ? 168 : 200;
+  return W < 375 ? 138 : W < 545 ? 168 : 200;
 }
 function hudBox(g, x, y, w, h, r = 6, c = '#1d233ff2') {
   g.fillStyle = '#141a34';
@@ -21,7 +21,7 @@ function hud(g) {
   rect(g, 0, 0, xpW, 4, '#95edff');
   label(g, 'Nv ' + p.lv, W - 18, 7, '#fff', 15);
   let skills = Object.keys(p.moves),
-    sz = sm ? 21 : 26;
+    sz = W < 375 ? 16 : sm ? 21 : 26;
   for (let i = 0; i < 6; i++) {
     let x = 7 + i * (sz + 2);
     hudBox(g, x, 18, sz - 1, sz - 1, 5, '#333957d9');
@@ -56,22 +56,22 @@ function hud(g) {
     label(g, Math.ceil(p.ult), sx, dy, 'white', 18);
   } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
   if (!sm) label(g, ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()], sx, dy + 26, '#ffdf84', 13, 2);
-  label(g, fmt(clock), W / 2, 30, '#fff', sm ? 26 : 31, 4);
-  let cx = W - (sm || innerHeight < 620 ? 75 : 51);
+  label(g, fmt(clock), W < 450 ? Math.max(W / 2, sx + 51) : W / 2, 30, '#fff', W < 375 ? 20 : sm ? 26 : 31, 4);
+  let cx = W - (W < 375 ? 53 : 75);
   stamp(g, 'star', 6, cx - 31, 26, 16);
   label(g, kills, cx, 26, 'white', 18);
   label(g, endless ? 'Sem fim' : modes[difficulty], cx - 10, 45, '#ffe289', 16);
   if (boss) {
     let w = Math.min(290, W * 0.35);
-    label(g, boss.name, W / 2, 54, 'white', 19);
-    rect(g, W / 2 - w / 2 - 1, 66, w + 2, 7, '#191932');
-    rect(g, W / 2 - w / 2, 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
+    label(g, boss.name, W / 2, sm ? 65 : 54, 'white', 19);
+    rect(g, W / 2 - w / 2 - 1, sm ? 76 : 66, w + 2, 7, '#191932');
+    rect(g, W / 2 - w / 2, sm ? 77 : 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
   }
   paintMessages(g, sm);
   if (!urgent && clock >= msgUntil && !boss) {
     let countdown = nextBoss - clock;
-    if (countdown <= 10) label(g, 'Chefe em ' + Math.ceil(countdown) + ' s', W / 2, 56, '#ffdc83', 18);
-    else label(g, endless ? 'Sem fim' : 'Meta 15:00', W / 2, 50, '#f1f3ff', 14, 2);
+    if (countdown <= 10) label(g, 'Chefe em ' + Math.ceil(countdown) + ' s', W / 2, sm ? 73 : 56, '#ffdc83', 18);
+    else label(g, endless ? 'Sem fim' : 'Meta 15:00', W / 2, sm ? 73 : 50, '#f1f3ff', 14, 2);
   }
   let y = H - 61,
     hp = clamp(p.hp / p.max, 0, 1);
@@ -102,8 +102,8 @@ function hud(g) {
 }
 function playfield(g) {
   let shakeX = shake * Math.sin(clock * 130),
-    l = Math.round(p.x - W / 2 + shakeX),
-    u = Math.round(p.y - H / 2 + shake * Math.cos(clock * 95)),
+    l = unitScale * Math.round((p.x - W / 2 + shakeX) / unitScale),
+    u = unitScale * Math.round((p.y - H / 2 + shake * Math.cos(clock * 95)) / unitScale),
     m = biome;
   g.save();
   if (p.training) {
@@ -195,23 +195,29 @@ function playfield(g) {
       decor(g, e, e.m, opacity);
       continue;
     }
-    let me = e === p,
-      s = me ? 35 + p.form * 6 : e.big ? 62 : e.elite ? 38 : e.heavy ? 31 : 26;
-    if (e.x < l - 70 || e.y < u - 70 || e.x > l + W + 70 || e.y > u + H + 70) continue;
-    oval(g, e.x, e.y + s * 0.39, s * 0.41, s * 0.145, '#20234947');
-    if (me) oval(g, e.x, e.y + 3, 36, 25, '#ffffff33');
+    const me = e === p,
+      k = fieldScale(e),
+      [bw, bh] = fieldBody(e.id);
+    const h = bh * k,
+      w = bw * k,
+      s = Math.max(w, h),
+      center = e.y - h / 2;
+    if (e.x < l - w || e.y < u - h || e.x > l + W + w || e.y > u + H + h) continue;
+    oval(g, e.x, e.y + 2, w * 0.41, Math.min(12, w * 0.145), '#20234947');
+    if (me) oval(g, e.x, e.y, w * 0.75, 10, '#ffffff33');
     if (e.elite) {
-      glow(g, e.x, e.y, 34, 4, 0.65);
-      rect(g, e.x - 15, e.y - 26, 30, 5, '#232342');
-      rect(g, e.x - 14, e.y - 25, (28 * e.hp) / e.max, 3, '#ff5252');
+      glow(g, e.x, center, 34, 4, 0.65);
+      rect(g, e.x - 15, e.y - h - 11, 30, 5, '#232342');
+      rect(g, e.x - 14, e.y - h - 10, (28 * e.hp) / e.max, 3, '#ff5252');
     }
-    if (e.chill > clock) glow(g, e.x, e.y, 24, 2, 0.83);
-    if (e.big) glow(g, e.x, e.y, 51, 4);
+    if (e.chill > clock) glow(g, e.x, center, 24, 2, 0.83);
+    if (e.big) glow(g, e.x, center, 51, 4);
     if (e.flash > 0.055 || (me && p.inv > 0.01 && p.inv < 0.8 && Math.sin(clock * 37) < 0)) g.globalAlpha = 0.55;
     draw(g, e.id, e.x, e.y, s, e);
     g.globalAlpha = 1;
     if (me) {
-      let y = e.y + s * 0.48 + 4;
+      const y = e.y + 9;
+
       rect(g, e.x - 19, y, 38, 6, '#172234');
       const hp = clamp(e.hp / e.max, 0, 1);
       rect(g, e.x - 18, y + 1, 36 * hp, 4, hp > 0.5 ? '#61df69' : hp > 0.25 ? '#ffcb40' : '#ff4b4b');
@@ -219,13 +225,20 @@ function playfield(g) {
     if (e.shiny) {
       for (let j = 0; j < 4; j++) {
         const a = clock * 2.4 + (j * TAU) / 4;
-        stamp(g, 'star', 6, e.x + Math.cos(a) * s * 0.68, e.y + Math.sin(a) * s * 0.57, 10 + 4 * Math.sin(2 * a));
+        stamp(
+          g,
+          'star',
+          6,
+          e.x + Math.cos(a) * s * 0.68,
+          center + Math.sin(a) * s * 0.57,
+          10 + 4 * Math.sin(2 * a),
+        );
       }
     }
     if (e.bud) stamp(g, 'seed', 0, e.x - s * 0.32, e.y - s * 0.42, 14);
     if (me && p.guardUntil > clock) stamp(g, 'ring', 2, e.x, e.y, s * 1.55, clock * 9);
     if (!me) ailmentIcon(g, e, s);
-    if (e.big) stamp(g, 'star', 6, e.x, e.y - s * 0.54, 18);
+    if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8, 18);
   }
   paintOrbit(g);
   for (let b of shots) paintBullet(g, b);
@@ -283,6 +296,7 @@ function frame(now) {
 ids.forEach(preload);
 [25, 613, 220, 363].forEach(preload);
 onresize = resize;
+window.visualViewport?.addEventListener('resize', resize);
 resize();
 menu();
 restore();

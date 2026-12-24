@@ -324,7 +324,7 @@ const equip=(key,gain=1)=>applyCard({key,gain})
 assert.equal(p.hp,90);assert.equal(p.power,1.15)
 equip('vest',2);assert.equal(p.max,130);assert.equal(afterDefense(12),10);assert.equal(afterDefense(2),1)
 p.hp=110;forget('vest');assert.equal(p.max,90);assert.equal(p.hp,90);assert.equal(afterDefense(12),12)
-equip('scarf');assert.equal(walkSpeed(),73.5*unitScale);forget('scarf');assert.equal(walkSpeed(),142)
+equip('scarf');assert.equal(walkSpeed(),73.5*unitScale);forget('scarf');assert.equal(walkSpeed(),68*unitScale)
 p.hp=32;equip('left');tickEquipment(10);assert.equal(p.hp,35);forget('left');tickEquipment(10);assert.equal(p.hp,35)
 equip('toxin')
 let victim={x:5,y:0,r:10,hp:70,ailment:{kind:1,pulse:0,until:1,power:10}}
@@ -411,7 +411,7 @@ mapSeed=222;assert.notDeepEqual(visits(),path)
 mapSeed=331;assert.deepEqual(visits(),path)
 assert.equal(TILE,288)
 for(let x=-280;x<=280;x+=10)assert(!terrainBlocked(x,0,8))
-walkTerrain(0,1);assert.equal(p.x,142)
+walkTerrain(0,1);assert.equal(p.x,68*unitScale)
 `);
 console.log('OK · regiões por semente e área inicial transitável');
 
@@ -836,3 +836,33 @@ clock=980;overtimeWave(1);assert.equal(waves.length,2);assert.equal(waves[1][1],
 const far={x:-1000,y:1200};relocate(far);assert.equal(far.x,700);assert.equal(far.y,-840)
 `);
 console.log('OK · taxas por tempo, independência de nível, redução com chefes e escalada do modo sem fim');
+
+run(`
+const viewCases=[[1440,810,1,480,270,3],[1152,648,1,576,324,2],[1920,1080,1,480,270,4],[393,852,1,198,426,2],[393,852,3,236,512,5]]
+for(const [w,h,d,x,y,k] of viewCases){
+ const fit=fieldView(w,h,d);assert.equal(fit.w/unitScale,x);assert.equal(fit.h/unitScale,y);assert.equal(fit.css*unitScale*d,k)
+}
+assert.equal(Object.keys(bodyMetrics).length,159)
+for(const [id,[w,h,y]] of Object.entries(bodyMetrics)){
+ assert(w>0&&h>0&&Number.isFinite(y));assert.equal(bodyRadius(+id),Math.max(5,Math.round(w*.32))*unitScale*(+id===493?2:1))
+}
+assert.deepEqual(fieldBody(4),[19,22,5]);assert.deepEqual(fieldBody(614),[34,30,5])
+mapSeed=19;clock=1;starter=1;difficulty=0
+function terrainSurface(){return 'ground'}function settleTerrain(){}
+p={x:0,y:0,form:0,pace:0,buffs:{}};familyBonus()
+for(let form=0;form<3;form++){
+ if(form){p.form++;addFormStats()}
+ let from=p.x;for(let i=0;i<90;i++)walkTerrain(0,1/90)
+ assert(Math.abs((p.x-from)/unitScale-[68,71,77][form])<1e-7)
+ assert.equal(p.r,bodyRadius(4+form,true))
+}
+for(const id of Object.keys(wildProfiles)){
+ for(const roll of [0,.5,1]){
+  const e=statsAt(id,0,false,rules(),roll)
+  const expected=wildProfiles[id][3]*(.92+.16*roll)*unitScale
+  assert(Math.abs(foeSpeed(e)-expected)<1e-8)
+  e.flash=.1;assert(Math.abs(foeSpeed(e)-expected*.35)<1e-8)
+ }
+}
+`);
+console.log('OK · câmera, 159 medidas, velocidades por forma e desaceleração por dano');

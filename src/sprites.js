@@ -124,7 +124,8 @@ function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
   let m = motion(id);
   if (!m) return;
   loadClip(m.walk);
-  measure(m);
+  const field = obj && (obj === p || obj.uid !== undefined);
+  if (!field) measure(m);
   let cast = obj?.cast,
     ang = obj === p && p ? p.angle : (cast?.angle ?? obj?.angle ?? Math.PI / 2);
   if (p && obj === p) cast = specialPose() || cast;
@@ -140,7 +141,7 @@ function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
   let time = action
     ? (cast.age / cast.len) * c.total
     : hit
-      ? (1 - obj.flash / 0.14) * c.total
+      ? (1 - obj.flash / (obj === p ? 0.14 : 0.16)) * c.total
       : (tm * 60) % c.total;
   let col = c.ends.findIndex((n) => n > time);
   if (col < 0) col = c.ends.length - 1;
@@ -151,6 +152,8 @@ function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
     k = fit.scale;
     x -= fit.x * k;
     y = g.canvas.height * 0.82 - fit.feet[col] * k;
+  } else if (field) {
+    k = fieldScale(obj);
   } else if (s > 52) k = Math.max(1, Math.round(k));
   let w = Math.round(c.w * k),
     h = Math.round(c.h * k);
@@ -161,8 +164,10 @@ function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
     row * c.h,
     c.w,
     c.h,
-    Math.round(x - w / 2),
-    Math.round(y - h / 2 - (card ? 0 : m.offset * k)),
+    field ? unitScale * Math.round((x - w / 2) / unitScale) : Math.round(x - w / 2),
+    field
+      ? unitScale * Math.round((y - h / 2 - fieldBody(id)[2] * k) / unitScale)
+      : Math.round(y - h / 2 - (card ? 0 : m.offset * k)),
     w,
     h,
   );

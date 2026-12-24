@@ -107,7 +107,10 @@ const pw = require('playwright-core'),
       if (mode === 'pick') take(0);
     });
     await a.setViewportSize({ width: 393, height: 852 });
-    await a.waitForFunction(() => W === 500 && innerWidth === 393, null, { polling: 50, timeout: 3000 });
+    await a.waitForFunction(() => W === 396 && H === 852 && innerWidth === 393, null, {
+      polling: 50,
+      timeout: 3000,
+    });
     await a.evaluate(() => anim());
     let point = await a.evaluate(() => {
       let b = radarBounds();

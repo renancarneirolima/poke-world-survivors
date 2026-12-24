@@ -14,7 +14,7 @@ defineMove(
   'Uma esfera elétrica salta para mais um inimigo.',
   'scarf|Electro Drift|A descarga encadeia até cinco alvos.',
   ({ up, fire, a, hit, amount }) => {
-    const power = clamp(1 + 2.5 * (walkSpeed() / 142 - 1), 0.7, 2.2);
+    const power = clamp(1 + 2.5 * (walkSpeed() / (baseWalk * unitScale) - 1), 0.7, 2.2);
     for (let j = 0; j < amount; j++)
       fire(shotAngle(a, j, amount, 0.3), power, 278, 1, 10, (t) => {
         let from = t,
@@ -80,11 +80,11 @@ defineMove(
     cut(a, meleeReach.step, 1.41);
     const before = p.danceSteps || 0;
     p.danceSteps = Math.min(5, before + 1);
-    p.pace += (p.danceSteps - before) * 0.03 * 142;
+    p.pace += (p.danceSteps - before) * 0.03 * baseWalk;
     p.stepUntil = clock + 6;
     later(6, () => {
       if (p.stepUntil <= clock) {
-        p.pace -= p.danceSteps * 0.03 * 142;
+        p.pace -= p.danceSteps * 0.03 * baseWalk;
         p.danceSteps = 0;
       }
     });

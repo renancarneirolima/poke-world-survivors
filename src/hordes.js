@@ -30,7 +30,6 @@ function roleFor(e) {
   if (e.big) return;
   if (e.grade >= 3 && e.max >= 65) {
     e.heavy = true;
-    e.r = 14;
   }
 }
 
@@ -86,7 +85,6 @@ function rarityOfWild(e, roll) {
   if (e.big || roll >= (e.weight || 1) / 450) return;
   e.shiny = true;
   e.elite = true;
-  e.r = 16;
   e.hp = e.max = e.max * 8;
   e.xp = (e.xp ?? 1) * 10;
   e.shot = true;

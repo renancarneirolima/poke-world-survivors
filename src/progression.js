@@ -33,6 +33,7 @@ function formBonus() {
 }
 function addFormStats() {
   const gain = formBonus();
+  p.r = bodyRadius(aid(), true);
   p.types = partnerStats[ids[starter]][0][p.form];
   p.max += gain.maxHp || 0;
   p.power += gain.might || 0;

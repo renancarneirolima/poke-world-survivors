@@ -71,7 +71,7 @@ function tickEquipment(dt) {
   }
 }
 function walkSpeed() {
-  return unitScale * (68 + p.pace + 5.5 * (p.scarf || 0) + (p.buffs?.[9] > clock ? 30 : 0));
+  return unitScale * (baseWalk + p.pace + 5.5 * (p.scarf || 0) + (p.buffs?.[9] > clock ? 30 : 0));
 }
 function afterDefense(d) {
   const defense = (p.armor || 0) + (p.vest || 0);

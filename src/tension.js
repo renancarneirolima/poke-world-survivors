@@ -74,9 +74,9 @@ function tickTension(dt) {
   return t;
 }
 function tensionDistance(a) {
-  const far = Math.hypot(W, H) * 0.5 + 12;
+  const far = Math.hypot(W, H) * 0.5 + 12 * unitScale;
   const edge = 0.5 / Math.max(Math.abs(Math.cos(a)) / W, Math.abs(Math.sin(a)) / H);
-  return far - tension.near * Math.max(0, far - edge - 36);
+  return far - tension.near * Math.max(0, far - edge - 36 * unitScale);
 }
 function tensionSpawn(cap, regular, elites, traits, weight = 1) {
   if (regular === undefined || elites === undefined) {
@@ -101,7 +101,7 @@ function tensionSpawn(cap, regular, elites, traits, weight = 1) {
   const e = spawnWild(false, a, tensionDistance(a), id, false, weight);
   e.born = clock;
   if (e.shiny) {
-    const d = Math.min(W, H) / 2 - 16;
+    const d = Math.min(W, H) / 2 - 16 * unitScale;
     e.x = p.x + Math.cos(a) * d;
     e.y = p.y + Math.sin(a) * d;
     return e;
@@ -133,10 +133,10 @@ function tensionWave(
   weight = 1,
 ) {
   const ring = kind === 'ring';
-  const radius = Math.hypot(W, H) * 0.5 + 12;
+  const radius = Math.hypot(W, H) * 0.5 + 12 * unitScale;
   if (ring) {
     for (let i = 0; i < count; i++) {
-      const e = spawnWild(false, (i * TAU) / count, radius - 20, species, true, weight);
+      const e = spawnWild(false, (i * TAU) / count, radius - 20 * unitScale, species, true, weight);
       e.born = clock;
     }
     return;
@@ -146,13 +146,13 @@ function tensionWave(
     dy = Math.sin(heading);
   const speed = wildProfiles[species][3] * unitScale * 1.7;
   for (let i = 0; i < count; i++) {
-    const across = wildRandom() * 140 - 70,
-      back = radius + wildRandom() * 60;
+    const across = (wildRandom() * 140 - 70) * unitScale,
+      back = radius + wildRandom() * 60 * unitScale;
     const a = heading + Math.atan2(across, -back);
     const e = spawnWild(false, a, Math.hypot(back, across), species, true, weight);
     e.born = clock;
     e.angle = heading;
-    e.flyby = { vx: dx * speed, vy: dy * speed, time: (2 * radius + 120) / speed };
+    e.flyby = { vx: dx * speed, vy: dy * speed, time: (2 * radius + 120 * unitScale) / speed };
   }
 }
 function flybyStep(e, dt) {
@@ -170,7 +170,7 @@ function flybyStep(e, dt) {
   e.x += f.vx * dt;
   e.y += f.vy * dt;
   tickPose(e, dt);
-  if (dist(e, p) < e.r + 13)
+  if (dist(e, p) < e.r + p.r)
     damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.flyby ? 'Debandada' : 'Contato'));
 }
 
@@ -189,7 +189,8 @@ function fillHorde(cap, weight = 1) {
     if (!ordinary(e.id)) traits++;
     if (e.shiny || e.flyby || e.dash || e.cast || e.spitter?.charging || e.fuse > 0 || clock - (e.born ?? 0) < 12)
       continue;
-    if (Math.abs(e.x - p.x) > W / 2 + 32 || Math.abs(e.y - p.y) > H / 2 + 32) stale.push(e);
+    if (Math.abs(e.x - p.x) > W / 2 + 32 * unitScale || Math.abs(e.y - p.y) > H / 2 + 32 * unitScale)
+      stale.push(e);
   }
   // A lista de inimigos mantém a ordem de nascimento.
   let retired = 0;
@@ -246,7 +247,7 @@ function spitVolley(e) {
   const power = e.contact * role.power * 1.1 * mul;
   const venom = e.types[0] === 4;
   const speed = baseSpeed * unitScale;
-  const range = venom ? Math.min(e.spitter.range ?? dist(e, p), 260) : 260;
+  const range = venom ? Math.min(e.spitter.range ?? dist(e, p), 260 * unitScale) : 260 * unitScale;
   const duration = range / speed;
   const aim = e.spitter.aim ?? angle(e, p);
   for (let i = 0; i < n; i++) {
@@ -285,24 +286,28 @@ function spitterStep(e, dt) {
   } else {
     s.cool -= dt;
     e.angle = a;
-    if (s.cool <= 0 && inset >= 0 && d <= 230 && !tension.finale) {
+    if (s.cool <= 0 && inset >= 0 && d <= 230 * unitScale && !tension.finale) {
       s.aim = a;
       s.range = d;
       s.charging = s.flavor[3];
       attack(e, a, s.charging * 1.5, null);
     } else {
-      const stride = inset < 14 || d > 190 ? 1 : d < Math.min(110, 0.4 * Math.min(W, H)) ? -0.6 : 0;
-      const pace = stride * wildTerrainPace(e) * e.s * dt * (e.chill > clock ? 0.48 : 1);
+      const stride =
+        inset < 14 * unitScale || d > 190 * unitScale
+          ? 1
+          : d < Math.min(110 * unitScale, 0.4 * Math.min(W, H))
+            ? -0.6
+            : 0;
+      const pace = stride * foeSpeed(e) * dt;
       e.moving = pace !== 0;
       if (e.moving) {
-        e.walk += dt * 0.9;
         e.x += Math.cos(a) * pace;
         e.y += Math.sin(a) * pace;
         settleTerrain(e, dt);
       }
     }
   }
-  if (d < e.r + 13) damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.flyby ? 'Debandada' : 'Contato'));
+  if (d < e.r + p.r) damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.flyby ? 'Debandada' : 'Contato'));
 }
 function tickPuddles() {
   const pools = tension.puddles;

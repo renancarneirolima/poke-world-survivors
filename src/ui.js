@@ -686,8 +686,9 @@ onblur = () => {
 world.onpointerdown = (e) => {
   if (playback) return;
   if (mode !== 'play') return;
-  let x = (e.clientX * W) / innerWidth,
-    y = (e.clientY * H) / innerHeight;
+  const bounds = world.getBoundingClientRect();
+  let x = ((e.clientX - bounds.left) * W) / bounds.width,
+    y = ((e.clientY - bounds.top) * H) / bounds.height;
   if (p.fusionAvailable && !p.fusion && x >= 121 && x <= 190 && y >= H - 95 && y <= H - 67) return openFusions();
   if (radarHit(x, y)) return openMap();
   if (Math.hypot(x - specialX(), y - 37) < 24) return superMove();
@@ -696,8 +697,9 @@ world.onpointerdown = (e) => {
 };
 world.onpointermove = (e) => {
   if (stick && e.pointerId === stick.id) {
-    stick.dx = (e.clientX * W) / innerWidth - stick.x;
-    stick.dy = (e.clientY * H) / innerHeight - stick.y;
+    const bounds = world.getBoundingClientRect();
+    stick.dx = ((e.clientX - bounds.left) * W) / bounds.width - stick.x;
+    stick.dy = ((e.clientY - bounds.top) * H) / bounds.height - stick.y;
   }
 };
 world.onlostpointercapture = (e) => {

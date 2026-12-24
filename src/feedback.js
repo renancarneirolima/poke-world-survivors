@@ -30,7 +30,7 @@ function say(text, seconds = 2) {
   tickMessages();
 }
 function paintMessages(g, sm) {
-  const y = boss ? 91 : sm ? 81 : 70;
+  const y = boss ? (sm ? 104 : 91) : sm ? 81 : 70;
   const line = (text, py, ink) => {
     const letter = sm ? 16 : 18;
     g.font = letter + 'px pixel,monospace';

@@ -68,15 +68,23 @@ let W,
   pausedFrom,
   ready = false;
 
+// A câmera encaixa um número par de pixels do mapa. Cada pixel da arte
+// corresponde a duas unidades internas, mesmo em telas de alta densidade.
+function fieldView(width, height, density = 1) {
+  const side = Math.min(width, height);
+  const zoom = Math.max(2, Math.round(density * (side < 600 ? side / 220 : Math.max(2, Math.round(side / 300)))));
+  const span = (length) => unitScale * 2 * Math.ceil((length * density) / (2 * zoom));
+  return { w: span(width), h: span(height), css: zoom / density / unitScale };
+}
 function resize() {
   if (playback) return;
-  let ratio = clamp(
-    Math.min(innerWidth / 500, innerHeight / (innerWidth > innerHeight && innerHeight >= 600 ? 506 : 434)),
-    0.55,
-    2.8,
-  );
-  W = world.width = Math.ceil(innerWidth / ratio);
-  H = world.height = Math.ceil(innerHeight / ratio);
+  const view = window.visualViewport;
+  const area = view && view.width >= 100 && view.height >= 100 ? view : { width: innerWidth, height: innerHeight };
+  const fit = fieldView(area.width, area.height, window.devicePixelRatio || 1);
+  W = world.width = fit.w;
+  H = world.height = fit.h;
+  world.style.width = W * fit.css + 'px';
+  world.style.height = H * fit.css + 'px';
   ctx.imageSmoothingEnabled = false;
   skyCache = null;
 }
@@ -121,7 +129,7 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
     fires: [],
     x: 0,
     y: 0,
-    r: 12,
+    r: bodyRadius(ids[starter], true),
     id: ids[starter],
     cd: 0,
     inv: 1.3,
@@ -185,8 +193,8 @@ function spawnWild(big = false, a = wildRandom() * TAU, range, override, event =
     uid: seq++,
     angle: a + Math.PI,
     cd: big ? 1.45 : wildRandom() * 2 + 1.25,
-    r: big ? 27 : 11,
-    walk: fxRandom(),
+    r: bodyRadius(id),
+    walk: fxRandom() * 2,
     flash: 0,
     shot: false,
     born: clock,
@@ -249,7 +257,7 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     if (o.hp <= 0) tryRevive();
   }
   if (o.shiny) eliteWarning(o);
-  o.flash = 0.14;
+  o.flash = o === p ? 0.14 : 0.16;
   popNumber(
     o,
     o === p ? 'hurt' : element === null ? 'status' : crit ? 'burst' : 'hit',
@@ -305,7 +313,7 @@ function attack(o, a, delay, fire) {
 }
 function tickPose(o, dt) {
   o.flash = Math.max(0, o.flash - dt);
-  if (o.moving) o.walk += dt * (o === p ? 1.05 : o.big ? 0.82 : 0.9);
+  o.walk = (o.walk || 0) + dt;
   let c = o.cast;
   if (!c) return;
   c.age += dt;
@@ -390,7 +398,7 @@ function project(dt) {
         burst(b.x, b.y, 4, 12, 4);
         continue;
       }
-      const hit = dist(p, b) < b.r + 10;
+      const hit = dist(p, b) < b.r + (p.r ?? 10);
       if (b.puddle && (hit || b.age >= b.len))
         Object.assign(b.puddle, { x: b.x, y: b.y, at: clock, inFlight: null });
       if (hit) {
@@ -469,14 +477,14 @@ function opponents(dt) {
         e.x += Math.cos(z.a) * 610 * dt;
         e.y += Math.sin(z.a) * 610 * dt;
         z.life -= dt;
-        if (d < e.r + 9) damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Investida'));
+        if (d < e.r + p.r) damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Investida'));
         if (z.life <= 0) e.dash = null;
       }
       continue;
     }
     const repelled = !e.big && p.buffs[4] > clock && d < 135;
     if (e.moving || repelled) {
-      let speed = e.s * wildTerrainPace(e) * (e.chill > clock ? (e.big ? 0.8 : 0.48) : 1);
+      let speed = foeSpeed(e);
       if (e.runner) e.angle = move = intercept(e, d, speed);
       if (repelled) {
         e.angle = move = a + Math.PI;
@@ -486,7 +494,7 @@ function opponents(dt) {
       e.y += Math.sin(move) * speed * dt;
     }
     if (!repelled && !e.cast && d > 94 && d < 228) windUpRush(e, d);
-    if (!repelled && d < e.r + 18) basicHit(e);
+    if (!repelled && d < e.r + p.r) basicHit(e);
     tickPose(e, dt);
     e.cd -= dt;
     if (!e.dash && e.cd <= 0 && !e.cast && (e.big || (e.shot && clock > 12 && d < 394))) {

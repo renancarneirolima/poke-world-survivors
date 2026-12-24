@@ -159,7 +159,7 @@ defineMove(
       });
       return;
     }
-    const power = clamp(1 + 2.5 * (1 - (p.moving ? walkSpeed() : 0) / 142), 0.7, 2.2);
+    const power = clamp(1 + 2.5 * (1 - (p.moving ? walkSpeed() : 0) / (baseWalk * unitScale)), 0.7, 2.2);
     for (let i = 0; i < amount; i++) {
       const dir = clock * stats.speed + (i * TAU) / amount;
       const o = { x: p.x + 71 * stats.area * Math.cos(dir), y: p.y + 71 * stats.area * Math.sin(dir) };

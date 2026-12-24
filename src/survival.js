@@ -79,7 +79,7 @@ function beginBoss() {
     shots = shots.filter((b) => !b.bad);
   }
   let spec = threats[index];
-  const entry = endless ? H / 2 + 24 : Math.hypot(W, H) / 2 + 12;
+  const entry = endless ? H / 2 + 24 * unitScale : Math.hypot(W, H) / 2 + 12 * unitScale;
   boss = spawnWild(true, endless ? -Math.PI / 2 : wildRandom() * TAU, entry, spec.id);
   if (endless) {
     boss.hp = boss.max = Math.round(bossProfiles[493][1] * rules().life * 1.5 ** endless.defeats);

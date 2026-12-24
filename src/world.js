@@ -458,6 +458,10 @@ function terrainType(o, k) {
 function floatsOver(o) {
   return o.big || terrainType(o, 5) || terrainType(o, 7);
 }
+function foeSpeed(e) {
+  const slow = e.chill > clock ? (e.big ? 0.8 : 0.48) : 1;
+  return e.s * wildTerrainPace(e) * slow * (e.flash > 0 ? 0.35 : 1);
+}
 function wildTerrainPace(e) {
   if (floatsOver(e) || terrainType(e, 2)) return 1;
   return terrainSurface(e.x, e.y) === 'water' ? 0.62 : 1;
@@ -524,7 +528,7 @@ function walkTerrain(a, dt) {
     ice = terrainType(p, 9);
   const pace = surface === 'water' ? (water ? 1.15 : fly ? 1 : 0.62) : surface === 'ice' && ice ? 1.1 : 1;
   const speed = a === null ? 0 : walkSpeed() * pace;
-  const grip = surface === 'ice' && !ice && !fly ? Math.min(1, 2.6 * dt) : 1;
+  const grip = surface === 'ice' && !ice && !fly ? 1 - Math.exp(-2.6 * dt) : 1;
   p.glideX = speed * Math.cos(a) * grip + (p.glideX || 0) * (1 - grip);
   p.glideY = speed * Math.sin(a) * grip + (p.glideY || 0) * (1 - grip);
   p.moving = a !== null;

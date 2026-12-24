@@ -200,8 +200,8 @@ function take(i) {
     key = card.key,
     a = info(key);
   applyCard(card, choice);
-  if (card.free && offer.cards.length > 1) {
-    offer.cards.splice(i, 1);
+  if (card.free) {
+    offer.cards = remainingChoices(offer.cards, i);
     renderOffer();
     return;
   }
@@ -227,6 +227,9 @@ function evolution() {
       p.lv +
       '</h3><p>' +
       formSummary() +
+      (p.form === 1
+        ? '<br>Dragon Pulse liberado!'
+        : '<br>Forma final · ' + base[starter % 3] + ' pode evoluir para ' + finals[starter % 3] + '.') +
       '</p><button class="go" onclick="draft(false)">Escolher melhoria ▶</button>',
   );
 }

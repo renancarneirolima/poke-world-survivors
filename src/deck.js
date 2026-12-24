@@ -65,8 +65,9 @@ function rollOffer(initial, prize = false, previous = []) {
   if (p.hp / p.max < 0.6) pool.push(['hp', p.hp / p.max < 0.3 ? 14 : 5]);
   const picks = [];
   if (!p.item && p.lv >= 8 && !previous.includes('item')) picks.push('item');
+  if (p.lv === 14 && !previous.length && !full && !p.moves.dragon) picks.push('dragon');
   let known = pool.filter(([k]) => p.moves[k]);
-  if (known.length) picks.unshift(...weightedDraw(known, 1));
+  if (known.length) picks.push(...weightedDraw(known, 1));
   picks.push(
     ...weightedDraw(
       pool.filter(([k]) => !picks.includes(k)),
@@ -102,4 +103,13 @@ function applyCard(card, choice) {
 }
 function areaScale() {
   return 1 + p.clay * 0.09;
+}
+
+function remainingChoices(cards, chosenIndex) {
+  let available = cards.filter((c, i) => i !== chosenIndex);
+  // A escolha grátis pode ter acabado de preencher o sexto espaço.
+  if (Object.keys(p.moves).length >= 6)
+    available = available.filter((c) => c.key === 'hp' || p.moves[c.key] || gear.includes(c.key));
+  if (!available.length) available.push({ key: 'hp', gain: 1 });
+  return available;
 }

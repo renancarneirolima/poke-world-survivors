@@ -177,7 +177,9 @@ function spawnWild(big = false, a = Math.random() * TAU, range, override) {
     cycle: 0,
   };
   e.hp = e.max = Math.round(
-    (big ? 2350 + 735 * tier + 255 * tier * tier : 17 + Math.min(45, clock * 0.14) + pressure * 13) *
+    (big
+      ? 2200 + 805 * tier + 455 * tier * tier
+      : 17 + Math.min(45, clock * 0.14) + pressure * (13 + Math.min(7, pressure * 1.4))) *
       [0.8, 1, 1.2][difficulty],
   );
   en.push(e);

@@ -96,3 +96,14 @@ inflict(e,2,true);assert(e.chill>clock&&e.x>5)
 inflict(e,0,true);assert.equal(e.ailment.kind,0)
 `);
 console.log('OK · queimadura, veneno, lentidão e empurrão');
+
+run(`
+p={lv:14,hp:100,max:100,form:1,moves:{basic:1,orbit:1,ball:1,trail:1,wisp:1},evolved:{}}
+for(let k of gear)p[k]=0
+assert(rollOffer(false).cards.some(c=>c.key==='dragon'))
+applyCard({key:'dragon',gain:1})
+let choices=remainingChoices([{key:'dragon'},{key:'bolt'},{key:'speed'}],0)
+assert.equal(choices.length,1);assert.equal(choices[0].key,'speed')
+assert.equal(remainingChoices([{key:'dragon'},{key:'bolt'}],0)[0].key,'hp')
+`);
+console.log('OK · sexto espaço e escolha shiny');

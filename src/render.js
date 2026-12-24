@@ -46,7 +46,7 @@ function hud(g) {
   hudBox(g, sx - 16, dy - 17, 32, 34, 6, p.ult > 0 ? '#353954' : '#efac25');
   rect(g, sx - 14, dy - 15, 28, 30, '#171a33');
   stamp(g, ['leaf', 'flame', 'drop'][k], k, sx, dy - 2, 30);
-  if (starter === 1) {
+  if (specialKind() === 1) {
     for (let j = 0; j < 2; j++)
       for (let i = -3; i <= 3; i++) rect(g, sx - 10 + j * 6 - Math.abs(i), dy + i - 3, 3, 1, '#fff9ae');
   }
@@ -54,7 +54,7 @@ function hud(g) {
     rect(g, sx - 14, dy - 15, 28, 30, '#16182abb');
     label(g, Math.ceil(p.ult), sx, dy, 'white', 18);
   } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
-  if (starter === 1 && !sm) label(g, 'DASH', sx, dy + 26, '#ffdf84', 13, 2);
+  if (specialKind() === 1 && !sm) label(g, 'DASH', sx, dy + 26, '#ffdf84', 13, 2);
   label(g, fmt(clock), W / 2, 30, '#fff', sm ? 26 : 31, 4);
   let cx = W - 51;
   stamp(g, 'star', 6, cx - 31, 26, 16);
@@ -199,6 +199,7 @@ function playfield(g) {
   paintDash(g);
   paintExtras(g);
   paintFire(g);
+  paintActions(g);
   let actors = [...en, p, ...trees].sort((a, b) => a.y + (a.r || 0) - (b.y + (b.r || 0)));
   for (let e of actors) {
     if (e.type) {

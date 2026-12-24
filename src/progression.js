@@ -17,7 +17,7 @@ function dropCrystal(o) {
   loot.push({ x: o.x, y: o.y, kind: 0, value, pull: !!(o.elite || o.big) });
 }
 function firstEvolution() {
-  return ids[starter] === 4 ? 12 : 14;
+  return 12;
 }
 function formBonus() {
   let type = starter % 3,

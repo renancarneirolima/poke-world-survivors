@@ -18,7 +18,7 @@ function launchDash() {
   p.inv = Math.max(p.inv, DASH_TIME + 0.39);
   p.dash = { x: p.x, y: p.y, a, t: 0 };
   p.moving = true;
-  say('Flare Blitz', 0.7);
+  say(specialName(p.form), 0.7);
 }
 function stepMotion(dt) {
   if (p.dash) {
@@ -38,7 +38,8 @@ function stepMotion(dt) {
       burst(p.x, p.y, 6, 48, 17);
       for (let e of en)
         if (dist(p, e) < DASH_RADIUS + e.r) {
-          damage(e, 108 + p.lv * 6, 1, true, true);
+          damage(e, (108 + p.lv * 6) * (p.form === 2 ? 1.25 : 1), 1, true, true);
+          if (p.form === 2) inflict(e, 1, true);
           if (e.hp > 0 && !e.big) {
             let a = angle(p, e);
             e.x += Math.cos(a) * 31;

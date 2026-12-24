@@ -37,8 +37,7 @@ const wilds = [
 ];
 const items = ['Miracle Seed', 'Charcoal', 'Mystic Water'],
   base = ['Razor Leaf', 'Ember', 'Water Gun'],
-  finals = ['Leaf Storm', 'Flamethrower', 'Hydro Pump'],
-  specials = ['Frenzy Plant', 'Blast Burn', 'Hydro Cannon'];
+  finals = ['Leaf Storm', 'Flamethrower', 'Hydro Pump'];
 let W,
   H,
   starter = 1,
@@ -138,6 +137,8 @@ function begin() {
   nextWave = 20;
   magnet = 15;
   boss = blast = null;
+  effects = [];
+  delayed = [];
   en = [];
   loot = [];
   shots = [];
@@ -391,18 +392,7 @@ function orbitRadius() {
     57 + (hasPath('orbit', 'reach') ? 21 : 0) + 2 * p.form + (p.evolved.orbit ? 26 + 25 * Math.sin(clock * 3) : 0)
   );
 }
-function superMove() {
-  if (mode !== 'play' || p.ult > 0) return;
-  if (starter === 1) return launchDash();
-  p.ult = 18;
-  shake = 3.5;
-  let k = starter % 3;
-  say(specials[k], 1.1);
-  p.inv = 1.1;
-  burst(p.x, p.y, k, 138, 48);
-  for (let j = 0; j < 26; j++) shoot(p, (j * TAU) / 26, k, 47 + p.lv * 2, 278, 9, 4);
-  for (let e of en) if (dist(p, e) < 145) damage(e, 55, k, true);
-}
+
 function project(dt) {
   for (let b of shots) {
     b.age += dt;
@@ -582,6 +572,7 @@ function step(dt) {
   shake = Math.max(0, shake - dt * 11);
   for (let key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
   stepMotion(dt);
+  tickActions();
   tickPose(p, dt);
   schedule(dt);
   opponents(dt);

@@ -428,11 +428,7 @@ function choose(i, scroll = false) {
   $('#confirm').textContent = 'Ir com ' + names[i] + '  ▶';
   if (scroll) ui.querySelectorAll('.card')[i].scrollIntoView({ block: 'nearest' });
 }
-function specialHint() {
-  return starter === 1
-    ? 'Flare Blitz · Avance na direção do movimento e exploda na chegada. Recarga de 8 s.'
-    : specials[starter % 3] + ' · Rajada em todas as direções. Recarga de 18 s.';
-}
+
 function guide() {
   mode = 'guide';
   panel(

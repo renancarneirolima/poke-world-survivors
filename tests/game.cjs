@@ -4,7 +4,18 @@ const fs = require('node:fs'),
   vm = require('node:vm'),
   assert = require('node:assert/strict');
 process.chdir(path.join(__dirname, '..'));
-const files = ['core', 'progression', 'deck', 'recipes', 'paths', 'status', 'fire', 'abilities', 'survival'];
+const files = [
+  'core',
+  'progression',
+  'deck',
+  'recipes',
+  'paths',
+  'status',
+  'fire',
+  'abilities',
+  'specials',
+  'survival',
+];
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -16,7 +27,7 @@ let screen=''
 function draft(){screen='card'}
 function evolution(){screen='evolution'}
 for(starter=0;starter<27;starter++){
- const at=starter===1?12:14; assert.equal(firstEvolution(),at);p={lv:at-1,form:0,pace:0,power:1,hp:6,max:100,xp:0}
+ const at=12; assert.equal(firstEvolution(),at);p={lv:at-1,form:0,pace:0,power:1,hp:6,max:100,xp:0}
  p.xp=needXP()+costFor(at,difficulty)+2
  p.dash={};assert(!advanceLevel());p.dash=null
  assert(advanceLevel());assert.equal(p.id,ids[starter]+1);assert.equal(screen,'evolution')
@@ -126,3 +137,13 @@ bonfire({x:0,y:0},8);assert.equal(shots.length,3)
 assert(shots.every(b=>!b.bad&&b.ignite))
 `);
 console.log('OK · Flamethrower, área em chamas e três alvos de Inferno');
+
+run(`
+for(starter=0;starter<27;starter++){
+ assert.notEqual(specialName(0),specialName(2));assert.equal(specialName(0),specialName(1))
+}
+assert.equal(specialName(2,2),'Hydro Cannon')
+assert.equal(specialName(0,0),'Grass Knot')
+assert.equal(specialName(2,6),'Solar Blade')
+`);
+console.log('OK · especiais por forma');

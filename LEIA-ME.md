@@ -6,6 +6,8 @@ Projeto fã não oficial, gratuito e sem anúncios. O jogo funciona localmente n
 
 Abra **Poke World Survivors.html** no Chrome ou no Edge. Escolha um dos 27 parceiros e uma dificuldade. Confirme com Enter ou com o botão vermelho e escolha o segundo golpe. Os sprites já estão incluídos.
 
+No celular, jogue na horizontal. Arraste com um dedo para andar e toque no botão circular à direita com o outro para ativar o especial. O minimapa abre o mapa completo.
+
 - **WASD, setas ou arraste** controlam o movimento. A mira automática funciona em qualquer direção, inclusive para trás.
 - **Espaço** ou um toque no ícone dourado ativa o especial. O ícone mostra a recarga.
 - **G** abre o guia de golpes na seleção de parceiro. Selecione um golpe para ver o efeito e a receita.
@@ -44,6 +46,8 @@ Quando o Voltorb selvagem parar e mostrar um círculo vermelho, você tem 1,1 s 
 
 Deixe os inimigos entrarem no alcance de golpes curtos como Rapid Spin. Water Gun e Hydro Pump empurram os alvos, com menos efeito em elites e chefes. A marca aumenta o dano direto recebido pelo inimigo. O enfraquecimento reduz o dano de contato e dos disparos dele.
 
+A partir de 01:00, um corredor pode tentar interceptar seu caminho. Mude de direção para escapar. Aos 04:00, procure o primeiro Alfa. A faixa no chão mostra a direção da investida. Vença e recolha os seis cristais e o Prêmio Alfa para ganhar XP e escolher uma melhoria.
+
 Todos os parceiros evoluem nos níveis 12 e 28. Cada evolução recupera os PV, aumenta os atributos e acrescenta dois golpes ao sorteio. Com os seis espaços de golpes ocupados, o sorteio passa a oferecer melhorias, evoluções e itens. Há seis espaços de equipamento. Um item exigido por uma receita pode aparecer para troca mesmo quando a mochila está cheia.
 
 No nível 12, escolha uma das três habilidades da família. Ela se mantém após a segunda evolução. Por exemplo, Blaze aumenta em 50% o dano de Fogo abaixo de um terço dos PV. Essa habilidade deixa de dar o bônus ao se curar até o limite ou acima dele.
@@ -66,9 +70,9 @@ O relógio para durante as escolhas de cartas e as evoluções. Quando o próxim
 | 09:30 | Zapdos | Thunder |
 | 12:00 | Moltres | Fire Blast |
 | 15:00 | Mewtwo | Psystrike |
-| 20:00 no modo sem fim | Arceus | Judgment |
+| A partir de 20:00 no modo sem fim | Arceus | Judgment |
 
-Derrote Mewtwo para vencer e escolher se deseja continuar no modo sem fim com seus golpes e itens. A dificuldade inicial é Normal. O navegador guarda a última dificuldade e o recorde de tempo por dificuldade quando o armazenamento local está disponível. Sair da partida encerra o progresso atual.
+Derrote Mewtwo para vencer e escolher se deseja continuar no modo sem fim com seus golpes e itens. Arceus espera pelo menos 60 s após a entrada no modo sem fim e volta 120 s após cada derrota. A dificuldade inicial é Normal. O navegador guarda a última dificuldade e o recorde de tempo por dificuldade quando o armazenamento local está disponível. Sair da partida encerra o progresso atual.
 
 ## Código-fonte
 
@@ -76,6 +80,7 @@ Para gerar outra cópia do HTML, extraia o ZIP de código-fonte e execute `node 
 
 | Arquivo | Conteúdo |
 | --- | --- |
+| src/encounters.js e src/alphas.js | Espécies por etapa, corredores e Alfas |
 | src/balance.js, src/attacks.js e src/tension.js | Atributos, parâmetros por nível e pressão da horda |
 | src/props.js, src/climate.js e src/beacons.js | Objetos, clima e faróis |
 | src/streams.js e src/replay.js | Semente, sorteios e reprodução da partida |

@@ -6,7 +6,7 @@ Esta página descreve a beta e identifica as regras numéricas estudadas na [rev
 
 O mapa não tem largura total fixa. A semente da partida determina o terreno de cada posição. O jogo gera os arredores da câmera e guarda os locais já visitados. Voltar à mesma coordenada recupera o traçado e preserva o estado da coleta.
 
-| Medida da beta | Valor no mundo |
+| Medida da beta | Valor em unidades internas |
 | --- | --- |
 | Célula de terreno | 288 × 288 px |
 | Espaço livre ao redor da origem | Pelo menos 320 px sem obstáculos sólidos naturais |
@@ -59,7 +59,7 @@ As [missões de campo](src/missions.js) começam a partir de 03:15 e até antes 
 
 Os tempos e taxas seguem os [estágios de ondas](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/waves.ts). A taxa é a quantidade de novos selvagens por segundo antes de modificadores. Eventos, faróis e chefes são contabilizados à parte.
 
-| Desde | Geração por segundo | Limite base | Faixas de espécie sorteadas com repetição |
+| Desde | Geração por segundo | Limite base | Faixas de força das espécies da etapa |
 | --- | ---: | ---: | --- |
 | 00:00 | 1,4 | 40 | 1, 1, 1 |
 | 01:00 | 2,2 | 70 | 1, 1, 1, 2 |
@@ -70,9 +70,25 @@ Os tempos e taxas seguem os [estágios de ondas](https://github.com/pedrobarrett
 | 10:00 | 7 | 250 | 3, 4, 4, 4, 5 |
 | 13:00 | 9 | 300 | 4, 4, 5, 5 |
 
-A beta sorteia a espécie pelo peso de encontro dentro da faixa escolhida. Espécies locais recebem peso cinco vezes maior. As hordas usam o elenco disponível no pacote do projeto. Um selvagem comum fora dos eventos tem chance de 1 em 450 de ser shiny, com 8 vezes os PV e 10 vezes o XP. A partir de 90% de ocupação, os novos selvagens elegíveis viram elites até atingir 30% do limite. A elite ganha PV e XP ×1,6, dano ×1,25 e tamanho ×1,15.
+A partida começa sem inimigos colocados ao redor do parceiro. A [geração](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/spawner.ts) usa o relógio, o modo de dificuldade e a pressão da partida. Passar de nível, por si só, não aumenta a taxa, o limite, os PV ou o dano dos selvagens. Um golpe melhor pode mudar a distância dos abates e, assim, afetar a pressão.
 
-Os enxames atravessam a tela em 01:15, 02:45, 06:30, 09:00 e 13:30. Os cercos chegam em 04:00, 04:30, 08:00 e 11:00. No primeiro minuto junto de um chefe intermediário a geração cai para 30%. Com Mewtwo, cai para 20% e o limite para 25%. A [lista de chefes](LEIA-ME.md#sobrevivência) mantém Beartic na abertura, como no vídeo.
+O [elenco](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/roster.ts) é sorteado com a semente da partida. O primeiro estágio tem três espécies. Os seguintes trazem duas novas espécies por vez, com três novas na etapa de 05:00. As últimas espécies da etapa anterior têm prioridade para continuar se houver vagas da mesma faixa. A raridade afeta a escolha do elenco. Na geração de cada selvagem, uma espécie nova tem peso 4, uma mantida tem peso 3 e um corredor tem peso 2. A afinidade com o bioma do jogador triplica o peso. A partir do segundo estágio, há espaço para uma espécie com característica especial por elenco, com peso 1 e limite de seis simultâneas nas aparições comuns. A implementação está em [encounters.js](src/encounters.js).
+
+Aos 01:00 entra o primeiro [corredor](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/horde.ts). Uma das novas espécies comuns passa a interceptar o trajeto do parceiro, com 70% dos PV, velocidade ×1,6 e teto de 62 pixels de mapa por segundo. A espécie perde o papel quando passa à etapa seguinte. Atiradores têm uma espécie separada. A chance de shiny é de 1 em 450 nas aparições comuns antes da compressão do modo sem fim. O shiny recebe oito vezes os PV e dez vezes o XP. A partir de 90% de ocupação, novas aparições elegíveis viram elites até 30% do limite. A elite ganha PV e XP ×1,6, dano ×1,25 e raio de colisão ×1,15.
+
+Os enxames atravessam a tela em 01:15, 02:45, 06:30, 09:00 e 13:30. Os cercos chegam em 04:00, 04:30, 08:00 e 11:00. A geração cai para 30% durante o primeiro minuto perto de um chefe intermediário. Com Mewtwo, cai para 20% e o limite para 25%. Mantivemos os chefes da beta e o elenco disponível no pacote local de sprites, incluindo Beartic como primeiro chefe.
+
+### Alfas e modo sem fim
+
+A partir de 04:00, o [Alfa](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/alphas.ts) é sorteado entre as espécies comuns de faixa mais alta da etapa. A investida fica sinalizada por 0,6 s. O Alfa tem o dobro do tamanho e ganha velocidade em relação à espécie comum. Os intervalos entre aparições vão de 85 a 100 s no Normal, 75 a 90 s no Difícil e 60 a 75 s no Pesadelo. Há no máximo um Alfa vivo nos dois primeiros modos e dois no Pesadelo. Os últimos 30 s antes de Mewtwo são livres de novos Alfas. A recompensa inclui uma escolha de melhoria e seis cristais. Cada cristal vale um sexto do custo de XP do nível atual, arredondado para cima antes dos bônus.
+
+No [modo sem fim](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/endless.ts), cada minuto além dos 15 acrescenta 12% da taxa e 8% do limite da etapa final, de forma linear. Eventos adicionais chegam a cada 40 s. Acima de 1.200 unidades de população, a geração comum concentra parte dos PV, dano e recompensas em menos inimigos. Eventos podem ultrapassar esse limite temporariamente. Arceus chega aos 20:00 ou 60 s depois da entrada no modo sem fim, o que vier por último. Ele volta 120 s após cada derrota com 50% mais PV.
+
+### Tamanho e movimento no campo
+
+As [medidas por espécie](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/bodies.ts) definem a posição dos pés e a área de colisão nas 159 formas do atlas local. Os quadros da caminhada e do ataque usam a mesma ampliação no mapa. O desenho respeita a dimensão natural do sprite, com escala dupla em Alfas e Arceus. Os cartões de seleção mantêm a escala própria. A [câmera](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/engine/viewport.ts) ajusta a ampliação à área visível e à densidade da tela. Cada pixel do mapa equivale a duas unidades internas da beta. Uma janela de 1440 × 810 com densidade 1 mostra 480 × 270 pixels de mapa.
+
+A [velocidade base](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/stats.ts) é de 68 pixels de mapa por segundo antes das características da forma. Em terreno plano sem bônus, Charmander percorre 68, Charmeleon 71 e Charizard 77. Bulbasaur começa em 68 e Squirtle em 65. A água reduz o ritmo para 62% para quem não é do tipo Água nem voa e permite 115% para o tipo Água. Voadores mantêm o passo. No gelo, os tipos Gelo e Voador não derrapam. Os [selvagens](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/enemies.ts) variam de 92% a 108% da velocidade da espécie ao nascer e andam a 35% durante os 0,16 s de reação ao dano. As regras de dificuldade, o terreno e os estados também interferem.
 
 ## Vida e dano
 
@@ -89,7 +105,7 @@ O tempo de combate na hora de nascer determina os atributos de um selvagem. Subi
 - A defesa reduz no máximo metade do acerto. O dano é arredondado com mínimo de 1. Queimadura reduz pela metade o dano de contato. Os ataques do parceiro consideram tipo, equipamentos, clima e sorteio entre 90% e 110%. A [tabela de tipos](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/types.ts) limita os extremos a ×0,5 e ×2.
 - A primeira mudança do [clima local](src/climate.js) acontece aos 40 s. A previsão seguinte dura entre 50 e 85 s. A troca de bioma substitui o clima se ele for incompatível. Golpes que chamam sol ou chuva suspendem a previsão local. Sol e chuva aumentam o tipo favorecido em 50% e reduzem o oposto em 25%.
 - Neve e areia atingem os vulneráveis a cada 2,5 s. O parceiro perde cerca de 1,2% dos PV máximos por pulso, sem passar de 30% de vida restante. O dano é de 4% nos selvagens e 0,5% nos chefes. Gelo é imune à neve. Terra, Pedra e Aço são imunes à areia. A neblina afeta a visibilidade nas bordas.
-- O movimento usa uma conversão de 142/68 para as dimensões dos sprites da beta. As velocidades exibidas na interface são as de antes da conversão.
+- Na pausa, a velocidade é exibida em pixels de mapa por segundo, antes dos modificadores temporários.
 
 A [pressão adaptativa](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/tension.ts) observa a distância dos abates e o dano recente. Dos 90 aos 600 s, o teto sobe gradualmente. Quando o campo fica livre, a geração pode chegar a ×1,25, ×1,6 ou ×2,5 conforme a dificuldade. A parcela de XP e a chance de consumíveis caem na proporção inversa. Com menos de metade dos PV ou dano recente alto, a pressão recua. Os [atiradores](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/spitters.ts) só surgem a partir de 03:00, 02:30 e 02:00, com 6%, 9% e 13% de chance e limites de 4, 7 e 10. O código da beta fica em [tension.js](src/tension.js).
 

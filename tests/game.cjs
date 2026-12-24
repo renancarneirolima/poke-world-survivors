@@ -4,7 +4,7 @@ const fs = require('node:fs'),
   vm = require('node:vm'),
   assert = require('node:assert/strict');
 process.chdir(path.join(__dirname, '..'));
-const files = ['core', 'progression', 'deck', 'abilities', 'survival'];
+const files = ['core', 'progression', 'deck', 'recipes', 'abilities', 'survival'];
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -33,7 +33,7 @@ console.log('OK · XP, cristais e evolução dos 27 parceiros');
 
 run(`
 for(starter=0;starter<27;starter++){
- p={lv:1,hp:100,max:100,moves:{basic:1},form:0}
+ p={lv:1,hp:100,max:100,moves:{basic:1},evolved:{},form:0}
  for(let k of gear)p[k]=0
  let first=rollOffer(true)
  assert.equal(first.cards.length,3)
@@ -48,3 +48,22 @@ for(starter=0;starter<27;starter++){
 }
 `);
 console.log('OK · escolha inicial, limites e cartas sem repetições');
+
+run(`
+for(starter=0;starter<3;starter++)for(let key in recipeItems){
+ p={moves:{[key]:7},form:2,lv:31,hp:80,max:100,evolved:{}}
+ for(let k of gear)p[k]=0
+ assert(!readyFor(key))
+ p.moves[key]++;assert(!readyFor(key))
+ p[recipeItems[key]]=1
+ if(key==='basic'){p.form=1;assert(!readyFor(key));p.form=2}
+ assert(readyFor(key))
+ let card=rollOffer(false).cards[0]
+ assert.equal(card.key,key);assert(card.evolve)
+ applyCard(card)
+ assert(p.evolved[key]&&!readyFor(key))
+ assert.equal(capFor(key),10);assert.equal(p.moves[key],8)
+ assert.equal(p[recipeItems[key]],1)
+}
+`);
+console.log('OK · receitas, prioridade, requisitos e itens preservados');

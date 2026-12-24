@@ -1,7 +1,7 @@
 function info(key) {
   let k = starter % 3,
     l = p?.moves[key] || 0,
-    boost = p?.item && p.form === 2;
+    boost = p?.evolved[key];
   let list = {
     basic: [
       p ? skill() : base[k],
@@ -72,15 +72,19 @@ function info(key) {
       l ? 'Aumenta o dano do pulso em 13.' : 'Um pulso violeta atravessa até 12 inimigos em linha reta.',
     ],
     item: [items[k], ['seed', 'coal', 'drop'][k], k, '+9% de dano do seu tipo. Permite evoluir ' + base[k] + '.'],
-    pull: ['Ímã de cristais', 'gem', 2, 'Atrai cristais e corações de mais longe.'],
+    pull: ['Magnet', 'gem', 2, 'Atrai cristais e corações de mais longe.'],
     band: ['Muscle Band', 'ring', 6, 'Aumenta em 14% o dano de todos os golpes.'],
-    speed: ['Passos leves', 'wing', 5, 'Aumenta a velocidade de movimento.'],
+    speed: ['Quick Claw', 'wing', 5, 'Aumenta a velocidade de movimento.'],
     clay: ['Light Clay', 'coal', 5, '+9% no raio de explosões, rastros e ataques em órbita.'],
     lens: ['Scope Lens', 'star', 4, '+5 pontos percentuais de chance de crítico nos disparos diretos.'],
     hp: ['Vitalidade', 'heart', 4, 'Recupera 55 PV e aumenta a vida máxima em 15.'],
   };
   let [name, symbol, type, description] = list[key],
     passive = gear.includes(key) || key === 'hp';
+  if (boost) {
+    name = resultName(key);
+    description = technique(key);
+  }
   return { name, symbol, type, description, passive, lv: passive ? (key === 'hp' ? 0 : p[key] || 0) : l };
 }
 function tag(k) {
@@ -109,6 +113,7 @@ function draft(initial = false, prize = false, previous = []) {
 }
 function rankText(card) {
   let { key, gain, free } = card;
+  if (card.evolve) return 'EVOLUÇÃO';
   if (key === 'hp') return '+ PV';
   if (free) return '✦ SHINY · GRÁTIS';
   if (gain === 2) return 'RARA · +2 NV.';
@@ -132,19 +137,15 @@ function renderOffer() {
         .map((key, i) => {
           let card = offer.cards[i],
             a = info(key),
-            sub =
-              key === 'item' || (key === 'basic' && !p.item)
-                ? '<span class="recipe">' +
-                  slot('basic') +
-                  ' + ' +
-                  slot('item') +
-                  ' → ' +
-                  finals[starter % 3] +
-                  '</span>'
-                : '';
+            sub = card.evolve ? '' : recipeLine(key);
+          if (card.evolve) {
+            a.name += ' → ' + resultName(key);
+            a.description = technique(key);
+          }
+
           return (
             '<button class="pick ' +
-            (card.free ? 'shiny' : card.gain === 2 ? 'rare' : '') +
+            (card.evolve ? 'upgrade' : card.free ? 'shiny' : card.gain === 2 ? 'rare' : '') +
             '" onpointerenter="highlight(' +
             i +
             ')" onclick="take(' +
@@ -194,6 +195,11 @@ function take(i) {
   }
   resume();
   if (advanceLevel()) return;
+  if (card.evolve) {
+    say(resultName(key) + ' aprendido!', 2);
+    burst(p.x, p.y, a.type, 86, 35);
+    return;
+  }
   say(a.name + '  ·  ' + (a.passive ? 'Equipado' : 'Nv. ' + p.moves[key]), 1.15);
   burst(p.x, p.y, a.type, 24, 10);
 }
@@ -249,6 +255,15 @@ function hold() {
       specialHint() +
       '</p><div class="moves">' +
       Object.keys(p.moves).map(slot).join('') +
+      '</div><div class="moves">' +
+      gear
+        .filter((k) => p[k])
+        .map(slot)
+        .join('') +
+      '</div><div class="book">' +
+      Object.keys(p.moves)
+        .map((k) => (p.evolved[k] ? '<span class="recipe owned">★ ' + resultName(k) + '</span>' : recipeLine(k)))
+        .join('') +
       '</div><p>' +
       skill() +
       '　·　' +
@@ -369,7 +384,7 @@ function guide() {
       second[starter] +
       ' (Nv. 14) → ' +
       third[starter] +
-      ' (Nv. 28)</p><h3>' +
+      ' (Nv. 28)</p><p>Leve um golpe ao nível 8 e equipe o item da receita. A carta de evolução terá prioridade na próxima escolha.</p><h3>' +
       base[starter % 3] +
       ' + ' +
       items[starter % 3] +

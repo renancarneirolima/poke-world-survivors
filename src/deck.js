@@ -6,7 +6,7 @@ function levelOf(key) {
   return gear.includes(key) ? p[key] : p.moves[key] || 0;
 }
 function capFor(key) {
-  return ranks[key] || moveLimit;
+  return ranks[key] || (p.evolved[key] ? 10 : moveLimit);
 }
 function learnableMoves() {
   const alternatives = [
@@ -44,6 +44,8 @@ function rollOffer(initial, prize = false, previous = []) {
           );
     return { initial, prize, cards: picks.map((key) => ({ key, gain: 1 })) };
   }
+  for (let key of Object.keys(p.moves))
+    if (readyFor(key) && cards.length < 3) cards.push({ key, evolve: true, gain: 0 });
   const eligible = [...learnableMoves(), ...gear];
   let pool = [];
   const full = Object.keys(p.moves).length >= 6;
@@ -54,6 +56,8 @@ function rollOffer(initial, prize = false, previous = []) {
     let weight = isGear ? (rank ? 1 : 0.9) : rank ? 2.4 : 1.65;
     if (key === 'basic') weight = 3.4;
     if (key === 'item' && !rank && p.lv >= 6) weight = 4.1;
+    if (isGear && !rank && Object.keys(p.moves).some((m) => p.moves[m] >= 6 && recipeItems[m] === key))
+      weight += 8;
     if (p.lv >= 14 && p.lv < 17 && !rank && ['dragon', 'bolt', 'ice'].includes(key)) weight *= 2.7;
     if (previous.includes(key)) weight *= 0.14;
     pool.push([key, weight]);
@@ -69,10 +73,10 @@ function rollOffer(initial, prize = false, previous = []) {
       3 - picks.length,
     ),
   );
-  if (!picks.length) picks.push('hp');
-  for (let key of picks) {
+  if (!picks.length && !cards.length) picks.push('hp');
+  for (let key of picks.slice(0, 3 - cards.length)) {
     let roll = Math.random();
-    let free = key !== 'hp' && !prize && picks.length > 1 && roll < 0.018;
+    let free = key !== 'hp' && !prize && (cards.length > 0 || picks.length > 1) && roll < 0.018;
     let double = key !== 'hp' && !free && (prize || roll < 0.13) && levelOf(key) + 2 <= capFor(key);
     cards.push({ key, gain: double ? 2 : 1, free });
   }
@@ -85,6 +89,10 @@ function reroll() {
 }
 function applyCard(card) {
   let { key, gain } = card;
+  if (card.evolve) {
+    if (readyFor(key)) p.evolved[key] = true;
+    return;
+  }
   if (key === 'hp') {
     p.max += 15;
     p.hp = Math.min(p.max, p.hp + 55);

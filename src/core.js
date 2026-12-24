@@ -84,7 +84,7 @@ function aid() {
   return ids[starter] + p.form;
 }
 function skill() {
-  return p.item && p.form === 2 ? finals[starter % 3] : base[starter % 3];
+  return p.evolved.basic ? finals[starter % 3] : base[starter % 3];
 }
 
 function say(s, d = 2) {
@@ -109,6 +109,7 @@ function begin() {
     band: 0,
     pull: 0,
     moves: { basic: 1 },
+    evolved: {},
     x: 0,
     y: 0,
     r: 12,
@@ -273,7 +274,7 @@ function nearest(o, skip = null) {
 function auto(target, dt) {
   let k = starter % 3,
     l = p.moves.basic,
-    evo = p.item && p.form === 2;
+    evo = !!p.evolved.basic;
   if (target && p.cd <= 0) {
     p.cd = [0.64, 0.53, 0.46][k] / (1 + 0.014 * p.lv + 0.05 * (l - 1));
     let a = angle(p, target);
@@ -304,7 +305,8 @@ function auto(target, dt) {
   let m = p.moves;
   if (m.dragon && target && p.dragon <= 0) {
     p.dragon = 1.07;
-    shoot(p, angle(p, target), 3, 23 + m.dragon * 13, 273, 12, 12);
+    for (let delta of p.evolved.dragon ? [0, -0.36, 0.36] : [0])
+      shoot(p, angle(p, target) + delta, 3, 23 + m.dragon * 13, 273, 12, 12);
   }
   if (m.ball && target && p.ball <= 0) {
     p.ball = 1.77;
@@ -313,6 +315,7 @@ function auto(target, dt) {
       let d = dist(p, hit),
         sec = clamp(d / 305, 0.3, 0.83);
       shoot(p, angle(p, hit), k, 28 + 9 * m.ball, d / sec, 10, 1, sec);
+      shots.at(-1).scatter = p.evolved.ball;
     }
   }
   if (m.trail && p.moving && p.trail <= 0) {
@@ -321,6 +324,7 @@ function auto(target, dt) {
   }
   for (let z of zones) {
     z.life -= dt;
+    if (z.life <= 0 && p.evolved.trail) explode(z.x, z.y, 37 * areaScale(), 15 + 3 * m.trail, z.k);
     z.cd -= dt;
     if (z.cd <= 0) {
       z.cd = 0.22;
@@ -338,8 +342,8 @@ function auto(target, dt) {
         pos = { x: p.x + orbitRadius() * Math.cos(a), y: p.y + orbitRadius() * Math.sin(a) };
       for (let e of en)
         if (e.hp > 0 && dist(e, pos) < e.r + 11 * areaScale() && !(e.lastOrb > clock)) {
-          e.lastOrb = clock + 0.31;
-          damage(e, 19 + p.lv + 2 * m.orbit, k);
+          e.lastOrb = clock + (p.evolved.orbit ? 0.19 : 0.31);
+          damage(e, (19 + p.lv + 2 * m.orbit) * (p.evolved.orbit ? 1.48 : 1), k);
         }
     }
 }
@@ -350,7 +354,7 @@ function orbAngle(j) {
   return clock * 3.96 + (j * TAU) / orbCount();
 }
 function orbitRadius() {
-  return 57 + 2 * p.form;
+  return 57 + 2 * p.form + (p.evolved.orbit ? 26 + 25 * Math.sin(clock * 3) : 0);
 }
 function superMove() {
   if (mode !== 'play' || p.ult > 0) return;
@@ -384,7 +388,8 @@ function project(dt) {
             last = e;
           }
         let next = nearest(b, last);
-        if (b.ric < 1 && next && dist(next, b) < 270) {
+        if (b.scatter) fireShards(b);
+        if (b.ric < (b.scatter ? 2 : 1) && next && dist(next, b) < 270) {
           b.ric++;
           b.age = 0;
           b.arc = 0.45;
@@ -407,7 +412,10 @@ function project(dt) {
     for (let e of en)
       if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r) {
         b.hit.add(e.uid);
-        if (b.freeze) e.chill = clock + 1.45;
+        if (b.freeze) {
+          e.chill = clock + 1.45;
+          if (b.freeze === 2 && !e.big) e.frozen = clock + 0.73;
+        }
         damage(e, b.d, b.k, Math.random() < 0.12 + 0.05 * p.lens);
         burst(b.x, b.y, b.k, 9, 3);
         if (b.ultimate && b.k === 1 && !b.exploded) {
@@ -429,6 +437,10 @@ function danger(x, y, r, delay, k = 4) {
 function opponents(dt) {
   for (let e of en) {
     if (e.hp <= 0) continue;
+    if (e.frozen > clock) {
+      e.moving = false;
+      continue;
+    }
     let d = dist(e, p),
       a = angle(e, p);
     if (d > Math.max(630, W * 0.6, H * 0.6)) {

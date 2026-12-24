@@ -28,7 +28,7 @@ function hud(g) {
     if (i < skills.length) {
       let a = info(skills[i]);
       stamp(g, a.symbol, a.type, x + sz / 2, 18 + sz / 2, sz - 2);
-      label(g, a.lv, x + sz - 2, 18 + sz - 3, 'white', 13);
+      label(g, p.evolved[skills[i]] ? '★' : a.lv, x + sz - 2, 18 + sz - 3, 'white', 13);
     }
   }
   let equipment = gear.filter((i) => p[i]);

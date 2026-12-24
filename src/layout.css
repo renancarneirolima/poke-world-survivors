@@ -780,3 +780,59 @@ aside button.reel {
 .offer .moves {
   margin: 15px 0 10px;
 }
+
+.pick.upgrade {
+  background: linear-gradient(110deg, #67472e, #303652);
+}
+.pick.upgrade strong small {
+  color: #ffdf63;
+}
+.recipe .slot {
+  flex: 0 0 23px;
+}
+.recipe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  font-size: 17px;
+  line-height: 1.1;
+}
+.owned {
+  color: #8ff2a6;
+}
+.book {
+  display: grid;
+  justify-content: center;
+}
+.book .recipe {
+  margin-top: 4px;
+}
+@media (max-height: 760px) {
+  .offer .desc {
+    font-size: 20px;
+  }
+  .offer .pick {
+    padding-block: 9px;
+  }
+  .offer .recipe {
+    font-size: 16px;
+    margin-top: 4px;
+  }
+  .offer .moves {
+    margin-block: 12px;
+  }
+  .offer h2 {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .offer .recipe {
+    font-size: 15px;
+  }
+  .offer .desc {
+    font-size: 18px;
+  }
+  .recipe .slot {
+    display: none;
+  }
+}

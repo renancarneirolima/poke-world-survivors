@@ -104,7 +104,8 @@ function extraAttacks(dt, target) {
       burst(end.x, end.y, 6, 13, 5);
       start = end;
       end = null;
-      let best = 170;
+      if (p.evolved.bolt) explode(start.x, start.y, 39, 9 + 3 * m.bolt, 6);
+      let best = p.evolved.bolt ? 254 : 170;
       for (let e of en) {
         let d = dist(start, e);
         if (!hit.has(e) && e.hp > 0 && d < best) {
@@ -116,7 +117,17 @@ function extraAttacks(dt, target) {
   }
   if (m.wisp && clock >= p.wisp) {
     p.wisp = clock + 2.55;
-    wisps.push({ x: p.x, y: p.y, until: clock + 3.7 + 0.34 * m.wisp, cd: 0 });
+    let count = p.evolved.wisp ? 3 : 1;
+    for (let i = 0; i < count; i++) {
+      let a = (i * TAU) / count + clock,
+        r = count === 1 ? 0 : 52;
+      wisps.push({
+        x: p.x + r * Math.cos(a),
+        y: p.y + r * Math.sin(a),
+        until: clock + 3.7 + 0.34 * m.wisp,
+        cd: 0,
+      });
+    }
   }
   wisps = wisps.filter((w) => w.until > clock);
   for (let w of wisps)
@@ -129,10 +140,12 @@ function extraAttacks(dt, target) {
     }
   if (m.ice && target && clock >= p.ice) {
     p.ice = clock + 3.2 - 0.16 * m.ice;
-    for (let i = 0; i < 8 + m.ice * 2; i++) {
-      shoot(p, (TAU * i) / (8 + m.ice * 2) + clock, 2, 10 + 6 * m.ice, 210, 5, 2);
-      shots.at(-1).freeze = true;
-    }
+    coldWave(m.ice, clock, false);
+    if (p.evolved.ice) p.blizzard = clock + 0.26;
+  }
+  if (p.blizzard && p.blizzard <= clock) {
+    p.blizzard = 0;
+    coldWave(m.ice, clock, true);
   }
 }
 function paintExtras(g) {

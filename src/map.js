@@ -18,6 +18,7 @@ function mapCoord(b, o, pin = false) {
   return { x: b.X + x / edge, y: b.Y + y / edge };
 }
 function mapName(o) {
+  if (o.xpAnchor) return 'Grupo de cristais · ' + Math.round(o.value) + ' XP';
   if (o.eventLabel) return o.eventLabel;
   if (o.kind === -2) return 'Farol · defenda por 7 s';
   if (o.kind === -1) return siteName(o);
@@ -26,16 +27,23 @@ function mapName(o) {
   return biomeAt(o.x, o.y).name;
 }
 function pinAt(point) {
-  let sites = [...fieldPoints, ...fieldDrops, ...eventSites()].filter(
-    (o) => !spent.has(o.key) && dist(o, point) < 75,
+  let sites = [...fieldPoints, ...fieldDrops, ...eventSites(), ...xpGroups(true)].filter(
+    (o) => !spent.has(o.key) && dist(o, point) < (o.xpAnchor ? 46 : 75),
   );
   sites.sort((a, b) => dist(a, point) - dist(b, point));
   waypoint = sites[0] || props.find((o) => o.hp && dist(o, point) < 28) || point;
+  if (waypoint.xpAnchor) {
+    waypoint.x = waypoint.xpAnchor.x;
+    waypoint.y = waypoint.xpAnchor.y;
+  }
 }
 function checkPin() {
   if (
     waypoint &&
-    (spent.has(waypoint.key) || dist(p, waypoint) < 22 || (waypoint.expires && !fieldDrops.includes(waypoint)))
+    (spent.has(waypoint.key) ||
+      dist(p, waypoint) < 22 ||
+      (waypoint.xpAnchor && (waypoint.xpAnchor.pull || !loot.includes(waypoint.xpAnchor))) ||
+      (waypoint.expires && !fieldDrops.includes(waypoint)))
   )
     waypoint = null;
 }
@@ -99,6 +107,61 @@ function mapSite(g, o, x, y, large) {
   }
   g.restore();
 }
+// As células se sobrepõem para não dividir grupos nas bordas. O destino é
+// sempre um cristal real, nunca a média das posições em cima de um obstáculo.
+function xpGroups(large = false) {
+  if (loot.length < 5) return [];
+  const b = radarBounds(large);
+  const cells = new Map();
+  const size = 56;
+  for (const o of loot) {
+    if (o.kind !== 0 || o.pull) continue;
+    if (Math.abs(o.x - p.x) > (b.w / 2 - 5) * b.scale || Math.abs(o.y - p.y) > (b.h / 2 - 5) * b.scale) continue;
+    const x = Math.floor(o.x / size),
+      y = Math.floor(o.y / size);
+    for (let i = x; i <= x + 1; i++)
+      for (let j = y; j <= y + 1; j++) {
+        const key = i + j * 65536;
+        let cell = cells.get(key);
+        if (!cell) {
+          cell = { count: 0, value: 0, best: Infinity };
+          cells.set(key, cell);
+        }
+        cell.count++;
+        cell.value += o.value || 1;
+        const d = (o.x - size * i) ** 2 + (o.y - size * j) ** 2;
+        if (d < cell.best) {
+          cell.best = d;
+          cell.xpAnchor = o;
+          cell.x = o.x;
+          cell.y = o.y;
+        }
+      }
+  }
+  const groups = [];
+  const candidates = [...cells.values()].filter((c) => c.count >= 5 && dist(c, p) > (large ? 80 : 9 * b.scale));
+  candidates.sort((a, b) => b.value - a.value || dist(a, p) - dist(b, p));
+  for (const c of candidates) {
+    if (groups.some((g) => dist(g, c) < Math.max(150, 10 * b.scale))) continue;
+    groups.push(c);
+    if (groups.length === (large ? 5 : 3)) break;
+  }
+  if (!groups.length) return groups;
+  // O farol e a casa podem ocupar toda a região de um grupo no minimapa.
+  // Deslocar só o símbolo nesse caso, preservando o alvo real para a seta.
+  const landmarks = [...fieldPoints, ...fieldDrops, ...eventSites()].filter(
+    (o) => o.kind < 0 || !spent.has(o.key),
+  );
+  const gap = (large ? 22 : 12) * b.scale;
+  for (const group of groups) {
+    const site = landmarks.find((o) => dist(o, group) < gap);
+    if (!site) continue;
+    const a = angle(site, group);
+    group.x = site.x + gap * Math.cos(a);
+    group.y = site.y + gap * Math.sin(a);
+  }
+  return groups;
+}
 function drawRadar(g, large = false) {
   const b = radarBounds(large),
     { x, y, w, h, X, Y, scale } = b;
@@ -120,6 +183,11 @@ function drawRadar(g, large = false) {
   g.strokeStyle = '#f6fdffa6';
   g.lineWidth = 1;
   g.strokeRect(X - W / (scale * 2), Y - H / (scale * 2), W / scale, H / scale);
+  for (const cluster of xpGroups(large)) {
+    const pos = mapCoord(b, cluster);
+    disk(g, pos.x, pos.y, large ? 10 : 5, '#171735');
+    stamp(g, 'gem', 2, pos.x, pos.y, large ? 23 : 12);
+  }
   for (let e of en) {
     let { x: a, y: v } = mapCoord(b, e, e.big);
     if (e.big || e.elite) {
@@ -176,7 +244,9 @@ function openMap() {
   panel(
     'Mapa · ' + biome.name,
     '<canvas id="atlasView" width="580" height="396" aria-label="Mapa da região. Toque para marcar um destino"></canvas>' +
-      '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b><b>Farol</b></div><small>Gota · fonte　 Baú · emboscada　 ! · missão</small>' +
+      '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b><b>Farol</b><span>' +
+      icon('gem', 2) +
+      ' Grupo de XP</span></div><small>Gota · fonte　 Baú · emboscada　 ! · missão</small>' +
       '<div id="mapTip" role="status"></div><button id="erasePin">Limpar marca</button> <button class="go" onclick="resume()">Voltar</button>',
     'map-panel',
   );

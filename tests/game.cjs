@@ -697,3 +697,21 @@ assert.equal(p.lv,12);assert.equal(forms,1);assert.equal(picks,1)
 p.xp=costFor(12)+3;gift(5);assert.equal(p.xp,costFor(12)+costFor(13)+3)
 `);
 console.log('OK · Rare Candy conserva o XP e os níveis pendentes, incluindo a evolução');
+
+run(`
+W=850;H=506;p={x:0,y:0};clock=12;fieldPoints=[];fieldDrops=[];props=[];resetEvents()
+const pile=(x,y,n,value=1)=>Array.from({length:n},(_,i)=>({x:x+i%3-1,y:y+i%4-2,kind:0,value,pull:false}))
+loot=[...pile(500,0,4,20),...pile(-300,0,10).map(c=>({...c,pull:true})),...pile(250,-200,10).map(c=>({...c,kind:1}))]
+assert(!xpGroups(true).length)
+loot.push(...pile(-336,-224,10))
+let spot=xpGroups(true)[0];assert.equal(spot.count,10);assert.equal(xpGroups(false).length,1)
+const grab=spot.xpAnchor;fieldPoints=[{x:grab.x,y:grab.y,kind:-2,key:'farol'}]
+spot=xpGroups(true)[0];assert(dist(spot,grab)>0);pinAt(spot)
+assert(waypoint.x===grab.x&&waypoint.y===grab.y&&mapName(waypoint).includes('10 XP'));grab.pull=true;checkPin();assert.equal(waypoint,null)
+fieldPoints=[];loot=[]
+for(let i=0;i<8;i++)loot.push(...pile((i%4)*360-540, i<4?370:-370, i+5))
+const snapshot=JSON.stringify(loot)
+assert.equal(xpGroups(false).length,3);assert.equal(xpGroups(true).length,5)
+assert.equal(xpGroups(false)[0].count,12);assert.equal(JSON.stringify(loot),snapshot)
+`);
+console.log('OK · grupos de cristais, limites do radar, marcação e coleta intacta');

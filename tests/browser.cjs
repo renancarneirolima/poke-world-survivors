@@ -284,6 +284,72 @@ const pw = require('playwright-core'),
       check(mode === 'lose' && ui.innerText.includes('Últimos acertos'), 'causa da derrota');
     });
     console.log('OK · Esquecer, Poké Ball, evolução, sete chefes, vitória, Revive e derrota');
+    console.log(
+      await a.evaluate(() => {
+        const check = (ok, name) => {
+          if (!ok) throw Error(name);
+        };
+        difficulty = 0;
+        starter = 1;
+        function timeline(lv) {
+          begin(1928);
+          take(0);
+          p.lv = lv;
+          check(en.length === 0, 'começo vazio');
+          const ids = [];
+          for (let i = 1; i <= 90 * 120; i++) {
+            clock = i / 90;
+            schedule(1 / 90);
+            for (const e of en) {
+              if (e.flyby) continue;
+              check(!e.big && currentRound().ids.includes(e.id), 'selvagem fora do elenco');
+              check(e.shiny || !inFieldView(e, 0), 'aparição visível');
+              ids.push(e.id);
+            }
+            en = [];
+            if (i === 90 * 60) check(ids.length === 84, 'primeiro minuto ' + ids.length);
+          }
+          check(ids.length === 216, 'segundo minuto ' + ids.length);
+          return ids.join(',');
+        }
+        check(timeline(1) === timeline(28), 'o nível alterou o sorteio da horda');
+        clock = 240;
+        nextBoss = 300;
+        schedule(1 / 90);
+        const alpha = en.find((e) => e.alpha);
+        check(alpha && alpha.hp > 0 && !boss, 'Alfa aos 04:00');
+        alpha.x = p.x + 130;
+        alpha.y = p.y;
+        alpha.alpha.wait = 0;
+        step(1 / 90);
+        playfield(ctx);
+        check(alpha.dash?.delay > 0, 'aviso da investida');
+        damage(alpha, alpha.hp, 4, false, false, null);
+        check(fieldDrops.some((o) => o.kind === 18) && !p.banishes, 'prêmio fora do ciclo de chefes');
+        const before = nextBoss;
+        gift(18);
+        check(p.prizes === 1 && nextBoss === before, 'carta Alfa');
+        begin(19);
+        take(0);
+        clock = 1180;
+        continueEndless();
+        check(nextBoss === 1240, 'início tardio do modo sem fim');
+        clock = 1240;
+        schedule(0.01);
+        const first = boss;
+        check(first?.hp === 300000, 'primeiro Arceus');
+        clock = 1400;
+        schedule(0.01);
+        check(boss === first, 'Arceus substituído em combate');
+        first.hp = 0;
+        finishBoss();
+        check(nextBoss === 1520, 'espera entre Arceus');
+        clock = 1520;
+        schedule(0.01);
+        check(boss?.hp === 450000, 'PV do segundo Arceus');
+        return 'OK · 84 + 132 selvagens em dois níveis, Alfa, prêmio e segundo Arceus';
+      }),
+    );
   } finally {
     await browser.close();
   }

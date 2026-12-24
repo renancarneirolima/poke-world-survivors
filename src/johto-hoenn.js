@@ -62,7 +62,7 @@ defineMove(
   ({ cut, amount, duration }) => {
     multiple(Math.ceil(amount * duration), 1 / amount, () => {
       const t = nearest(p);
-      if (t) cut(angle(p, t), 96, 1.16);
+      if (t) cut(angle(p, t), meleeReach.thrash, 1.16);
     });
     later(duration, () => {
       p.pace -= 57;
@@ -139,7 +139,7 @@ defineMove(
   'Um vulto dispara em linha reta e corta vários alvos.',
   'silk|Extreme Speed|O vulto volta pelo lado oposto.',
   ({ line, a, up, amount }) => {
-    multiple(amount, 0.14, () => line(a, 218, 9));
+    multiple(amount, 0.14, () => line(a, fixedReach.quick, 9));
     if (up) line(a + Math.PI, 280, 12);
   },
 );
@@ -152,7 +152,7 @@ defineMove(
   'Morde o inimigo mais próximo e o retém.',
   'glasses|Jaw Lock|Morde três alvos e prende por mais tempo.',
   ({ up, hit, amount }) => {
-    for (let e of nearby(amount, p, 186)) {
+    for (let e of nearby(amount, p, fixedReach.crunch)) {
       hit(e);
       if (!e.big) e.frozen = clock + (up ? 0.79 : 0.33);
       for (let s of [-1, 1]) effect('cut', e, 5, 22, 0.27, s * 1.57, 9);
@@ -168,7 +168,7 @@ defineMove(
   'Lâmina de folhas corta um arco à frente.',
   'wideLens|Trailblaze|Deixa um rastro de folhas cortantes.',
   ({ cut, up, circle, a, amount }) => {
-    multiple(amount, 0.12, (i) => cut(a + Math.PI * (i % 2), 146, 1.59));
+    multiple(amount, 0.12, (i) => cut(a + Math.PI * (i % 2), meleeReach.blade, 1.59));
     if (up) multiple(4, 0.14, () => circle(p, 58, 0.51, 'root'));
   },
 );
@@ -183,7 +183,7 @@ defineMove(
   ({ cut, a, amount }) => {
     multiple(amount, 0.05, (j) =>
       multiple(2, 0.15, (i) =>
-        cut(a + (TAU * j) / amount, 68, 1.03, i ? 1.5 : 1, (e) => {
+        cut(a + (TAU * j) / amount, meleeReach.kick, 1.03, i ? 1.5 : 1, (e) => {
           if (i && !e.big) {
             const d = angle(p, e);
             e.x += 24 * Math.cos(d);
@@ -204,7 +204,7 @@ defineMove(
   'belt|Superpower|O impacto cria uma onda de choque.',
   ({ line, circle, a, up, amount, cut }) => {
     multiple(amount, 0.09, (i) => cut(a + (i % 2 ? 0.3 : -0.3), 61, 0.92));
-    later(0.09 * (amount - 1) + 0.05, () => line(a, 212, 15, 0.6));
+    later(0.09 * (amount - 1) + 0.05, () => line(a, fixedReach.mach, 15, 0.6));
     if (up) circle(p, 115, 0.77);
   },
 );

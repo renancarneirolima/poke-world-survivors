@@ -715,3 +715,16 @@ assert.equal(xpGroups(false).length,3);assert.equal(xpGroups(true).length,5)
 assert.equal(xpGroups(false)[0].count,12);assert.equal(JSON.stringify(loot),snapshot)
 `);
 console.log('OK · grupos de cristais, limites do radar, marcação e coleta intacta');
+
+run(`
+starter=2;clock=12
+p={x:0,y:0,hp:100,max:100,form:0,moves:{spin:1},evolved:{},mods:{},cooldowns:{}}
+let hits=[];function attack(obj,a,dt,fire){fire()}function act(key,target){hits.push(target)}
+const far={hp:200,x:240,y:0,r:27,big:true},near={hp:20,x:30,y:0,r:11}
+en=[far];runTechniques(far);assert(!p.cooldowns.spin);assert.equal(hits.length,0)
+en.push(near);runTechniques(far);assert(p.cooldowns.spin>clock);assert.equal(hits.pop(),near)
+en=[far];p.moves={shell:8};runTechniques(far);assert(!p.cooldowns.shell)
+p.evolved.shell=true;runTechniques(far);assert.equal(hits.pop(),far)
+for(const key of Object.keys(meleeReach)){p.evolved={};p.moves={[key]:1};p.cooldowns={};runTechniques(far);assert(!p.cooldowns[key],key)}
+`);
+console.log('OK · alcance corpo a corpo, proteção de perto e onda de Liquidation à distância');

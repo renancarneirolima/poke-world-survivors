@@ -42,7 +42,7 @@ defineMove(
   'item|Power Whip|Duas chicotadas longas atingem os dois lados.',
   ({ cut, a, amount }) => {
     multiple(amount, 0.1, (i) =>
-      cut(a + Math.PI * (i % 2), 141, 0.72, 1, (e) => {
+      cut(a + Math.PI * (i % 2), meleeReach.vine, 0.72, 1, (e) => {
         if (!e.big) {
           const dir = angle(e, p);
           e.x += Math.cos(dir) * 16;
@@ -94,7 +94,7 @@ defineMove(
     const strong = !up && p.drumBeat === 0;
     multiple(amount, 0.25, () => {
       let caught = false;
-      circle(p, 130 * (strong ? 1.35 : 1), strong ? 1.6 : 1, 'root', () => {
+      circle(p, meleeReach.drum * (strong ? 1.35 : 1), strong ? 1.6 : 1, 'root', () => {
         caught = true;
       });
       if (caught && up && !echo) heal(1);
@@ -183,7 +183,7 @@ defineMove(
   'fang|Breaking Swipe|Uma segunda varrida atordoa os inimigos.',
   ({ cut, a, up, amount }) =>
     multiple(up ? Math.max(2, amount) : amount, 0.23, (i) =>
-      cut(a, 138, 1.93, 1, (e) => {
+      cut(a, meleeReach.tail, 1.93, 1, (e) => {
         if (!e.big) {
           const d = angle(p, e);
           e.x += Math.cos(d) * 28;
@@ -241,7 +241,7 @@ defineMove(
   ({ circle, duration }) => {
     p.guardUntil = clock + duration;
     multiple(Math.ceil(duration / 0.25), 0.25, () => {
-      circle(p, 34, 1, 'ring', (e) => {
+      circle(p, meleeReach.spin, 1, 'ring', (e) => {
         if (!e.big) {
           let dir = angle(p, e);
           e.x += Math.cos(dir) * 21;
@@ -261,8 +261,8 @@ defineMove(
   'Corta os inimigos à frente com uma concha afiada.',
   'crown|Liquidation|O corte solta uma onda perfurante.',
   ({ cut, line, a, up, amount }) => {
-    multiple(amount, 0.14, (i) => cut(a + (i % 2) * Math.PI, 134, 1.35));
-    if (up) line(a, 285, 23);
+    multiple(amount, 0.14, (i) => cut(a + (i % 2) * Math.PI, meleeReach.shell, 1.35));
+    if (up) line(a, fixedReach.liquidation, 23);
   },
 );
 defineMove(

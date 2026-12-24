@@ -109,7 +109,7 @@ defineMove(
   '',
   ({ cut, a, duration, amount }) => {
     multiple(Math.ceil(duration / 0.2), 0.2, (i) => {
-      for (let j = 0; j < amount; j++) cut(a + i * 0.87 + (j * TAU) / amount, 105, 1.05);
+      for (let j = 0; j < amount; j++) cut(a + i * 0.87 + (j * TAU) / amount, meleeReach.lariat, 1.05);
     });
   },
 );

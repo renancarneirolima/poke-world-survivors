@@ -114,6 +114,46 @@ function act(key, target, echo = false) {
       if (t) act(key, t, true);
     });
 }
+// A distância que libera o golpe também define a área de impacto.
+// Projéteis e golpes de preparação (como Focus Punch) mantêm a mira geral.
+const meleeReach = {
+  vine: 141,
+  drum: 130,
+  tail: 138,
+  spin: 34,
+  shell: 134,
+  thrash: 96,
+  blade: 146,
+  kick: 68,
+  lariat: 105,
+  step: 130,
+  self: 151,
+};
+const fixedReach = { quick: 218, crunch: 186, mach: 212, charge: 209, liquidation: 285 };
+function moveReach(key, stats) {
+  if (key === 'shell' && p.evolved.shell) return fixedReach.liquidation;
+  if (fixedReach[key]) return fixedReach[key];
+  let reach = meleeReach[key];
+  if (!reach) return Infinity;
+  if (key === 'drum' && !p.evolved.drum && p.drumBeat === 2) reach *= 1.35;
+  return reach * stats.area;
+}
+function closeTarget(preferred, range) {
+  if (preferred?.hp > 0 && dist(preferred, p) < range + preferred.r) return preferred;
+  // A prioridade de um chefe distante não pode impedir os golpes de defesa.
+  if (range === Infinity) return nearest(p);
+  let best = null,
+    shortest = Infinity;
+  for (const foe of en) {
+    if (foe.hp <= 0) continue;
+    const d = dist(foe, p);
+    if (d < range + foe.r && d < shortest) {
+      shortest = d;
+      best = foe;
+    }
+  }
+  return best;
+}
 function runTechniques(target) {
   if (p.moving || p.standingSince === undefined) p.standingSince = clock;
   for (let key of Object.keys(p.moves)) {
@@ -126,14 +166,20 @@ function runTechniques(target) {
       }
       continue;
     }
+    const stats = attackStats(key),
+      range = moveReach(key, stats);
+    const selected = range === Infinity ? target : closeTarget(target, range);
+    if (!selected) continue;
     const isFirst = key === opening();
-    const delay = attackStats(key).cooldown * (key === 'mach' && p.moving && !p.evolved[key] ? 0.7 : 1);
+    const delay = stats.cooldown * (key === 'mach' && p.moving && !p.evolved[key] ? 0.7 : 1);
     p.cooldowns[key] = clock + delay;
     const cast = () => {
-      let t = target.hp > 0 ? target : nearest(p);
-      if (t && p.moves[key]) act(key, t);
+      if (!p.moves[key]) return;
+      const t = closeTarget(selected, range);
+      if (t) act(key, t);
+      else p.cooldowns[key] = clock;
     };
-    if (!p.cast && (isFirst || !p.moves.basic)) attack(p, angle(p, target), delay, cast);
+    if (!p.cast && (isFirst || !p.moves.basic)) attack(p, angle(p, selected), delay, cast);
     else cast();
   }
 }

@@ -116,7 +116,7 @@ defineMove(
   'Uma labareda avança, queima inimigos e acelera seus passos.',
   '',
   ({ line, a, circle }) => {
-    line(a, 209, 24, 1, (e) => inflict(e, 1, true));
+    line(a, fixedReach.charge, 24, 1, (e) => inflict(e, 1, true));
     circle(p, 69, 0.84);
     if (!(p.hasteUntil > clock)) {
       p.pace += 24;
@@ -135,7 +135,7 @@ defineMove(
   'vest|Explosion|O choque se expande em uma segunda explosão.',
   ({ circle, up }) => {
     multiple(up ? 2 : 1, 0.31, (i) => {
-      circle(p, 151 + i * 49);
+      circle(p, meleeReach.self + i * 49);
       shots = shots.filter((b) => !b.bad || dist(b, p) > 164);
     });
   },

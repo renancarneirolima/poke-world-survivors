@@ -77,7 +77,7 @@ defineMove(
   'Dança e espalha água à frente. Acelera o movimento em 3% por uso, até 15%, por 6 segundos.',
   '',
   ({ a, cut }) => {
-    cut(a, 130, 1.41);
+    cut(a, meleeReach.step, 1.41);
     const before = p.danceSteps || 0;
     p.danceSteps = Math.min(5, before + 1);
     p.pace += (p.danceSteps - before) * 0.03 * 142;

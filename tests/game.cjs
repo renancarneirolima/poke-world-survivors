@@ -652,3 +652,15 @@ for(const foe of [bossFoe,elite]){
 }
 `);
 console.log('OK · intervalo de contato por selvagem, primeiro acerto, recusa e exceções de elite e chefe');
+
+run(`
+starter=0;p={moves:{},evolved:{},mods:{}}
+assert.equal(attackStats('leech').damage,attackStats('leech',1).damage)
+for(let n=1;n<=30;n++){
+ const axis=1.71, full=TAU/n;
+ const fan=Array.from({length:n},(_,j)=>shotAngle(axis,j,n,.17))
+ assert.equal(new Set(fan).size,n);assert(fan.includes(axis))
+ for(let j=0;j<n;j++)assert.equal(shotAngle(axis,j,n,full),axis+(j-(n-1)/2)*full)
+}
+`);
+console.log('OK · leques no eixo sem duplicação, círculos uniformes e Leech Seed sem nível');

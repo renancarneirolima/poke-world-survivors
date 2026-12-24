@@ -1078,7 +1078,7 @@ const moveTuning = {
 // Os tempos e o dano usam unidades de combate. A velocidade dos projéteis
 // é convertida para a escala do mundo da beta somente no lançamento.
 const shotScale = unitScale;
-function attackStats(key, rank = p.moves[key], up = !!p.evolved[key], preview) {
+function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], preview) {
   const id =
     key === 'basic' ? ['leaf', 'ember', 'gun'][starter % 3] : key === 'orbit' && starter % 3 === 2 ? 'whirl' : key;
   const row = moveTuning[(up ? 'super' : '') + id];
@@ -1141,6 +1141,9 @@ function attackShot(o, a, k, s, r, tag = k) {
   return b;
 }
 function shotAngle(a, j, count, step) {
+  // Em leques pares, alinhe um dos dois tiros internos com o alvo.
+  // O padrão circular conserva a distribuição original.
+  if (j === count / 2 && count * Math.abs(step) < TAU) return a;
   return a + (j - (count - 1) / 2) * step;
 }
 function basicVolley(k, target, s, up) {

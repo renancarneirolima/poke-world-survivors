@@ -1,15 +1,22 @@
-// Custos calibrados para a densidade de cada dificuldade. A curva continua após o nível 40.
-function costFor(level, modeIndex) {
-  const early = [0, 18, 30, 32, 38, 44, 56, 72];
-  const units =
-    early[level] ?? 76 + 6 * Math.min(12, level - 8) + 5 * Math.max(0, level - 20) + 5 * Math.max(0, level - 40);
-  return Math.round(units * [0.86, 1, 1.14][modeIndex]);
+// A primeira subida custa 5. O incremento muda depois dos níveis 20 e 40.
+function costFor(level) {
+  if (level > 40) return 476 + 25 * (level - 40);
+  if (level > 20) return 176 + 15 * (level - 20);
+  return 5 + 9 * (level - 1);
 }
 function needXP() {
-  return costFor(p.lv, difficulty);
+  return costFor(p.lv);
 }
+function pickupRadius() {
+  return unitScale * (30 + (p.magnetBonus || 0) + 12 * (p.pull || 0));
+}
+function growthRate() {
+  return 1 + (p.growth || 0) + 0.1 * (p.egg || 0);
+}
+
 function dropCrystal(o) {
-  let value = o.shiny ? 10 : o.elite ? 7 : o.big ? 12 : 1;
+  let value = o.xp ?? (o.shiny ? 10 : o.elite ? 7 : o.big ? 12 : 1);
+  if (!value) return;
   // Agrupar sobras distantes sem descartar experiência.
   if (loot.length >= 260) {
     let i = loot.findIndex((l) => l.kind === 0 && !l.pull);
@@ -21,25 +28,30 @@ function firstEvolution() {
   return 12;
 }
 function formBonus() {
-  let type = starter % 3,
-    step = p.form;
-  return {
-    hp: [22, 12, 24][type] + (step === 2 ? 6 : 0),
-    power: [0.04, 0.09, 0.04][type],
-    pace: [3, 6, 2][type],
-  };
+  return partnerStats[ids[starter]][1][p.form];
 }
+function addFormStats() {
+  const gain = formBonus();
+  p.types = partnerStats[ids[starter]][0][p.form];
+  p.max += gain.maxHp || 0;
+  p.power += gain.might || 0;
+  p.pace += gain.speed || 0;
+  for (const name of ['growth', 'armor', 'area', 'duration', 'cooldown', 'projectileSpeed']) {
+    p[name] = (p[name] || 0) + (gain[name] || 0);
+  }
+  p.magnetBonus = (p.magnetBonus || 0) + (gain.magnet || 0);
+  p.recovery = (p.recovery || 0) + (gain.regen || 0);
+  p.extraShots = (p.extraShots || 0) + (gain.amount || 0);
+}
+
 function advanceLevel() {
   if (p.dash || p.xp < needXP()) return false;
   p.xp -= needXP();
   p.lv++;
-  p.hp = Math.min(p.max, p.hp + [6, 3, 1][difficulty]);
+
   if ((p.form === 0 && p.lv === firstEvolution()) || (p.form === 1 && p.lv === 28)) {
     p.form++;
-    const gain = formBonus();
-    p.max += gain.hp;
-    p.power += gain.power;
-    p.pace += gain.pace;
+    addFormStats();
     p.hp = p.max;
     p.id = aid();
     p.cast = null;
@@ -50,14 +62,30 @@ function advanceLevel() {
   return true;
 }
 function formSummary() {
-  const bonus = formBonus();
-  return (
-    'Vida restaurada · +' +
-    bonus.hp +
-    ' PV máximos · +' +
-    Math.round(bonus.power * 100) +
-    '% de dano · +' +
-    bonus.pace +
-    ' de velocidade.'
-  );
+  const names = {
+    maxHp: 'PV máximos',
+    speed: 'de velocidade',
+    armor: 'de defesa',
+    regen: 'PV/s',
+    amount: 'projétil',
+    might: 'de dano',
+    duration: 'de duração',
+    area: 'de área',
+    projectileSpeed: 'de velocidade de tiro',
+    cooldown: 'de recarga',
+    growth: 'de XP',
+    magnet: 'de alcance',
+  };
+  return [
+    'Vida restaurada',
+    ...Object.entries(formBonus()).map(([key, value]) => {
+      const pct = ['might', 'duration', 'area', 'projectileSpeed', 'cooldown', 'growth'].includes(key);
+      return (
+        (value > 0 ? '+' : '') +
+        (pct ? Math.round(value * 100) + '%' : String(value).replace('.', ',')) +
+        ' ' +
+        names[key]
+      );
+    }),
+  ].join(' · ');
 }

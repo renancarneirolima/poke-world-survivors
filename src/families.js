@@ -24,9 +24,13 @@ const tags = [
   'FAIRY',
 ];
 const paintType = [0, 1, 2, 3, 4, 5, 6, 3, 6, 2, 6, 1, 6, 3, 5, 5, 0, 6, 4];
-function family(name, start, middle, last, health, speed, power) {
+function family(name, start, middle, last) {
   const id = names.indexOf(name);
   if (id < 0 || families[id]) throw Error('Família inválida ' + name);
+  const stats = partnerStats[ids[id]][1][0];
+  const health = stats.maxHp || 0,
+    speed = stats.speed || 0,
+    power = Math.round((stats.might || 0) * 100);
   families[id] = { sets: [start, middle, last].map((group) => group.split(' ')), health, speed, power };
 }
 function opening(i = starter) {
@@ -37,7 +41,7 @@ function freshMoves(form = p.form) {
 }
 const passiveGear = {
   left: 'Recupera 0,3 PV por segundo.',
-  scarf: '+8% de velocidade de movimento.',
+  scarf: '+5,5 de velocidade de movimento.',
   vest: '+20 PV máximos e +1 de defesa. Reduz cada acerto pela metade do dano no máximo.',
   toxin: '+20% de dano de queimadura e veneno.',
 };
@@ -51,8 +55,9 @@ function equipmentRank(key, rank) {
   p[key] = rank;
 }
 function tickEquipment(dt) {
-  if (!p.left || p.hp >= p.max || p.hp <= 0) return;
-  p.regen = (p.regen || 0) + 0.3 * p.left * dt;
+  const rate = (p.recovery || 0) + 0.3 * (p.left || 0);
+  if (!rate || p.hp >= p.max || p.hp <= 0) return;
+  p.regen = (p.regen || 0) + rate * dt;
   if (p.regen >= 1) {
     const gain = Math.floor(p.regen);
     heal(gain);
@@ -60,10 +65,11 @@ function tickEquipment(dt) {
   }
 }
 function walkSpeed() {
-  return (142 + p.pace + Math.min(56, p.speed * 13)) * (1 + 0.08 * (p.scarf || 0));
+  return unitScale * (68 + p.pace + 5.5 * (p.scarf || 0) + (p.buffs?.[9] > clock ? 30 : 0));
 }
 function afterDefense(d) {
-  return Math.max(Math.ceil(d / 2), d - (p.vest || 0));
+  const defense = (p.armor || 0) + (p.vest || 0);
+  return Math.max(1, Math.round(d - Math.min(defense, d * 0.5)));
 }
 function sharedGear(key, name, color, icon) {
   trinkets[key] = [
@@ -152,10 +158,19 @@ function familyBonus() {
   p.cooldowns = {};
   for (let item of gear) p[item] = 0;
   if (!f) return;
-  p.hp = p.max = 100 + f.health;
-  p.pace = f.speed;
-  p.power = 1 + f.power / 100;
+  p.max = 100;
+  p.power = 1;
+  p.pace = 0;
+  addFormStats();
+  p.hp = p.max;
+  Object.defineProperty(p, 'amount', {
+    configurable: true,
+    get() {
+      return (this.extraShots || 0) + (this.dice || 0);
+    },
+  });
 }
+
 function newlyLearned() {
   const unlocked = freshMoves();
   return unlocked.length

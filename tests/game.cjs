@@ -43,7 +43,7 @@ for(starter=0;starter<27;starter++){
  p.xp=needXP()+costFor(at,difficulty)+2
  p.dash={};assert(!advanceLevel());p.dash=null
  assert(advanceLevel());assert.equal(p.id,ids[starter]+1);assert.equal(screen,'evolution')
- assert(p.hp>100&&p.hp===p.max&&p.power>1)
+ assert(p.hp>100&&p.hp===p.max&&p.power>=1);assert.equal(p.types,partnerStats[ids[starter]][0][1])
  assert(advanceLevel());assert.equal(p.lv,at+1);assert.equal(p.xp,2);assert.equal(screen,'card')
  if(starter===1){p.xp=needXP();assert(advanceLevel());assert.equal(p.lv,14);assert.equal(p.form,1);assert.equal(screen,"card")}
  p.lv=27;p.xp=needXP();assert(advanceLevel());assert.equal(p.id,ids[starter]+2)
@@ -313,10 +313,10 @@ starter=1;difficulty=1;clock=0
 p={x:0,y:0,lv:1,form:0,hp:50,max:90,moves:{basic:1},evolved:{},mods:{},pace:0,power:1}
 familyBonus()
 const equip=(key,gain=1)=>applyCard({key,gain})
-assert.equal(p.hp,90)
+assert.equal(p.hp,90);assert.equal(p.power,1.15)
 equip('vest',2);assert.equal(p.max,130);assert.equal(afterDefense(12),10);assert.equal(afterDefense(2),1)
 p.hp=110;forget('vest');assert.equal(p.max,90);assert.equal(p.hp,90);assert.equal(afterDefense(12),12)
-equip('scarf');assert.equal(walkSpeed(),142*1.08);forget('scarf');assert.equal(walkSpeed(),142)
+equip('scarf');assert.equal(walkSpeed(),73.5*unitScale);forget('scarf');assert.equal(walkSpeed(),142)
 p.hp=32;equip('left');tickEquipment(10);assert.equal(p.hp,35);forget('left');tickEquipment(10);assert.equal(p.hp,35)
 equip('toxin')
 let victim={x:5,y:0,r:10,hp:70,ailment:{kind:1,pulse:0,until:1,power:10}}
@@ -375,3 +375,22 @@ assert.equal(typeFactor(1,[9]),1.5)
 assert.equal(typeFactor(1,[2]),.75)
 `);
 console.log('OK · curvatura de PV e dano, tipos, tempo, dificuldades e chefes');
+
+run(`
+for(let d=0;d<3;d++){
+ difficulty=d
+ for(let lv=1;lv<=200;lv++)assert.equal(costFor(lv),5+9*(lv-1)+6*Math.max(0,lv-20)+10*Math.max(0,lv-40))
+}
+for(starter=0;starter<27;starter++){
+ p={form:0};familyBonus()
+ const [types,bonuses]=partnerStats[ids[starter]]
+ for(let step=0;step<3;step++){
+  if(step){p.form=step;addFormStats()}
+  const total=k=>bonuses.slice(0,step+1).reduce((n,b)=>n+(b[k]||0),0)
+  assert.equal(p.types,types[step]);assert.equal(p.max,100+total('maxHp'))
+  assert(Math.abs(p.power-1-total('might'))<1e-6);assert.equal(p.armor,total('armor'))
+  if(starter===1)assert.equal(p.max,[90,115,155][step])
+ }
+}
+`);
+console.log('OK · 200 níveis nas três dificuldades e bônus das 81 formas');

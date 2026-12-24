@@ -205,6 +205,8 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     d = afterDefense(Math.ceil(d * [0.8, 1, 1.15][difficulty]));
     shake = 2.4;
     k = 4;
+  } else if (element === null) {
+    d = Math.max(1, Math.round(d));
   } else {
     d = Math.round(
       d *

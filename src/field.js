@@ -72,6 +72,10 @@ function landmarkSpace(x, y) {
       : Math.abs(o.x - x) < 43 && Math.abs(o.y - y) < 62,
   );
 }
+function grantPrize(title) {
+  p.prizes++;
+  (p.prizeTitles ??= []).push(title);
+}
 function gift(kind) {
   let duration = [0, 15, 12, 0, 6][kind] || 0;
   if (duration) p.buffs[kind] = clock + duration;
@@ -79,7 +83,7 @@ function gift(kind) {
   if (kind === 3) p.ult = 0;
   if (kind === 4) shots = shots.filter((b) => !b.bad || dist(p, b) > 176);
   if (kind === 5) p.xp += needXP();
-  if (kind === 6) p.prizes++;
+  if (kind === 6) grantPrize('Poké Ball · Escolha uma carta');
   say(supplies[kind][0] + ' · ' + supplies[kind][3], 1.7);
   burst(p.x, p.y, supplies[kind][2], 37, 12);
 }

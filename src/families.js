@@ -81,7 +81,7 @@ function forget(key) {
   if (key === 'trail') zones = [];
   if (key === 'basic') {
     p.jet = null;
-    p.fires = [];
+    p.fires = p.fires.filter((f) => f.blast);
     p.cast = null;
   }
   if (key === 'ice') p.blizzard = 0;

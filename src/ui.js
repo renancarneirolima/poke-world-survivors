@@ -7,9 +7,15 @@ function info(key) {
       mode !== 'guide' && p ? skill() : base[k],
       ['leaf', 'flame', 'drop'][k],
       k,
-      l === 1 || l === 4 || l === 7
-        ? 'Dispara mais um projétil por ataque.'
-        : 'Aumenta o dano e a velocidade de disparo.',
+      !l
+        ? [
+            'Dispara duas folhas cortantes que atravessam a horda.',
+            'Lança uma brasa que pode incendiar o alvo.',
+            'Um jato rápido atravessa os inimigos e pode empurrá-los.',
+          ][k]
+        : l === 1 || l === 4 || l === 7
+          ? 'Dispara mais um projétil por ataque.'
+          : 'Aumenta o dano e a velocidade de disparo.',
     ],
     orbit: [
       ['Leaf Tornado', 'Fire Spin', 'Whirlpool'][k],
@@ -71,7 +77,7 @@ function info(key) {
         : 'Dispara cristais em todas as direções e reduz a velocidade dos inimigos atingidos.',
     ],
     dragon: [
-      'Dragon Breath',
+      l && hasPath('dragon', 'wide') ? 'Dragon Pulse' : 'Dragon Breath',
       'beam',
       3,
       l ? 'Aumenta o dano do pulso em 13.' : 'Um pulso violeta atravessa até 12 inimigos em linha reta.',
@@ -110,6 +116,7 @@ function slot(key) {
 }
 function draft(initial = false, prize = false, previous = []) {
   offer = rollOffer(initial, prize, previous);
+  if (prize) offer.title = p.prizeTitles?.shift();
   renderOffer();
 }
 function rankText(card) {
@@ -130,7 +137,7 @@ function renderOffer() {
   let s = offer.initial
     ? monName() + ' · Escolha o 2º golpe'
     : offer.prize
-      ? 'Recompensa do chefe'
+      ? offer.title || 'Carta de recompensa'
       : monName() + ' chegou ao nível ' + p.lv + '!';
 
   panel(
@@ -233,6 +240,7 @@ function evolution() {
       formSummary() +
       '<br>' +
       newlyLearned() +
+      (p.form === 2 ? '<br>Especial · ' + specialName(2) : '') +
       '</p><button class="go" onclick="draft(false)">Escolher melhoria ▶</button>',
   );
 }
@@ -259,7 +267,7 @@ function buildRow(key) {
     .map((id, i) => forkChoices(key, i === 0 ? 4 : 7).find((f) => f[0] === id)?.[1])
     .filter(Boolean);
   let detail = !item
-    ? 'Assinatura · ' + a.lv + '/8 · Especializações'
+    ? (key === opening() ? 'Assinatura · ' : '') + a.lv + '/8 · Especializações'
     : evo
       ? '★ Evoluído'
       : readyFor(key)
@@ -475,6 +483,9 @@ function learnGuide() {
       specialName(0) +
       ' → ' +
       specialName(2) +
+      '<br><small>' +
+      specialHint().split(' · ')[1] +
+      '</small>' +
       '</p><button class="go" onclick="menu()">Voltar</button>',
     'learn-panel',
   );

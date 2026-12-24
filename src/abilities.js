@@ -34,6 +34,8 @@ function stepMotion(dt) {
       p.dash = null;
       shake = 4;
       blast = { x: p.x, y: p.y, t: clock };
+      if (p.form === 2)
+        p.fires.push({ x: p.x, y: p.y, r: 73, until: clock + 2.1, hit: clock + 0.21, blast: true });
       burst(p.x, p.y, 1, DASH_RADIUS, 43);
       burst(p.x, p.y, 6, 48, 17);
       for (let e of en)

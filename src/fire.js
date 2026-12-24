@@ -58,7 +58,7 @@ function updateFire(dt) {
       f.hit = clock + 0.24;
       for (let e of en)
         if (e.hp > 0 && dist(e, f) < f.r + e.r) {
-          damage(e, 14 + p.moves.basic, 1);
+          damage(e, f.blast ? 18 + p.form * 3 : 14 + p.moves.basic, 1);
           inflict(e, 1, true);
         }
     }

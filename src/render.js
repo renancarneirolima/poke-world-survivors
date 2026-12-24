@@ -51,10 +51,11 @@ function hud(g) {
       for (let i = -3; i <= 3; i++) rect(g, sx - 10 + j * 6 - Math.abs(i), dy + i - 3, 3, 1, '#fff9ae');
   }
   if (p.ult > 0) {
-    rect(g, sx - 14, dy - 15, 28, 30, '#16182abb');
+    rect(g, sx - 14, dy - 15, 28, 30, '#16182aa6');
+    rect(g, sx - 14, dy + 12, 28 * (1 - p.ult / rechargeTime()), 3, '#ffdd67');
     label(g, Math.ceil(p.ult), sx, dy, 'white', 18);
   } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
-  if (specialKind() === 1 && !sm) label(g, 'DASH', sx, dy + 26, '#ffdf84', 13, 2);
+  if (!sm) label(g, ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()], sx, dy + 26, '#ffdf84', 13, 2);
   label(g, fmt(clock), W / 2, 30, '#fff', sm ? 26 : 31, 4);
   let cx = W - (sm || innerHeight < 620 ? 75 : 51);
   stamp(g, 'star', 6, cx - 31, 26, 16);

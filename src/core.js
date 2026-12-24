@@ -294,7 +294,7 @@ function auto(target, dt) {
   let k = starter % 3,
     l = p.moves.basic,
     evo = !!p.evolved.basic;
-  if (l && target && p.cd <= 0) {
+  if (l && target && p.cd <= 0 && !p.cast?.fire) {
     p.cd = (paceOf('basic') * [0.74, 0.58, 0.49][k]) / (1 + 0.014 * p.lv + 0.05 * (l - 1));
     if (evo && k === 1) p.cd = 0.98 * paceOf('basic');
     let a = angle(p, target);

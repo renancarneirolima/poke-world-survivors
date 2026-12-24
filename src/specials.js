@@ -88,16 +88,36 @@ function specialName(stage = 0, i = starter) {
     ['Leaf Blade', 'Solar Blade'],
   ][specialKind(i)][stage === 2 ? 1 : 0];
 }
+function rechargeTime() {
+  return [12, DASH_CD, 12, 10][specialKind()];
+}
+function specialPose() {
+  if (!p.skillPose) return;
+  let { at, kind } = p.skillPose,
+    age = clock - at;
+  const m = motion(p.id);
+  if (kind === 3 && age < 0.76) return { clip: m.clips.Swing || m.melee, age: age % 0.19, len: 0.19 };
+  if (kind === 2 && age < 0.57) return { clip: m.attack, age, len: 0.57 };
+  if (kind === 0 && age < 0.54) return { clip: m.clips.Charge || m.attack, age, len: 0.54 };
+}
 function specialHint() {
   const stage = mode === 'guide' ? 0 : p?.form || 0;
   return (
     specialName(stage) +
     ' · ' +
     [
-      'Raízes prendem grupos ao redor dos alvos. Recarga de 12 s.',
-      'Avance na direção do movimento e exploda na chegada. Recarga de 8 s.',
-      'Um jato de água atravessa a horda. Recarga de 12 s.',
-      'Corte vários inimigos com uma sequência de avanços. Recarga de 10 s.',
+      stage === 2
+        ? 'Raízes prendem e semeiam os sobreviventes. Recarga de 12 s.'
+        : 'Raízes prendem grupos ao redor dos alvos. Recarga de 12 s.',
+      stage === 2
+        ? 'Avance, exploda e incendeie o chão na chegada. Recarga de 8 s.'
+        : 'Avance na direção do movimento e exploda na chegada. Recarga de 8 s.',
+      stage === 2
+        ? 'Uma rajada em leque atravessa a horda e dissipa disparos. Recarga de 12 s.'
+        : 'Um jato de água atravessa a horda e dissipa disparos. Recarga de 12 s.',
+      stage === 2
+        ? 'Quatro cortes com um impacto maior no fim. Recarga de 10 s.'
+        : 'Corte vários inimigos com uma sequência de avanços. Recarga de 10 s.',
     ][specialKind()]
   );
 }
@@ -106,18 +126,26 @@ function superMove() {
   const kind = specialKind(),
     final = p.form === 2;
   if (kind === 1) return launchDash();
+  if (kind === 3 && (!nearest(p) || dist(p, nearest(p)) > 280)) {
+    say('Aproxime-se de um alvo', 0.8);
+    return;
+  }
+  p.skillPose = { kind, at: clock };
   say(specialName(p.form), 1.05);
   p.inv = Math.max(p.inv, 1.05);
-  p.ult = kind === 3 ? 10 : 12;
+  p.ult = rechargeTime();
   const power = (72 + p.lv * 3) * (final ? 1.4 : 1),
     target = nearest(p),
     a = target ? angle(p, target) : p.angle;
   if (kind === 2) {
     for (let j = 0; j < (final ? 5 : 3); j++)
       later(j * 0.12, () => {
-        lineAttack(p, a, 410, final ? 32 : 21, 2, (e) => {
+        const dir = a + (final ? [0, 0.24, -0.24, 0.12, -0.12][j] : 0);
+        shots = shots.filter((b) => !b.bad || dist(p, b) > 410 || Math.cos(angle(p, b) - dir) < 0.95);
+        lineAttack(p, dir, 410, final ? 32 : 21, 2, (e) => {
           damage(e, power * 0.62, 2, false, true);
           inflict(e, 2, true);
+          if (!e.big) e.chill = clock + 1.6;
         });
       });
   } else if (kind === 0) {
@@ -134,6 +162,7 @@ function superMove() {
         for (let e of en)
           if (dist(e, o) < r + e.r) {
             damage(e, power, 0, false, true);
+            if (final) seedFoe(e, true);
             e.chill = clock + 3;
             if (!e.big) e.frozen = clock + 1.05;
           }
@@ -152,7 +181,8 @@ function superMove() {
         p.x += len * Math.cos(dir);
         p.y += len * Math.sin(dir);
         effect('cut', p, 0, 62, 0.32, dir, 17);
-        explode(p.x, p.y, 69, power * 0.64, 0);
+        if (final && i === 3) effect('ring', p, 6, 97, 0.48);
+        explode(p.x, p.y, final && i === 3 ? 97 : 69, power * 0.64, 0);
       });
   }
 }

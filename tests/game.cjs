@@ -256,3 +256,22 @@ boss=e;pincer();assert.equal(traps.length,3)
 boss=null;pincer();assert.equal(traps.length,5)
 `);
 console.log('OK · mira antecipada, tiros do bioma e contra-ataque de elite');
+
+run(`
+function burst(){}
+mode='play';clock=1
+p={x:0,y:0,inv:0,lv:30,form:2,moves:{},fires:[],angle:Math.PI/2,ult:0}
+starter=1;keys.d=true;superMove();keys.d=false
+assert.equal(p.ult,8)
+for(let i=0;i<30;i++){clock+=.01;stepMotion(.01)}
+assert.equal(p.x,DASH_LENGTH); assert.equal(p.y,0);assert.equal(p.fires.length,1)
+assert.equal(p.fires[0].x,p.x);updateFire(.01)
+starter=2;p.x=0;p.ult=0;shots=[{x:0,y:50,bad:true},{x:0,y:-105,bad:true}]
+p.angle=Math.PI/2;superMove();clock+=.12;tickActions()
+assert.equal(shots.length,1);assert.equal(shots[0].y,-105)
+assert.equal(effects.filter(v=>v.style==='beam').length,2)
+starter=6;p.ult=0;superMove();assert.equal(p.ult,0)
+grantPrizeTest()
+function grantPrizeTest(){p.prizes=0;grantPrize('Baú');gift(6);assert.equal(p.prizes,2);assert.equal(p.prizeTitles[0],'Baú')}
+`);
+console.log('OK · direção do dash, fogo na chegada, defesa do jato e recompensa certa');

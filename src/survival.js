@@ -97,7 +97,7 @@ function finishBoss() {
   for (let i = 0; i < 12; i++)
     loot.push({ x: x + Math.cos((TAU * i) / 12) * 33, y: y + Math.sin((TAU * i) / 12) * 33, kind: 0, pull: true });
   if (index === 5) end(true);
-  else p.prizes++;
+  else grantPrize('Recompensa de ' + name);
 }
 function schedule(dt) {
   // The map and the encounter clock are independent. No scene transition or stat reset.

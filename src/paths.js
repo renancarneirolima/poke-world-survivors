@@ -21,7 +21,7 @@ const routes = {
     ['stay', 'Fogo persistente', 'Cada fogo-fátuo permanece por mais 2 segundos.'],
   ],
   dragon: [
-    ['wide', 'Pulso largo', 'Aumenta a largura do pulso em 50%.'],
+    ['wide', 'Dragon Pulse', 'Aumenta a largura do pulso em 50%.'],
     ['rear', 'Eco reverso', 'Lança outro pulso no sentido contrário.'],
   ],
   ice: [

@@ -72,7 +72,7 @@ function measure(m) {
 function preload(id) {
   let m = motion(id);
   if (!m) return;
-  for (let c of [m.idle, m.walk, m.attack, m.melee, m.hurt, id >= 4 && id <= 6 ? m.clips.Strike : null])
+  for (let c of [m.idle, m.walk, m.attack, m.melee, m.hurt, m.clips.Strike, m.clips.Charge, m.clips.Swing])
     loadClip(c);
   let rec = library[id];
   if (rec?.portrait.Normal && m.portraits && !m.portraits.Normal) m.portraits.Normal = imgOf(rec.portrait.Normal);
@@ -88,6 +88,7 @@ function draw(g, id, x, y, s, obj = null, phase = 0) {
   measure(m);
   let cast = obj?.cast,
     ang = obj === p && p ? p.angle : (cast?.angle ?? obj?.angle ?? Math.PI / 2);
+  if (p && obj === p) cast = specialPose() || cast;
   if (obj === p && p?.dash) cast = { clip: m.clips.Strike || m.melee, age: p.dash.t, len: DASH_TIME };
   let action = cast && (cast.clip || m.attack),
     hit = !action && obj?.flash > 0 && m.hurt;

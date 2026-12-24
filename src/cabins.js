@@ -21,7 +21,7 @@ function visitCabin(dt) {
     say('Enfermaria · PV e especial restaurados');
   } else {
     heal(20);
-    p.prizes++;
+    grantPrize('Baú · Escolha uma carta');
     say('Baú aberto · Carta e cura');
   }
   burst(h.x, h.y - 45, h.clinic ? 4 : 6, 42, 20);

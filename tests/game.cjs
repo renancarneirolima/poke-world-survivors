@@ -275,3 +275,17 @@ grantPrizeTest()
 function grantPrizeTest(){p.prizes=0;grantPrize('Baú');gift(6);assert.equal(p.prizes,2);assert.equal(p.prizeTitles[0],'Baú')}
 `);
 console.log('OK · direção do dash, fogo na chegada, defesa do jato e recompensa certa');
+
+run(`
+p={x:0,y:0,angle:0,moving:true,form:0}
+const runner={x:0,y:190,r:12,uid:17,flank:1}
+clock=1;windUpRush(runner,190);assert(!runner.dash)
+clock=52;windUpRush(runner,190);assert(runner.dash.delay>=.5)
+assert(runner.dash.a>-Math.PI/2&&runner.dash.a<0)
+runner.dash=null;windUpRush(runner,190);assert(!runner.dash)
+assert(targetInRange(runner));runner.y=330;assert.equal(targetInRange(runner),null)
+p.form=2;assert(targetInRange(runner))
+assert(wildRate(60,.4)<wildRate(150,1))
+assert(wildLife(60,.4)>wildLife(0,0))
+`);
+console.log('OK · alcance de mira, investida e crescimento da horda');

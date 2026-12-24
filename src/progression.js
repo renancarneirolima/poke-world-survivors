@@ -1,7 +1,8 @@
 // Custos calibrados para a densidade de cada dificuldade. A curva continua após o nível 40.
 function costFor(level, modeIndex) {
-  const early = [0, 23, 55, 56, 67, 69, 101, 128];
-  const units = early[level] ?? 129 + 3 * (level - 8) + 2 * Math.max(0, level - 20) + 5 * Math.max(0, level - 40);
+  const early = [0, 18, 30, 32, 38, 44, 56, 72];
+  const units =
+    early[level] ?? 76 + 6 * Math.min(12, level - 8) + 5 * Math.max(0, level - 20) + 5 * Math.max(0, level - 40);
   return Math.round(units * [0.86, 1, 1.14][modeIndex]);
 }
 function needXP() {
@@ -32,7 +33,7 @@ function advanceLevel() {
   if (p.dash || p.xp < needXP()) return false;
   p.xp -= needXP();
   p.lv++;
-  p.hp = Math.min(p.max, p.hp + (difficulty === 0 ? 10 : 8));
+  p.hp = Math.min(p.max, p.hp + [6, 3, 1][difficulty]);
   if ((p.form === 0 && p.lv === firstEvolution()) || (p.form === 1 && p.lv === 28)) {
     p.form++;
     const gain = formBonus();

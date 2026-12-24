@@ -70,7 +70,11 @@ let W,
   ready = false;
 
 function resize() {
-  let ratio = clamp(Math.min(innerWidth / 500, innerHeight / 434), 0.55, 2.8);
+  let ratio = clamp(
+    Math.min(innerWidth / 500, innerHeight / (innerWidth > innerHeight && innerHeight >= 600 ? 506 : 434)),
+    0.55,
+    2.8,
+  );
   W = world.width = Math.ceil(innerWidth / ratio);
   H = world.height = Math.ceil(innerHeight / ratio);
   ctx.imageSmoothingEnabled = false;
@@ -177,15 +181,12 @@ function spawnWild(big = false, a = Math.random() * TAU, range, override) {
     s:
       (big
         ? 61 + Math.min(tier, 8) * 3
-        : 42 + Math.random() * 31 + Math.min(43, clock * 0.215) + Math.min(24, pressure * 3)) *
+        : 47 + Math.random() * 31 + Math.min(42, clock * 0.23) + Math.min(24, pressure * 3)) *
       [0.88, 1, 1.08][difficulty],
     cycle: 0,
   };
   e.hp = e.max = Math.round(
-    (big
-      ? 2200 + 805 * tier + 455 * tier * tier
-      : 17 + Math.min(45, clock * 0.14) + pressure * (13 + Math.min(7, pressure * 1.4))) *
-      [0.8, 1, 1.2][difficulty],
+    (big ? 2200 + 805 * tier + 455 * tier * tier : wildLife(clock, pressure)) * [0.8, 1, 1.2][difficulty],
   );
   e.home = biomeAt(e.x, e.y).id;
   roleFor(e);
@@ -290,6 +291,11 @@ function nearest(o, skip = null) {
     }
   return b;
 }
+function targetInRange(e) {
+  if (!e) return null;
+  const range = (e.big ? 390 : 291) + p.form * 24;
+  return dist(e, p) <= range + e.r ? e : null;
+}
 function auto(target, dt) {
   let k = starter % 3,
     l = p.moves.basic,
@@ -351,7 +357,7 @@ function auto(target, dt) {
     if (opening() === 'ball' && !p.cast) attack(p, angle(p, target), 1, () => {});
     p.ball = 1.77 * paceOf('ball');
     for (let j = 0; j < Math.min(m.ball, 3); j++) {
-      let hit = j === 0 ? target : en[(j * 5) % en.length];
+      let hit = j === 0 ? target : targetInRange(en[(j * 5) % en.length]) || target;
       let d = dist(p, hit),
         sec = clamp(d / 305, 0.3, 0.83);
       shoot(p, angle(p, hit), k, (28 + 9 * m.ball) * boostHit('ball'), d / sec, 10, 1, sec);
@@ -499,14 +505,18 @@ function opponents(dt) {
     let move = pursuit(e, d, a);
     e.angle = move;
     e.moving = d > 10;
+    if (!e.big && e.dash && p.buffs[4] > clock && d < 135) e.dash = null;
     if (e.dash) {
       let z = e.dash;
       z.delay -= dt;
+      e.angle = z.a;
+      e.moving = z.delay <= 0;
+      tickPose(e, dt);
       if (z.delay <= 0) {
         e.x += Math.cos(z.a) * 610 * dt;
         e.y += Math.sin(z.a) * 610 * dt;
         z.life -= dt;
-        if (d < e.r + 9) damage(p, 19, 4);
+        if (d < e.r + 9) damage(p, e.big ? 19 : 12, 4);
         if (z.life <= 0) e.dash = null;
       }
       continue;
@@ -521,10 +531,11 @@ function opponents(dt) {
       e.x += Math.cos(move) * speed * dt;
       e.y += Math.sin(move) * speed * dt;
     }
+    if (!repelled && !e.cast && d > 94 && d < 228) windUpRush(e, d);
     if (d < e.r + 13 && !e.cast && !repelled) basicHit(e);
     tickPose(e, dt);
     e.cd -= dt;
-    if (e.cd <= 0 && !e.cast && (e.big || (e.shot && clock > 12 && d < 394))) {
+    if (!e.dash && e.cd <= 0 && !e.cast && (e.big || (e.shot && clock > 12 && d < 394))) {
       e.cd = e.big ? Math.max(1.32, 2.03 - tier * 0.09) : e.elite ? 1.9 : 3.45;
       e.cycle++;
       if (e.big) bossTurn(e, a);
@@ -567,7 +578,7 @@ function collect(dt) {
     if (d < 13) {
       if (!l.kind) p.xp += (l.value || 1) * (p.buffs[2] > clock ? 2 : 1);
       else if (l.kind === 1) {
-        heal(16);
+        heal([14, 10, 8][difficulty]);
       } else {
         magnet = 0;
         say('Todos os cristais vêm até você!', 1.1);
@@ -599,7 +610,7 @@ function step(dt) {
   opponents(dt);
   let tar = nearest(p);
   if (boss && dist(boss, p) < 266 && tar && dist(tar, p) > 69) tar = boss;
-  auto(tar, dt);
+  auto(targetInRange(tar), dt);
   project(dt);
   en = en.filter((e) => e.hp > 0);
   if (p.hp <= 0) return end(false);

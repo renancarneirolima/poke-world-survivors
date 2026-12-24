@@ -29,10 +29,24 @@ function roleFor(e) {
     e.ranger = true;
   }
 }
+// A cadência sobe em duas etapas. Depois do segundo chefe, cresce com a pressão.
+function wildRate(time, pressure) {
+  const base = 1.04 + Math.min(time, 300) * 0.009;
+  return base + Math.max(0, pressure - 1) * 0.46;
+}
+function wildLife(time, pressure) {
+  const phase = Math.min(150, time);
+  return (
+    21 +
+    phase * 0.21 +
+    Math.min(36, Math.max(0, time - 150) * 0.13) +
+    pressure * (12 + Math.min(7, pressure * 1.35))
+  );
+}
 function wave(cap) {
   const kind = waveIndex++ % 3;
   const a = p.moving ? p.angle : Math.random() * TAU;
-  const n = Math.min(cap - en.length, 22, 9 + 2 * difficulty + tier);
+  const n = Math.min(cap - en.length, 22, 7 + 2 * difficulty + tier);
   if (n <= 0) return;
   const id = habitat(p.x, p.y);
   if (!boss) say(['Cerco · procure uma saída!', 'Debandada!', 'Ataque pelos flancos!'][kind], 1.24);
@@ -54,6 +68,36 @@ function wave(cap) {
     }
   }
 }
+function windUpRush(e, d) {
+  if (!e.flank || e.rush || e.big || e.lunged || clock < 35 || e.uid % 3 === 0) return;
+  e.lunged = true;
+  const lead = p.moving ? Math.min(102, d * 0.57) : 0;
+  const dx = p.x + lead * Math.cos(p.angle) - e.x,
+    dy = p.y + lead * Math.sin(p.angle) - e.y;
+  e.dash = {
+    a: Math.atan2(dy, dx),
+    delay: [0.76, 0.65, 0.55][difficulty],
+    life: Math.min(0.45, (Math.hypot(dx, dy) + 43) / 610),
+  };
+}
+function paintRush(g, e) {
+  const z = e.dash;
+  if (!z || z.delay <= 0) return;
+  g.save();
+  g.translate(e.x, e.y);
+  g.rotate(z.a);
+  const length = z.life * 610;
+  rect(g, 0, -8, length, 16, '#ca143731');
+  for (let side of [-1, 1]) rect(g, 0, side * 8, length, 1, '#e93a54b2');
+  for (let j = 0; j < length - 20; j += 32) {
+    const x = j + ((clock * 65) % 27);
+    for (let t = 0; t < 5; t++) {
+      rect(g, x - t, -t, 3, 2, '#ffe298');
+      rect(g, x - t, t, 3, 2, '#ffe298');
+    }
+  }
+  g.restore();
+}
 function pursuit(e, d, a) {
   if (e.rush && clock < e.rush.until && d > 53) return e.rush.angle;
   if (e.rush) {
@@ -71,6 +115,7 @@ function relocate(e) {
   e.x = p.x + r * Math.cos(a);
   e.y = p.y + r * Math.sin(a);
   e.rush = null;
+  e.dash = null;
 }
 
 // Atiradores miram à frente só depois do primeiro minuto.
@@ -99,7 +144,7 @@ function wildVolley(e, a) {
       a + i * 0.22,
       k,
       8 + Math.min(5, tier) + (e.elite ? 3 : 0),
-      134 + Math.min(38, tier * 6) + (e.elite ? 24 : 0),
+      (e.ranger ? 186 : 151) + Math.min(38, tier * 6) + (e.elite ? 24 : 0),
       6,
       1,
     );

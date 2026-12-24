@@ -119,7 +119,7 @@ function schedule(dt) {
   spawn -= dt;
   if (spawn <= 0 && en.length < cap) {
     spawnWild();
-    let rate = 1.75 + Math.min(2.25, clock * 0.015) + pressure * 0.48;
+    let rate = wildRate(clock, pressure);
     spawn = (boss ? 1.65 : 1) / ([0.83, 1, 1.23][difficulty] * rate);
   }
   if (clock >= nextWave) {

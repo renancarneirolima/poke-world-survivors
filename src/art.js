@@ -298,7 +298,7 @@ function paintFX(g) {
       n.x + n.dx * f,
       n.y - 28 * Math.sqrt(f),
       n.c,
-      (n.big ? 22 : 17) + Math.round(5 * (1 - f) ** 5),
+      (n.big ? 19 : 15) + Math.round(4 * (1 - f) ** 5),
       2,
     );
   }

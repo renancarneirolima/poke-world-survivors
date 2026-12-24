@@ -1,6 +1,6 @@
 // Os nomes curtos identificam ataques na lógica. Os nomes visíveis estão nas definições.
 family('Bulbasaur', 'leech vine basic sludge solar drum', 'venom spikes', 'pins gyro', 12, 0, 3);
-family('Charmander', 'basic orbit dragon ball trail wisp', 'tail solar', 'gust roost', 0, 0, 0);
+family('Charmander', 'basic orbit dragon ball trail wisp', 'tail solar', 'gust roost', -10, 0, 0);
 family('Squirtle', 'spin basic shell ice orbit cannon', 'brine cold', 'gyro shuriken', 18, -3, 0);
 sharedGear('barb', 'Poison Barb', 4, 'seed');
 sharedGear('powder', 'Silver Powder', 0, 'star');

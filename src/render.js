@@ -119,9 +119,10 @@ function playfield(g) {
     let y = l.y + Math.sin(clock * 5 + l.x) * 1.6;
     if (l.value > 1) glow(g, l.x, y, 20, 2, 0.85);
     oval(g, l.x, l.y + 5, 6, 2, '#1a2b454a');
-    stamp(g, ['gem', 'heart', 'star'][l.kind], [2, 4, 6][l.kind], l.x, y, l.kind ? 18 : l.value > 1 ? 20 : 13);
+    stamp(g, ['gem', 'heart', 'star'][l.kind], [2, 4, 6][l.kind], l.x, y, l.kind ? 18 : l.value > 1 ? 16 : 10);
   }
   paintField(g);
+  for (let e of en) paintRush(g, e);
   for (let z of traps) {
     let a = 1 - z.life / z.len;
     disk(g, z.x, z.y, z.r, '#e51d353d');
@@ -173,7 +174,7 @@ function playfield(g) {
       continue;
     }
     let me = e === p,
-      s = me ? 32 + p.form * 6 : e.big ? 65 : e.elite ? 39 : e.heavy ? 32 : 27;
+      s = me ? 35 + p.form * 6 : e.big ? 62 : e.elite ? 38 : e.heavy ? 31 : 26;
     if (e.x < l - 70 || e.y < u - 70 || e.x > l + W + 70 || e.y > u + H + 70) continue;
     oval(g, e.x, e.y + s * 0.39, s * 0.41, s * 0.145, '#20234947');
     if (me) oval(g, e.x, e.y + 3, 36, 25, '#ffffff33');
@@ -190,7 +191,8 @@ function playfield(g) {
     if (me) {
       let y = e.y + s * 0.48 + 4;
       rect(g, e.x - 19, y, 38, 6, '#172234');
-      rect(g, e.x - 18, y + 1, 36 * clamp(e.hp / e.max, 0, 1), 4, '#61df69');
+      const hp = clamp(e.hp / e.max, 0, 1);
+      rect(g, e.x - 18, y + 1, 36 * hp, 4, hp > 0.5 ? '#61df69' : hp > 0.25 ? '#ffcb40' : '#ff4b4b');
     }
     if (e.bud) stamp(g, 'seed', 0, e.x - s * 0.32, e.y - s * 0.42, 14);
     if (me && p.guardUntil > clock) stamp(g, 'ring', 2, e.x, e.y, s * 1.55, clock * 9);

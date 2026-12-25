@@ -74,7 +74,7 @@ function walkSpeed() {
   const speed = baseWalk + p.pace + 5.5 * (p.scarf || 0) + passiveStat('speed');
   const tempo = (p.guardUntil > clock ? 1.15 : 1) * (p.thrashUntil > clock || p.dizzyUntil > clock ? 0.6 : 1);
   return unitScale * (speed + (p.buffs?.[9] > clock ? 30 : 0)) * tempo * (p.gallopUntil > clock ? 1.25 : 1)
-    * (p.rocketUntil > clock ? 1.15 : 1) * familyHaste();
+    * (p.rocketUntil > clock ? 1.15 : 1) * familyHaste() * (p.lanceUntil > clock ? 0.55 : 1);
 }
 function afterDefense(d) {
   const defense = (p.armor || 0) + (p.vest || 0) + passiveStat('armor');

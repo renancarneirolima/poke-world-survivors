@@ -1,4 +1,15 @@
 {
+  "regional": [
+    "metalClaw",
+    "shellSideArm",
+    "obstruct",
+    "meteorAssault",
+    "chloroblast",
+    "bitterMalice",
+    "poisonSting",
+    "toxic",
+    "ragingBull"
+  ],
   "ultra": [
     "acidSpray",
     "powerUpPunch",

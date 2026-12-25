@@ -248,13 +248,16 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
         return;
       }
       p.echoStreak = p.songStreak = p.chargeFist = 0;
-      if (p.guardUntil > clock) d *= 0.6;
+      if (p.guardUntil > clock || p.obstructUntil > clock) d *= 0.6;
       p.inv = rules().inv;
       const types = element?.types || [];
       for (const type of types) d *= climateFactor(type);
       d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker));
     }
-    if (p.pumpHits && d > 0) p.pumpHits = 0;
+    if (d > 0) {
+      if (p.pumpHits) p.pumpHits = 0;
+      if (p.metalClawHits) p.metalClawHits = 0;
+    }
     const recent = (p.recentHits ??= []);
     recent.push({
       at: clock,

@@ -162,6 +162,15 @@ function gift(kind, value) {
       } else damage(e, e.big ? Math.round(e.max * 0.1) : Math.ceil(e.hp), 6, false, false, null);
     }
   if (kind === 12) shake = 6;
+  if (kind === 14) {
+    // Solte os itens fixos do bloco para que sigam o jogador mesmo ao sair da região.
+    for (const site of fieldPoints) {
+      if (site.kind < 0 || spent.has(site.key)) continue;
+      spent.add(site.key);
+      const item = dropSupply(site.x, site.y, site.kind, site.value);
+      if (waypoint?.key === site.key) waypoint = item;
+    }
+  }
   if (kind >= 14)
     for (const item of fieldDrops) {
       if (kind === 14 || item.kind === (kind === 15 ? 13 : 17)) item.pull = true;
@@ -170,7 +179,9 @@ function gift(kind, value) {
   burst(p.x, p.y, supplies[kind][2], kind === 12 ? 130 : 37, kind === 12 ? 42 : 12);
 }
 function dropSupply(x, y, kind, value) {
-  fieldDrops.push(clearTerrainDrop({ x, y, kind, value, expires: clock + 120 }));
+  const item = clearTerrainDrop({ x, y, kind, value, expires: clock + 120 });
+  fieldDrops.push(item);
+  return item;
 }
 
 function scatterCoins(e, values) {

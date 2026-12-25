@@ -920,3 +920,22 @@ assert.equal(remainingChoices([...cards,{key:'dragon',gain:1}],2)[0].key,'dragon
 assert.equal(p.resting.item,35)
 `);
 console.log('OK · troca shiny revalida receitas e respeita o descanso do item descartado');
+
+run(`
+function burst(){}
+mapSeed=112;clock=1;W=850;H=506;p={x:0,y:0,hp:15,max:100,lv:3,xp:0,ult:4,prizes:0}
+resetField()
+const item=fieldPoints.find(o=>o.kind===1)
+pinAt(item)
+gift(15);gift(16);assert(!spent.has(item.key))
+dropSupply(0,0,14);updateField(1/90)
+assert(spent.has(item.key));assert.equal(fieldDrops.length,1);assert(fieldDrops[0].pull)
+assert.equal(waypoint,fieldDrops[0])
+gift(14);assert.equal(fieldDrops.length,1)
+p.x=4000
+for(let i=0;i<360;i++)updateField(1/90)
+assert.equal(p.buffs[1],21)
+p.x=item.x;p.y=item.y;clock=3;updateField(.01);assert.equal(p.buffs[1],21)
+assert.equal(waypoint,null);assert(!fieldDrops.length)
+`);
+console.log('OK · Super Rod atrai o item do bloco uma única vez e conserva o destino');

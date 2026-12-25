@@ -748,7 +748,7 @@ function keydown(e) {
     if (d) choose((starter + d + 27) % 27, true);
     if (k === 'enter') begin();
   } else if (mode === 'pick') {
-    if (k === 'escape' && offer.ball) passBall();
+    if (k === 'escape' && offer.ball && !offer.branch) passBall();
     else if (k === 'f') banishCard();
     else if (k === 'escape' && offer.branch) backToCards();
     else if (k === 'r' && !offer.branch) reroll();

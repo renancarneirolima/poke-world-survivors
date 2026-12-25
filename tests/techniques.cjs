@@ -113,8 +113,8 @@ const { pathToFileURL } = require('node:url');
       return count;
     });
     if (errors.length) throw Error(errors.join('\n'));
-    require('node:assert/strict').deepEqual(counts, { base: 72, evolutions: 53, fusions: 8 });
-    console.log('OK · 72 golpes, 53 evoluções e 8 fusões com impacto e renderização em 844 × 390');
+    require('node:assert/strict').deepEqual(counts, { base: 84, evolutions: 53, fusions: 8 });
+    console.log('OK · 84 golpes, 53 evoluções e 8 fusões com impacto e renderização em 844 × 390');
   } finally {
     await browser.close();
   }

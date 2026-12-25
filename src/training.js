@@ -204,7 +204,7 @@ function resetTraining(field = '', favorite = null) {
   lab.context.imageSmoothingEnabled = false;
   const baseRadius =
     key === 'orbit' ? Math.round(57 * attackStats(key).area) + (evolved ? 20 : 0) : key === 'spin' ? 32 : 58;
-  const radius = [baseRadius, 28, 112][layout];
+  const radius = [{ ironHead: 26, rockSlide: 52 }[key] ?? baseRadius, 28, 112][layout];
   for (let i = 0; i < count; i++) {
     const target = spawnWild(false, 0, 1, 613, true);
     const x = key === 'trail' ? [0, -46, 46][i] : radius + (i && layout === 2 ? i * 33 : 0);

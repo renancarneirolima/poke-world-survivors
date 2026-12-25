@@ -332,6 +332,7 @@ function playfield(g) {
   paintExtras(g);
   paintFire(g);
   paintEarlyMoves(g);
+  paintMachineFx(g);
   paintActions(g);
   paintSpecialMoves(g);
   paintFusion(g);

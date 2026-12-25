@@ -24,6 +24,7 @@ function mapName(o) {
   if (o.kind === -2) return 'Farol · defenda por 7 s';
   if (o.kind === -1) return siteName(o);
   if (o.key?.startsWith('prop/')) return ['Bola de item', 'Árvore de frutas', 'Mato alto'][o.kind];
+  if (o.kind === 19) return 'MT · ' + techniques[o.value].name;
   if (o.kind >= 0) return supplies[o.kind][0];
   return biomeAt(o.x, o.y).name;
 }

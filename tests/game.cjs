@@ -43,6 +43,7 @@ files.push(
   'tempest',
   'gallop',
   'quakes',
+  'machines',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
 files.push('events', 'missions', 'secret', 'journal', 'mobile');
@@ -550,7 +551,7 @@ for(starter=0;starter<27;starter++){
   }
  }
 }
-assert.equal(Object.keys(moveTuning).length,125)
+assert.equal(Object.keys(moveTuning).length,137)
 for(let k in moveTuning)assert(seen.has(k),'Sem teste '+k)
 starter=1;p.mods={}
 assert.equal(attackStats('basic',1,false).damage,10)
@@ -558,7 +559,7 @@ assert.equal(attackStats('basic',8,false).amount,4)
 assert.equal(attackStats('basic',8,true).damage,18)
 assert.equal(attackStats('basic',12,true).damage,23)
 `);
-console.log('OK · níveis e bifurcações dos 125 perfis de golpe');
+console.log('OK · níveis e bifurcações dos 137 perfis de golpe');
 
 run(`
 function sequence(extra){
@@ -1425,7 +1426,8 @@ fieldDrops=[];wildDrop({x:0,y:0,big:true,id:493})
 assert.equal(fieldDrops.filter(o=>o.kind===6).length,3)
 assert.equal(fieldDrops.filter(o=>o.kind===17).reduce((sum,o)=>sum+o.value,0),1250)
 fieldDrops=[];wildDrop({x:0,y:0,big:true,id:144})
-assert.equal(fieldDrops.length,5)
+assert.equal(fieldDrops.filter(o=>o.kind===17).length,5)
+assert.deepEqual(fieldDrops.filter(o=>o.kind===19).map(o=>o.value),['iceBeam'])
 `);
 console.log('OK · PV efetivos na entrada, retorno e recompensas extras de Arceus');
 
@@ -1837,7 +1839,7 @@ assert.equal(en[0].hp,73);assert(en[0].push.x<0)
 row('sniper',['hunter','execute']);en[0].big=true
 pathHit('sniper',en[0],60,2);assert.equal(en[0].hp,10)
 pathHit('sniper',en[1],88,2);assert.equal(en[1].hp,0)
-assert.equal(Object.keys(specializations).length,72)
+assert.equal(Object.keys(specializations).length,84)
 
 `);
 console.log('OK · efeitos de trajetória, retorno, eco, área, cura e dano condicional');
@@ -1928,10 +1930,10 @@ for (const id of Object.keys(specializations)) {
       count++;
     }
 }
-assert.equal(count, 500);
+assert.equal(count, 548);
 assert.deepEqual(missing, []);
 `);
-console.log('OK · 500 combinações das especializações em combate antes e depois de evoluir');
+console.log('OK · 548 combinações das especializações em combate antes e depois de evoluir');
 require('./combat.cjs')(run);
 require('./secret.cjs')(run);
 run(`
@@ -1955,4 +1957,5 @@ require('./specialMoves.cjs')(run);
 require('./tempest.cjs')(run);
 require('./gallop.cjs')(run);
 require('./quake.cjs')(run);
+require('./machines.cjs')(run);
 require('./lessons.cjs')(run);

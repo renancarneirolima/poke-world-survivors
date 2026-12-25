@@ -1132,6 +1132,7 @@ function attackStatus(e, s, hit) {
   if (s.status === 'mark' || s.status === 'weaken') setModifier(e, s);
   if (s.status === 'slow') slowFoe(e, s.time, s.power);
   if (s.status === 'freeze') freezeFoe(e, s.time);
+  if (s.status === 'sleep') e.sleepUntil = Math.max(e.sleepUntil || 0, clock + s.time * (e.big ? 0.35 : 1));
   if (s.status === 'paralysis') paralyzeFoe(e, s.time);
   if (s.status === 'confuse') confuseFoe(e, s.time);
   if (s.status === 'burn' || s.status === 'poison')

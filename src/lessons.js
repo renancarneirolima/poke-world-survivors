@@ -51,6 +51,15 @@ function chooseLesson(key) {
   };
   renderOffer();
 }
+function openMachine(key) {
+  if (!extraMoves[key]?.boss) return;
+  if (p.banished?.has(key) || levelOf(key) >= capFor(key)) return gift(17, 250);
+  offer = {
+    cards: [{ key, gain: 1 }], prize: true, ball: true, disc: true,
+    title: 'MT de ' + journalName(extraMoves[key].boss) + ' · ' + techniques[key].name,
+  };
+  renderOffer();
+}
 function extraGuide() {
   return ['Tutor de golpes', 'MTs de chefes']
     .map((title, i) => {

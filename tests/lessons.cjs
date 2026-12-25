@@ -23,6 +23,17 @@ p.form=2;p.lv=28;mode='pause';p.banished.add('bonemerang')
 chooseLesson('bonemerang');assert.equal(mode,'pause')
 p.banished.clear();chooseLesson('bonemerang');assert.equal(mode,'pick')
 assert.equal(lessonCredits(),1);
+assert.equal(Object.keys(bossMachines).length,12)
+for(const [id,key] of Object.entries(bossMachines)){
+  fieldDrops=[];wildDrop({x:0,y:0,big:true,id:Number(id)})
+  const disc=fieldDrops.find(o=>o.kind===19);
+  assert(disc && disc.value===key && disc.expires===Infinity)
+  assert(!lessonOptions().includes(key))
+  gift(disc.kind,disc.value)
+  assert.equal(p.discs.shift(),key)
+  openMachine(key);assert(offer.disc && offer.cards[0].key===key)
+}
+function clearTerrainDrop(o){return o}
 `);
   console.log('OK · aulas por evolução, itens de outro tipo, bloqueios e golpes fora da família');
 };

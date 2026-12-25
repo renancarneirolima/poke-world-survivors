@@ -19,6 +19,7 @@ const supplies = [
   ['Coin Case', 'ring', 6, 'Atrai as moedas'],
   ['Pokédollar', 'orb', 6, 'Troca extra a cada ₽ 250'],
   ['Prêmio Alfa', 'star', 1, 'Escolha uma melhoria rara'],
+  ['MT', 'ring', 2, 'Aprenda o golpe do chefe derrotado'],
 ];
 const districtSize = 864;
 let spent = new Set(),
@@ -116,6 +117,11 @@ function addBoost(kind, duration = boostSeconds[kind]) {
   p.buffs[kind] = Math.max(until, Math.min(clock + duration * 2, Math.max(clock, until) + duration));
 }
 function gift(kind, value) {
+  if (kind === 19) {
+    (p.discs ??= []).push(value);
+    sfx('pickup', 55);
+    return;
+  }
   if (kind === 18) return grantPrize('Prêmio Alfa · Escolha uma melhoria');
   if (kind === 17) {
     sfx('coin', 90);
@@ -189,7 +195,7 @@ function gift(kind, value) {
 }
 function dropSupply(x, y, kind, value) {
   // O Prêmio Alfa continua disponível mesmo ao sair da região.
-  const item = clearTerrainDrop({ x, y, kind, value, expires: kind === 18 ? Infinity : clock + 120 });
+  const item = clearTerrainDrop({ x, y, kind, value, expires: kind >= 18 ? Infinity : clock + 120 });
   fieldDrops.push(item);
   return item;
 }
@@ -202,6 +208,8 @@ function scatterCoins(e, values) {
 }
 function wildDrop(e, random = lootRandom) {
   if (e.big) {
+    const skill = bossMachines[e.id];
+    if (skill) dropSupply(e.x - 24, e.y + 6, 19, skill);
     const coins = [50, 50, 50, 50, 50];
     if (e.id === 493) {
       coins.push(250, 250, 250, 250);
@@ -256,6 +264,12 @@ function updateField(dt) {
 function drawSupply(g, o) {
   let { x, y, kind } = o;
   let [name, symbol, k] = supplies[kind];
+  if (kind === 19) {
+    const move = techniques[o.value];
+    name = 'MT · ' + move.name;
+    k = move.k;
+    symbol = move.icon;
+  }
   if (kind === 17) {
     const r = o.value === 50 ? 7 : 5;
     oval(g, x, y + 4, r, 3, '#191d4659');
@@ -271,7 +285,14 @@ function drawSupply(g, o) {
   disk(g, x, y, 12, '#191d45');
   disk(g, x, y, 10, '#fff1ac');
   disk(g, x, y, 9, '#272344');
-  if (kind === 6 || kind === 12) itemBall(g, x, y);
+  if (kind === 19) {
+    disk(g, x, y, 13, '#181d3a');
+    disk(g, x, y, 11, tones[k][2]);
+    disk(g, x, y, 8, tones[k][1]);
+    disk(g, x, y, 4, '#181d3a');
+    rect(g, x - 7, y - 7, 4, 3, '#fff');
+    label(g, 'MT', x, y + 14, '#fff1af', 13, 2);
+  } else if (kind === 6 || kind === 12) itemBall(g, x, y);
   else stamp(g, symbol, k, x, y, 17);
   stamp(g, 'star', 6, x + 10, y - 8, 6 + 3 * Math.sin(clock * 7));
   if (dist(p, o) < 104) label(g, name, x, y - 19, '#fff1af', 15, 2);

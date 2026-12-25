@@ -73,6 +73,8 @@ function stepMotion(dt) {
     const x = p.x,
       y = p.y;
     walkTerrain(heading(), dt, movementStrength() * specialSpeed());
+    if (p.moves?.discharge && p.moving)
+      p.dischargeWalk = Math.min(220 * unitScale, (p.dischargeWalk || 0) + Math.hypot(p.x - x, p.y - y));
     if (p.expedition && p.moving)
       p.expedition.distance += Math.min(Math.hypot(p.x - x, p.y - y), dt * 240 * unitScale);
   }

@@ -464,6 +464,7 @@ function paintMudShot(g, b) {
   g.restore();
 }
 function paintBullet(g, b) {
+  if (b.drawMachine) return b.drawMachine(g, b);
   if (b.moveKey === 'mud') return paintMudShot(g, b);
   if (b.growth && b.k === 3 && !b.icon) return paintBreath(g, b);
   let a = b.angle,

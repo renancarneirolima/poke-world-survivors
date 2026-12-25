@@ -115,6 +115,8 @@ function canReplace(key) {
   return gear.includes(key) ? held().length >= 6 : Object.keys(p.moves).length >= 6;
 }
 function endMove(key) {
+  if (key === 'discharge') p.dischargeWalk = 0;
+  if (key === 'meteorBeam' || key === 'ironHead') clearMachineBuff(key);
   if (p.cast?.key === key) p.cast = null;
   if (p.lunge?.options.key === key) p.lunge = null;
   if (p.nextLunges) p.nextLunges = p.nextLunges.filter((l) => l.options.key !== key);

@@ -5,7 +5,7 @@ const recipeItems = {
   ball: 'band',
   trail: 'clay',
   wisp: 'item',
-  bolt: 'pull',
+  bolt: 'magnet',
   ice: 'frost',
   dragon: 'fang',
 };

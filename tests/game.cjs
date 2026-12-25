@@ -1927,3 +1927,4 @@ assert.equal(count, 444);
 assert.deepEqual(missing, []);
 `);
 console.log('OK · 444 combinações das especializações em combate antes e depois de evoluir');
+require('./combat.cjs')(run);

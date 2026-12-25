@@ -459,7 +459,7 @@ function floatsOver(o) {
   return o.big || terrainType(o, 5) || terrainType(o, 7);
 }
 function foeSpeed(e) {
-  const slow = e.chill > clock ? (e.big ? 0.8 : 0.48) : 1;
+  const slow = afflictionSpeed(e);
   return e.s * wildTerrainPace(e) * slow * (e.flash > 0 ? 0.35 : 1);
 }
 function wildTerrainPace(e) {

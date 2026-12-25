@@ -66,5 +66,10 @@ function hitSource(foe, what) {
     foe.name || (typeof journalName === 'function' && journalName(foe.id)) || (foe.id ? 'Nº ' + foe.id : '');
   const label = [who, what].filter(Boolean).join(' · ');
   // O disparo pode acertar mesmo depois que o atacante saiu do campo.
-  return foe.types?.length ? { label, types: foe.types } : label;
+  return foe.types?.length ? { label, types: foe.types, boss: !!(foe.big || foe.elite), kind: what } : label;
+}
+
+function projectileSource(source) {
+  if (!source) return 'Disparo';
+  return typeof source === 'string' ? { label: source, projectile: true } : { ...source, projectile: true };
 }

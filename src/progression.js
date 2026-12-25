@@ -14,6 +14,16 @@ function growthRate() {
   return 1 + (p.growth || 0) + 0.1 * (p.egg || 0);
 }
 
+// Lucky Egg converte o bônus de XP em força ao esgotar os aprimoramentos.
+function extraMight() {
+  if (!p.egg || !p.moves) return 0;
+  const moves = Object.keys(p.moves), items = held();
+  if (moves.length < 6 || items.length < 6) return 0;
+  if (moves.some(k => levelOf(k) < capFor(k) || readyFor(k))) return 0;
+  if (items.some(k => levelOf(k) < capFor(k)) || availableFusions().length) return 0;
+  return p.egg * 0.05;
+}
+
 function dropCrystal(o) {
   let value = o.xp ?? (o.shiny ? 10 : o.elite ? 7 : o.big ? 12 : 1);
   if (!value) return;

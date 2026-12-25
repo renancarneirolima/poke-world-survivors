@@ -1,6 +1,5 @@
 // A habilidade pertence à família inteira. A forma final mantém a escolha.
 // As condições são lidas no instante do acerto, sem multiplicar o atributo original.
-const lastDamageTime = () => p.recentHits?.at(-1)?.at ?? -Infinity;
 const lowLife = () => p.hp > 0 && p.hp * 3 < p.max;
 const abilityBook = {
   overgrow: {
@@ -87,14 +86,6 @@ const abilityBook = {
     badge: '+18',
     note: 'Na chuva, ganhe 18 de velocidade e reduza a recarga dos golpes em 8 pontos percentuais.',
   },
-  cover: {
-    name: 'Overcoat',
-    symbol: 'ring',
-    k: 5,
-    when: () => !!sky,
-    guard: 0.76,
-    note: 'Receba 24% menos dano durante qualquer fenômeno climático.',
-  },
   shell: {
     name: 'Shell Armor',
     symbol: 'ring',
@@ -103,164 +94,196 @@ const abilityBook = {
     badge: '+2 DEF',
     note: 'Ganhe 2 de defesa. A defesa total pode bloquear até metade de cada acerto.',
   },
-  sturdy: {
-    name: 'Sturdy',
-    symbol: 'coal',
-    k: 6,
-    when: () => p.hp * 2 < p.max,
-    guard: 0.69,
-    note: 'Receba 31% menos dano se já estiver com menos de metade dos PV.',
-  },
-  thick: {
-    name: 'Thick Fat',
-    symbol: 'heart',
-    k: 4,
-    when: () => p.hp * 2 >= p.max,
-    guard: 0.79,
-    note: 'Receba 21% menos dano enquanto ainda tiver metade dos PV ou mais.',
-  },
-  steady: {
-    name: 'Solid Rock',
-    symbol: 'coal',
-    k: 6,
-    guard: 0.7,
-    when: () => !p.moving,
-    note: 'Receba 30% menos dano enquanto estiver parado.',
-  },
-  fist: {
-    name: 'Iron Fist',
-    symbol: 'star',
-    k: 6,
-    boost: 1.3,
-    against: (e) => dist(p, e) < 84,
-    note: 'Seus ataques causam +30% de dano a alvos a menos de 84 pixels de você.',
-  },
-  sniper: {
-    name: 'Sniper',
-    symbol: 'beam',
-    k: 5,
-    boost: 1.35,
-    against: (e) => dist(p, e) > 178,
-    note: 'Acerte alvos a mais de 178 pixels de distância para causar +35% de dano.',
-  },
-  duel: {
-    name: 'Rivalry',
-    symbol: 'star',
-    k: 1,
-    boost: 1.29,
-    against: (e) => e.elite || e.big || e.shiny,
-    note: 'Seus ataques causam +29% de dano a chefes, elites e shiny.',
-  },
-  cunning: {
-    name: 'Stakeout',
-    symbol: 'gem',
-    k: 3,
-    boost: 1.4,
-    against: (e) => e.hp === e.max,
-    note: 'Acerte o primeiro golpe num alvo com todos os PV para causar +40% de dano.',
-  },
-  venom: {
-    name: 'Merciless',
-    symbol: 'orb',
-    k: 4,
-    boost: 1.35,
-    against: (e) => afflicted(e) || e.mark?.until > clock || e.weaken?.until > clock,
-    note: 'Cause +35% de dano a inimigos queimados, envenenados, lentos, imobilizados, marcados ou enfraquecidos.',
-  },
-  protean: {
-    name: 'Protean',
-    symbol: 'gem',
-    k: 3,
-    boost: 1.26,
-    against: (e, t) => t !== starter % 3,
-    note: 'Golpes de um tipo diferente do elemento inicial causam +26% de dano.',
-  },
-  dance: {
-    name: 'Dancer',
-    symbol: 'wing',
-    k: 2,
-    boost: 1.14,
-    when: () => p.moving,
-    note: 'Continue em movimento para causar +14% de dano.',
-  },
-  focus: {
-    name: 'Inner Focus',
-    symbol: 'beam',
-    k: 3,
-    boost: 1.21,
-    when: () => clock - lastDamageTime() >= 7,
-    note: 'Após 7 segundos sem perder PV, cause +21% de dano até ser atingido.',
-  },
-  recover: {
-    name: 'Regenerator',
-    symbol: 'heart',
-    k: 0,
-    regen: 1.2,
-    when: () => clock - lastDamageTime() >= 6,
-    note: 'Após 6 segundos sem perder PV, recupere 1,2 PV por segundo antes do ajuste de dificuldade.',
-  },
-  rush: {
-    name: 'Moxie',
-    symbol: 'flame',
-    k: 1,
-    boost: 1.22,
-    when: () => p.rushUntil > clock,
-    note: 'A cada 10 abates, todos os ataques causam +22% de dano por 4 segundos.',
-  },
-  surge: {
-    name: 'Unburden',
-    symbol: 'wing',
-    k: 5,
-    boost: 1.19,
-    when: () => held().length < 4,
-    note: 'Equipe até 3 itens para causar +19% de dano.',
-  },
-  brave: {
-    name: 'Battle Armor',
-    symbol: 'ring',
-    k: 6,
-    guard: 0.77,
-    when: () => p.ult > 0,
-    note: 'Receba 23% menos dano durante a recarga do seu especial.',
-  },
-  poised: {
-    name: 'Steadfast',
-    symbol: 'star',
-    k: 5,
-    boost: 1.17,
-    when: () => p.ult <= 0,
-    note: 'Cause +17% de dano enquanto seu especial estiver pronto.',
-  },
+  naturalCure: perk('Natural Cure', 'heart', 0, 'PV/s', 'Recupere 0,6 PV por segundo.', { regen: 0.6 }),
+  flameBody: perk(
+    'Flame Body',
+    'flame',
+    1,
+    '30%',
+    'A cada 0,5 s, cada inimigo em contato tem 30% de chance de queimar por 3 s.',
+    { contact: true },
+  ),
+  strongJaw: perk('Strong Jaw', 'seed', 3, '+40%', 'Mordidas causam 40% mais dano.'),
+  sheerForce: perk(
+    'Sheer Force',
+    'star',
+    6,
+    '+25%',
+    'Golpes capazes de aplicar um estado causam 25% mais dano.',
+  ),
+  sharpness: perk('Sharpness', 'leaf', 0, '+35%', 'Cortes e lâminas causam 35% mais dano.'),
+  unburden: perk(
+    'Unburden',
+    'wing',
+    5,
+    'Leve',
+    'Cada espaço vazio de item dá +4 de velocidade e reduz a recarga em 2 pontos percentuais.',
+  ),
+  reckless: perk('Reckless', 'flame', 1, '+25%', 'Ganhe 25% de ataque e receba 10% mais dano.', {
+    might: 0.25,
+    guard: 1.1,
+  }),
+  speedBoost: perk('Speed Boost', 'wing', 5, 'VEL', 'A cada 20 s, ganhe 3 de velocidade, até +30.', {
+    speed: 3,
+    stacked: true,
+  }),
+  damp: perk('Damp', 'drop', 2, '+10%', 'Imunidade a explosões e +10% de dano de água.', {
+    tag: 2,
+    typeDamage: 0.1,
+  }),
+  heavyMetal: perk(
+    'Heavy Metal',
+    'ring',
+    5,
+    '+3 DEF',
+    'Ganhe 3 de defesa e 20 PV máximos. Perca 6 de velocidade.',
+    { armor: 3, speed: -6 },
+  ),
+  vitalSpirit: perk(
+    'Vital Spirit',
+    'wing',
+    6,
+    '+8',
+    'Ganhe 8 de velocidade e reduza a recarga dos golpes em 5 pontos percentuais.',
+    { speed: 8, cooldown: -0.05 },
+  ),
+  ironFist: perk('Iron Fist', 'star', 6, '+35%', 'Socos causam 35% mais dano.'),
+  competitive: perk('Competitive', 'flame', 3, '+25%', 'Ganhe 25% de ataque por 4 s quando sofrer dano.', {
+    might: 0.25,
+    when: () => p.perkUntil > clock,
+  }),
+  contrary: perk(
+    'Contrary',
+    'gem',
+    3,
+    'ATQ',
+    'Cada acerto recebido dá +2% de ataque até o fim da partida, até +30%.',
+    { might: 0.02, stacked: true },
+  ),
+  thickFat: perk('Thick Fat', 'heart', 4, '−50%', 'Receba metade do dano de inimigos de fogo ou gelo.'),
+  roughSkin: perk(
+    'Rough Skin',
+    'seed',
+    5,
+    '0,5 s',
+    'A cada 0,5 s, cause dano aos inimigos que estiverem encostados em você.',
+    { contact: true },
+  ),
+  bulletproof: perk('Bulletproof', 'ring', 5, '−40%', 'Receba 40% menos dano de projéteis e explosões.'),
+  synchronize: perk(
+    'Synchronize',
+    'beam',
+    3,
+    '+6%',
+    'Seus golpes ganham 6 pontos percentuais de chance de aplicar estados e +20% na potência deles.',
+    { statusChance: 0.06, statusDamage: 0.2 },
+  ),
+  magician: perk(
+    'Magician',
+    'gem',
+    3,
+    '5%',
+    'Cada abate tem 5% de chance de deixar uma orbe extra com o triplo da experiência.',
+  ),
+  protean: perk('Protean', 'gem', 3, '+20%', 'Ganhe 20% de dano em tipos diferentes dos seus.', {
+    offType: true,
+  }),
+  battleBond: perk(
+    'Battle Bond',
+    'drop',
+    2,
+    'Elo',
+    'Cada 200 abates dão +8% de ataque e +3 de velocidade. Acumula até 3 vezes.',
+    { speed: 3, might: 0.08, stacked: true },
+  ),
+  keenEye: perk('Keen Eye', 'beam', 5, '+25', 'Ganhe 25 de alcance de coleta e projéteis 15% mais rápidos.'),
+  longReach: perk('Long Reach', 'wing', 5, '+10%', 'Ganhe 10% de área e projéteis 20% mais rápidos.'),
+  intimidate: perk('Intimidate', 'flame', 1, '−25%', 'Receba 25% menos dano de contato.'),
+  cuteCharm: perk(
+    'Cute Charm',
+    'heart',
+    4,
+    '25%',
+    'A cada 0,5 s, cada inimigo em contato tem 25% de chance de dormir por 2 s.',
+    { contact: true },
+  ),
+  liquidVoice: perk(
+    'Liquid Voice',
+    'drop',
+    2,
+    '+30%',
+    'Golpes sonoros causam +30% de dano. Golpes de água ganham +10%.',
+    { tag: 2, typeDamage: 0.1 },
+  ),
+  grassySurge: perk(
+    'Grassy Surge',
+    'leaf',
+    0,
+    '+10%',
+    'Recupere 0,8 PV por segundo e ganhe 10% de dano de planta.',
+    { regen: 0.8, tag: 0, typeDamage: 0.1 },
+  ),
+  libero: perk('Libero', 'wing', 1, '+20%', 'Ganhe 20% de dano em tipos diferentes dos seus.', {
+    offType: true,
+  }),
+  sniper: perk('Sniper', 'beam', 5, '+25%', 'Cause 25% mais dano a chefes e elites.', {
+    boost: 1.25,
+    against: (e) => e.big || e.elite,
+  }),
+  technician: perk('Technician', 'star', 6, '+40%', 'Golpes com dano base de até 10 causam 40% mais dano.'),
+  cursedBody: perk(
+    'Cursed Body',
+    'orb',
+    3,
+    '35%',
+    'A cada 0,5 s, cada inimigo em contato tem 35% de chance de perder metade da velocidade por 2 s.',
+    { contact: true },
+  ),
+  unaware: perk('Unaware', 'ring', 5, '−30%', 'Reduza em 30% o dano de chefes, elites e ataques de área.'),
+  steadfast: perk('Steadfast', 'wing', 5, '+14', 'Ganhe 14 de velocidade por 3 s quando sofrer dano.', {
+    speed: 14,
+    when: () => p.perkUntil > clock,
+  }),
+  moxie: perk(
+    'Moxie',
+    'flame',
+    1,
+    'ATQ',
+    'Cada abate dá +1% de ataque, até +30%. Perca um acúmulo a cada segundo sem abates.',
+    { might: 0.01, stacked: true },
+  ),
 };
-// A primeira opção acompanha o elemento. As outras duas variam por espécie.
+function perk(name, symbol, k, badge, note, stats = {}) {
+  return { name, symbol, k, badge, note, ...stats };
+}
 const alternativeAbilities = {
   Bulbasaur: ['chlorophyll', 'leafGuard'],
   Charmander: ['flashFire', 'solar'],
   Squirtle: ['shell', 'rain'],
-  Chikorita: ['leafGuard', 'recover'],
-  Cyndaquil: ['rush', 'flashFire'],
-  Totodile: ['fist', 'current'],
-  Treecko: ['surge', 'cunning'],
-  Torchic: ['fist', 'dance'],
-  Mudkip: ['current', 'steady'],
-  Turtwig: ['shell', 'sturdy'],
-  Chimchar: ['fist', 'rush'],
-  Piplup: ['current', 'duel'],
-  Snivy: ['chlorophyll', 'focus'],
-  Tepig: ['thick', 'fist'],
-  Oshawott: ['shell', 'poised'],
-  Chespin: ['sturdy', 'venom'],
-  Fennekin: ['sniper', 'focus'],
-  Froakie: ['protean', 'venom'],
-  Rowlet: ['sniper', 'cunning'],
-  Litten: ['duel', 'rush'],
-  Popplio: ['rain', 'recover'],
-  Grookey: ['fist', 'recover'],
-  Scorbunny: ['protean', 'dance'],
+  Chikorita: ['naturalCure', 'leafGuard'],
+  Cyndaquil: ['flameBody', 'flashFire'],
+  Totodile: ['strongJaw', 'sheerForce'],
+  Treecko: ['sharpness', 'unburden'],
+  Torchic: ['reckless', 'speedBoost'],
+  Mudkip: ['current', 'damp'],
+  Turtwig: ['heavyMetal', 'shell'],
+  Chimchar: ['vitalSpirit', 'ironFist'],
+  Piplup: ['current', 'competitive'],
+  Snivy: ['chlorophyll', 'contrary'],
+  Tepig: ['thickFat', 'reckless'],
+  Oshawott: ['shell', 'sharpness'],
+  Chespin: ['roughSkin', 'bulletproof'],
+  Fennekin: ['synchronize', 'magician'],
+  Froakie: ['protean', 'battleBond'],
+  Rowlet: ['keenEye', 'longReach'],
+  Litten: ['flameBody', 'intimidate'],
+  Popplio: ['cuteCharm', 'liquidVoice'],
+  Grookey: ['naturalCure', 'grassySurge'],
+  Scorbunny: ['vitalSpirit', 'libero'],
   Sobble: ['current', 'sniper'],
-  Sprigatito: ['protean', 'cunning'],
-  Fuecoco: ['thick', 'duel'],
-  Quaxly: ['dance', 'rush'],
+  Sprigatito: ['technician', 'protean'],
+  Fuecoco: ['cursedBody', 'unaware'],
+  Quaxly: ['steadfast', 'moxie'],
 };
 function passiveOptions(i = starter) {
   return [['overgrow', 'blaze', 'torrent'][i % 3], ...alternativeAbilities[names[i]]];
@@ -270,13 +293,37 @@ function passiveOn(trait) {
 }
 function passiveStat(key) {
   const trait = abilityBook[p.passive];
-  return trait?.[key] && passiveOn(trait) ? trait[key] : 0;
+  if (p.passive === 'unburden' && (key === 'speed' || key === 'cooldown')) {
+    return Math.max(0, 6 - held().length) * (key === 'speed' ? 4 : -0.02);
+  }
+  if (!trait?.[key] || !passiveOn(trait)) return 0;
+  return trait[key] * (trait.stacked ? p.perkStacks || 0 : 1);
+}
+function moveAffinity(id, row, up) {
+  switch (p.passive) {
+    case 'technician':
+      return (row.damage[0] ?? row.damage) <= 10 ? 1.4 : 1;
+    case 'sheerForce':
+      return row.status ? 1.25 : 1;
+    case 'ironFist':
+      return id === 'mach' || (id === 'focus' && !up) ? 1.35 : 1;
+    case 'strongJaw':
+      return id === 'crunch' ? 1.4 : 1;
+    case 'sharpness':
+      return ['shuriken', 'leaf', 'blade', 'shell'].includes(id) ? 1.35 : 1;
+    case 'liquidVoice':
+      return ['drum', 'voice', 'song', 'echoed'].includes(id) ? 1.3 : 1;
+    default:
+      return 1;
+  }
 }
 function attackPower() {
-  return p.power + 0.1 * (p.band || 0) + passiveStat('might') + (p.buffs?.[1] > clock ? 0.5 : 0);
+  const extra = typeof extraMight === 'function' ? extraMight() : 0;
+  return p.power + 0.1 * (p.band || 0) + passiveStat('might') + (p.buffs?.[1] > clock ? 0.5 : 0) + extra;
 }
 function passiveDamage(element, e) {
   const trait = abilityBook[p.passive];
+  if (trait?.offType && element != null) return (p.types || [starter % 3]).includes(element) ? 1 : 1.2;
   if (!trait?.boost || element == null || (trait.tag != null && trait.tag !== element) || !passiveOn(trait))
     return 1;
   if (trait.against) {
@@ -285,20 +332,93 @@ function passiveDamage(element, e) {
   }
   return trait.boost;
 }
-function passiveDefense(types = []) {
+function isBlast(source) {
+  const kind = source?.kind || source;
+  return kind === 'Explosão' || kind === 'Self-Destruct';
+}
+function passiveImmune(source) {
+  return p.passive === 'damp' && isBlast(source);
+}
+function passiveDefense(types = [], source, attacker) {
   const trait = abilityBook[p.passive];
   if (trait?.resist && types.includes(trait.tag)) return trait.resist;
-  return trait?.guard && passiveOn(trait) ? trait.guard : 1;
+  switch (p.passive) {
+    case 'thickFat':
+      return types.includes(1) || types.includes(9) ? 0.5 : 1;
+    case 'intimidate':
+      return attacker || source?.kind === 'Contato' ? 0.75 : 1;
+    case 'unaware':
+      return source?.boss ||
+        attacker?.big ||
+        attacker?.elite ||
+        (!attacker && !isBlast(source) && source?.kind !== 'Contato')
+        ? 0.7
+        : 1;
+    case 'bulletproof':
+      return source?.projectile || source?.kind === 'Disparo' || source === 'Disparo' || isBlast(source)
+        ? 0.6
+        : 1;
+    default:
+      return trait?.guard && passiveOn(trait) ? trait.guard : 1;
+  }
+}
+function passiveHurt() {
+  if (p.passive === 'competitive') p.perkUntil = clock + 4;
+  if (p.passive === 'steadfast') p.perkUntil = clock + 3;
+  if (p.passive === 'contrary') p.perkStacks = Math.min(15, (p.perkStacks || 0) + 1);
+}
+function passiveKill(e) {
+  if (p.passive === 'moxie') {
+    p.perkStacks = Math.min(30, (p.perkStacks || 0) + 1);
+    p.decayAt = clock + 1;
+  }
+  if (p.passive === 'battleBond') {
+    p.bondKills = (p.bondKills || 0) + 1;
+    p.perkStacks = Math.min(3, Math.floor(p.bondKills / 200));
+  }
+  if (p.passive === 'magician' && runRandom() < 0.05 * (e.weight || 1)) {
+    dropCrystal({ x: e.x, y: e.y, big: true, xp: Math.max(3, 3 * (e.xp || 1)) });
+  }
+}
+function passiveContact() {
+  const power = 10 * attackPower() * (1 + 0.04 * (p.lv - 1));
+  for (const e of en) {
+    if (e.hp <= 0 || dist(p, e) > e.r + p.r + 4 * unitScale) continue;
+    switch (p.passive) {
+      case 'roughSkin':
+        damage(e, power, 5, false, false, null);
+        break;
+      case 'flameBody':
+        if (runRandom() < 0.3) addDot(e, 1, 3, power * 0.35 * 0.5);
+        break;
+      case 'cuteCharm':
+        if (runRandom() < 0.25) e.sleepUntil = Math.max(e.sleepUntil || 0, clock + (e.big ? 0.7 : 2));
+        break;
+      case 'cursedBody':
+        if (runRandom() < 0.35) slowFoe(e, 2, 0.5);
+        break;
+    }
+  }
 }
 function passiveLit(trait) {
+  if (trait.stacked) return p.perkStacks > 0;
+  if (p.passive === 'unburden') return held().length < 6;
   return passiveOn(trait) && (!trait.against || p.procUntil > clock);
 }
 function tickPassive(dt) {
   const trait = abilityBook[p.passive];
   if (!trait || p.hp <= 0) return;
-  if (p.passive === 'rush' && kills >= p.rushTarget) {
-    p.rushTarget += 10 * Math.ceil((kills - p.rushTarget + 1) / 10);
-    p.rushUntil = clock + 4;
+  if (p.passive === 'moxie' && p.perkStacks > 0 && clock >= p.decayAt) {
+    const steps = 1 + Math.floor(clock - p.decayAt);
+    p.perkStacks = Math.max(0, p.perkStacks - steps);
+    p.decayAt += steps;
+  }
+  if (p.passive === 'speedBoost') {
+    p.perkStacks = Math.min(10, Math.floor((clock - (p.perkStarted || 0)) / 20));
+  }
+  if (trait.contact && !(p.nextContact > clock)) {
+    p.nextContact = clock + 0.5;
+    passiveContact();
   }
   const active = passiveLit(trait);
   if (active && trait.regen && p.hp < p.max) heal(trait.regen * dt);
@@ -313,7 +433,7 @@ function paintPassive(g, x, y) {
   if (trait) {
     const active = passiveLit(trait);
     const badge =
-      trait.badge ||
+      (trait.stacked ? (p.perkStacks || 0) + '×' : trait.badge) ||
       (trait.guard
         ? '−' + Math.round((1 - trait.guard) * 100) + '%'
         : trait.boost
@@ -405,7 +525,19 @@ function choosePassive(index) {
   if (!id) return;
   recordPerk('choosePassive', index);
   p.passive = id;
-  if (id === 'rush') p.rushTarget = (kills || 0) + 10;
+  p.perkStarted = clock;
+  if (id === 'heavyMetal') {
+    p.max += 20;
+    p.hp += 20;
+  }
+  if (id === 'longReach') {
+    p.area = (p.area || 0) + 0.1;
+    p.projectileSpeed = (p.projectileSpeed || 0) + 0.2;
+  }
+  if (id === 'keenEye') {
+    p.magnetBonus = (p.magnetBonus || 0) + 25;
+    p.projectileSpeed = (p.projectileSpeed || 0) + 0.15;
+  }
   draft(false);
 }
 function perkKeys(k) {

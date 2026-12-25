@@ -15,6 +15,7 @@ const ranks = {
   wideLens: 5,
 };
 const gearType = {
+  magnet: 8,
   barb: 4,
   powder: 16,
   coat: 15,

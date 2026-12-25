@@ -1102,24 +1102,25 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
     }
     stats[field] = n;
   }
-  stats.damage = Math.max(0, stats.damage);
+  stats.damage = Math.max(0, stats.damage) * moveAffinity(id, row, up);
   stats.amount = Math.max(1, stats.amount) + (p.amount || 0);
   stats.area = Math.max(0.35, stats.area) * areaScale();
   stats.cooldown = Math.max(0.1, stats.cooldown * paceOf());
   stats.duration *= durationScale();
   if (stats.status) {
-    stats.chance += (stats.statusChance || 0) + (p.crown || 0) * 0.06;
+    stats.chance += (stats.statusChance || 0) + (p.crown || 0) * 0.06 + passiveStat('statusChance');
     stats.time *= durationScale();
-    stats.power *= 1 + (stats.statusDamage || 0);
+    stats.power *= 1 + (stats.statusDamage || 0) + passiveStat('statusDamage');
   }
   return stats;
 }
 function attackStatus(e, s, hit) {
   if (!s.status || e.hp <= 0 || runRandom() >= s.chance) return;
   if (s.status === 'mark' || s.status === 'weaken') setModifier(e, s);
-  if (s.status === 'slow') e.chill = Math.max(e.chill || 0, clock + s.time);
+  if (s.status === 'slow') slowFoe(e, s.time, s.power);
   if (s.status === 'freeze') freezeFoe(e, s.time);
-  if (s.status === 'paralysis' || s.status === 'confuse') immobilize(e, s.time);
+  if (s.status === 'paralysis') paralyzeFoe(e, s.time);
+  if (s.status === 'confuse') confuseFoe(e, s.time);
   if (s.status === 'burn' || s.status === 'poison')
     addDot(e, +(s.status === 'burn'), s.time, hit * s.power * 0.5);
 }

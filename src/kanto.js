@@ -2,6 +2,7 @@
 family('Bulbasaur', 'leech vine basic sludge solar drum', 'venom spikes', 'pins gyro');
 family('Charmander', 'basic orbit dragon ball trail wisp', 'tail solar', 'gust roost');
 family('Squirtle', 'spin basic shell ice orbit cannon', 'brine cold', 'gyro shuriken');
+sharedGear('magnet', 'Magnet', 6, 'star');
 sharedGear('barb', 'Poison Barb', 4, 'seed');
 sharedGear('powder', 'Silver Powder', 0, 'star');
 sharedGear('coat', 'Metal Coat', 5, 'ring');

@@ -371,7 +371,7 @@ function advancePathShot(b, dt) {
   }
   if (b.halo !== undefined) {
     const theta = b.halo + 3.6 * b.age;
-    const r = 38 * unitScale;
+    const r = 38 * unitScale * (b.spec?.area || 1);
     b.x = p.x + Math.cos(theta) * r;
     b.y = p.y + Math.sin(theta) * r;
     b.angle = theta + Math.PI / 2;
@@ -396,7 +396,7 @@ function advancePathShot(b, dt) {
   }
 }
 function bounceShot(b) {
-  if (!b.bounces) return false;
+  if (!b.bounces || b.pierce > 1) return false;
   let target = null,
     radius = 130 * unitScale;
   for (const foe of en) {

@@ -236,6 +236,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   if (o === p) {
     const weather = element === 'Neve' || element === 'Areia';
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
+    if (!weather && passiveImmune(element, attacker)) return;
     if (!weather) {
       if (p.thornsUntil > clock) {
         p.inv = 0.4;
@@ -248,7 +249,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       p.inv = rules().inv;
       const types = element?.types || [];
       for (const type of types) d *= climateFactor(type);
-      d = afterDefense(d * rules().hit * passiveDefense(types));
+      d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker));
     }
     const recent = (p.recentHits ??= []);
     recent.push({
@@ -277,6 +278,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       return;
     }
   }
+  if (element !== null && o.sleepUntil > clock) o.sleepUntil = 0;
   if (shatter) {
     o.frozen = 0;
     burst(o.x, o.y - (o.r || 0), 2, 22, 7);
@@ -288,6 +290,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   if (o === p) {
     sfx('hurt', 120);
     senseHit(d);
+    if (element !== 'Neve' && element !== 'Areia') passiveHurt();
     if (o.hp <= 0) tryRevive();
   }
   if (o.shiny) eliteWarning(o);
@@ -305,6 +308,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     kills++;
     sfx(o.big ? 'explosion' : 'kill', 65);
     senseKill(o);
+    passiveKill(o);
     journalKO(o);
     camp.knockout(o);
     if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
@@ -455,7 +459,7 @@ function project(dt) {
       if (b.puddle && (hit || b.age >= b.len))
         Object.assign(b.puddle, { x: b.x, y: b.y, at: clock, inFlight: null });
       if (hit) {
-        damage(p, b.d, 4, false, false, b.source || 'Disparo');
+        damage(p, b.d, 4, false, false, projectileSource(b.source));
         b.len = 0;
         burst(b.x, b.y, 4, 12, 4);
       }
@@ -501,7 +505,7 @@ function opponents(dt) {
     if (e.legend) stepLegend(e);
     if (e.push) tickPush(e, dt);
     tickFoe(e);
-    updateAilment(e);
+    updateAilment(e, dt);
     if (e.hp <= 0 || e.legend?.opens > clock) continue;
     if (e.brace) {
       holdStrike(e, dt);
@@ -520,6 +524,7 @@ function opponents(dt) {
       e.moving = false;
       continue;
     }
+    if (wanderConfused(e, dt)) continue;
     if (e.alpha) {
       alphaStep(e, dt);
       continue;

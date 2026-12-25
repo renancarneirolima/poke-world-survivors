@@ -35,7 +35,7 @@ function technique(key) {
     orbit: 'A órbita se expande e contrai, acerta mais rápido e causa mais dano.',
     trail: 'Ao desaparecer, cada trecho do rastro explode nos inimigos próximos.',
     dragon: 'Rajadas em leque seguidas de um rugido que empurra os inimigos ao redor.',
-    wisp: 'Acende uma fogueira que atinge até três alvos por vez e queima inimigos próximos.',
+    wisp: 'A fogueira queima quem se aproxima. Cada chama disparada para no primeiro alvo.',
     ice: 'Uma segunda onda perfura os inimigos e os congela por instantes.',
     bolt: 'O raio ganha alcance e atinge também os inimigos ao redor de cada salto.',
   }[key];

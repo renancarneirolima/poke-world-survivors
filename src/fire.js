@@ -113,18 +113,23 @@ function paintFire(g) {
   }
   g.restore();
 }
-function bonfire(w, rank) {
-  const range = hasPath('wisp', 'reach') ? 413 : 285;
-  const near = en.filter((e) => e.hp > 0 && dist(w, e) < range).sort((a, b) => dist(a, w) - dist(b, w));
-  const s = w.s || attackStats('wisp', rank, true);
-  w.cd = clock + 0.45;
-  for (const foe of near.slice(0, s.amount)) {
-    attackShot(w, angle(w, foe), 1, s, 7);
-    shots.at(-1).ignite = true;
+// O limite vale por projétil. A fogueira causa dano em área separadamente.
+function fireWisp(w) {
+  const { s, bonfire } = w;
+  const reach = 160 * unitScale * (hasPath('wisp', 'reach') ? 1.45 : 1);
+  const foe = nearest(w);
+  if (!foe || dist(w, foe) > reach) return;
+  w.cd = clock + (bonfire ? 0.45 : 0.6);
+  const aim = angle(w, foe);
+  for (let i = 0; i < s.amount; i++) {
+    const heading = aim + (i - (s.amount - 1) / 2) * 0.22;
+    const shot = attackShot(w, heading, bonfire ? 1 : 5, s, 4 * unitScale, 1);
+    shot.len = 1.2;
   }
-  for (const foe of near)
-    if (dist(w, foe) < foe.r + 30 * shotScale * s.area) {
-      damage(foe, s.damage * 0.35, 1);
-      inflict(foe, 1, true);
+  if (!bonfire) return;
+  for (const enemy of en)
+    if (enemy.hp > 0 && dist(w, enemy) < enemy.r + 30 * shotScale * s.area) {
+      damage(enemy, s.damage * 0.35, 1);
+      inflict(enemy, 1, true);
     }
 }

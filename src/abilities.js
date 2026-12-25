@@ -145,18 +145,7 @@ function extraAttacks(dt, target) {
     });
   }
   wisps = wisps.filter((w) => w.until > clock);
-  for (let w of wisps)
-    if (clock >= w.cd) {
-      if (w.bonfire) {
-        bonfire(w, m.wisp);
-        continue;
-      }
-      const s = w.s;
-      const targets = nearby(s.amount, w, hasPath('wisp', 'reach') ? 413 : 285);
-      if (!targets.length) continue;
-      w.cd = clock + 0.6;
-      for (const e of targets) attackShot(w, angle(w, e), 5, s, 6, 1);
-    }
+  for (const w of wisps) if (clock >= w.cd) fireWisp(w);
   if (m.ice && target && clock >= p.ice) {
     p.ice = clock + attackStats('ice').cooldown;
     coldWave(m.ice, angle(p, target), false);

@@ -156,10 +156,10 @@ for(let i=0;i<62;i++){clock+=1/90;updateFire(1/90)}
 assert(en[0].hp<500&&en[0].ailment);assert.equal(en[1].hp,500)
 assert.equal(p.angle,Math.PI);assert.equal(p.jet,null);assert.equal(p.fires.length,1)
 clock+=2;updateFire(.01);assert.equal(p.fires.length,0)
-bonfire({x:0,y:0},8);assert.equal(shots.length,3)
-assert(shots.every(b=>!b.bad&&b.ignite))
+fireWisp({x:0,y:0,bonfire:true,s:attackStats('wisp',8,true)});assert.equal(shots.length,3)
+assert(shots.every(b=>!b.bad&&b.k===1&&b.pierce===1&&b.len===1.2))
 `);
-console.log('OK · Flamethrower, área em chamas e três alvos de Inferno');
+console.log('OK · Flamethrower, área em chamas e três disparos de Inferno');
 
 run(`
 for(starter=0;starter<27;starter++){
@@ -1480,3 +1480,36 @@ for(difficulty=0;difficulty<3;difficulty++)for(starter=0;starter<27;starter++){
 }
 `);
 console.log('OK · cura de evolução dos 27 parceiros, carga de Esquecer e proteção residual');
+
+run(`
+function damage(e){e.hits++}
+function burst(){}function sliceProps(){}
+function probe(id,key,level=1,evo=false,mods=[]){
+ starter=id;clock=0;shots=[];wisps=[];delayed=[];resetStreams(112)
+ p={x:0,y:0,training:true,wisp:0,angle:0,moves:{[key]:level},mods:{[key]:mods},evolved:{[key]:evo}}
+ en=[47,78,109].map((x,uid)=>({x,y:-2,r:13,hp:999,uid,hits:0}))
+ if(key==='wisp'){extraAttacks(0,en[0]);clock=.26;extraAttacks(0,en[0])}
+ else if(key==='dragon')dragonBreath(en[0])
+ else basicVolley(starter,en[0],{...attackStats(key),amount:1},false)
+ const fired=shots.length
+ const b=shots.find(o=>o.vx>0);shots=[b]
+ for(const o of en)o.hits=0
+ for(let j=0;j<36;j++){clock+=1/90;project(1/90)}
+ return [en.map(o=>o.hits).join(''),fired]
+}
+assert.equal(probe(1,'basic')[0],'100')
+assert.equal(probe(1,'basic',6)[0],'110')
+assert.equal(probe(0,'basic')[0],'111')
+assert.equal(probe(2,'basic')[0],'110')
+assert.equal(probe(2,'basic',4,false,['guide'])[0],'111')
+assert.equal(probe(2,'basic',4,false,['rear'])[0],'110')
+assert.equal(attackStats('basic').pierce,2)
+assert.equal(probe(1,'dragon')[0],'111')
+assert.equal(probe(1,'wisp')[0],'100')
+const enhanced=probe(1,'wisp',8,true)
+assert.equal(enhanced[0],'100');assert.equal(enhanced[1],3)
+en[0].x=29;en[1].x=58;for(const o of en)o.hits=0
+fireWisp(wisps[0]);assert.equal(en.map(o=>o.hits).join(''),'110')
+assert(shots.every(b=>b.pierce===1))
+`);
+console.log('OK · três alvos em fila, limite por tiro de fogo, passagens da folha e caminhos de Water Gun');

@@ -162,6 +162,61 @@ function xpGroups(large = false) {
   }
   return groups;
 }
+// Terreno estático na grade do mundo. Um bloco de folga cobre a rolagem
+// entre células. As duas vistas nunca invalidam a superfície uma da outra.
+const radarLayers = [null, null];
+function radarGround(g, b, large) {
+  const slot = large ? 1 : 0;
+  const step = large ? 4 : 3;
+  const { w, h, scale } = b;
+  // Amostrar sempre nos mesmos pontos da partida evita cintilar ao caminhar.
+  const u = Math.round(p.x / scale),
+    v = Math.round(p.y / scale);
+  const left = Math.floor(u / step) * step,
+    top = Math.floor(v / step) * step;
+  const width = w + step,
+    height = h + step;
+  let layer = radarLayers[slot];
+  if (!layer || layer.w !== w || layer.h !== h || layer.scale !== scale || layer.seed !== mapSeed) {
+    const canvas = cv(width, height);
+    layer = radarLayers[slot] = {
+      canvas,
+      ctx: canvas.getContext('2d', { alpha: false }),
+      seed: mapSeed,
+      w,
+      h,
+      scale,
+      left: left - width,
+      top,
+    };
+  }
+  const dx = left - layer.left,
+    dy = top - layer.top;
+  if (dx || dy) {
+    const surface = layer.ctx;
+    const paint = (x0, y0, x1, y1) => {
+      for (let y = y0; y < y1; y += step) {
+        const wy = (top + y - h / 2) * scale;
+        for (let x = x0; x < x1; x += step) {
+          surface.fillStyle = terrainRadar((left + x - w / 2) * scale, wy);
+          surface.fillRect(x, y, step, step);
+        }
+      }
+    };
+    if (Math.abs(dx) >= width || Math.abs(dy) >= height) paint(0, 0, width, height);
+    else {
+      // A cópia no mesmo canvas respeita a sobreposição entre origem e destino.
+      surface.drawImage(layer.canvas, -dx, -dy);
+      const x0 = Math.max(0, -dx),
+        x1 = Math.min(width, width - dx);
+      if (dx) paint(dx > 0 ? x1 : 0, 0, dx > 0 ? width : x0, height);
+      if (dy) paint(x0, dy > 0 ? height - dy : 0, x1, dy > 0 ? height : -dy);
+    }
+    layer.left = left;
+    layer.top = top;
+  }
+  g.drawImage(layer.canvas, u - left, v - top, w, h, Math.round(b.x), Math.round(b.y), w, h);
+}
 function drawRadar(g, large = false) {
   const b = radarBounds(large),
     { x, y, w, h, X, Y, scale } = b;
@@ -171,14 +226,7 @@ function drawRadar(g, large = false) {
   g.beginPath();
   g.rect(x + inset, y + inset, w - inset * 2, h - inset * 2);
   g.clip();
-  const pitch = large ? 4 : 3;
-  for (let j = 0; j < h; j += pitch)
-    for (let i = 0; i < w; i += pitch) {
-      const a = p.x + (i - w / 2) * scale,
-        v = p.y + (j - h / 2) * scale;
-      const c = terrainRadar(a, v);
-      rect(g, x + i, y + j, pitch, pitch, c);
-    }
+  radarGround(g, b, large);
   rect(g, x, y, w, h, '#171d4148');
   g.strokeStyle = '#f6fdffa6';
   g.lineWidth = 1;

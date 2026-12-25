@@ -350,6 +350,103 @@ const pw = require('playwright-core'),
         return 'OK · 84 + 132 selvagens em dois níveis, Alfa, prêmio e segundo Arceus';
       }),
     );
+    console.log(
+      await a.evaluate(() => {
+        const check = (ok, name) => {
+          if (!ok) throw Error(name);
+        };
+        begin(1928);
+        take(0);
+        fieldPoints = [];
+        fieldDrops = [];
+        const real = terrainRadar,
+          width = W,
+          seed = mapSeed;
+        let count = 0;
+        terrainRadar = (x, y) => {
+          count++;
+          return real(x, y);
+        };
+        radarLayers.fill(null);
+        try {
+          // O mesmo chão deve sumir debaixo do inimigo e voltar intacto quando ele sai.
+          const b = radarBounds();
+          const g = cv(W, H).getContext('2d', { willReadFrequently: true });
+          const pixels = () => {
+            drawRadar(g);
+            return [-19, 19].map((dx) =>
+              g.getImageData(Math.round(b.X + dx) - 2, Math.round(b.Y) - 2, 5, 5).data.join(','),
+            );
+          };
+          const bg = pixels(),
+            samples = count;
+          en = [{ x: -19 * b.scale, y: 0 }];
+          const left = pixels();
+          en[0].x *= -1;
+          const right = pixels();
+          check(
+            left[0] !== bg[0] && left[1] === bg[1] && right[0] === bg[0] && right[1] !== bg[1],
+            'rastro de inimigo',
+          );
+          check(samples > 0 && count === samples, 'minimapa parado');
+          const ground = (large = false) => {
+            const bounds = radarBounds(large);
+            const { w, h, x, y } = bounds;
+            const layer = cv(w, h).getContext('2d', { willReadFrequently: true });
+            layer.translate(-x, -y);
+            radarGround(layer, bounds, large);
+            return layer;
+          };
+          ground(true);
+          const atlas = count;
+          ground(true);
+          p.x = b.scale;
+          ground();
+          check(count === atlas && atlas > samples, 'alternar mapas e rolar um pixel');
+          p.x = 3 * b.scale;
+          ground();
+          check(count - atlas === b.h / 3 + 1, 'apenas uma coluna nova');
+          // A cópia sobreposta do canvas deve dar os mesmos pixels que uma reconstrução completa.
+          function compare(large = false) {
+            const { w, h } = radarBounds(large);
+            const read = () => ground(large).getImageData(0, 0, w, h).data;
+            const warm = read();
+            radarLayers[large ? 1 : 0] = null;
+            const cold = read();
+            check(
+              warm.every((v, i) => v === cold[i]),
+              'terreno em ' + [p.x, p.y, w, h],
+            );
+          }
+          for (const [x, y] of [
+            [175, 92],
+            [-43, -107],
+            [-125, 160],
+            [92, -45],
+            [14000, -14000],
+          ]) {
+            p.x = x;
+            p.y = y;
+            compare();
+          }
+          p.x = 73;
+          p.y = -112;
+          compare(true);
+          compare();
+          mapSeed++;
+          compare();
+          W = 2048;
+          compare();
+          W = 500;
+          compare();
+          return 'OK · minimapa sem rastros, faixas, diagonais, saltos, semente, escala e tamanho';
+        } finally {
+          W = width;
+          mapSeed = seed;
+          terrainRadar = real;
+        }
+      }),
+    );
   } finally {
     await browser.close();
   }

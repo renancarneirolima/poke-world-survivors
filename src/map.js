@@ -139,8 +139,14 @@ function xpGroups(large = false) {
       }
   }
   const groups = [];
-  const candidates = [...cells.values()].filter((c) => c.count >= 5 && dist(c, p) > (large ? 80 : 9 * b.scale));
-  candidates.sort((a, b) => b.value - a.value || dist(a, p) - dist(b, p));
+  const candidates = [];
+  const minimum = large ? 80 : 9 * b.scale;
+  for (const cell of cells.values()) {
+    if (cell.count < 5) continue;
+    cell.distance = dist(cell, p);
+    if (cell.distance > minimum) candidates.push(cell);
+  }
+  candidates.sort((a, b) => b.value - a.value || a.distance - b.distance);
   for (const c of candidates) {
     if (groups.some((g) => dist(g, c) < Math.max(150, 10 * b.scale))) continue;
     groups.push(c);
@@ -217,6 +223,34 @@ function radarGround(g, b, large) {
   }
   g.drawImage(layer.canvas, u - left, v - top, w, h, Math.round(b.x), Math.round(b.y), w, h);
 }
+function radarEnemies(g, b, large) {
+  // Um só traçado para todos os pontos pequenos. Chefes e elites ficam por cima.
+  const margin = large ? 4 : 2;
+  const rangeX = (b.w / 2 + margin) * b.scale,
+    rangeY = (b.h / 2 + margin) * b.scale;
+  if (!large) g.beginPath();
+  for (const e of en) {
+    if (e.big || e.elite || Math.abs(e.x - p.x) > rangeX || Math.abs(e.y - p.y) > rangeY) continue;
+    const { x, y } = mapCoord(b, e);
+    if (large) {
+      disk(g, x, y, 3, '#80153a');
+      disk(g, x, y, 2, '#ff5b69');
+    } else g.rect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+  }
+  if (!large) {
+    g.lineWidth = 0.7;
+    g.strokeStyle = '#80153a';
+    g.stroke();
+    g.fillStyle = '#ff5b69';
+    g.fill();
+  }
+  for (const e of en) {
+    if (!e.big && !e.elite) continue;
+    const { x, y } = mapCoord(b, e, e.big);
+    disk(g, x, y, large ? 9 : 5, '#351839');
+    stamp(g, 'star', e.shiny ? 6 : e.big ? 4 : 1, x, y, large ? 18 : 10);
+  }
+}
 function drawRadar(g, large = false) {
   const b = radarBounds(large),
     { x, y, w, h, X, Y, scale } = b;
@@ -236,16 +270,7 @@ function drawRadar(g, large = false) {
     disk(g, pos.x, pos.y, large ? 10 : 5, '#171735');
     stamp(g, 'gem', 2, pos.x, pos.y, large ? 23 : 12);
   }
-  for (let e of en) {
-    let { x: a, y: v } = mapCoord(b, e, e.big);
-    if (e.big || e.elite) {
-      disk(g, a, v, large ? 9 : 5, '#351839');
-      stamp(g, 'star', e.shiny ? 6 : e.big ? 4 : 1, a, v, large ? 18 : 10);
-    } else {
-      disk(g, a, v, large ? 3 : 1.35, '#80153a');
-      disk(g, a, v, large ? 2 : 1, '#ff5b69');
-    }
-  }
+  radarEnemies(g, b, large);
   if (large)
     for (const o of props) {
       if (!o.hp) continue;

@@ -36,6 +36,7 @@ const path = require('node:path');
           e.moving = true;
           dropCrystal(e);
         }
+        if (en.length !== 90 || loot.length !== 90) throw Error('Cenário incompleto ' + [en.length, loot.length]);
         await Promise.all(
           [...new Set([p, ...en].map((e) => e.id))].map((id) => {
             preload(id);

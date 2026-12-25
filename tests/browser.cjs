@@ -388,6 +388,21 @@ const pw = require('playwright-core'),
             left[0] !== bg[0] && left[1] === bg[1] && right[0] === bg[0] && right[1] !== bg[1],
             'rastro de inimigo',
           );
+          const elite = { ...en[0], elite: true };
+          en = [elite];
+          const star = pixels()[1];
+          en.push({ x: elite.x, y: elite.y });
+          check(star !== right[1] && pixels()[1] === star, 'estrela da elite sob um selvagem');
+          const edge = () => {
+            drawRadar(g);
+            return g.getImageData(Math.round(b.x + b.w - 10), Math.round(b.Y) - 2, 4, 4).data.join(',');
+          };
+          en = [];
+          const clear = edge();
+          en = [{ x: 9000, y: 0 }];
+          check(edge() === clear, 'selvagem fora da janela');
+          en[0].big = true;
+          check(edge() !== clear, 'chefe não sinalizado na borda');
           check(samples > 0 && count === samples, 'minimapa parado');
           const ground = (large = false) => {
             const bounds = radarBounds(large);

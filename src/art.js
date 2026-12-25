@@ -178,6 +178,7 @@ const drawings = {
 };
 const stamps = {};
 function art(name, type = 0) {
+  if (name === 'xp') return xpCandy(0, 3);
   let id = name + type;
   if (stamps[id]) return stamps[id];
   let c = cv(16),

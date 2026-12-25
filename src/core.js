@@ -629,7 +629,7 @@ function collect(dt) {
       heal([14, 10, 8][difficulty]);
     } else {
       magnet = 0;
-      say('Todos os cristais vêm até você!', 1.1);
+      say('Os doces de XP vêm até você!', 1.1);
     }
     return false;
   });

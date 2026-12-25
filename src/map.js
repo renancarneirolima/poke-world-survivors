@@ -18,7 +18,7 @@ function mapCoord(b, o, pin = false) {
   return { x: b.X + x / edge, y: b.Y + y / edge };
 }
 function mapName(o) {
-  if (o.xpAnchor) return 'Grupo de cristais · ' + Math.round(o.value) + ' XP';
+  if (o.xpAnchor) return 'Grupo de doces · ' + Math.round(o.value) + ' XP';
   if (o.eventLabel) return o.eventLabel;
   if (o.kind === -2) return 'Farol · defenda por 7 s';
   if (o.kind === -1) return siteName(o);
@@ -108,7 +108,7 @@ function mapSite(g, o, x, y, large) {
   g.restore();
 }
 // As células se sobrepõem para não dividir grupos nas bordas. O destino é
-// sempre um cristal real, nunca a média das posições em cima de um obstáculo.
+// sempre um doce real, nunca a média das posições em cima de um obstáculo.
 function xpGroups(large = false) {
   if (loot.length < 5) return [];
   const b = radarBounds(large);
@@ -268,7 +268,7 @@ function drawRadar(g, large = false) {
   for (const cluster of xpGroups(large)) {
     const pos = mapCoord(b, cluster);
     disk(g, pos.x, pos.y, large ? 10 : 5, '#171735');
-    stamp(g, 'gem', 2, pos.x, pos.y, large ? 23 : 12);
+    stamp(g, 'xp', 2, pos.x, pos.y, large ? 18 : 9);
   }
   radarEnemies(g, b, large);
   if (large)
@@ -318,7 +318,7 @@ function openMap() {
     'Mapa · ' + biome.name,
     '<canvas id="atlasView" width="580" height="396" aria-label="Mapa da região. Toque para marcar um destino"></canvas>' +
       '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b><b>Farol</b><span>' +
-      icon('gem', 2) +
+      icon('xp', 2) +
       ' Grupo de XP</span></div><small>Altar · bônus　 Gota · cura<br>Baú · emboscada　 ! · missão</small>' +
       '<div id="mapTip" role="status"></div><button id="erasePin">Limpar marca</button> <button class="go" onclick="resume()">Voltar</button>',
     'map-panel',

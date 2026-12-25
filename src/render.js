@@ -118,7 +118,10 @@ function hud(g) {
   label(g, endless ? 'Sem fim' : modes[difficulty], cx - 10, 45, '#ffe289', 16);
   if (boss) {
     let w = Math.min(290, W * 0.35);
-    label(g, boss.name, W / 2, sm ? 65 : 54, 'white', 19);
+    const duel = boss.duel;
+    const phase = duel ? (duel.far ? 'Distância' : 'Corpo a corpo') : '';
+    const title = phase ? boss.name + ' · ' + phase + (duel.rage ? ' · Fúria' : '') : boss.name;
+    label(g, title, W / 2, sm ? 65 : 54, duel?.rage ? '#ffd285' : 'white', 19);
     rect(g, W / 2 - w / 2 - 1, sm ? 76 : 66, w + 2, 7, '#191932');
     rect(g, W / 2 - w / 2, sm ? 77 : 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
   }

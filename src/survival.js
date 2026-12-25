@@ -139,53 +139,111 @@ function bossStrike(x, y, radius, delay, hue, source, power) {
   zone.window = 0.15;
   return zone;
 }
-function bearticTurn(e, a) {
-  const distance = dist(e, p);
-  const mark = (name, spot, radius, delay, power) => {
-    const zone = bossStrike(spot.x, spot.y, radius, delay, 2, hitSource(e, name), power);
-    zone.frost = true;
+// Os dois primeiros chefes alternam perseguição e ataques à distância.
+// O sorteio local deixa a sequência das cartas e das hordas intacta.
+function bossFootwork(e, distance) {
+  const state = (e.duel ??= { turn: 0, change: 0, leap: 0, close: 0, line: 0, volley: 0, ring: 0 });
+  if (clock >= state.change) {
+    state.far = (state.turn & 1) === 1;
+    state.change = clock + 4 + 5 * seed(mapSeed ^ e.id, ++state.turn);
+    e.cd = Math.max(e.cd, 0.8);
+  }
+  if (!state.rage && e.hp <= e.max / 2) {
+    state.rage = true;
+    burst(e.x, e.y - e.r, 4, 46, 12);
+    if (!urgent) warn(e.name + ' · Fúria!', 0.85);
+  }
+  if (state.far && distance < 80 * unitScale) return 0;
+  return (state.far ? 0.7 : 1.3) * (state.rage ? 1.15 : 1);
+}
+function heavyTurn(e, a) {
+  const d = dist(e, p);
+  e.cd = 0.09;
+  if (d >= Math.hypot(W, H) * 0.6) return;
+  const state = e.duel;
+  const ice = e.index === 0;
+  const pressure = (1 - 0.08 * difficulty) * (state.rage ? 0.8 : 1);
+  const delay = (s) => Math.max(0.8, s * (1 - 0.05 * difficulty));
+  const call = (name, time) => {
+    e.cd = time + (state.rage ? 0.22 : 0.5);
+    warn(e.name + ' · ' + name, Math.min(time, 1.2));
+  };
+  const mark = (name, pos, radius, time, damage) => {
+    const zone = bossStrike(pos.x, pos.y, radius, time, ice ? 2 : 4, hitSource(e, name), damage);
+    zone.frost = ice;
     return zone;
   };
-  const enraged = e.hp <= e.max / 2;
-  if (enraged && clock >= (e.nextShards ?? 0)) {
-    e.nextShards = clock + 5;
-    e.cd = 1.65;
-    warn('Beartic · Estilhaços', 0.9);
+  const vx = p.glideX || 0, vy = p.glideY || 0;
+  const lead = Math.min(0.75 + difficulty * 0.12, 144 / Math.max(1, Math.hypot(vx, vy)));
+  const aim = { x: p.x + lead * vx, y: p.y + lead * vy };
+  const count = (n) => Math.round(n * [1, 1.15, 1.25][difficulty]);
+
+  if (d > 110 * unitScale && clock >= state.leap) {
+    const name = ice ? 'Salto de gelo' : 'Heavy Slam';
+    const time = delay(ice ? 1.28 : 1.4);
+    const destination = clearTerrainDrop(aim);
+    collideLandmark(destination);
+    e.brace = mark(name, destination, ice ? 52 : 64, time, ice ? 16 : 22);
+    e.leap = { x: e.x, y: e.y };
+    e.angle = angle(e, e.brace);
+    state.leap = clock + (ice ? 7 : 7.5) * pressure;
+    call(name, time);
+    return;
+  }
+  if (clock >= state.ring && (ice ? state.rage : !state.far && difficulty === 2)) {
+    state.ring = clock + 4.5 * pressure;
+    call(ice ? 'Estilhaços' : 'Rock Slide', 0.9);
+    const n = count(ice ? 8 : 10);
     attack(e, a, e.cd, () => {
-      for (let i = 0; i < 8; i++) {
-        shoot(e, a + (i * TAU) / 8, 2, 12, 64 * unitScale, 5 * unitScale, 1);
-        shots.at(-1).hostileIcon = 'gem';
+      for (let j = 0; j < n; j++) {
+        shoot(e, a + (j * TAU) / n, ice ? 2 : 4, ice ? 12 : 16, ice ? 128 : 140, 10, 1);
+        if (ice) shots.at(-1).hostileIcon = 'gem';
       }
     });
     return;
   }
-  e.cd = enraged ? 2.4 : 3.3;
-  if (distance < 105) {
-    warn('Beartic · Impacto', 1.1);
-    e.brace = mark('Impacto', e, 74, 1.16, 16);
+  if (!state.far && d < (ice ? 112 : 138) && clock >= state.close) {
+    const time = delay(ice ? 1.16 : 1.3);
+    const name = ice ? 'Impacto' : 'Body Slam';
+    state.close = clock + (ice ? 4.5 : 5) * pressure;
+    e.brace = mark(name, e, ice ? 74 : 92, time, ice ? 16 : 22);
+    call(name, time);
     return;
   }
-  // A direção do último passo tem componente de deslizamento sobre o gelo.
-  const vx = p.glideX || 0,
-    vy = p.glideY || 0;
-  const lead = Math.min(0.72, 102 / Math.max(1, Math.hypot(vx, vy)));
-  const aim = { x: p.x + lead * vx, y: p.y + lead * vy };
-  if (distance > 230 && clock >= (e.nextLeap ?? 0)) {
-    const destination = clearTerrainDrop(aim);
-    collideLandmark(destination);
-    const landing = mark('Salto de gelo', destination, 52, 1.28, 16);
-    e.brace = landing;
-    e.leap = { x: e.x, y: e.y };
-    e.nextLeap = clock + 7;
-    e.angle = angle(e, landing);
-    warn('Beartic · Salto de gelo', 1.1);
-    return;
-  }
-  warn('Beartic · Nevasca', 1.05);
-  const axis = p.moving ? p.angle : a + Math.PI / 2;
-  for (let i = -1; i <= 1; i++) {
-    const spot = { x: aim.x + i * 64 * Math.cos(axis), y: aim.y + i * 64 * Math.sin(axis) };
-    mark('Nevasca', spot, 26, 1.1 + i * 0.1, 14);
+  if (!state.far) return;
+  if (clock >= state.line) {
+    state.line = clock + (ice ? 4 : 4.5) * pressure;
+    if (!ice && !state.rage) {
+      const time = delay(1.3);
+      mark('Body Slam', p, 52, time, 20);
+      call('Body Slam', time);
+      return;
+    }
+    const name = ice ? 'Nevasca' : 'Rollout';
+    const n = count(ice ? 3 : 4);
+    const time = delay(ice ? 1.05 : 1.2);
+    const axis = p.moving ? p.angle : a + Math.PI / 2;
+    // Sem deslocamento, forme uma faixa em vez de empilhar os avisos.
+    const span = Math.max(Math.hypot(vx, vy) * lead, 48 * (n - 1));
+    const start = p.moving ? 0 : -span / 2;
+    for (let i = 0; i < n; i++) {
+      const offset = start + i * span / (n - 1);
+      const spot = { x: p.x + Math.cos(axis) * offset, y: p.y + Math.sin(axis) * offset };
+      mark(name, spot, ice ? 26 : 30, time + i * (ice ? 0.06 : 0.12), ice ? 14 : 18);
+    }
+    call(name, time);
+  } else if (ice && difficulty === 2 && clock >= state.volley) {
+    state.volley = clock + 5 * pressure;
+    const time = delay(0.95);
+    call('Lanças de gelo', time);
+    attack(e, a, e.cd, () => {
+      for (let j = 0; j < 4; j++) {
+        shoot(e, a + (j - 1.5) * 0.18, 2, 14, 220, 10, 1);
+        shots.at(-1).hostileIcon = 'gem';
+      }
+    });
+    e.cast.at = time;
+    e.cast.len = time + 0.12;
   }
 }
 // O aviso e o movimento dividem o mesmo relógio. A altura só afeta a arte.
@@ -207,7 +265,7 @@ function holdStrike(e, dt) {
   }
 }
 function bossTurn(e, a) {
-  if (e.index === 0) return bearticTurn(e, a);
+  if (e.index < 2) return heavyTurn(e, a);
   const hue = [2, 4, 2, 6, 1, 3, 6][e.index];
   const mark = (x, y, r, delay) => bossStrike(x, y, r, delay, hue, hitSource(e, e.move));
   const x = p.x,
@@ -223,10 +281,7 @@ function bossTurn(e, a) {
   if (e.cycle % 2 === 0) {
     warn(e.name + ' · ' + e.move, 1.05);
 
-    if (n === 1) {
-      e.dash = { a, delay: 0.89, life: clamp(dist(e, p) / 545, 0.12, 0.65) };
-      mark(x, y, 84, 1.45);
-    }
+
     if (n === 2 || n === 3) {
       let dir = n === 2 ? 0 : Math.PI / 2;
       for (let i = -4; i <= 4; i++)
@@ -263,7 +318,7 @@ function bossTurn(e, a) {
     attack(e, a, e.cd, () => {
       let count = 10 + n + (phase ? 4 : 0);
       for (let j = 0; j < count; j++) shoot(e, a + (j * TAU) / count, hue, 12, 109 + (j % 2) * 26, 6, 1);
-      if (n > 0 || phase) for (let j = -1; j <= 1; j++) shoot(e, a + j * 0.18, hue, 13, 165, 5, 1);
+      for (let j = -1; j <= 1; j++) shoot(e, a + j * 0.18, hue, 13, 165, 5, 1);
     });
   }
 }

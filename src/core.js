@@ -503,9 +503,10 @@ function opponents(dt) {
       d = dist(e, p);
       a = angle(e, p);
     }
+    const stride = e.big && e.index < 2 ? bossFootwork(e, d) : 1;
     let move = pursuit(e, d, a);
     e.angle = move;
-    e.moving = d > 10;
+    e.moving = d > 10 && stride > 0;
     if (!e.big && e.dash && p.buffs[4] > clock && d < 135) e.dash = null;
     if (e.dash) {
       let z = e.dash;
@@ -524,7 +525,7 @@ function opponents(dt) {
     }
     const repelled = !e.big && p.buffs[4] > clock && d < 135;
     if (e.moving || repelled) {
-      let speed = foeSpeed(e);
+      let speed = foeSpeed(e) * stride;
       if (e.runner) e.angle = move = intercept(e, d, speed);
       if (repelled) {
         e.angle = move = a + Math.PI;

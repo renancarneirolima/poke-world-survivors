@@ -1076,7 +1076,7 @@ function burst(){}function motion(){return null}
 mapSeed=1928;clock=151;W=1152;H=648;difficulty=0;resetFeedback()
 p={x:0,y:0,r:12,glideX:100,glideY:0,moving:true,angle:0,inv:0,buffs:{},hp:90,max:90,prizes:0,banishes:0}
 const e={...threats[0],x:-430,y:0,index:0,uid:77,angle:0,flash:0,walk:0,hp:1100,max:1100,cycle:1,s:76,r:16,big:true}
-boss=e;en=[e];defeated=0
+boss=e;en=[e];defeated=0;bossFootwork(e,430)
 bossTurn(e,0)
 assert(e.leap&&e.brace?.frost)
 const landing=e.brace
@@ -1091,13 +1091,13 @@ assert(lift>50&&!e.leap&&!e.brace);assert.equal(e.lift,0)
 assert.equal(e.x,landing.x);assert.equal(e.y,landing.y);assert.equal(p.hp,90)
 assert(landing.landed);for(let i=0;i<15;i++){clock+=1/90;opponents(1/90)}
 assert.equal(traps.length,0)
-bossTurn(e,0);assert.equal(traps.length,3);assert(traps.every(z=>z.frost&&z.power===14))
-traps=[];p.x=e.x+60
+e.duel.far=true;bossTurn(e,0);assert.equal(traps.length,3);assert(traps.every(z=>z.frost&&z.power===14))
+traps=[];p.x=e.x+60;e.duel.far=false
 bossTurn(e,0);assert.equal(e.brace.x,e.x);assert.equal(e.brace.power,16)
 p.x+=100
 for(let i=0;i<110&&e.brace;i++){clock+=1/90;opponents(1/90)}
 assert.equal(p.hp,90)
-e.hp=e.max/2;bossTurn(e,0);tickPose(e,.4)
+e.hp=e.max/2;bossFootwork(e,160);bossTurn(e,0);tickPose(e,.4)
 assert.equal(shots.length,8);assert(shots.every(b=>b.d===12&&b.bossShot))
 finishBoss()
 assert.equal(shots.length,8);assert.equal(p.inv,0);assert.equal(p.prizes,1)
@@ -1267,3 +1267,27 @@ clock+=5;bronzorPulse(bronze,5);assert.equal(friend.ward,20)
 clock+=6;damage(friend,10,1,false,false,null);assert.equal(friend.hp,35)
 `);
 console.log('OK · explosão de Voltorb na horda, raio de Magnemite e escudo de Bronzor');
+
+run(`
+function burst(){} function motion(){return null}
+mapSeed=331;clock=300;W=1152;H=648;difficulty=0;resetFeedback()
+p={x:0,y:0,r:12,glideX:0,glideY:0,moving:false,angle:0,inv:0,buffs:{},hp:90,max:90}
+const e={...threats[1],x:80,y:0,index:1,uid:77,angle:0,hp:2800,max:2800,cd:1.45,r:16,big:true}
+assert.equal(bossFootwork(e,80),1.3);assert(e.duel.change>=304&&e.duel.change<=309)
+bossTurn(e,0);assert.equal(e.brace.power,22);assert.equal(e.brace.x,80);assert(!e.leap)
+traps=[];e.brace=null;e.cd=0;clock=e.duel.change
+assert.equal(bossFootwork(e,80),0);assert(e.cd>=.8)
+assert.equal(bossFootwork(e,170),.7)
+bossTurn(e,0);assert.equal(traps.length,1);assert.equal(traps[0].x,p.x)
+traps=[];e.hp=900;clock=e.duel.line
+assert(bossFootwork(e,170)>.7);assert(e.duel.rage)
+bossTurn(e,0);assert.equal(traps.length,4);assert(traps[0].life<traps[3].life)
+traps=[];e.x=1500;bossTurn(e,0);assert.equal(traps.length,0)
+e.x=350;bossTurn(e,0);assert(e.leap&&e.brace.power===22)
+const b={...threats[0],x:100,y:0,index:0,uid:2,hp:800,max:1100,cd:1.45,r:12,big:true}
+difficulty=2;bossFootwork(b,100);b.duel.far=true;traps=[]
+bossTurn(b,0);assert.equal(traps.length,4);assert(traps.every(z=>z.life>=.8))
+bossTurn(b,0);tickPose(b,.7);assert(!shots.length)
+tickPose(b,.3);assert.equal(shots.length,4);assert(shots.every(s=>s.bad))
+`);
+console.log('OK · chefes alternam aproximação e distância, furiosos aceleram e o Pesadelo acrescenta uma salva');

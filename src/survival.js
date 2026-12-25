@@ -81,11 +81,7 @@ function beginBoss() {
   if (tape && tape.firstBoss == null) tape.firstBoss = clock;
   let index = endless ? 6 : bossTimes.indexOf(nextBoss);
   if (boss) en = en.filter((e) => e !== boss);
-  if (index === 5) {
-    en = [];
-    traps = [];
-    shots = shots.filter((b) => !b.bad);
-  }
+  if (index === 5 || index === 6) repelFinale();
   let spec = threats[index];
   const entry = endless ? H / 2 + 24 * unitScale : Math.hypot(W, H) / 2 + 12 * unitScale;
   boss = spawnWild(true, endless ? -Math.PI / 2 : wildRandom() * TAU, entry, spec.id);

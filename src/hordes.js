@@ -47,6 +47,19 @@ function weighWild(e, weight) {
   }
   return e;
 }
+// O pulso de chegada afasta a horda sem contar abates nem perder o que está no chão.
+// Só os Alfas abandonam a luta contra Mewtwo. Em modo sem fim ficam em campo.
+function repelFinale() {
+  if (!endless) en = en.filter((e) => !e.alpha);
+  const force = endless ? 320 : 1100;
+  for (const e of en) {
+    if (e.big || e.hp <= 0 || e.dash || e.brace) continue;
+    const direction = angle(p, e);
+    const distance = (unitScale * force) / (9 * (e.mass || (e.heavy ? 1.4 : 1)));
+    e.push = { x: distance * Math.cos(direction), y: distance * Math.sin(direction), remaining: 1 };
+  }
+  burst(p.x, p.y - 8 * unitScale, endless ? 6 : 3, 96, 38);
+}
 function overtimeWave(weight) {
   if (clock < endless.nextWave) return;
   const sources = currentRound().plain;
@@ -62,11 +75,10 @@ function overtimeWave(weight) {
 }
 function rarityOfWild(e, roll) {
   if (e.big || roll >= (e.weight || 1) / wildShinyDenominator) return;
+  // O brilho muda PV e recompensa. A espécie conserva o seu modo de ataque.
   e.shiny = true;
-  e.elite = true;
   e.hp = e.max = e.max * 8;
-  e.xp = (e.xp ?? 1) * 10;
-  e.shot = true;
+  e.xp = Math.max(1, e.xp ?? 1) * 10;
 }
 
 function scheduledWaves() {

@@ -884,7 +884,7 @@ function journalName(){return 'Teste'}
 function burst(){}function tickPose(){}function damage(){hits++}
 let hits=0
 scheduleAlpha();assert(!en.length);clock=240;scheduleAlpha()
-const a=en[0];assert(a.alpha&&a.big&&ordinary(a.id));assert.equal(a.max,480);assert.equal(a.r,22)
+const a=en[0];assert(a.alpha&&a.big&&ordinary(a.id));assert.equal(a.max,480);assert.equal(a.r,22);assert.equal(a.mass,400)
 assert.equal(wildTier(a.id),Math.max(...currentRound().plain.map(([id])=>wildTier(id))))
 assert(nextAlpha>=325&&nextAlpha<=340)
 a.x=120;a.alpha.wait=0;alphaStep(a,.01);assert.equal(a.dash.delay,.6)
@@ -1417,3 +1417,45 @@ fieldDrops=[];wildDrop({x:0,y:0,big:true,id:144})
 assert.equal(fieldDrops.length,5)
 `);
 console.log('OK · PV efetivos na entrada, retorno e recompensas extras de Arceus');
+
+run(`
+function burst(){}function terrainBlocked(){return false}function collideLandmark(){}
+clock=900;difficulty=0;endless=false;mapSeed=550;W=900;H=500
+p={x:0,y:0,hp:80,max:90,buffs:{},lv:12}
+const wild={x:45,y:0,r:11,hp:9,max:10,mass:1,xp:2}
+const heavy={...wild,x:0,y:-45,mass:2}
+const bright={...wild,x:-45,shot:false}
+rarityOfWild(bright,0)
+assert(bright.shiny&&!bright.elite&&!bright.shot)
+assert.equal(bright.hp,80);assert.equal(bright.xp,20)
+const alpha={...wild,big:true,alpha:{}},fallen={...wild,hp:0}
+en=[wild,heavy,bright,alpha,fallen];shots=[{bad:true}];traps=[{life:.2}]
+repelFinale()
+assert(!en.includes(alpha));assert(en.includes(bright));assert.equal(shots.length,1);assert.equal(traps.length,1)
+assert(!fallen.push);assert.equal(wild.hp,9);assert.equal(bright.hp,80)
+const initial=wild.push.x
+assert(initial>200&&bright.push.x===-initial)
+assert.equal(heavy.push.y,-initial/2)
+for(let i=0;i<15;i++)tickPush(wild,1/90)
+assert(Math.abs(wild.x-45-initial)<.01)
+endless={nextWave:1240,waves:0};en.push(alpha);clock=1200
+repelFinale();assert(en.includes(alpha));assert(!alpha.push)
+assert(Math.abs(wild.push.x/initial-320/1100)<1e-9)
+const flow=hordeBudget()
+assert(Math.abs(flow.rate-14.4)<1e-8);assert.equal(flow.cap,420)
+const crowd=[]
+function tensionWave(kind,count,id,weight){crowd.push({kind,count,id,weight})}
+overtimeWave(1);assert.equal(crowd.length,0)
+clock=1240;overtimeWave(1);assert.equal(crowd[0].kind,'ring');assert.equal(crowd[0].count,53)
+assert.equal(endless.nextWave,1280)
+clock=1280;overtimeWave(1)
+const hasFast=currentRound().plain.some(([id])=>canFly(id)||wildProfiles[id][3]>=40)
+assert.equal(crowd[1].kind,hasFast?'swarm':'ring')
+assert(crowd.every(row=>ordinary(row.id)))
+for(difficulty=0;difficulty<3;difficulty++){
+  const flow=hordeBudget(9000)
+  assert.equal(flow.cap,1200);assert(flow.weight>1)
+  assert(Math.abs(flow.rate*flow.weight-9*(1+.25*difficulty)*(1+.12*135))<1e-7)
+}
+`);
+console.log('OK · horda na entrada de Mewtwo e Arceus, shinies, ondas e teto do modo sem fim');

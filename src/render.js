@@ -310,7 +310,7 @@ function playfield(g) {
     if (e.x < l - w || e.y < u - h || e.x > l + W + w || e.y > u + H + h) continue;
     oval(g, e.x, e.y + 2, w * 0.41, Math.min(12, w * 0.145), '#20234947');
     if (me) oval(g, e.x, e.y, w * 0.75, 10, '#ffffff33');
-    if (e.elite) {
+    if (e.elite || e.shiny) {
       glow(g, e.x, center, 34, 4, 0.65);
       rect(g, e.x - 15, e.y - h - 11, 30, 5, '#232342');
       rect(g, e.x - 14, e.y - h - 10, (28 * e.hp) / e.max, 3, '#ff5252');

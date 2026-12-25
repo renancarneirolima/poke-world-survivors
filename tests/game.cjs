@@ -1070,3 +1070,36 @@ dropCrystal({x:500,y:0,xp:1});advance(45);assert(!loot[0].pull)
 gift(8);advance(90);assert.equal(p.xp,61);assert.equal(loot.length,0)
 `);
 console.log('OK · atração no corpo, XP de elite e de chefe, Super Rod, Exp. Share e Lucky Egg');
+
+run(`
+function burst(){}function motion(){return null}
+mapSeed=1928;clock=151;W=1152;H=648;difficulty=0;resetFeedback()
+p={x:0,y:0,r:12,glideX:100,glideY:0,moving:true,angle:0,inv:0,buffs:{},hp:90,max:90,prizes:0,banishes:0}
+const e={...threats[0],x:-430,y:0,index:0,uid:77,angle:0,flash:0,walk:0,hp:1100,max:1100,cycle:1,s:76,r:16,big:true}
+boss=e;en=[e];defeated=0
+bossTurn(e,0)
+assert(e.leap&&e.brace?.frost)
+const landing=e.brace
+assert(landing.x>0&&landing.life>1)
+p.x=-100;p.glideX=0;p.moving=false
+let lift=0
+for(let i=0;i<120&&e.brace;i++){
+ clock+=1/90;opponents(1/90)
+ lift=Math.max(lift,e.lift)
+}
+assert(lift>50&&!e.leap&&!e.brace);assert.equal(e.lift,0)
+assert.equal(e.x,landing.x);assert.equal(e.y,landing.y);assert.equal(p.hp,90)
+assert.equal(traps.length,0)
+bossTurn(e,0);assert.equal(traps.length,3);assert(traps.every(z=>z.frost&&z.power===14))
+traps=[];p.x=e.x+60
+bossTurn(e,0);assert.equal(e.brace.x,e.x);assert.equal(e.brace.power,16)
+p.x+=100
+for(let i=0;i<110&&e.brace;i++){clock+=1/90;opponents(1/90)}
+assert.equal(p.hp,90)
+e.hp=e.max/2;bossTurn(e,0);tickPose(e,.4)
+assert.equal(shots.length,8);assert(shots.every(b=>b.d===12&&b.bossShot))
+finishBoss()
+assert.equal(shots.length,8);assert.equal(p.inv,0);assert.equal(p.prizes,1)
+assert.equal(shots[0].source,'Beartic · Disparo')
+`);
+console.log('OK · salto e impacto de Beartic, nevasca, segunda fase e estilhaços após a derrota');

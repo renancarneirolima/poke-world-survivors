@@ -100,9 +100,12 @@ function finishBoss() {
   defeated++;
   p.banishes++;
   traps = [];
-  shots = shots.filter((b) => !b.bad);
+  // Os estilhaços já lançados por Beartic ainda podem atingir o parceiro.
+  if (index !== 0) {
+    shots = shots.filter((b) => !b.bad);
+    p.inv = Math.max(p.inv, 1.4);
+  }
   burst(x, y, 6, 78, 36);
-  p.inv = 1.4;
   say(name + ' derrotado! +1 Esquecer', 2.1);
   if (index === 5) end(true);
   else grantPrize('Recompensa de ' + name);
@@ -128,7 +131,78 @@ function bodyDamage(e) {
   return e.contact * outgoingFactor(e) * (e.ailment?.kind === 1 ? 0.5 : 1);
 }
 
+// O golpe fica preso ao solo depois do aviso. Virar ou usar o dash a tempo
+// permite sair da área. A investida também usa esse ponto como destino.
+function bearticTurn(e, a) {
+  const distance = dist(e, p);
+  const mark = (name, spot, radius, delay, power) => {
+    danger(spot.x, spot.y, radius, delay, 2, hitSource(e, name), power);
+    const zone = traps.at(-1);
+    zone.frost = true;
+    return zone;
+  };
+  const enraged = e.hp <= e.max / 2;
+  if (enraged && clock >= (e.nextShards ?? 0)) {
+    e.nextShards = clock + 5;
+    e.cd = 1.65;
+    warn('Beartic · Estilhaços', 0.9);
+    attack(e, a, e.cd, () => {
+      for (let i = 0; i < 8; i++) {
+        shoot(e, a + (i * TAU) / 8, 2, 12, 64 * unitScale, 5 * unitScale, 1);
+        shots.at(-1).hostileIcon = 'gem';
+      }
+    });
+    return;
+  }
+  e.cd = enraged ? 2.4 : 3.3;
+  if (distance < 105) {
+    warn('Beartic · Impacto', 1.1);
+    e.brace = mark('Impacto', e, 74, 1.16, 16);
+    return;
+  }
+  // A direção do último passo tem componente de deslizamento sobre o gelo.
+  const vx = p.glideX || 0,
+    vy = p.glideY || 0;
+  const lead = Math.min(0.72, 102 / Math.max(1, Math.hypot(vx, vy)));
+  const aim = { x: p.x + lead * vx, y: p.y + lead * vy };
+  if (distance > 230 && clock >= (e.nextLeap ?? 0)) {
+    const destination = clearTerrainDrop(aim);
+    collideLandmark(destination);
+    const landing = mark('Salto de gelo', destination, 52, 1.28, 16);
+    e.brace = landing;
+    e.leap = { x: e.x, y: e.y };
+    e.nextLeap = clock + 7;
+    e.angle = angle(e, landing);
+    warn('Beartic · Salto de gelo', 1.1);
+    return;
+  }
+  warn('Beartic · Nevasca', 1.05);
+  const axis = p.moving ? p.angle : a + Math.PI / 2;
+  for (let i = -1; i <= 1; i++) {
+    const spot = { x: aim.x + i * 64 * Math.cos(axis), y: aim.y + i * 64 * Math.sin(axis) };
+    mark('Nevasca', spot, 26, 1.1 + i * 0.1, 14);
+  }
+}
+// O aviso e o movimento dividem o mesmo relógio. A altura só afeta a arte.
+function holdStrike(e, dt) {
+  const area = e.brace;
+  e.moving = false;
+  e.cd -= dt;
+  tickPose(e, dt);
+  if (e.leap) {
+    const t = clamp(1 - (area.life - dt) / 0.48, 0, 1);
+    e.x = e.leap.x + (area.x - e.leap.x) * t;
+    e.y = e.leap.y + (area.y - e.leap.y) * t;
+    e.lift = 4 * t * (1 - t) * 72;
+  }
+  if (area.life <= dt) {
+    e.brace = null;
+    e.leap = null;
+    e.lift = 0;
+  }
+}
 function bossTurn(e, a) {
+  if (e.index === 0) return bearticTurn(e, a);
   const hue = [2, 4, 2, 6, 1, 3, 6][e.index];
   const mark = (x, y, r, delay) => danger(x, y, r, delay, hue, hitSource(e, e.move));
   const x = p.x,
@@ -143,10 +217,7 @@ function bossTurn(e, a) {
   };
   if (e.cycle % 2 === 0) {
     warn(e.name + ' · ' + e.move, 1.05);
-    if (n === 0) {
-      circle(102, 7, e.cycle);
-      mark(x, y, 48, 1.2);
-    }
+
     if (n === 1) {
       e.dash = { a, delay: 0.89, life: clamp(dist(e, p) / 545, 0.12, 0.65) };
       mark(x, y, 84, 1.45);

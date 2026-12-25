@@ -128,6 +128,13 @@ function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
   if (!field) measure(m);
   let cast = obj?.cast,
     ang = obj === p && p ? p.angle : (cast?.angle ?? obj?.angle ?? Math.PI / 2);
+  if (obj?.brace) {
+    const { life, len } = obj.brace;
+    const air = obj.leap && life <= 0.48;
+    const clip = air ? m.clips.Hop : obj.leap ? m.clips.Charge : m.clips.Swing;
+    const duration = air ? 0.48 : obj.leap ? len - 0.48 : len;
+    cast = { clip: clip || m.melee, age: air ? duration - life : len - life, len: duration };
+  }
   if (p && obj === p) cast = specialPose() || cast;
   if (obj === p && p?.dash) cast = { clip: m.clips.Strike || m.melee, age: p.dash.t, len: DASH_TIME };
   let action = cast && (cast.clip || m.attack),

@@ -232,7 +232,7 @@ function eliteWarning(e) {
 function spreadHorde() {
   const cells = new Map();
   for (const a of en) {
-    if (a.flyby || a.hp <= 0) continue;
+    if (a.flyby || a.brace || a.hp <= 0) continue;
     const x = Math.floor(a.x / 48),
       y = Math.floor(a.y / 48);
     const at = x + y * 65536;

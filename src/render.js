@@ -159,6 +159,31 @@ function hud(g) {
     disk(g, stick.x + r * Math.cos(a), stick.y + r * Math.sin(a), 14 * unit, '#ffffffb0');
   }
 }
+// Um aro vermelho delimita o dano. O gelo fecha o círculo até o impacto.
+function frostWarning(g, z) {
+  const t = 1 - z.life / z.len;
+  g.save();
+  g.translate(z.x, z.y);
+  disk(g, 0, 0, z.r, '#60193c52');
+  disk(g, 0, 0, z.r * t, '#85eef681');
+  g.lineWidth = 2;
+  g.strokeStyle = '#b12146';
+  g.beginPath();
+  g.arc(0, 0, z.r, 0, TAU);
+  g.stroke();
+  g.lineWidth = 3;
+  g.strokeStyle = '#edffff';
+  g.beginPath();
+  g.arc(0, 0, z.r - 3, -Math.PI / 2, TAU * t - Math.PI / 2);
+  g.stroke();
+  for (let i = 0; i < 6; i++) {
+    g.rotate(TAU / 6);
+    rect(g, -1, -z.r, 3, 7, '#9c183b');
+    rect(g, 0, -z.r + 1, 1, 4, '#fffbe4');
+  }
+  stamp(g, 'gem', 2, 0, -(1 - t) * 13, 18 + t * 7);
+  g.restore();
+}
 function playfield(g) {
   let shakeX = shake * Math.sin(clock * 130),
     l = unitScale * Math.round((p.x - W / 2 + shakeX) / unitScale),
@@ -200,6 +225,10 @@ function playfield(g) {
     else paintRush(g, e);
   }
   for (let z of traps) {
+    if (z.frost) {
+      frostWarning(g, z);
+      continue;
+    }
     let a = 1 - z.life / z.len;
     disk(g, z.x, z.y, z.r, '#e51d353d');
     disk(g, z.x, z.y, z.r * a, '#ee27453d');
@@ -270,9 +299,9 @@ function playfield(g) {
       rect(g, e.x - 14, e.y - h - 10, (28 * e.hp) / e.max, 3, '#ff5252');
     }
     if (e.chill > clock) glow(g, e.x, center, 24, 2, 0.83);
-    if (e.big) glow(g, e.x, center, 51, 4);
+    if (e.big) glow(g, e.x, center - (e.lift || 0), 51, e.brace ? 2 : 4);
     if (e.flash > 0.055 || (me && p.inv > 0.01 && p.inv < 0.8 && Math.sin(clock * 37) < 0)) g.globalAlpha = 0.55;
-    draw(g, e.id, e.x, e.y, s, e);
+    draw(g, e.id, e.x, e.y - (e.lift || 0), s, e);
     g.globalAlpha = 1;
     if (me) {
       const y = e.y + 9;
@@ -298,7 +327,7 @@ function playfield(g) {
     if (me && p.guardUntil > clock) stamp(g, 'ring', 2, e.x, e.y, s * 1.55, clock * 9);
     if (!me) ailmentIcon(g, e, s);
     if (e.alpha) alphaBar(g, e, e.y - h - 10);
-    else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8, 18);
+    else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8 - (e.lift || 0), 18);
   }
   paintOrbit(g);
   for (let b of shots) paintBullet(g, b);

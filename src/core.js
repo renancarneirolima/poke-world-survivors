@@ -457,6 +457,10 @@ function opponents(dt) {
     tickFoe(e);
     updateAilment(e);
     if (e.hp <= 0) continue;
+    if (e.brace) {
+      holdStrike(e, dt);
+      continue;
+    }
     if (e.flyby) {
       flybyStep(e, dt);
       continue;
@@ -532,7 +536,7 @@ function opponents(dt) {
     }
   }
   spreadHorde();
-  for (const e of en) if (e.hp > 0 && !e.flyby && !e.spitter) settleTerrain(e, dt);
+  for (const e of en) if (e.hp > 0 && !e.flyby && !e.spitter && !e.brace) settleTerrain(e, dt);
   for (let z of traps) {
     z.life -= dt;
     if (z.life <= 0) {

@@ -120,38 +120,38 @@ function extraAttacks(dt, target) {
   const m = p.moves;
   links = links.filter((v) => clock - v.t < 0.2);
   if (m.bolt && target && clock >= p.bolt) {
-    const s = attackStats('bolt');
+    const s = attackStats('bolt'),
+      fork = p.evolved.bolt;
     sfx('discharge', 250);
     p.bolt = clock + s.cooldown;
-    const discharge = (target, power) => {
-      if (!target || target.hp <= 0) return;
-      let start = p,
-        end = target,
-        hit = new Set();
-      for (let i = 0; i < s.amount && end; i++) {
-        links.push({ x: start.x, y: start.y, bx: end.x, by: end.y, t: clock });
-        hit.add(end);
-        const d = power * 0.85 ** i;
-        sliceProps(start.x, start.y, end.x, end.y, 6);
-        if (hasPath('bolt', 'trail')) pathPatch('bolt', end, d, 6, 8, s);
-        pathHit('bolt', end, d, 6, 8, false, start, s);
-        attackStatus(end, s, d);
-        burst(end.x, end.y, 6, 13, 5);
-        start = end;
-        end = null;
-        if (p.evolved.bolt) explode(start.x, start.y, 39, power * 0.35, 6, 8);
-        let best = p.evolved.bolt ? 254 : 90 * shotScale;
-        for (let e of en) {
-          let d = dist(start, e);
-          if (!hit.has(e) && e.hp > 0 && d < best) {
-            best = d;
-            end = e;
-          }
+    function discharge(power) {
+      // A descarga evoluída pode se dividir em dois ramos por alvo.
+      // Irmãos perdem a mesma fração de força e nunca dividem o destino.
+      const queue = [{ start: p, depth: 0 }],
+        used = new Set();
+      for (const { start, depth } of queue) {
+        if (used.size >= s.amount) break;
+        const range = !depth ? 400 : (fork ? 160 : 180) * s.area;
+        const cap = fork && depth ? 2 : 1;
+        const candidates = earlyTargets(Infinity, range, start)
+          .filter((e) => !used.has(e))
+          .slice(0, cap);
+        for (const end of candidates) {
+          if (used.size >= s.amount) break;
+          used.add(end);
+          queue.push({ start: end, depth: depth + 1 });
+          links.push({ x: start.x, y: start.y, bx: end.x, by: end.y, t: clock });
+          sliceProps(start.x, start.y, end.x, end.y, 6);
+          const d = power * 0.85 ** depth;
+          if (hasPath('bolt', 'trail')) pathPatch('bolt', end, d, 6, 8, s);
+          pathHit('bolt', end, d, 6, 8, false, start, s);
+          attackStatus(end, s, d);
+          burst(end.x, end.y, 6, 13, 5);
         }
       }
-    };
-    discharge(target, s.damage);
-    echoCast('bolt', () => discharge(nearest(p), s.damage * 0.5));
+    }
+    discharge(s.damage);
+    echoCast('bolt', () => discharge(s.damage * 0.5));
   }
   if (m.wisp && clock >= p.wisp) {
     const s = attackStats('wisp');
@@ -169,16 +169,14 @@ function extraAttacks(dt, target) {
     echoCast('wisp', () => place({ ...s, damage: s.damage * 0.5 }));
   }
   wisps = wisps.filter((w) => w.until > clock);
-  for (const w of wisps) if (clock >= w.cd) fireWisp(w);
+  for (const w of wisps) {
+    if (clock >= w.cd) fireWisp(w);
+    else if (w.bonfire) bonfireHits(w);
+  }
   if (m.ice && target && clock >= p.ice) {
     sfx('iceBeam', 250);
     p.ice = clock + attackStats('ice').cooldown;
-    coldWave(m.ice, angle(p, target), false);
-    if (p.evolved.ice) p.blizzard = clock + 0.26;
-  }
-  if (p.blizzard && p.blizzard <= clock) {
-    p.blizzard = 0;
-    coldWave(m.ice, clock, true);
+    coldWave(m.ice, angle(p, target));
   }
 }
 function paintExtras(g) {

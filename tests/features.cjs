@@ -264,8 +264,8 @@ async function checkCombat(a) {
               updateFire(1 / 90);
               project(1 / 90);
             }
-            // O sopro de 0,45 s se dissipa antes do alvo distante, inclusive no nível 8.
-            const short = key === 'dragon' && range === 220;
+            // O sopro expira e o gelo desacelera antes do alvo distante.
+            const short = (key === 'dragon' || key === 'ice') && range === 220;
             check((short ? e.hp === 1e5 : e.hp < 1e5) && p.angle === Math.PI, 'Mira ' + [i, key, rank, range]);
             count++;
           }

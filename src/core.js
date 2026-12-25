@@ -442,6 +442,7 @@ function project(dt) {
     }
     if (b.drift) updateDrift(b);
     if (b.arc) {
+      if (b.displayOnly) continue;
       if (b.age >= b.arc) {
         let radius = (b.radius ?? 50) * areaScale();
         hitProps(b.x, b.y, radius);

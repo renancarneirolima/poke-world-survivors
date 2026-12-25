@@ -157,8 +157,8 @@ assert.equal(skill(),'Ember')
 applyCard({evolve:true,key:'basic'});assert.equal(skill(),'Flamethrower')
 assert.equal(resultName('wisp'),'Inferno')
 en=[{x:80,y:0,hp:500,r:10},{x:-80,y:0,hp:500,r:10},{x:273,y:4,hp:500,r:10}]
-igniteJet(0,en[0])
-for(let i=0;i<62;i++){clock+=1/90;updateFire(1/90)}
+resetStreams(17);igniteJet(0,en[0])
+for(let i=0;i<62;i++){clock+=1/90;updateFire(1/90);tickActions()}
 assert(en[0].hp<500&&en[0].burning);assert.equal(en[1].hp,500)
 assert.equal(p.angle,Math.PI);assert.equal(p.jet,null);assert.equal(p.fires.length,1)
 clock+=2;updateFire(.01);assert.equal(p.fires.length,0)

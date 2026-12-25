@@ -1,60 +1,36 @@
-// O jato acompanha o parceiro. O chão queima no ponto escolhido ao lançar,
+// O jato parte da posição de lançamento. O chão queima no ponto escolhido ao lançar,
 // mesmo se o parceiro correr ou uma nova rajada começar antes da ignição.
 function igniteJet(a, enemy, s = attackStats('basic', p.moves.basic, true)) {
   const range = s.speed * 0.62 * shotScale;
   const pending = p.jet?.pending ?? [];
   const start = clock + 0.3;
+  const origin = { x: p.x, y: p.y - 6 };
   pending.push({
-    x: p.x + Math.cos(a) * range,
-    y: p.y + Math.sin(a) * range,
+    ...offsetAt(p, a, range),
     r: 14 * shotScale * s.area,
-    d: s.damage * 0.25,
+    s,
     until: start + s.duration,
     hit: start,
   });
-  p.jet = { a, enemy, t: 0, next: 0, duration: 0.64, reach: 0, s, range, pending };
+  p.jet = { a, origin, t: 0, duration: 0.64, reach: 0, width: 25 * s.area, s, range, pending };
+  for (let i = 0; i < s.amount; i++) {
+    const dir = a + (runRandom() - 0.5) * 0.28;
+    const speed = shotScale * s.speed * (0.9 + runRandom() * 0.2) * (1 + (p.projectileSpeed || 0));
+    earlyField('basic', 1, 'flame', origin, 8 * s.area, 0.75, (e, z) => moveImpact('basic', s, 1, e, z), {
+      delay: 0.05 * i,
+      motion: (z, t) => {
+        Object.assign(z, offsetAt(origin, dir, t * speed));
+        z.r = (8 + 20 * t) * s.area;
+        z.angle = dir + Math.PI / 2;
+      },
+    });
+  }
 }
 function updateFire(dt) {
   const jet = p.jet;
   if (jet) {
     jet.t += dt;
-    const s = jet.s;
-    if (hasPath('basic', 'guide')) {
-      if (!jet.enemy || jet.enemy.hp <= 0) jet.enemy = nearest(p);
-      if (jet.enemy) {
-        let delta = angle(p, jet.enemy) - jet.a;
-        jet.a += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)), -dt * 4.8, dt * 4.8);
-      }
-    }
-    let dx = Math.cos(jet.a),
-      dy = Math.sin(jet.a);
-    jet.reach = jet.range * Math.min(1, jet.t / 0.14);
-    jet.width = 25 * s.area;
-    if (jet.t >= jet.next && (jet.count || 0) < s.amount) {
-      jet.count = (jet.count || 0) + 1;
-      jet.next += 0.05;
-      if (hasPath('basic', 'trail'))
-        pathPatch('basic', { x: p.x + dx * jet.reach, y: p.y + dy * jet.reach }, s.damage, 1, 1, s);
-      for (let e of en) {
-        if (e.hp <= 0) continue;
-        const x = e.x - p.x,
-          y = e.y - p.y,
-          along = x * dx + y * dy,
-          side = Math.abs(x * dy - y * dx);
-        if (
-          along < -e.r ||
-          along > jet.reach + e.r ||
-          side > e.r + 7 + (jet.width * Math.max(0, along)) / jet.reach
-        )
-          continue;
-        damage(e, s.damage, 1);
-        inflict(e, 1, true);
-        if (hasPath('basic', 'split') && !jet.split) {
-          jet.split = true;
-          splitOnHit({ x: e.x, y: e.y, r: 0, angle: jet.a, k: 1, d: s.damage }, e);
-        }
-      }
-    }
+    jet.reach = jet.range * Math.min(1, jet.t / 0.62);
     while (jet.pending.length && clock >= jet.pending[0].hit) {
       const field = jet.pending.shift();
       p.fires.push(field);
@@ -63,13 +39,15 @@ function updateFire(dt) {
     if (jet.t >= jet.duration) p.jet = null;
   }
   p.fires = p.fires.filter((f) => clock < f.until);
-  for (let f of p.fires)
+  for (const f of p.fires)
     if (clock >= f.hit) {
       f.hit = clock + (f.blast ? 0.24 : 0.5);
-      for (let e of en)
+      for (const e of en)
         if (e.hp > 0 && dist(e, f) < f.r + e.r) {
-          damage(e, f.blast ? 18 + p.form * 3 : f.d, 1);
-          inflict(e, 1, true);
+          if (f.blast) {
+            damage(e, 18 + p.form * 3, 1);
+            inflict(e, 1, true);
+          } else moveImpact('basic', f.s, 1, e, f, 0.25, 1, 0);
         }
     }
 }
@@ -88,7 +66,7 @@ function paintFire(g) {
   let jet = p.jet;
   if (!jet || jet.reach < 12) return;
   g.save();
-  g.translate(Math.round(p.x), Math.round(p.y - 3));
+  g.translate(Math.round(jet.origin.x), Math.round(jet.origin.y));
   g.rotate(jet.a);
   const flow = clock * 11;
   for (let x = 12; x < jet.reach; x += 4) {
@@ -118,9 +96,9 @@ function paintFire(g) {
 // O limite vale por projétil. A fogueira causa dano em área separadamente.
 function fireWisp(w) {
   const { s, bonfire } = w;
-  const reach = 160 * unitScale;
+  if (bonfire) bonfireHits(w);
   const foe = nearest(w);
-  if (!foe || dist(w, foe) > reach) return;
+  if (!foe || dist(w, foe) > 160 * unitScale) return;
   w.cd = clock + (bonfire ? 0.45 : 0.6);
   const aim = angle(w, foe);
   for (let i = 0; i < s.amount; i++) {
@@ -128,10 +106,12 @@ function fireWisp(w) {
     const shot = attackShot(w, heading, bonfire ? 1 : 5, s, 4 * unitScale, 1, 'wisp');
     shot.len = 1.2;
   }
-  if (!bonfire) return;
-  for (const enemy of en)
-    if (enemy.hp > 0 && dist(w, enemy) < enemy.r + 30 * shotScale * s.area) {
-      pathHit('wisp', enemy, s.damage * 0.35, 1);
-      inflict(enemy, 1, true);
+}
+function bonfireHits(w) {
+  const hits = (w.hits ??= new WeakMap());
+  for (const e of en)
+    if (e.hp > 0 && !(hits.get(e) > clock) && dist(w, e) < e.r + 30 * shotScale * w.s.area) {
+      hits.set(e, clock + 0.5);
+      moveImpact('wisp', w.s, 1, e, w, 0.35, 1, 0);
     }
 }

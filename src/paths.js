@@ -138,7 +138,7 @@ function statPreview(key, s, up) {
     Perfuração: s.pierce,
     Velocidade: s.speed,
   };
-  if (s.status && !(up && key === 'basic' && starter % 3 === 1)) {
+  if (s.status) {
     row['Chance (%)'] = Math.min(1, s.chance) * 100;
     row['Estado (s)'] = s.time;
     if (s.status === 'burn' || s.status === 'poison')
@@ -430,10 +430,10 @@ function bounceShot(b) {
   if (!target) return false;
   b.bounces--;
   b.angle = angle(b, target);
-  const speed = Math.hypot(b.vx, b.vy);
+  const speed = Math.max(140 * unitScale, Math.hypot(b.vx, b.vy));
   b.vx = Math.cos(b.angle) * speed;
   b.vy = Math.sin(b.angle) * speed;
-  b.len = Math.max(b.len, b.age + radius / Math.max(1, speed) + 0.08);
+  b.len = Math.max(b.len, b.age + 1.2);
   b.target = target;
   return true;
 }

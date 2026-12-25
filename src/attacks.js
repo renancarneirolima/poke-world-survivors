@@ -1110,9 +1110,16 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
   stats.cooldown = Math.max(minimum, stats.cooldown * paceOf());
   stats.duration *= durationScale();
   if (stats.status) {
-    stats.chance = Math.min(1, stats.chance + (stats.statusChance || 0) + (p.crown || 0) * .06 + passiveStat('statusChance') + fusionStatusBonus());
+    stats.chance = Math.min(
+      1,
+      stats.chance +
+        (stats.statusChance || 0) +
+        (p.crown || 0) * 0.06 +
+        passiveStat('statusChance') +
+        fusionStatusBonus(),
+    );
     stats.time *= durationScale();
-    if (['burn','poison','seed'].includes(stats.status))
+    if (['burn', 'poison', 'seed'].includes(stats.status))
       stats.power *= 1 + (stats.statusDamage || 0) + passiveStat('statusDamage');
   }
   return stats;
@@ -1189,39 +1196,90 @@ function basicVolley(k, target, s, up, echo = false) {
   if (!echo) echoCast('basic', () => basicVolley(k, target, { ...s, damage: s.damage * 0.5 }, up, true));
   if (up) sfx(['whirl', 'heatWave', 'splash'][k], 250);
   const foe = target.hp > 0 ? target : nearest(p) || target;
-  const a = angle(p, foe);
-  const n = s.amount,
+  const a = angle(p, foe),
+    n = s.amount,
     wave = k === 2 ? {} : null;
-  function fire(j, rear = false) {
-    if (!p.moves.basic) return;
-    let dir = rear
-      ? shotAngle(a + Math.PI, j, n, k === 1 ? 0.2 : 0.45)
-      : k === 2
-        ? a + (runRandom() - 0.5) * 0.16
-        : shotAngle(a, j, n, k === 1 ? 0.2 : 0.45);
-    const shot = attackShot(p, dir, k, s, up ? 9 : [8, 6, 7][k]);
-    if (wave) shot.wave = wave;
-    if (k === 0) {
-      if (!up) shot.returnAt = 0.67;
-      shot.len = 2.2 * s.duration;
-    } else shot.len = k === 1 ? 1.6 : 0.9;
-    if (shot.seeking && !rear) shot.target = foe;
-    if (up) {
-      shot.ultimate = true;
-      shot.turn = j % 2 ? 1 : -1;
-      if (k === 2) {
-        shot.vx = Math.cos(dir) * 540;
-        shot.vy = Math.sin(dir) * 540;
-      }
+  const rear = hasPath('basic', 'rear');
+  if (up && k === 0) {
+    for (let i = 0; i < n; i++) {
+      const pair = Math.floor(i / 2),
+        heading = clock * 1.3 + pair * 0.55 + (i % 2) * Math.PI;
+      earlyOrb(
+        'basic',
+        0,
+        'leaf',
+        heading,
+        24,
+        s.speed / 70,
+        12 * s.area,
+        s.duration,
+        0.45,
+        (e, z) => moveImpact('basic', s, 0, e, z),
+        { spread: 144 * s.area, delay: pair * 0.06 },
+      );
     }
+    return;
   }
-  if (up && k === 1 && hasPath('basic', 'rear')) fire(0, true);
-  if (up && k === 1) return igniteJet(a, foe, s);
-  multiple(n, k === 2 ? 0.08 : 0, (i) => {
-    fire(i);
-    if (hasPath('basic', 'rear')) fire(i, true);
-  });
+  if (up && k === 2) {
+    const reach = 350 * s.area;
+    for (let i = 0; i < n; i++) {
+      const off = i - (n - 1) * 0.5,
+        dir = a + off * 0.16,
+        delay = i * 0.04;
+      const start = offsetAt(p, a + Math.PI / 2, off * 10),
+        end = offsetAt(start, dir, reach);
+      const hit = (e, z, mul) => {
+        pathHit('basic', e, s.damage * mul, 2, 2, false, z, s);
+        waterImpact(e, { wave, angle: dir }, s);
+      };
+      earlyBeam(
+        'basic',
+        2,
+        'drop',
+        start,
+        dir,
+        reach,
+        12 * s.area,
+        reach / 2200 + 0.3,
+        (e, z) => hit(e, z, 1),
+        { grow: 2200, delay },
+      );
+      earlyField('basic', 2, 'drop', end, 32 * s.area, 0.06, (e, z) => hit(e, z, 0.6), {
+        pool: true,
+        delay: delay + reach / 2200,
+      });
+    }
+    return;
+  }
+  function fire(j, back = false) {
+    if (!p.moves.basic) return;
+    const dir =
+      k === 2 && !back
+        ? a + (runRandom() - 0.5) * 0.16
+        : shotAngle(a + (back ? Math.PI : 0), j, n, k === 1 ? 0.2 : 0.45);
+    const b = attackShot(p, dir, k, s, [12, 8, 10][k]);
+    if (wave) b.wave = wave;
+    if (k === 0) b.returnAt = 0.67;
+    b.len = k === 0 ? 2.2 * s.duration : k === 1 ? 1.6 : 0.9;
+    if (b.seeking && !back) b.target = foe;
+  }
+  if (up && k === 1) {
+    if (rear) fire(0, true);
+    return igniteJet(a, foe, s);
+  }
+  castAs('basic', () =>
+    multiple(n, k === 2 ? 0.08 : 0, (i) => {
+      fire(i);
+      if (rear) fire(i, true);
+    }),
+  );
   burst(p.x + 17 * Math.cos(a), p.y + 17 * Math.sin(a), k, 6, 3);
+}
+function moveImpact(key, s, k, e, z, mul = 1, tag = k, force = s.knockback) {
+  const d = s.damage * mul;
+  pathHit(key, e, d, k, tag, false, z, s);
+  attackStatus(e, s, d);
+  knockBack(e, angle(z, e), force);
 }
 // Os pulsos externos saem depois do centro. A origem e a mira ficam no
 // ponto de disparo, mas o rugido acompanha o parceiro durante a esquiva.
@@ -1284,6 +1342,103 @@ function tickDragonRoar() {
     p.roar = null;
   }
 }
+function fireBallVolley(k, s) {
+  const up = p.evolved.ball;
+  const options = earlyTargets(Infinity, 340).filter((e) => inFieldView(e));
+  const origin = { x: p.x, y: p.y };
+  // O salto é definido no chute, antes que o primeiro impacto afaste os alvos.
+  function arc(start, spot, power, time, delay, radius, force) {
+    const launch = () => {
+      shoot(start, angle(start, spot), k, s.damage * power, dist(start, spot) / time, 10, 1, time);
+      const b = shots.at(-1);
+      b.displayOnly = true;
+      earlyField(
+        'ball',
+        k,
+        'orb',
+        spot,
+        radius * s.area,
+        0.1,
+        (e, z) => moveImpact('ball', s, k, e, z, power, k, force),
+        { delay: time, pool: true },
+      );
+      later(
+        time,
+        () => {
+          burst(spot.x, spot.y, k, radius * s.area, 18);
+          if (hasPath('ball', 'trail')) pathPatch('ball', spot, s.damage * power, k, k, s);
+        },
+        'ball',
+      );
+    };
+    if (delay) later(delay, launch, 'ball');
+    else castAs('ball', launch);
+  }
+  for (let i = 0; i < s.amount; i++) {
+    const foe = earlyAim(options) || offsetAt(origin, p.angle, 180);
+    const spot = { x: foe.x, y: foe.y },
+      delay = i * (up ? 0.15 : 0.12);
+    arc(origin, spot, 1, 0.45, delay, up ? 48 : 40, s.knockback);
+    if (up) {
+      later(
+        delay + 0.47,
+        () => {
+          const shard = { ...s, pierce: 2, knockback: 20, damage: s.damage * 0.4 };
+          for (let j = 0; j < 6; j++)
+            attackShot(spot, (j * TAU) / 6 + i * 0.5, k, shard, 10, k, 'ball').len = 0.6;
+        },
+        'ball',
+      );
+    } else {
+      const next = options
+        .filter((e) => e !== foe && dist(e, spot) < 180)
+        .sort((a, b) => dist(a, spot) - dist(b, spot) || a.uid - b.uid)[0];
+      const landing = next
+        ? { x: next.x, y: next.y }
+        : offsetAt(spot, angle(origin, spot), dist(origin, spot) * 0.4);
+      arc(spot, landing, 0.6, 0.3, delay + 0.45, 30, s.knockback * 0.7);
+    }
+  }
+}
+function wheelTrail(k, dt) {
+  const up = p.evolved.trail;
+  const gap = up ? 18 : 22;
+  const distance = p.lastTrail ? dist(p, p.lastTrail) : 0;
+  if (p.moving && (!p.lastTrail || distance >= gap)) {
+    const s = attackStats('trail');
+    p.lastTrail = { x: p.x, y: p.y };
+    zones.push({ ...p.lastTrail, life: s.duration, k, cd: 0, s, r: (up ? 22 : 18) * s.area });
+    if (up) {
+      p.flameSteps = (p.flameSteps || 0) + distance;
+      if (p.flameSteps >= 300) {
+        p.flameSteps %= 300;
+        earlyRing('trail', k, 8, 100 * s.area, 0.22, (e, z) => moveImpact('trail', s, k, e, z), {
+          fixed: true,
+        });
+      }
+    }
+  }
+  if (up && p.moving) {
+    const s = zones.at(-1)?.s || attackStats('trail');
+    if (!(p.wheelAura > clock)) {
+      p.wheelAura = clock + 0.3;
+      earlyRing('trail', k, 30 * s.area, 30 * s.area, 0.3, (e, z) => moveImpact('trail', s, k, e, z));
+    }
+  }
+  for (const z of zones) {
+    z.life -= dt;
+    z.cd -= dt;
+    if (z.life <= 0 || z.cd > 0) continue;
+    z.cd = up ? 0.35 : 0.4;
+    hitProps(z.x, z.y, z.r);
+    for (const e of en)
+      if (e.hp > 0 && dist(e, z) < e.r + z.r && !(e.hot > clock)) {
+        moveImpact('trail', z.s, z.k, e, z);
+        e.hot = clock + z.cd - 0.01;
+      }
+  }
+  zones = zones.filter((z) => z.life > 0);
+}
 function auto(target, dt) {
   const k = starter % 3,
     m = p.moves;
@@ -1291,107 +1446,121 @@ function auto(target, dt) {
     const s = attackStats('basic'),
       up = !!p.evolved.basic;
     p.cd = s.cooldown;
-    attack(p, angle(p, target), p.cd, () => basicVolley(k, target, s, up));
+    attack(p, angle(p, target), p.cd, () => basicVolley(k, target, s, up), 'basic');
   }
   tickPatches();
   runTechniques(target);
   updateFire(dt);
   extraAttacks(dt, target);
-  if (m.dragon && target && p.dragon <= 0) dragonBreath(target);
+  if (m.dragon && target && p.dragon <= 0) castAs('dragon', () => dragonBreath(target));
   if (p.roar) tickDragonRoar();
   if (m.ball && target && p.ball <= 0) {
     const s = attackStats('ball');
-    if (opening() === 'ball' && !p.cast) attack(p, angle(p, target), s.cooldown, () => {});
+    if (opening() === 'ball' && !p.cast) attack(p, angle(p, target), s.cooldown, () => {}, 'ball');
     sfx('kick', 200);
     p.ball = s.cooldown;
-    const toss = (power) =>
-      multiple(s.amount, 0.12, () => {
-        if (!p.moves.ball) return;
-        const choices = nearby(Infinity, p, 170 * shotScale);
-        const foe = choices[Math.floor(runRandom() * choices.length)] || nearest(p);
-        if (!foe) return;
-        const dir = angle(p, foe);
-        shoot(p, dir, k, power, Math.max(0, dist(p, foe) - 12) / 0.45, 10, 1, 0.45);
-        const b = shots.at(-1);
-        b.radius = (20 * shotScale * s.area) / areaScale();
-        b.scatter = p.evolved.ball;
-        b.knockback = s.knockback;
-        b.ballStats = s;
-      });
-    toss(s.damage);
-    echoCast('ball', () => toss(s.damage * 0.5));
+    fireBallVolley(k, s);
+    echoCast('ball', () => fireBallVolley(k, { ...s, damage: s.damage * 0.5 }));
   }
-  if (m.trail && p.moving && (!p.lastTrail || dist(p, p.lastTrail) >= 11 * shotScale)) {
-    const s = attackStats('trail');
-    p.lastTrail = { x: p.x, y: p.y };
-    zones.push({
-      ...p.lastTrail,
-      life: s.duration,
-      k,
-      cd: 0,
-      s,
-      r: 9 * shotScale * s.area,
-    });
-  }
-  for (const z of zones) {
-    z.life -= dt;
-    z.cd -= dt;
-    if (z.life <= 0 && p.evolved.trail) explode(z.x, z.y, 37 * z.s.area, z.s.damage, z.k);
-    if (z.cd > 0) continue;
-    z.cd = 0.4;
-    hitProps(z.x, z.y, z.r);
-    for (const e of en)
-      if (e.hp > 0 && dist(e, z) < e.r + z.r && !(e.hot > clock)) {
-        pathHit('trail', e, z.s.damage, z.k, z.k, false, z, z);
-        attackStatus(e, z.s, z.s.damage);
-        e.hot = clock + 0.39;
-      }
-  }
-  zones = zones.filter((z) => z.life > 0);
+  if (m.trail) wheelTrail(k, dt);
   if (m.orbit) orbitHits(k);
 }
+function fireBlastStar(s) {
+  const targets = earlyTargets(s.amount, 460);
+  for (let i = 0; i < s.amount; i++) {
+    const center = targets[i] || offsetAt(p, p.angle + (runRandom() - 0.5) * 2, 160);
+    const delay = 0.42 + i * 0.12;
+    earlyDrop('orbit', 1, 'flame', center, 44 * s.area, delay, (e, z) => moveImpact('orbit', s, 1, e, z));
+    for (let arm = 0; arm < 5; arm++)
+      for (let j = 1; j <= 2; j++) {
+        const at = offsetAt(center, (arm * TAU) / 5 - Math.PI / 2, 30 * s.area * j);
+        at.y = center.y + (at.y - center.y) * 0.8;
+        earlyField(
+          'orbit',
+          1,
+          'flame',
+          at,
+          16 * s.area,
+          s.duration - 0.035 * j,
+          (e, z) => moveImpact('orbit', s, 1, e, z, 0.5),
+          { delay: delay + 0.035 * j, interval: 0.5, pool: true },
+        );
+      }
+  }
+}
+function surfWaves(s) {
+  for (let i = 0; i < s.amount; i++) {
+    const dir = p.angle + (i * TAU) / s.amount;
+    // A frente curva usa sete discos que compartilham uma lista de colisões.
+    const hits = new WeakMap();
+    for (let j = -3; j <= 3; j++) {
+      const off = j / 6;
+      const side = offsetAt(p, dir + Math.PI / 2, off * 208 * s.area);
+      const start = offsetAt(side, dir, 20 + 18 * s.area * (1 - 4 * off * off));
+      start.y -= 12;
+      earlyField(
+        'orbit',
+        2,
+        'drop',
+        start,
+        26 * s.area,
+        s.duration,
+        (e, z) => moveImpact('orbit', s, 2, e, z),
+        {
+          delay: i * 0.1,
+          hits,
+          pool: true,
+          motion: (z, t) => Object.assign(z, offsetAt(start, dir, t * 460)),
+        },
+      );
+    }
+  }
+}
 function orbitHits(k) {
-  if (!p.orbitState || clock >= p.orbitState.until) {
+  const up = !!p.evolved.orbit;
+  if (!p.orbitState || p.orbitState.up !== up || clock >= p.orbitState.until) {
     const s = attackStats('orbit');
-    const state = (p.orbitState = { ...s, until: clock + s.cooldown, active: clock + s.duration });
+    const state = (p.orbitState = {
+      ...s,
+      up,
+      until: clock + s.cooldown,
+      active: clock + s.duration,
+      hits: [],
+    });
+    if (up) return k === 2 ? surfWaves(s) : fireBlastStar(s);
     echoCast('orbit', () => {
       state.echoEnd = clock + s.duration;
     });
   }
+  if (up) return;
   const s = p.orbitState;
-  const radius = orbitRadius();
   if (k === 2) {
-    hitProps(p.x, p.y, radius);
+    const r = orbitRadius();
+    hitProps(p.x, p.y, r);
     for (const e of en)
-      if (e.hp > 0 && dist(e, p) < radius + e.r && !(e.lastOrb > clock)) {
+      if (e.hp > 0 && dist(e, p) < r + e.r && !(e.lastOrb > clock)) {
         e.lastOrb = clock + s.cooldown;
-        pathHit('orbit', e, s.damage, k, k, false, p, s);
-        knockBack(e, angle(p, e), s.knockback);
-        attackStatus(e, s, s.damage);
+        moveImpact('orbit', s, k, e, p);
       }
     return;
   }
   for (let j = 0; j < orbCount(); j++) {
-    const a = orbAngle(j),
-      radius = orbitRadius(j),
-      copy = j >= s.amount && !outerOrb(j),
-      pos = { x: p.x + radius * Math.cos(a), y: p.y + radius * Math.sin(a) };
-    const d = copy ? s.damage * 0.5 : s.damage;
-    if (hasPath('orbit', 'trail')) pathPatch('orbit', pos, d, k, k, s);
-    hitProps(pos.x, pos.y, 11 * s.area);
-    const timer = j >= s.amount ? 'lastOrbCopy' : 'lastOrb';
-    for (let e of en)
-      if (e.hp > 0 && dist(e, pos) < e.r + 11 * s.area && !(e[timer] > clock)) {
-        e[timer] = clock + 0.45;
-        pathHit('orbit', e, d, k, k, false, pos, s);
-        knockBack(e, angle(p, e), s.knockback);
-        attackStatus(e, s, d);
+    const pos = offsetAt(p, orbAngle(j), orbitRadius(j));
+    const mul = j >= s.amount && !outerOrb(j) ? 0.5 : 1;
+    const hits = (s.hits[j] ??= new WeakMap());
+    const radius = 14 * s.area;
+    if (hasPath('orbit', 'trail')) pathPatch('orbit', pos, s.damage * mul, k, k, s);
+    hitProps(pos.x, pos.y, radius);
+    for (const e of en)
+      if (e.hp > 0 && dist(e, pos) < e.r + radius && !(hits.get(e) > clock)) {
+        hits.set(e, clock + 0.45);
+        moveImpact('orbit', s, k, e, pos, mul);
       }
   }
 }
 function orbCount() {
   const s = p.orbitState;
-  if (!s) return 0;
+  if (!s || s.up) return 0;
   if (starter % 3 === 2) return Math.max(2, s.amount);
   if (s.active <= clock) return 0;
   return s.amount * (1 + Number(hasPath('orbit', 'twin')) + Number(s.echoEnd > clock));
@@ -1409,17 +1578,38 @@ function orbAngle(j) {
   );
 }
 function orbitRadius(j = 0) {
-  const r = 57 * (p.orbitState?.area || 1) + (p.evolved.orbit ? 26 + 25 * Math.sin(clock * 3) : 0);
+  const r = (starter % 3 === 2 ? 68 : 72) * (p.orbitState?.area || 1);
   return r * (outerOrb(j) ? 1.65 : 1);
 }
-
-function coldWave(rank, offset, enhanced) {
+function coldWave(rank, offset) {
   const s = attackStats('ice', rank);
+  if (p.evolved.ice) {
+    const options = earlyTargets(Infinity, 300).filter((e) => inFieldView(e));
+    for (let i = 0; i < s.amount; i++) {
+      const target = earlyAim(options) || offsetAt(p, runRandom() * TAU, runRandom() * 300);
+      const spot = { x: target.x + (runRandom() - 0.5) * 24, y: target.y + (runRandom() - 0.5) * 16 };
+      const delay = 0.38 + i * 0.07;
+      earlyDrop('ice', 2, 'star', spot, 26 * s.area, delay, (e, z) => moveImpact('ice', s, 2, e, z, 1, 9));
+      earlyField(
+        'ice',
+        2,
+        'star',
+        spot,
+        14 * s.area,
+        s.duration - 0.12,
+        (e, z) => moveImpact('ice', s, 2, e, z, 0.35, 9, 0),
+        { delay: delay + 0.12, pool: true, interval: 0.6 },
+      );
+    }
+    return;
+  }
   const n = s.amount * (hasPath('ice', 'rear') ? 2 : 1);
   for (let i = 0; i < n; i++) {
     const dir = shotAngle(offset + (i >= s.amount ? Math.PI : 0), i % s.amount, s.amount, 0.32);
-    const b = attackShot(p, dir, 2, { ...s, speed: s.speed || 180 }, 5, 9, 'ice');
-    b.freeze = enhanced ? 2 : 1;
+    const b = attackShot(p, dir, 2, s, 10, 9, 'ice');
+    b.drag = 3.4;
+    b.repeat = 0.5;
     b.len = s.duration;
+    b.nextHits ??= new Map();
   }
 }

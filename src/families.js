@@ -126,7 +126,11 @@ function endMove(key) {
   if (p.siphons) delete p.siphons[key];
   if (key === 'orbit') p.orbitState = null;
   if (key === 'wisp') wisps = [];
-  if (key === 'trail') zones = [];
+  if (key === 'trail') {
+    zones = [];
+    p.lastTrail = null;
+    p.flameSteps = p.wheelAura = 0;
+  }
   if (key === 'basic') {
     p.jet = null;
     p.fires = [];

@@ -232,6 +232,8 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
     if (!weather) {
       if (p.thornsUntil > clock) {
+        p.inv = 0.4;
+        burst(p.x, p.y - p.r, 0, 20, 5);
         if (attacker) p.retaliate?.(attacker);
         return;
       }

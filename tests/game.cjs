@@ -1565,12 +1565,13 @@ console.log('OK · alvos em fila de Needle Arm e Electro Ball, área de Brine e 
 run(`
 function motion(){return null}
 difficulty=0;clock=1;resetTension()
+function burst(){}
 const e={x:18,y:0,r:10,hp:100,contact:6},hits=[]
 p={x:0,y:0,r:12,hp:90,max:90,inv:0,buffs:{},thornsUntil:3,retaliate:who=>hits.push(who)}
 damage(p,5,1,false,false,'Disparo');assert.equal(hits.length,0)
 p.inv=0;basicHit(e);assert.equal(hits.length,1);assert.equal(hits[0],e)
-assert.equal(p.hp,90);assert.equal(p.inv,0)
-p.inv=.2;e.x=17;basicHit(e);assert.equal(hits.length,1)
+assert.equal(p.hp,90);assert.equal(p.inv,.4)
+e.x=17;basicHit(e);assert.equal(hits.length,1)
 p.inv=0;clock=3;e.x=17;basicHit(e);assert.equal(hits.length,1);assert.equal(p.hp,84)
 `);
 console.log('OK · a carapaça bloqueia impactos e só revida ataques de contato');

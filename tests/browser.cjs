@@ -72,6 +72,24 @@ const pw = require('playwright-core'),
         throw Error('Desproporção nos cartões ' + [Math.max(...areas), Math.min(...areas)]);
     });
     console.log('OK · escala das 27 silhuetas em repouso e caminhada');
+    await a.evaluate(() => {
+      const g = cv(30).getContext('2d', { willReadFrequently: true });
+      const colors = new Set();
+      for (const [value, tier] of [[1, 0], [2, 0], [3, 1], [9, 1], [10, 2], [39, 2], [40, 3], [250, 3]]) {
+        const drop = { x: 15, y: 15, value, pull: true };
+        g.clearRect(0, 0, 30, 30);
+        paintXp(g, drop);
+        const pixels = g.getImageData(0, 0, 30, 30).data;
+        const data = (x, y) => pixels.slice(4 * (30 * y + x), 4 * (30 * y + x + 1));
+        const center = data(15, 15).join();
+        colors.add(center);
+        if (colors.size !== tier + 1 || data(6, 13)[3] !== 255 || data(23, 13)[3] !== 255)
+          throw Error('Cor ou largura do doce de ' + value + ' XP');
+        if (data(15, 8)[3] !== 255 || data(15, 21)[3] !== 255 || data(15, 23)[3] !== 0)
+          throw Error('Altura ou sombra durante a coleta');
+      }
+    });
+    console.log('OK · quatro cores de XP, contorno de 18 × 14 e coleta sem sombra');
     const ok = (value, msg) => {
       if (!value) throw Error(msg);
     };

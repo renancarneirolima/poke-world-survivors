@@ -224,6 +224,52 @@ function stamp(g, name, k, x, y, size, angle = 0) {
     g.restore();
   } else g.drawImage(art(name, k), Math.round(x - size / 2), Math.round(y - size / 2), size, size);
 }
+// Um pixel da arte ocupa duas unidades do mapa. Os quatro quadros por cor
+// incluem a sombra fixa no chão e uma versão sem sombra para a coleta.
+const candyPixels = [
+  '   aaa   ',
+  'aaadcdaaa',
+  'adbdecbda',
+  ' abcccba ',
+  'acbcdcbca',
+  'aaabbbaaa',
+  '   aaa   ',
+];
+const candyColors = [
+  '12152a 193caa 3485ff 87dfff ffffff',
+  '101b24 127137 32cf60 95ff9e ffffff',
+  '23132a b73911 ff7418 ffd56a ffffff',
+  '1a1030 6b20ab b250f6 f39dff ffffff',
+].map(ramp);
+const candyFrames = [];
+function xpCandy(tier, pose) {
+  const key = tier * 4 + pose;
+  if (candyFrames[key]) return candyFrames[key];
+  const s = unitScale,
+    c = cv(9 * s, (pose === 3 ? 9 : 10) * s),
+    g = c.getContext('2d');
+  const top = pose === 3 ? 1 : pose;
+  if (pose !== 3) {
+    rect(g, 1.5 * s, 8 * s, 6 * s, s, '#12203559');
+    rect(g, 2.5 * s, 9 * s, 4 * s, s, '#1220353d');
+  }
+  candyPixels.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === ' ') continue;
+      rect(g, x * s, (y + top) * s, s, s, candyColors[tier][row.charCodeAt(x) - 97]);
+    }
+  });
+  candyFrames[key] = c;
+  return c;
+}
+function paintXp(g, drop) {
+  const tier = drop.value >= 40 ? 3 : drop.value >= 10 ? 2 : drop.value >= 3 ? 1 : 0;
+  const pose = drop.pull ? 3 : 1 + Math.round(1.2 * Math.sin(clock * 4 + drop.x * 0.31 + drop.y * 0.17));
+  const sprite = xpCandy(tier, pose);
+  const offset = sprite.width / 2;
+  g.drawImage(sprite, Math.round(drop.x - offset), Math.round(drop.y - offset));
+}
+
 function burst(x, y, k, r = 14, count = 8) {
   rings.push({ x, y, k, r, age: 0, len: r > 36 ? 0.36 : 0.19 });
   for (let i = 0; i < count; i++) {

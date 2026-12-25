@@ -214,10 +214,14 @@ function playfield(g) {
   const leftBound = l;
   for (let l of loot) {
     if (l.x < -24 + leftBound || l.y < u - 24 || l.x > leftBound + W + 24 || l.y > u + H + 24) continue;
+    if (l.kind === 0) {
+      paintXp(g, l);
+      continue;
+    }
     let y = l.y + Math.sin(clock * 5 + l.x) * 1.6;
     if (l.value > 1) glow(g, l.x, y, 20, 2, 0.85);
     oval(g, l.x, l.y + 5, 6, 2, '#1a2b454a');
-    stamp(g, ['gem', 'heart', 'star'][l.kind], [2, 4, 6][l.kind], l.x, y, l.kind ? 18 : l.value > 1 ? 16 : 10);
+    stamp(g, l.kind === 1 ? 'heart' : 'star', l.kind === 1 ? 4 : 6, l.x, y, 18);
   }
   if (!p.training) {
     paintField(g);

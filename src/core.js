@@ -691,6 +691,7 @@ function step(dt) {
   tickEquipment(dt);
   tickPassive(dt);
   stepMotion(dt);
+  if (p.buddy) followPartner(dt);
   tickActions();
   tickPose(p, dt);
   schedule(dt);

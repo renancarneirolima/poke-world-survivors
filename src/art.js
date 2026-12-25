@@ -279,6 +279,11 @@ function paintXp(g, drop) {
 }
 
 function burst(x, y, k, r = 14, count = 8) {
+  if (lightEffects()) {
+    // A explosão continua visível, mesmo com o orçamento de faíscas cheio.
+    if (rings.length >= 40 && r < 36) return;
+    count = Math.min(128 - sparks.length, Math.ceil(count * 0.55));
+  }
   rings.push({ x, y, k, r, age: 0, len: r > 36 ? 0.36 : 0.19 });
   for (let i = 0; i < count; i++) {
     let a = fxRandom() * TAU,
@@ -343,7 +348,13 @@ function paintFX(g) {
     rect(g, s.x, s.y, s.w * (1 - f) + 1, s.w * (1 - f) + 1, tones[s.k][4 - Math.floor(f * 4)]);
   }
   g.globalAlpha = 1;
-  for (let n of numbers) {
+  // Prioridade aos PV do parceiro, à cura e aos itens. Preserva a
+  // contabilização de dano dos alvos mesmo com muitos impactos na tela.
+  let remaining = lightEffects() ? 28 : Infinity;
+  for (let i = numbers.length - 1; i >= 0; i--) {
+    const n = numbers[i];
+    if (remaining !== Infinity && ['hit', 'status', 'burst', 'ward'].includes(n.category) && --remaining < 0)
+      continue;
     let f = n.age / n.len;
     g.globalAlpha = Math.min(1, (1 - f) * 3);
     label(

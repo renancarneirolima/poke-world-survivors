@@ -41,7 +41,7 @@ files.push(
   'galar-paldea',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
-files.push('events', 'missions', 'secret', 'journal');
+files.push('events', 'missions', 'secret', 'journal', 'mobile');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });

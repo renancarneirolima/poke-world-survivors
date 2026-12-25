@@ -171,6 +171,25 @@ function rankText(card) {
   if (gain === 2) return 'RARA · +2 NV.';
   return levelOf(key) ? 'Nv. ' + (levelOf(key) + gain) + ' / ' + capFor(key) : 'NOVO!';
 }
+function skipChoice() {
+  if (mode !== 'pick' || !p.skips || offer.branch || offer.initial || offer.prize) return;
+  recordAction('skipChoice');
+  p.skips--;
+  resume();
+  advanceLevel();
+}
+function canRemoveMove(key) {
+  return (
+    clock >= 600 && key !== opening() && key !== 'fusion' && p.moves[key] && Object.keys(p.moves).length > 1
+  );
+}
+function removeMove(key) {
+  if (mode !== 'pause' || !canRemoveMove(key)) return;
+  recordAction('removeMove', key);
+  forget(key);
+  resume();
+  hold();
+}
 function renderOffer() {
   mode = 'pick';
   chosen = 0;
@@ -235,6 +254,9 @@ function renderOffer() {
       (offer.ball ? '<button onclick="passBall()">Esc · Deixar passar</button>' : '') +
       (p.banishes && !offer.initial && !offer.prize
         ? '<button class="redraw" id="banish" onclick="banishCard()"></button>'
+        : '') +
+      (p.skips && !offer.initial && !offer.prize
+        ? '<button class="redraw" onclick="skipChoice()">Pular (' + p.skips + ')</button>'
         : '') +
       (p.rerolls && !offer.initial && !offer.prize
         ? '<button class="redraw" onclick="reroll()">R · Trocar cartas (' + p.rerolls + ')</button>'
@@ -312,6 +334,17 @@ function evolution() {
 function panel(title, body, cls = '') {
   ui.className = 'overlay';
   ui.innerHTML = '<section class="panel ' + cls + '"><h2>' + title + '</h2>' + body + '</section>';
+  // Um toque que terminou o movimento não deve aceitar uma carta recém-aberta.
+  if (mode === 'passive' || (mode === 'pick' && offer.ball)) {
+    const releasedAt = performance.now() + 650;
+    ui.firstElementChild.addEventListener(
+      'click',
+      (event) => {
+        if (event.pointerType === 'touch' && performance.now() < releasedAt) event.stopPropagation();
+      },
+      true,
+    );
+  }
   pause.hidden = true;
   stick = null;
   ui.scrollTop = 0;
@@ -356,7 +389,11 @@ function buildRow(key) {
     detail +
     '</small>' +
     (choices.length ? '<small>' + choices.join(' · ') + '</small>' : '') +
-    '</div></div>'
+    '</div>' +
+    (canRemoveMove(key)
+      ? `<button class="move-out" onclick="if(this.dataset.armed)removeMove('${key}');else{this.dataset.armed=1;this.innerText='Confirmar'}">Esquecer</button>`
+      : '') +
+    '</div>'
   );
 }
 function hold() {
@@ -423,7 +460,7 @@ function confirmExit() {
   mode = 'leave';
   panel(
     'Encerrar a partida?',
-    '<p>O recorde de tempo fica salvo. Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();journalEnd(false);camp.finish(false);menu()">Encerrar</button>',
+    '<p>O recorde de tempo fica salvo. Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();finishTape(false);journalEnd(false);camp.finish(false);menu()">Encerrar</button>',
   );
 }
 function saveBest() {
@@ -473,14 +510,22 @@ function end(won) {
       '</b></span></div><div class="moves">' +
       Object.keys(p.moves).map(slot).join('') +
       '</div>' +
-      (deposit ? '<p>Base · +₽ ' + deposit.pay + ' · ' + deposit.captures + ' novas capturas · ' + deposit.ready + ' missões prontas</p>' : '') +
+      (deposit
+        ? '<p>Base · +₽ ' +
+          deposit.pay +
+          ' · ' +
+          deposit.captures +
+          ' novas capturas · ' +
+          deposit.ready +
+          ' missões prontas</p>'
+        : '') +
       (won
         ? '<p>Continue com seus golpes e itens. Arceus chega a partir de 20:00.</p><button class="go" onclick="continueEndless()">Modo sem fim ▶</button>'
         : lastHits() +
           '<p>Melhor tempo · ' +
           fmt(record) +
           '</p><button class="go" onclick="begin()">Tentar de novo ▶</button>') +
-      '<p><button onclick="startPlayback()">Assistir replay</button> <button onclick="begin(mapSeed)">Repetir semente ' +
+      '<p><button onclick="openCamp()">Base</button> <button onclick="startPlayback()">Assistir replay</button> <button onclick="begin(mapSeed)">Repetir semente ' +
       mapSeed +
       '</button> <button onclick="menu()">Escolher parceiro</button></p>',
   );
@@ -493,7 +538,7 @@ function menu() {
   keys = {};
   ui.className = 'menu';
   ui.innerHTML =
-    '<header><div class="brand">POKÉ WORLD<span>S U R V I V O R S</span></div><h1>Escolha seu parceiro</h1><aside><button class="reel journal-menu" title="Diário e Pokédex (J)" onclick="openJournal()">Diário</button><button class="reel learn" title="Golpes e evoluções" aria-label="Golpes e evoluções" onclick="learnGuide()">Golpes</button><button class="reel" title="Ver animações do parceiro" onclick="demoForm=0;demoAction=&quot;Walk&quot;;demo()">Animações</button><button title="Animações e créditos" aria-label="Animações e créditos" onclick="imports()">⚙</button><button aria-label="Como jogar" title="Como jogar" onclick="guide()">?</button></aside></header><section class="scroll"><div class="regions">' +
+    '<header><div class="brand">POKÉ WORLD<span>S U R V I V O R S</span></div><h1>Escolha seu parceiro</h1><aside><button class="reel journal-menu" title="Diário e Pokédex (J)" onclick="openJournal()">Diário</button><button class="reel learn" title="Golpes e evoluções" aria-label="Golpes e evoluções" onclick="learnGuide()">Golpes</button><button class="reel camp-entry" title="Base e melhorias (B)" onclick="openCamp()">Base</button><button title="Animações e créditos" aria-label="Animações e créditos" onclick="imports()">⚙</button><button aria-label="Como jogar" title="Como jogar" onclick="guide()">?</button></aside></header><section class="scroll"><div class="regions">' +
     regions
       .map(
         (name, j) =>
@@ -643,6 +688,10 @@ function keydown(e) {
     if (e.key === 'Escape') menu();
     return;
   }
+  if (mode === 'mobile' || mode === 'camp') {
+    if (e.key === 'Escape') mode === 'mobile' ? openCamp(4) : menu();
+    return;
+  }
   if (mode === 'journal') {
     if (e.key === 'Escape') menu();
     return;
@@ -663,6 +712,7 @@ function keydown(e) {
   }
   let cols = innerWidth <= 640 ? 3 : innerWidth <= 920 ? 6 : 9;
   if (mode === 'menu') {
+    if (k === 'b') openCamp();
     if (k === 'j') openJournal();
     if (k === 't') openTraining();
     if (k === 'v') demo();
@@ -712,7 +762,7 @@ world.onpointerdown = (e) => {
   const bounds = world.getBoundingClientRect();
   let x = ((e.clientX - bounds.left) * W) / bounds.width,
     y = ((e.clientY - bounds.top) * H) / bounds.height;
-  const fx = x - (touchSkill?.left || 0),
+  const fx = x - (touchSkill?.panelX || 0),
     fy = y + (touchSkill?.bottom || 0);
   if (p.fusionAvailable && !p.fusion && fx >= 121 && fx <= 190 && fy >= H - 95 && fy <= H - 67)
     return openFusions();
@@ -724,11 +774,18 @@ world.onpointerdown = (e) => {
   )
     return superMove();
   if (stick?.id != null) return;
+  const anchor = e.pointerType === 'touch' && touchSkill?.anchor;
+  if (anchor && x > W / 2 !== touchSkill.stickRight) return;
   world.setPointerCapture(e.pointerId);
   stick = { x, y, dx: 0, dy: 0, id: e.pointerId };
   if (touchSkill && e.pointerType === 'touch') {
     stick.unit = W / bounds.width;
     stick.strength = 0;
+    if (anchor) {
+      stick.x = anchor.x;
+      stick.y = anchor.y;
+      world.onpointermove(e);
+    }
   }
 };
 world.onpointermove = (e) => {
@@ -742,6 +799,9 @@ world.onpointermove = (e) => {
     }
   }
 };
-world.onlostpointercapture = (e) => {
-  if (stick?.id === e.pointerId) stick = null;
-};
+world.onpointerup =
+  world.onpointercancel =
+  world.onlostpointercapture =
+    (e) => {
+      if (stick?.id === e.pointerId) stick = null;
+    };

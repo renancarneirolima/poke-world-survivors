@@ -80,7 +80,8 @@ function refreshField() {
   if (fieldArea === tag) return;
   fieldArea = tag;
   fieldPoints = [];
-  for (let y = j - 2; y <= j + 2; y++) for (let x = i - 2; x <= i + 2; x++) fieldPoints.push(...district(x, y));
+  for (let y = j - 2; y <= j + 2; y++)
+    for (let x = i - 2; x <= i + 2; x++) fieldPoints.push(...district(x, y));
 }
 function landmarkSpace(x, y) {
   const points = district(Math.round(x / districtSize), Math.round(y / districtSize));
@@ -122,9 +123,13 @@ function gift(kind, value) {
     if (p.expedition) p.expedition.coins += coins;
     p.coins += coins;
     if (p.coins >= 250) {
-      p.coins -= 250;
-      p.rerolls++;
-      say('₽ 250 · +1 troca de cartas', 1.7);
+      const rewards = Math.floor(p.coins / 250);
+      p.coins %= 250;
+      p.rerolls += rewards;
+      say(
+        '₽ ' + 250 * rewards + ' · +' + rewards + (rewards === 1 ? ' troca' : ' trocas') + ' de cartas',
+        1.7,
+      );
     }
     popNumber(p, 'coins', coins, '#ffec6e', '+₽ ');
     return;

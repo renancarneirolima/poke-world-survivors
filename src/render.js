@@ -1,4 +1,4 @@
-// No celular em paisagem o controle do especial fica sob o polegar direito.
+// No celular deitado, o especial fica do lado oposto ao direcional.
 // A mesma geometria é usada para desenhar o botão e reconhecer o segundo toque.
 function fitTouchControl(cssScale) {
   if (!window.matchMedia('(pointer: coarse) and (orientation: landscape)').matches || innerHeight > 600) {
@@ -10,13 +10,26 @@ function fitTouchControl(cssScale) {
   const bottom = parseFloat(safe.getPropertyValue('--safe-bottom')) || 0;
   const r = clamp(innerHeight * 0.084, 28, 39);
   const left = parseFloat(safe.getPropertyValue('--safe-left')) || 0;
+  const stickRight = mobilePrefs.hand === 1;
+  const handInset = stickRight ? right : left;
+  const edge = (stickRight ? left : right) + (mobilePrefs.skill === 2 ? 3.4 : 2) * r;
+  const high = mobilePrefs.skill === 1;
   touchSkill = {
+    stickRight,
+    panelX: stickRight ? W - right / cssScale - 184 : left / cssScale,
+    anchor: mobilePrefs.stick
+      ? {
+          x: stickRight ? W - (handInset + 82) / cssScale : (handInset + 82) / cssScale,
+          y: H - (bottom + 46) / cssScale - 98,
+          unit: 1 / cssScale,
+        }
+      : null,
     left: left / cssScale,
     right: right / cssScale,
     bottom: bottom / cssScale,
     radarY: Math.max(61, 56 / cssScale),
-    x: W - (right + 2 * r) / cssScale,
-    y: H - (bottom + 1.85 * r) / cssScale,
+    x: stickRight ? edge / cssScale : W - edge / cssScale,
+    y: H - (bottom + (high ? 3.4 : 1.85) * r) / cssScale,
     r: r / cssScale,
   };
 }
@@ -126,7 +139,7 @@ function hud(g) {
     W < 375 ? 20 : sm ? 26 : 31,
     4,
   );
-  let cx = W - (touchSkill ? Math.max(85, W - touchSkill.x + 23) : W < 375 ? 53 : 75);
+  let cx = W - (touchSkill ? touchSkill.right + Math.max(85, 2 * touchSkill.r + 23) : W < 375 ? 53 : 75);
   stamp(g, 'star', 6, cx - 31, 26, 16);
   label(g, kills, cx, 26, 'white', 18);
   label(g, endless ? 'Sem fim' : modes[difficulty], cx - 10, 45, '#ffe289', 16);
@@ -154,7 +167,7 @@ function hud(g) {
     else label(g, endless ? 'Sem fim' : 'Meta 15:00', W / 2, sm ? 73 : 50, '#f1f3ff', 14, 2);
   }
   g.save();
-  g.translate(touchSkill?.left || 0, -(touchSkill?.bottom || 0));
+  g.translate(touchSkill?.panelX || 0, -(touchSkill?.bottom || 0));
   let y = H - 61,
     hp = clamp(p.hp / p.max, 0, 1);
   hudBox(g, 9, y, 166, 51, 8, '#293150ee');
@@ -167,15 +180,24 @@ function hud(g) {
   rect(g, 76, y + 23, 92, 7, '#151b31');
   rect(g, 77, y + 24, 90 * hp, 5, hp > 0.5 ? '#5fd85d' : hp > 0.25 ? '#f1bb2d' : '#f64d44');
   label(g, Math.max(0, Math.ceil(p.hp)) + ' / ' + p.max, 59, y + 41, 'white', 15, 1, 'left');
+  g.save();
+  if (touchSkill?.anchor) g.translate(touchSkill.stickRight ? -118 : 169, 0);
   buffHud(g);
+  g.restore();
   paintPassive(g, 9, H - 61);
   g.restore();
-  drawRadar(g);
+  drawRadar(g, false, true);
   climateHud(g);
   defenseHud(g);
   eventHud(g);
   journalHud(g);
   if (boss) bossDirection(g);
+  if (!stick && touchSkill?.anchor && !playback) {
+    const { x, y, unit } = touchSkill.anchor;
+    disk(g, x, y, 36 * unit, '#e4efff60');
+    disk(g, x, y, 34 * unit, '#19244390');
+    disk(g, x, y, 14 * unit, '#ffffff90');
+  }
   if (stick) {
     const a = Math.atan2(stick.dy, stick.dx),
       unit = stick.unit ?? 1,
@@ -312,7 +334,9 @@ function playfield(g) {
   paintActions(g);
   paintFusion(g);
   for (const e of en) if (e.legend) paintLegendZones(g, e);
-  let actors = [...en, p, ...trees].sort((a, b) => a.y + (a.r || 0) - (b.y + (b.r || 0)));
+  let actors = [...en, p, ...(p.buddy ? [p.buddy] : []), ...trees].sort(
+    (a, b) => a.y + (a.r || 0) - (b.y + (b.r || 0)),
+  );
   for (let e of actors) {
     if (e.type === 'beacon') {
       paintBeacon(g, e.site);
@@ -333,6 +357,12 @@ function playfield(g) {
             : 1;
       if (boss?.legend?.zones.some((z) => z.kind === 'blast' && z.spots.some(overlaps))) opacity = 0.31;
       decor(g, e, e.m, opacity);
+      continue;
+    }
+    if (e === p.buddy) {
+      oval(g, e.x, e.y, 13, 4, '#17234066');
+      draw(g, e.id, e.x, e.y, 31, e);
+      stamp(g, e.shiny ? 'star' : 'heart', e.shiny ? 6 : 4, e.x, e.y - 36, 10);
       continue;
     }
     const me = e === p,
@@ -415,6 +445,8 @@ function lobby() {
   if (mode === 'menu')
     ui.querySelectorAll('.card canvas').forEach((c, i) => preview(c, ids[i], 70, i * 0.19, true));
 
+  if (mode === 'camp')
+    for (const c of ui.querySelectorAll('[data-buddy]')) preview(c, +c.dataset.buddy, 42, 0.5, true);
   if (mode === 'guide')
     for (const c of ui.querySelectorAll('[data-dex]')) preview(c, +c.dataset.dex, 37, 0.5);
   if (mode === 'demo') showDemo();
@@ -434,7 +466,7 @@ function frame(now) {
       acc -= 1 / 90;
     }
   } else acc = 0;
-  if (['menu', 'guide', 'import', 'credits', 'journal', 'demo'].includes(mode)) {
+  if (['menu', 'guide', 'import', 'credits', 'journal', 'demo', 'camp', 'mobile'].includes(mode)) {
     if (now - skyCacheStamp > 33) {
       lobby();
       skyCacheStamp = now;

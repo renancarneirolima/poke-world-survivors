@@ -1,10 +1,11 @@
 // Mapa em tempo real e mapa de consulta. As escalas usam as mesmas coordenadas do terreno.
 let waypoint = null;
 function radarBounds(large = false) {
-  const w = large ? 580 : W < 545 ? 75 : 102,
-    h = large ? 396 : w;
-  const x = large ? 0 : W - w - 10 - (touchSkill?.right || 0),
-    y = large ? 0 : touchSkill?.radarY || 61;
+  const compact = mobilePrefs.radar !== 0 || W < 545 || touchSkill?.stickRight;
+  const w = large ? 580 : compact ? 75 : 102,
+    h = large ? 396 : mobilePrefs.radar === 2 ? 32 : w;
+  const x = large ? 0 : Math.round(W - w - 10 - (touchSkill?.right || 0)),
+    y = large ? 0 : Math.round(touchSkill?.radarY || 61);
   return { x, y, w, h, X: x + w / 2, Y: y + h / 2, scale: large ? 5 : Math.max(1664, W * 1.3, H * 1.2) / w };
 }
 function radarHit(x, y) {
@@ -81,7 +82,9 @@ function mapSite(g, o, x, y, large) {
     disk(g, 0, -6, 2.5, used ? '#fbe156' : '#55edff');
   } else if (o.kind === -1 && o.site !== 'cottage') {
     disk(g, 0, 0, large ? 10 : 4, '#131b38');
-    const [icon, k] = { tunnel: ['ring', 5], maze: ['leaf', 0], ruins: ['gem', 3], camp: ['flame', 1] }[o.site];
+    const [icon, k] = { tunnel: ['ring', 5], maze: ['leaf', 0], ruins: ['gem', 3], camp: ['flame', 1] }[
+      o.site
+    ];
     if (used) g.globalAlpha = 0.5;
     stamp(g, icon, k, 0, 0, large ? 19 : 9);
   } else if (o.kind === -1) {
@@ -97,6 +100,9 @@ function mapSite(g, o, x, y, large) {
       rect(g, -1, -2, 3, 7, 'white');
       rect(g, -3, 0, 7, 3, 'white');
     } else rect(g, -1, 1, 3, 4, '#37213e');
+  } else if (o.kind === 8) {
+    disk(g, 0, 0, large ? 11 : 5, '#172443');
+    stamp(g, 'star', 2, 0, 0, large ? 19 : 10);
   } else {
     disk(g, 0, 0, large ? 10 : 3.4, '#1b1c3d');
     disk(g, 0, 0, large ? 8 : 2.1, '#76fbff');
@@ -116,7 +122,8 @@ function xpGroups(large = false) {
   const size = 56;
   for (const o of loot) {
     if (o.kind !== 0 || o.pull) continue;
-    if (Math.abs(o.x - p.x) > (b.w / 2 - 5) * b.scale || Math.abs(o.y - p.y) > (b.h / 2 - 5) * b.scale) continue;
+    if (Math.abs(o.x - p.x) > (b.w / 2 - 5) * b.scale || Math.abs(o.y - p.y) > (b.h / 2 - 5) * b.scale)
+      continue;
     const x = Math.floor(o.x / size),
       y = Math.floor(o.y / size);
     for (let i = x; i <= x + 1; i++)
@@ -183,12 +190,20 @@ function radarGround(g, b, large) {
   const width = w + step,
     height = h + step;
   let layer = radarLayers[slot];
-  if (!layer || layer.w !== w || layer.h !== h || layer.scale !== scale || layer.seed !== mapSeed) {
+  if (
+    !layer ||
+    layer.w !== w ||
+    layer.h !== h ||
+    layer.scale !== scale ||
+    layer.seed !== mapSeed ||
+    layer.player !== p
+  ) {
     const canvas = cv(width, height);
     layer = radarLayers[slot] = {
       canvas,
       ctx: canvas.getContext('2d', { alpha: false }),
       seed: mapSeed,
+      player: p,
       w,
       h,
       scale,
@@ -230,7 +245,7 @@ function radarEnemies(g, b, large) {
     rangeY = (b.h / 2 + margin) * b.scale;
   if (!large) g.beginPath();
   for (const e of en) {
-    if (e.big || e.elite || Math.abs(e.x - p.x) > rangeX || Math.abs(e.y - p.y) > rangeY) continue;
+    if (e.big || e.elite || e.shiny || Math.abs(e.x - p.x) > rangeX || Math.abs(e.y - p.y) > rangeY) continue;
     const { x, y } = mapCoord(b, e);
     if (large) {
       disk(g, x, y, 3, '#80153a');
@@ -245,15 +260,80 @@ function radarEnemies(g, b, large) {
     g.fill();
   }
   for (const e of en) {
-    if (!e.big && !e.elite) continue;
+    if (!e.big && !e.elite && !e.shiny) continue;
     const { x, y } = mapCoord(b, e, e.big);
     disk(g, x, y, large ? 9 : 5, '#351839');
     stamp(g, 'star', e.shiny ? 6 : e.big ? 4 : 1, x, y, large ? 18 : 10);
   }
 }
-function drawRadar(g, large = false) {
-  const b = radarBounds(large),
-    { x, y, w, h, X, Y, scale } = b;
+// O HUD reapresenta a última imagem entre pulsos de 50 ms. O mapa aberto
+// e as chamadas avulsas redesenham na hora para responder à marcação de destino.
+let lastRadar = null;
+function drawRadar(g, large = false, live = false) {
+  const b = radarBounds(large);
+  if (large || !live) return paintRadar(g, b, large);
+  const tick = Math.floor(clock * 20 + 1e-7);
+  const { x, y, w, h } = b;
+  if (!lastRadar || lastRadar.w !== w || lastRadar.h !== h) {
+    lastRadar?.bitmap?.close();
+    // O bitmap permanece imutável até o pulso seguinte. Assim a GPU não
+    // precisa terminar a leitura do quadro anterior antes de compor o próximo.
+    let layer, surface;
+    if (typeof OffscreenCanvas === 'function' && OffscreenCanvas.prototype.transferToImageBitmap) {
+      layer = new OffscreenCanvas(w + 10, h + 56);
+      surface = layer.getContext('2d');
+    }
+    if (!surface) {
+      layer = cv(w + 10, h + 56);
+      surface = layer.getContext('2d');
+    }
+    surface.imageSmoothingEnabled = false;
+    lastRadar = { layer, surface, w, h };
+  }
+  const frame = lastRadar;
+  if (
+    frame.tick !== tick ||
+    frame.player !== p ||
+    frame.seed !== mapSeed ||
+    frame.width !== W ||
+    frame.height !== H ||
+    frame.mark !== waypoint ||
+    frame.touch !== touchSkill ||
+    Math.abs(p.x - frame.px) > b.scale * 4 ||
+    Math.abs(p.y - frame.py) > b.scale * 4
+  ) {
+    const { layer, surface } = frame;
+    surface.clearRect(0, 0, layer.width, layer.height);
+    surface.save();
+    surface.translate(5 - x, 12 - y);
+    paintRadar(surface, b, false);
+    surface.restore();
+    if (layer.transferToImageBitmap) {
+      frame.bitmap?.close();
+      frame.bitmap = layer.transferToImageBitmap();
+    }
+    Object.assign(frame, {
+      tick,
+      player: p,
+      seed: mapSeed,
+      width: W,
+      height: H,
+      mark: waypoint,
+      touch: touchSkill,
+      px: p.x,
+      py: p.y,
+    });
+  }
+  g.drawImage(frame.bitmap || frame.layer, x - 5, y - 12);
+}
+function paintRadar(g, b, large) {
+  const { x, y, w, h, X, Y, scale } = b;
+  if (!large && mobilePrefs.radar === 2) {
+    hudBox(g, x, y, w, h);
+    if (waypoint) arrowOnMap(g, x + 12, Y, angle(p, waypoint), 1, '#ffe36c');
+    label(g, touchSkill ? 'MAPA' : 'M · MAPA', X + (waypoint ? 8 : 0), Y, '#e6efff', 15, 1);
+    return;
+  }
   if (!large) hudBox(g, x, y, w, h, 5, '#edf3ff');
   g.save();
   const inset = large ? 0 : 2;
@@ -319,7 +399,7 @@ function openMap() {
     '<canvas id="atlasView" width="580" height="396" aria-label="Mapa da região. Toque para marcar um destino"></canvas>' +
       '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b><b>Farol</b><span>' +
       icon('xp', 2) +
-      ' Grupo de XP</span></div><small>Altar · bônus　 Gota · cura<br>Baú · emboscada　 ! · missão</small>' +
+      ' Grupo de XP</span></div><small>Altar · bônus　 Gota · cura<br>Baú · emboscada　 ! · missão<br><span style="color:#87d7ff">★ Exp. Share</span>　<span style="color:#ffe073">★ Shiny</span></small>' +
       '<div id="mapTip" role="status"></div><button id="erasePin">Limpar marca</button> <button class="go" onclick="resume()">Voltar</button>',
     'map-panel',
   );

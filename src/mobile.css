@@ -1,0 +1,75 @@
+.panel.control-panel {
+  width: min(770px, 100%);
+  padding: clamp(10px, 3dvh, 24px);
+}
+.control-panel h2 {
+  font-size: clamp(23px, 4.8dvh, 34px);
+  margin: 0 0 clamp(6px, 2dvh, 16px);
+}
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2dvh, 16px);
+  text-align: left;
+}
+.control-set b {
+  display: block;
+  color: #d0dbff;
+  margin: 0 0 4px 3px;
+  font-size: clamp(15px, 3.3dvh, 21px);
+}
+.control-set div,
+.control-buttons {
+  display: flex;
+  gap: 4px;
+}
+.control-panel button {
+  font-size: clamp(15px, min(3vw, 4.8dvh), 21px);
+  min-height: clamp(33px, 7.5dvh, 46px);
+  padding: 2px 6px;
+  border-radius: 8px;
+  box-shadow: 0 2px #111631;
+}
+.control-set button {
+  flex: auto;
+  background: #222842;
+}
+.control-set [aria-pressed='true'] {
+  background: #345b83;
+  border-color: #91e1ff;
+  color: #fff;
+}
+.control-buttons {
+  justify-content: center;
+  margin-top: clamp(9px, 2.5dvh, 20px);
+  gap: 12px;
+}
+.control-buttons button {
+  padding-inline: 14px;
+}
+.control-note {
+  align-self: center;
+  color: #cdd8fe;
+  font-size: clamp(15px, 3dvh, 18px);
+  line-height: 1.05;
+  padding: 0 6px;
+}
+@media (max-width: 525px) {
+  .control-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-height: 365px) and (orientation: landscape) {
+  .panel.control-panel {
+    padding: 7px 10px 10px;
+  }
+  .control-grid {
+    gap: 6px 10px;
+  }
+  .control-set b {
+    margin-bottom: 2px;
+  }
+  .control-panel button {
+    padding-inline: 4px;
+  }
+}

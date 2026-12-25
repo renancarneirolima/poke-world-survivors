@@ -224,7 +224,7 @@ const camp = (() => {
     };
     const friend = int(cfg?.buddy, 9999);
     if (friend && (wildProfiles[friend] || bossProfiles[friend]))
-      p.buddy = { id: friend, x: p.x, y: p.y, shiny: cfg.shiny === true };
+      p.buddy = { id: friend, x: p.x - 42, y: p.y + 12, r: 8, walk: 0, shiny: cfg.shiny === true };
     p.greed = p.shinyOdds = 1;
     ranksOf(cfg?.ranks).forEach((n, i) => {
       if (!n) return;

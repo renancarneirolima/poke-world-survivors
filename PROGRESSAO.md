@@ -51,7 +51,7 @@ O golpe em negrito já vem equipado no nível 1. Os outros cinco começam dispon
 
 ## Receitas
 
-O item fica equipado e a evolução preserva o espaço e as especializações do golpe. É possível melhorar o golpe evoluído até o nível 10. O item elemental é Miracle Seed para planta, Charcoal para fogo e Mystic Water para água.
+O item fica equipado e a evolução preserva o espaço e as especializações do golpe. O golpe evoluído começa no nível 8 e pode chegar ao 12. O item elemental é Miracle Seed para planta, Charcoal para fogo e Mystic Water para água.
 
 | Golpe no nível 8 | Requisitos | Resultado |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ A geração começa pelas bordas. O primeiro nível novo veio aos 21,5 s nesse p
 
 Em um ensaio de geração isolado, retiramos os selvagens do campo a cada passo, sem abates nem dano, para evitar a interferência do limite de população. Na mesma semente, os níveis 1 e 28 produziram as mesmas espécies na mesma ordem. Foram 84 aparições no primeiro minuto e 132 no segundo. O teste só contabiliza os inimigos comuns e exclui a debandada aos 01:15. Os [testes de regras](tests/game.cjs) também comparam as oito taxas nos níveis 1, 12, 28 e 70 nas três dificuldades.
 
-As medições de movimento usam 90 passos por segundo. A câmera usa a mesma proporção para arte e deslocamento. O teste avalia as medidas de 159 formas, o passo da linha do Charmander e a velocidade de cada selvagem com e sem reação ao dano. Os testes de [toque](tests/landscape.cjs) usam duas entradas simultâneas no Chromium em 568 × 320, 667 × 320, 740 × 360 e 844 × 390.
+As medições de movimento usam 90 passos por segundo. A câmera usa a mesma proporção para arte e deslocamento. O teste avalia as medidas de 159 formas, o passo da linha do Charmander e a velocidade de cada selvagem com e sem reação ao dano. No controle analógico, os primeiros 5 px do gesto evitam movimento involuntário. A 18 px o parceiro anda a meia velocidade e a partir de 31 px atinge a velocidade máxima. O replay registra a intensidade do movimento. Os testes de [toque](tests/landscape.cjs) usam duas entradas simultâneas no Chromium em 568 × 320, 667 × 320, 740 × 360 e 844 × 390.
 
 ### 14 partidas em círculos
 

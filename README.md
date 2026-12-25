@@ -12,7 +12,24 @@ node build.cjs
 
 Abra **Poke World Survivors.html** no Chrome ou no Edge. O arquivo gerado reúne o jogo e seus recursos. Não é necessário instalar pacotes nem iniciar um servidor.
 
-Use **WASD** ou as setas para andar e **Espaço** para o especial. A mira é automática. No celular, jogue na horizontal. Arraste com um dedo para andar e toque no botão circular à direita com o outro para ativar o especial. O minimapa abre o mapa completo.
+Use **WASD** ou as setas para andar e **Espaço** para o especial. A mira é automática. No celular, jogue na horizontal. Arraste um pouco para andar devagar ou afaste o dedo do centro para correr. Com o outro dedo, toque no botão circular à direita para ativar o especial. O minimapa abre o mapa completo.
+
+## Personalizar a partida
+
+A tag `base-jogavel-v1` guarda a versão de partida para as próximas mudanças. Edite [src/tuning.js](src/tuning.js), salve, execute `node build.cjs` e reabra o HTML. O arquivo funciona offline.
+
+| Quero mudar | O que editar em `tuning.js` |
+| --- | --- |
+| Vida, caminhada e alcance de coleta | `baseHp`, `baseWalk` e `basePickup` antes dos bônus de cada parceiro |
+| Níveis de evolução e ganho de níveis | `formLevels` e `xpCurve`. O custo cresce em três ritmos, com mudanças nos níveis 20 e 40 |
+| Cartas shiny e raras | `shinyCardOdds` e `rareCardOdds` |
+| Duração, distância, explosão e recarga do dash | `DASH_TIME`, `DASH_LENGTH`, `DASH_RADIUS` e `DASH_CD` |
+| Ritmo, dano e PV da horda | `stages`, `difficultySettings`, `wildGrowth` e `tensionGains` |
+| Composição das ondas, cercos e Alfas | `stageGrades`, `newSlots`, `waveEvents`, `firstAlphaTime` e `alphaRules` |
+
+Para experimentar uma abertura mais intensa, troque só a primeira linha de `stages` de `[60, 1.4, 40]` para `[60, 1.8, 40]`. O primeiro minuto passa de 84 para 108 aparições comuns se houver espaço na horda. A segunda etapa e o limite de 40 selvagens da primeira ficam iguais. Use a mesma semente para comparar. Os testes de ritmo registram os valores desta versão.
+
+Os atributos de cada espécie ficam em [balance.js](src/balance.js), os golpes por forma em [families.js](src/families.js) e as combinações de golpe e item em [recipes.js](src/recipes.js). Para rever os valores originais sem alterar o trabalho atual, execute `git show base-jogavel-v1:src/tuning.js` no repositório.
 
 ## O que explorar nesta versão
 

@@ -1,6 +1,17 @@
 // Golpes de família usados por qualquer parceiro. Os estados temporários ficam
 // no jogador da partida e todas as ações usam o relógio da simulação.
 const eventKit = (() => {
+  // A troca no tutor também precisa zerar a sequência se o golpe for reaprendido.
+  const state = {
+    sketch: 'sketchInk',
+    auraWheel: 'hungryWheel',
+    rotomDischarge: 'appliance',
+    spark: 'sparkLink',
+    powerTrip: 'tripChain',
+    moonlight: 'moonPhase',
+    highJumpKick: 'highKickChain',
+    crushClaw: 'crushChain',
+  };
   function move(id, name, type, shape, damage, cd, text, cast, config = {}) {
     const { range, tag, push, paths, ...stats } = config;
     const options = { stats };
@@ -9,6 +20,15 @@ const eventKit = (() => {
     if (push != null) stats.knockback = push;
     if (paths) options.paths = paths;
     catalogMove('event', id, name, type, shape, damage, cd, text, cast, options);
+    const key = 'dex_' + id;
+    extraMoves[key].onForget = () => {
+      if (state[id]) delete p[state[id]];
+      if (p.eventLanding?.key === key) delete p.eventLanding;
+      if (id === 'steelWing' && p.steelGuard) {
+        if (p.guardUntil === p.steelGuard.until) p.guardUntil = p.steelGuard.prior;
+        delete p.steelGuard;
+      }
+    };
   }
   const status = (status, chance, time, power = 0) => ({ status, chance, time, power });
   const tracking = (b, key, target) => Object.assign(b, { target, seeking: true, pathKey: key, turnRate: 9 });
@@ -27,7 +47,10 @@ const eventKit = (() => {
         c.hit(e, mod(e));
         after?.(e);
       },
-      done: () => burst(p.x, p.y, c.k, radius * c.size, 9),
+      done: () => {
+        p.eventLanding = { at: clock, key: c.key };
+        burst(p.x, p.y, c.k, radius * c.size, 9);
+      },
     });
   }
   // A trajetória, o tipo e a cor da colisão devem mudar juntos.
@@ -85,7 +108,7 @@ const eventKit = (() => {
   return { move, status, tracking, cross, rush, paintShot, fan, targets, lob, arc };
 })();
 
-{
+;(() => {
   const { move, status, tracking, cross, rush, paintShot, fan, targets, lob, arc } = eventKit;
   const colored = 'guide bounce burst hunter';
   const flares = {
@@ -452,12 +475,16 @@ const eventKit = (() => {
         latched = true;
         const link = (p.sparkLink = {});
         for (let i = 1; i <= p.form + 1; i++)
-          later(i * 0.44, () => {
-            if (link !== p.sparkLink || e.hp <= 0 || !p.moves[c.key]) return;
-            effect('ring', e, c.k, 21, 0.22);
-            c.hit(e, 0.35);
-            arc(c, e, p.form, 0.22);
-          });
+          later(
+            i * 0.44,
+            () => {
+              if (link !== p.sparkLink || e.hp <= 0 || !p.moves[c.key]) return;
+              effect('ring', e, c.k, 21, 0.22);
+              c.hit(e, 0.35);
+              arc(c, e, p.form, 0.22);
+            },
+            c.key,
+          );
       });
     },
     { range: 144, push: 34, ...status('paralysis', 0.2, 0.8) },
@@ -535,7 +562,7 @@ const eventKit = (() => {
     },
     { range: 105, push: 90, tag: 'punch' },
   );
-}
+})();
 
 // Quedas, pulsos concêntricos e ações que acompanham um alvo.
 const eventArea = (() => {
@@ -575,7 +602,7 @@ const eventArea = (() => {
   return { rain, pulse };
 })();
 
-{
+;(() => {
   const { move, status, cross, rush, targets, lob, arc, fan } = eventKit;
   const { rain, pulse } = eventArea;
   move(
@@ -886,7 +913,12 @@ const eventArea = (() => {
     ({ cut, a }) => {
       let count = 0;
       cut(a, 111, 1.54, 1, () => {
-        if (++count === 3) p.guardUntil = Math.max(p.guardUntil || 0, clock + 0.7);
+        if (++count === 3 && (p.guardUntil || 0) < clock + 0.7) {
+          const prior =
+            p.steelGuard?.until === p.guardUntil && p.steelGuard ? p.steelGuard.prior : p.guardUntil || 0;
+          p.steelGuard = { prior, until: clock + 0.7 };
+          p.guardUntil = p.steelGuard.until;
+        }
       });
     },
     { tag: false, range: 111, push: 40 },
@@ -1018,4 +1050,495 @@ const eventArea = (() => {
     },
     { range: 93, push: 60, ...status('slow', 0.6, 1.2, 0.5) },
   );
-}
+})();
+
+;(() => {
+  const { move, status, cross, fan, rush, targets } = eventKit;
+  const { pulse, rain } = eventArea;
+  // Abrir uma luta com os fósseis: o fator é avaliado no instante do toque.
+  // Se outro golpe atingir antes, o alvo já não conta como ileso.
+  function firstStrike(c, reach, water) {
+    const fresh = nearby(Infinity, p, reach * c.size).find((e) => e.hp === e.max);
+    if (fresh) {
+      c.target = fresh;
+      c.a = angle(p, fresh);
+    }
+    rush(
+      c,
+      reach,
+      water ? 28 : 19,
+      water ? 0.19 : 0.24,
+      (e) => (e.hp === e.max ? 2 : 1),
+      (e) => {
+        if (water) effect('ring', e, c.k, 31, 0.17);
+        else effect('beam', p, c.k, dist(e, p), 0.18, angle(p, e), 5);
+      },
+    );
+  }
+  move(
+    'wingAttack',
+    'Wing Attack',
+    'FLYING',
+    'slash',
+    10,
+    1.3,
+    'Bate as duas asas de uma vez, acertando duas vezes os inimigos no centro do ataque.',
+    (c) => cross(c, 98, 0.54, 0.025),
+    { range: 98, push: 50 },
+  );
+  move(
+    'spikeCannon',
+    'Spike Cannon',
+    'NORMAL',
+    'shot',
+    5,
+    1.2,
+    'Lança uma rajada de espinhos em leque. Abaixo da metade dos PV, lança mais dois.',
+    (c) => {
+      if (p.hp < p.max * 0.5) c.amount += 2;
+      fan(c, 0.17, 7, (b) => {
+        b.icon = 'drillTip';
+      });
+    },
+    { amount: [3, [5, 1]], speed: 230, pierce: 1, push: 18 },
+  );
+  move(
+    'ingrain',
+    'Ingrain',
+    'GRASS',
+    'field',
+    9,
+    1.6,
+    'Raízes brotam sob os alvos e os deixam lentos. Fique parado para aumentar o dano e o alcance das raízes.',
+    (c) => {
+      const rooted = !p.moving && clock - (p.standingSince ?? clock) > 0.42;
+      targets(c, c.amount, (e) => c.mine(e, rooted ? 49 : 35, 0.21, rooted ? 1.35 : 1, 'root'));
+    },
+    { amount: [2, [5, 1]], push: 10, ...status('slow', 1, 1.2, 0.5) },
+  );
+  move(
+    'crushClaw',
+    'Crush Claw',
+    'NORMAL',
+    'slash',
+    11,
+    1.35,
+    'Arranha a defesa para marcar inimigos. O quarto acerto seguido desfere um segundo corte transversal.',
+    ({ a, cut, key }) => {
+      let connected = false;
+      cut(a, 91, 1.06, 1, () => {
+        connected = true;
+      });
+      p.crushChain = connected ? (p.crushChain || 0) + 1 : 0;
+      if (p.crushChain === 4) {
+        p.crushChain = 0;
+        later(0.09, () => {
+          if (p.moves[key]) cut(a - 0.55, 105, 1.45, 1.3);
+        });
+      }
+    },
+    { range: 91, push: 40, ...status('mark', 0.5, 3, 0.1) },
+  );
+  move(
+    'boltBeak',
+    'Bolt Beak',
+    'ELECTRIC',
+    'dash',
+    10,
+    1.6,
+    'Avança de bico em riste em direção ao alvo ileso mais próximo. Causa o dobro do dano no primeiro acerto.',
+    (c) => firstStrike(c, 165, false),
+    { range: 165, push: 46, tag: 'bite' },
+  );
+  move(
+    'icicleCrash',
+    'Icicle Crash',
+    'ICE',
+    'storm',
+    10,
+    1.7,
+    'Derruba pingentes de gelo sobre os inimigos. Congela os que estiverem com a vida cheia no impacto.',
+    (c) =>
+      targets(c, c.amount, (e) => {
+        const unhurt = new Set();
+        rain(
+          c,
+          e,
+          37,
+          0.36,
+          'drillTip',
+          (foe) => {
+            if (foe.hp === foe.max) unhurt.add(foe);
+            return 1;
+          },
+          (foe) => {
+            if (unhurt.has(foe)) freezeFoe(foe, 1.35);
+          },
+        );
+      }),
+    { amount: [2, [5, 1]], push: 30 },
+  );
+  move(
+    'fishiousRend',
+    'Fishious Rend',
+    'WATER',
+    'dash',
+    11,
+    1.5,
+    'Salta sobre a presa ilesa mais próxima. A mordida tem uma área larga e causa dano dobrado em alvos com PV cheios.',
+    (c) => firstStrike(c, 148, true),
+    { range: 148, push: 40, tag: 'bite' },
+  );
+
+  move(
+    'cometPunch',
+    'Comet Punch',
+    'NORMAL',
+    'strike',
+    5,
+    1.1,
+    'Uma sucessão de socos rápidos intercala o punho esquerdo e o direito.',
+    ({ amount, circle, k, a, size }) =>
+      multiple(amount, 0.075, (i) => {
+        const dir = a + (i % 2 ? 0.21 : -0.21);
+        const center = offsetAt(p, dir, 37 * size);
+        effect('beam', p, k, 36 * size, 0.11, dir, 7);
+        circle(center, 31);
+      }),
+    { range: 65, push: 12, amount: [3, [5, 1]], tag: 'punch' },
+  );
+  move(
+    'stormThrow',
+    'Storm Throw',
+    'FIGHTING',
+    'strike',
+    13,
+    1.6,
+    'Pega um selvagem e o arremessa para trás. Quem cruzar o caminho do arremesso também sofre dano.',
+    ({ target, key, k, hit, a }) => {
+      effect('cut', p, k, 66, 0.28, a, 18);
+      hit(target, heldStill(target) ? 1.4 : 1);
+      if (target.big || target.elite || target.alpha || target.legend || target.hp <= 0 || p.training) return;
+      startPush(target, a + Math.PI, dist(target, p) + 88);
+      immobilize(target, 0.26);
+      earlyField(key, k, null, target, target.r, 0.17, (e, z) => hit(e, 0.6, false, z), {
+        motion(z) {
+          z.x = target.x;
+          z.y = target.y;
+          if (!target.push || target.hp <= 0) z.dead = true;
+        },
+        touch: (e, z) => e !== target && dist(e, z) <= z.r + e.r,
+      });
+    },
+    { range: 73, push: 0 },
+  );
+  move(
+    'airCutter',
+    'Air Cutter',
+    'FLYING',
+    'shot',
+    8,
+    1.35,
+    'Dispara lâminas de ar em leque. Cada uma pode cortar dois alvos.',
+    (c) =>
+      fan(c, 0.34, 11, (b) => {
+        b.icon = 'dex_slash';
+      }),
+    { amount: [2, [5, 1]], speed: 230, pierce: 2, push: 20, tag: 'slice' },
+  );
+  move(
+    'drillRun',
+    'Drill Run',
+    'GROUND',
+    'dash',
+    5,
+    1.9,
+    'Perfura a multidão em linha reta. A broca causa acertos repetidos durante o percurso.',
+    ({ a, key, k, size, hit, target, circle }) => {
+      const time = 0.27,
+        len = Math.min(167 * size, dist(p, target) + 41 * size);
+      const drill = earlyField(key, k, 'drillTip', p, 24 * size, time, (e, z) => hit(e, 1, false, z), {
+        interval: 0.08,
+        motion(z, t) {
+          z.x = p.x;
+          z.y = p.y;
+          z.angle = t * 41;
+        },
+      });
+      moveLunge(a, len, {
+        time,
+        inv: time + 0.08,
+        radius: 22 * size,
+        hit(e) {
+          if (drill.hits.get(e) > clock) return;
+          drill.hits.set(e, clock + 0.08);
+          hit(e);
+        },
+        done() {
+          circle(p, 39, 0.75);
+        },
+      });
+    },
+    { range: 154, push: 26 },
+  );
+  move(
+    'hyperVoice',
+    'Hyper Voice',
+    'NORMAL',
+    'wave',
+    7,
+    1.9,
+    'Grita uma série de ondas sonoras. Quanto menor a sua vida, maior o alcance do grito.',
+    (c) => {
+      const reach = 120 + 46 * (1 - p.hp / p.max);
+      multiple(c.amount, 0.24, () => pulse(c, reach, 0.33));
+    },
+    { range: 120, amount: [2, [5, 1]], push: 46, tag: 'sound' },
+  );
+
+  function jump(c, high) {
+    const length = Math.min(dist(p, c.target), (high ? 270 : 340) * c.size);
+    const time = high ? 0.32 : clamp(length / 1040, 0.07, 0.28);
+    const air = movePoint(p);
+    effect('ring', air, c.k, 26, time);
+    moveLunge(c.a, length, {
+      time,
+      inv: time + 0.1,
+      radius: 14 * c.size,
+      hit: high ? null : (e) => c.hit(e, 0.4, false, p, false, { knockback: 55 }),
+      done() {
+        p.eventLanding = { at: clock, key: c.key };
+        let landed = false;
+        const strength = high ? 1 + 0.1 * (p.highKickChain || 0) : 1;
+        c.circle(p, high ? 42 : 52, strength, 'ring', () => {
+          landed = true;
+        });
+        burst(p.x, p.y, c.k, 40 * c.size, 14);
+        if (high) {
+          p.highKickChain = landed ? Math.min(4, (p.highKickChain || 0) + 1) : 0;
+          if (!landed) p.cooldowns[c.key] = Math.max(clock, p.cooldowns[c.key] || 0) + 0.6;
+        }
+      },
+    });
+  }
+  move(
+    'highJumpKick',
+    'High Jump Kick',
+    'FIGHTING',
+    'dash',
+    22,
+    2.1,
+    'Salta alto e aterrissa com uma joelhada. Acertos seguidos rendem até 40% de bônus. Errar quebra a sequência e atrasa a recarga.',
+    (c) => jump(c, true),
+    { range: 270, push: 80 },
+  );
+  move(
+    'magnitude',
+    'Magnitude',
+    'GROUND',
+    'wave',
+    13,
+    2,
+    'Provoca um tremor de magnitude 4 a 10. Quanto maior o número, maior a fissura, o dano e o empurrão.',
+    ({ key, k, size, hit, a, stats }) => {
+      const level = 4 + Math.floor(runRandom() * 7),
+        force = (level - 4) / 6;
+      const reach = (48 + 56 * force) * size;
+      const point = movePoint(p);
+      const riftSize = (reach - 16) / 144;
+      earlyField(key, k, null, point, reach, 0.64, null, {
+        startHit: Infinity,
+        paint: paintRift,
+        size: riftSize,
+        duration: 0.2,
+        count: 1,
+        direction: a,
+        up: false,
+        visualSeed: Math.round(clock * 90) ^ level,
+      });
+      earlyRing(
+        key,
+        k,
+        16,
+        reach,
+        0.2,
+        (e, z) =>
+          hit(e, 0.55 + 0.95 * force, false, z, false, { knockback: stats.knockback * (0.6 + 0.8 * force) }),
+        { fixed: true },
+      );
+      if (level >= 8) shake = Math.max(shake || 0, level - 5);
+    },
+    { range: 48, push: 60 },
+  );
+  move(
+    'dizzyPunch',
+    'Dizzy Punch',
+    'NORMAL',
+    'strike',
+    8,
+    1.2,
+    'Dois socos que podem confundir. Logo depois de um salto ou investida, o contragolpe é mais forte e garante confusão nos selvagens.',
+    ({ a, size, circle }) => {
+      const boosted = !!(p.lunge || p.dash || p.lift > 0 || p.eventLanding?.at > clock - 0.5);
+      multiple(2, 0.09, (i) => {
+        const center = offsetAt(p, a + (i ? 0.18 : -0.18), 36 * size);
+        circle(center, boosted ? 47 : 38, boosted ? 1.35 : 1, 'ring', (e) => {
+          if (boosted) confuseFoe(e, 2.4);
+        });
+      });
+    },
+    { range: 72, tag: 'punch', push: 30, ...status('confuse', 0.2, 1.6) },
+  );
+  move(
+    'fairyWind',
+    'Fairy Wind',
+    'FAIRY',
+    'shot',
+    6,
+    1.15,
+    'Dispara uma brisa de três rajadas cintilantes que atravessam até dois alvos cada.',
+    (c) =>
+      fan(c, 0.28, 10, (b) => {
+        b.icon = 'star';
+      }),
+    { amount: 3, speed: 190, pierce: 2, push: 26 },
+  );
+  move(
+    'venomDrench',
+    'Venom Drench',
+    'POISON',
+    'shot',
+    10,
+    1.5,
+    'Cospe veneno no inimigo visível mais distante. O projétil cresce durante o trajeto e estoura ao tocar um alvo.',
+    ({ fire, circle, target, size }) => {
+      let foe = target,
+        far = 0;
+      for (const e of en) {
+        if (!inSight(e)) continue;
+        const d = dist(p, e);
+        if (d > far) {
+          far = d;
+          foe = e;
+        }
+      }
+      const b = fire(angle(p, foe), 0.5, 300, 1, 8, (e, shot) => circle(shot, 34 + shot.age * 22, 0.7));
+      b.growth = 13 * size;
+      b.len = 2.2;
+      b.icon = 'drop';
+    },
+    { speed: 150, pierce: 1, push: 30, paths: 'guide split bounce burst', ...status('poison', 0.5, 3, 0.3) },
+  );
+  move(
+    'bugBuzz',
+    'Bug Buzz',
+    'BUG',
+    'wave',
+    7,
+    1.6,
+    'Projeta uma sequência de ondas de zumbido. Elas se alargam, atravessam a horda e podem reduzir seu dano de contato.',
+    ({ a, fire, amount, size }) =>
+      multiple(amount + 1, 0.14, () => {
+        const b = fire(a, 1, 300, Infinity, 18);
+        b.len = 0.9;
+        b.growth = 36 * size;
+        b.icon = 'ring';
+      }),
+    { speed: 150, push: 25, tag: 'sound', ...status('weaken', 0.2, 2, 0.2) },
+  );
+  move(
+    'powerGem',
+    'Power Gem',
+    'ROCK',
+    'shot',
+    9,
+    1.3,
+    'Distribui gemas entre os inimigos próximos. Com os PV abaixo da metade, os prismas atravessam dois alvos extras.',
+    (c) =>
+      targets(
+        c,
+        c.amount,
+        (e) => {
+          const core = p.hp < p.max * 0.5;
+          const b = c.fire(angle(p, e), 1, 380, core ? 3 : 1, core ? 9 : 13);
+          b.icon = core ? 'gem' : 'rockRise';
+        },
+        0.05,
+      ),
+    { amount: [2, [6, 1]], speed: 190, push: 30 },
+  );
+  move(
+    'fakeOut',
+    'Fake Out',
+    'NORMAL',
+    'strike',
+    9,
+    1.2,
+    'Uma pancada repentina interrompe o avanço do alvo. O efeito é mais curto em chefes.',
+    ({ a, k, target, hit }) => {
+      for (const dir of [-1, 1])
+        effect('cut', offsetAt(target, a + (dir * Math.PI) / 2, 21), k, 26, 0.15, a - (dir * Math.PI) / 2, 10);
+      hit(target);
+    },
+    { range: 71, push: 60, tag: 'punch', ...status('paralysis', 1, 0.45) },
+  );
+  move(
+    'jumpKick',
+    'Jump Kick',
+    'FIGHTING',
+    'dash',
+    22,
+    2.6,
+    'Salta de longe, acerta quem estiver no caminho e provoca uma onda de choque ao aterrissar.',
+    (c) => jump(c, false),
+    { range: 340, push: 110 },
+  );
+  move(
+    'tripleKick',
+    'Triple Kick',
+    'FIGHTING',
+    'wave',
+    5,
+    2,
+    'Três chutes giratórios em sequência. O segundo dobra o dano e o terceiro triplica, em um raio cada vez maior.',
+    ({ a, k, circle, size }) =>
+      multiple(3, 0.16, (i) => {
+        const reach = 48 + i * 12;
+        effect('cut', p, k, reach * size, 0.18, a + (TAU * i) / 3, 15);
+        circle(p, reach, i + 1);
+      }),
+    { range: 72, push: 50 },
+  );
+  move(
+    'voltSwitch',
+    'Volt Switch',
+    'ELECTRIC',
+    'shot',
+    7,
+    1.25,
+    'Atira um raio que volta ao parceiro. Na volta ele pode atingir novamente os alvos da ida.',
+    (c) =>
+      fan(c, 0.45, 12, (b) => {
+        b.pathKey = c.key;
+        b.returnAt = 0.54;
+        b.recall = true;
+        const impact = b.impact;
+        b.impact = (e) => {
+          impact(e);
+          if (!b.returning && b.hit.size >= 2) b.returnAt = b.age;
+        };
+      }),
+    { amount: [1, [5, 1]], speed: 240, pierce: 2, push: 20, paths: 'guide split arc burst' },
+  );
+  move(
+    'eerieImpulse',
+    'Eerie Impulse',
+    'ELECTRIC',
+    'wave',
+    5,
+    1.9,
+    'Um anel elétrico enfraquece todos os atingidos. O dano de contato deles cai em 25% por 2,5 s.',
+    (c) => pulse(c, 136, 0.32),
+    { range: 136, push: 30, ...status('weaken', 1, 2.5, 0.25) },
+  );
+})();

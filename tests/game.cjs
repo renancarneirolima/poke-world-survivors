@@ -1103,3 +1103,21 @@ assert.equal(shots.length,8);assert.equal(p.inv,0);assert.equal(p.prizes,1)
 assert.equal(shots[0].source,'Beartic · Disparo')
 `);
 console.log('OK · salto e impacto de Beartic, nevasca, segunda fase e estilhaços após a derrota');
+
+run(`
+function damage(){}function terrainBlocked(){return false}function collideLandmark(){}function burst(){}
+starter=1;p={x:0,y:0,angle:Math.PI,moves:{basic:1,orbit:1},evolved:{},mods:{},amount:0}
+function pushed(flags){
+ const e={x:70,y:0,hp:99,r:12,types:[],...flags}
+ const b=attackShot(p,0,1,attackStats('basic'),6)
+ b.impact(e)
+ knockBack(e,Math.PI,5)
+ for(let i=0;i<18;i++)tickPush(e,1/90)
+ assert.equal(e.y,0);return e.x-70
+}
+const normal=pushed({}),heavy=pushed({heavy:true}),elite=pushed({elite:true}),big=pushed({big:true})
+assert(normal>heavy&&heavy>elite&&elite>big&&big>0)
+assert.equal(pushed({brace:{}}),0);assert.equal(pushed({dash:{}}),0)
+p.training=true;assert.equal(pushed({}),0);assert.equal(p.angle,Math.PI)
+`);
+console.log('OK · Ember empurra na direção do tiro, respeita o peso e preserva investidas e treino');

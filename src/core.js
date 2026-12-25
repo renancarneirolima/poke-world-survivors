@@ -378,6 +378,7 @@ function project(dt) {
         for (let e of en)
           if (dist(e, b) < radius + e.r) {
             damage(e, b.d, b.k);
+            knockBack(e, angle(b, e), b.knockback);
             inflict(e, b.k);
             last = e;
           }

@@ -1132,14 +1132,23 @@ function attackStatus(e, s, hit) {
     };
   }
 }
+// Um disparo empurra na direção do impacto. O próximo acerto só substitui
+// o impulso se ainda tiver força para vencer o deslocamento restante.
+function knockBack(e, direction, force) {
+  if (!force || e.hp <= 0 || p.training || e.brace || e.dash) return;
+  const weight = e.big ? 0.2 : e.elite ? 0.55 : e.heavy ? 0.72 : 1;
+  const distance = Math.min(44, force * 0.22) * weight;
+  if (e.push && Math.hypot(e.push.x, e.push.y) * e.push.remaining ** 2 >= distance) return;
+  e.push = { x: Math.cos(direction) * distance, y: Math.sin(direction) * distance, remaining: 1 };
+}
 // O jato aplica um impulso por alvo e por rajada, mesmo com Loaded Dice.
 function waterImpact(e, shot, s) {
   if (!shot.wave || p.training || e.hp <= 0 || e.lastWave === shot.wave) return;
   e.lastWave = shot.wave;
-  const distance = Math.min(44, s.knockback * 0.22) * (e.big ? 0.2 : e.elite ? 0.55 : 1);
-  e.push = { x: Math.cos(shot.angle) * distance, y: Math.sin(shot.angle) * distance, remaining: 1 };
+  knockBack(e, shot.angle, s.knockback);
 }
 function tickPush(e, dt) {
+  if (e.brace || e.dash) e.push = null;
   const impulse = e.push;
   if (!impulse) return;
   const prev = impulse.remaining;
@@ -1166,6 +1175,7 @@ function attackShot(o, a, k, s, r, tag = k) {
     damage(e, b.d, k, false, false, tag);
     attackStatus(e, s, b.d);
     if (b.wave) waterImpact(e, b, s);
+    else knockBack(e, b.angle, s.knockback);
   };
   return b;
 }
@@ -1246,6 +1256,7 @@ function auto(target, dt) {
       const b = shots.at(-1);
       b.radius = (20 * shotScale * s.area) / areaScale();
       b.scatter = p.evolved.ball;
+      b.knockback = s.knockback;
     });
   }
   if (m.trail && p.moving && (!p.lastTrail || dist(p, p.lastTrail) >= 11 * shotScale)) {
@@ -1290,6 +1301,7 @@ function orbitHits(k) {
       if (e.hp > 0 && dist(e, p) < radius + e.r && !(e.lastOrb > clock)) {
         e.lastOrb = clock + s.cooldown;
         damage(e, s.damage, k);
+        knockBack(e, angle(p, e), s.knockback);
         attackStatus(e, s, s.damage);
       }
     return;
@@ -1302,6 +1314,7 @@ function orbitHits(k) {
       if (e.hp > 0 && dist(e, pos) < e.r + 11 * s.area && !(e.lastOrb > clock)) {
         e.lastOrb = clock + 0.45;
         damage(e, s.damage, k);
+        knockBack(e, angle(p, e), s.knockback);
         attackStatus(e, s, s.damage);
       }
   }

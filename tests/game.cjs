@@ -1051,3 +1051,22 @@ const reward=ballCard();assert.equal(reward.key,'fang');assert(canReplace('fang'
 assert(readyFor('dragon'));assert.equal(held().length,6);applyCard(ballCard());assert(p.evolved.dragon&&p.fang===1)
 `);
 console.log('OK · mochila cheia reserva trocas para receitas completas de golpe e respeita a espera');
+
+run(`
+function burst(){}
+mapSeed=2831;clock=1;magnet=Infinity;starter=1
+p={lv:20,xp:0,x:0,y:0,r:12,buffs:{},hp:90,max:90}
+const advance=n=>{while(n--){clock+=1/90;collect(1/90)}}
+resetStreams(883)
+dropCrystal({x:240,y:0,elite:true,xp:4})
+dropCrystal({x:1200,y:0,big:true,xp:50})
+assert(loot.every(g=>!g.pull));assert.equal(streams.loot,0)
+advance(180);assert.equal(p.xp,0);assert.equal(loot.length,2)
+gift(14);advance(1);assert(loot.every(g=>g.pull))
+advance(180);assert.equal(p.xp,54);assert.equal(loot.length,0)
+dropCrystal({x:0,y:-66,xp:3});advance(1);assert(loot[0]?.pull)
+p.buffs[2]=clock+2;advance(90);assert.equal(p.xp,60);assert.equal(loot.length,0)
+dropCrystal({x:500,y:0,xp:1});advance(45);assert(!loot[0].pull)
+gift(8);advance(90);assert.equal(p.xp,61);assert.equal(loot.length,0)
+`);
+console.log('OK · atração no corpo, XP de elite e de chefe, Super Rod, Exp. Share e Lucky Egg');

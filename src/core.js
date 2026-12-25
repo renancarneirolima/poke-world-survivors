@@ -543,30 +543,56 @@ function opponents(dt) {
   traps = traps.filter((z) => z.life > 0);
 }
 function collect(dt) {
-  let all = clock > magnet;
+  const all = clock >= magnet;
   if (all) magnet = Infinity;
+  // A posição do parceiro é a dos pés. A atração mira o centro do corpo.
+  const centerY = p.y - 6 * unitScale;
+  const radius2 = pickupRadius() ** 2;
+  const reach = p.r + 5 * unitScale;
+  const drag = Math.exp(-6 * dt);
+  const turn = 1 - Math.exp(-7 * dt);
   loot = loot.filter((l) => {
-    let d = dist(l, p);
-    if (d < 13) {
-      if (!l.kind) {
-        const gained = (l.value || 1) * growthRate() * (p.buffs[2] > clock ? 2 : 1);
-        p.xp += gained;
-        if (tape) tape.xp += gained;
-      } else if (l.kind === 1) {
-        heal([14, 10, 8][difficulty]);
-      } else {
-        magnet = 0;
-        say('Todos os cristais vêm até você!', 1.1);
+    const dx = p.x - l.x,
+      dy = centerY - l.y,
+      d2 = dx * dx + dy * dy;
+    if (!l.pull && !all && d2 >= radius2) {
+      if (l.vx || l.vy) {
+        l.x += l.vx * dt;
+        l.y += l.vy * dt;
+        clearTerrainDrop(l);
+        l.vx *= drag;
+        l.vy *= drag;
+        if (Math.abs(l.vx) + Math.abs(l.vy) < 1) l.vx = l.vy = 0;
       }
-      return false;
+      return true;
     }
-    if (d < pickupRadius() || all || l.pull) {
+    if (d2 > reach * reach) {
+      const d = Math.sqrt(d2);
+      // Um breve recuo marca o início da atração. Ímãs de mapa já puxam diretamente.
+      if (!l.pull) {
+        const hop = all ? 0 : (-70 * unitScale) / d;
+        l.vx = dx * hop;
+        l.vy = dy * hop;
+      }
       l.pull = true;
-      let v = Math.min(1, (dt * (380 + d * 1.4)) / d);
-      l.x += (p.x - l.x) * v;
-      l.y += (p.y - l.y) * v;
+      const rate = Math.max((420 * unitScale) / d, 1.4);
+      l.vx = (l.vx || 0) * (1 - turn) + dx * rate * turn;
+      l.vy = (l.vy || 0) * (1 - turn) + dy * rate * turn;
+      l.x += l.vx * dt;
+      l.y += l.vy * dt;
+      if (Math.hypot(p.x - l.x, centerY - l.y) > reach + dt * Math.hypot(l.vx, l.vy)) return true;
     }
-    return true;
+    if (!l.kind) {
+      const gained = (l.value || 1) * growthRate() * (p.buffs[2] > clock ? 2 : 1);
+      p.xp += gained;
+      if (tape) tape.xp += gained;
+    } else if (l.kind === 1) {
+      heal([14, 10, 8][difficulty]);
+    } else {
+      magnet = 0;
+      say('Todos os cristais vêm até você!', 1.1);
+    }
+    return false;
   });
   if (!p.dash && p.balls) {
     p.balls--;

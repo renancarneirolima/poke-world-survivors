@@ -23,7 +23,12 @@ function dropCrystal(o) {
     let i = loot.findIndex((l) => l.kind === 0 && !l.pull);
     if (i >= 0) value += loot.splice(i, 1)[0].value || 1;
   }
-  loot.push(clearTerrainDrop({ x: o.x, y: o.y, kind: 0, value, pull: !!(o.elite || o.big) }));
+  // Um impulso curto separa os cristais, sem avançar o sorteio dos itens.
+  // Mesmo a recompensa de uma elite ou de um chefe espera a aproximação do jogador.
+  const drift = seed(o.uid ?? o.x, o.y) * 2 - 1;
+  const vx = drift * 20 * unitScale;
+  const vy = -(28 - Math.abs(drift) * 15) * unitScale;
+  loot.push(clearTerrainDrop({ x: o.x, y: o.y, vx, vy, kind: 0, value, pull: false }));
 }
 function firstEvolution() {
   return formLevels[1];

@@ -46,6 +46,7 @@ files.push(
   'machines',
   'shop-moves',
   'climate-moves',
+  'pulses',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
 files.push('events', 'missions', 'secret', 'journal', 'mobile');
@@ -553,7 +554,7 @@ for(starter=0;starter<27;starter++){
   }
  }
 }
-assert.equal(Object.keys(moveTuning).length,152)
+assert.equal(Object.keys(moveTuning).length,159)
 for(let k in moveTuning)assert(seen.has(k),'Sem teste '+k)
 starter=1;p.mods={}
 assert.equal(attackStats('basic',1,false).damage,10)
@@ -561,7 +562,7 @@ assert.equal(attackStats('basic',8,false).amount,4)
 assert.equal(attackStats('basic',8,true).damage,18)
 assert.equal(attackStats('basic',12,true).damage,23)
 `);
-console.log('OK · níveis e bifurcações dos 152 perfis de golpe');
+console.log('OK · níveis e bifurcações dos 159 perfis de golpe');
 
 run(`
 function sequence(extra){
@@ -1841,7 +1842,7 @@ assert.equal(en[0].hp,73);assert(en[0].push.x<0)
 row('sniper',['hunter','execute']);en[0].big=true
 pathHit('sniper',en[0],60,2);assert.equal(en[0].hp,10)
 pathHit('sniper',en[1],88,2);assert.equal(en[1].hp,0)
-assert.equal(Object.keys(specializations).length,99)
+assert.equal(Object.keys(specializations).length,106)
 
 `);
 console.log('OK · efeitos de trajetória, retorno, eco, área, cura e dano condicional');
@@ -1932,10 +1933,10 @@ for (const id of Object.keys(specializations)) {
       count++;
     }
 }
-assert.equal(count, 608);
+assert.equal(count, 636);
 assert.deepEqual(missing, []);
 `);
-console.log('OK · 608 combinações das especializações em combate antes e depois de evoluir');
+console.log('OK · 636 combinações das especializações em combate antes e depois de evoluir');
 require('./combat.cjs')(run);
 require('./secret.cjs')(run);
 run(`
@@ -1962,4 +1963,5 @@ require('./quake.cjs')(run);
 require('./machines.cjs')(run);
 require('./shop-moves.cjs')(run);
 require('./climate-moves.cjs')(run);
+require('./pulses.cjs')(run);
 require('./lessons.cjs')(run);

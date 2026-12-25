@@ -73,7 +73,7 @@ function tickEquipment(dt) {
 function walkSpeed() {
   const speed = baseWalk + p.pace + 5.5 * (p.scarf || 0) + passiveStat('speed');
   const tempo = (p.guardUntil > clock ? 1.15 : 1) * (p.thrashUntil > clock || p.dizzyUntil > clock ? 0.6 : 1);
-  return unitScale * (speed + (p.buffs?.[9] > clock ? 30 : 0)) * tempo;
+  return unitScale * (speed + (p.buffs?.[9] > clock ? 30 : 0)) * tempo * (p.gallopUntil > clock ? 1.25 : 1);
 }
 function afterDefense(d) {
   const defense = (p.armor || 0) + (p.vest || 0) + passiveStat('armor');
@@ -124,6 +124,8 @@ function endMove(key) {
   for (const fields of ['patches', 'moveFields', 'ongoingMoves'])
     if (p[fields]) p[fields] = p[fields].filter((z) => z.key !== key);
   if (p.siphons) delete p.siphons[key];
+  if (key === 'highHorsepower') p.gallopAt = p.gallopUntil = p.gallopCharge = undefined;
+  if (key === 'bounce') p.lift = 0;
   if (key === 'orbit') p.orbitState = null;
   if (key === 'wisp') wisps = [];
   if (key === 'step' && p.stepBoost) {

@@ -223,7 +223,7 @@ function resetTraining(field = '', favorite = null) {
   }
   $('#labTip').textContent =
     'Alvos neutros · ' +
-    (key === 'trail' ? 'Percurso automático' : ['Distância padrão', 'Curta distância', 'Em linha'][layout]) +
+    (['trail', 'highHorsepower'].includes(key) ? 'Percurso automático' : ['Distância padrão', 'Curta distância', 'Em linha'][layout]) +
     ' · ' +
     (evolved
       ? 'Item da receita equipado'
@@ -244,10 +244,12 @@ function trainingStep() {
   clock = ++lab.frames / 90;
   tickFX(dt);
   for (const key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
-  if (lab.key === 'trail') {
+  if (lab.key === 'trail' || lab.key === 'highHorsepower') {
+    const x = p.x;
     p.moving = true;
     p.walk += dt;
     p.x = Math.sin(clock * 1.7) * 85;
+    p.trainingWalked = (p.trainingWalked || 0) + Math.abs(p.x - x);
     p.angle = Math.cos(clock * 1.7) < 0 ? Math.PI : 0;
   }
   tickActions(dt);

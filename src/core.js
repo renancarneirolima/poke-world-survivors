@@ -301,6 +301,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     }
     dropCrystal(o);
     if (o.shiny || o.big) dropSupply(o.x, o.y, 6);
+    if (o.big && o.shiny) dropSupply(o.x + 15, o.y, 6);
 
     wildDrop(o);
   }

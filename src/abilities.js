@@ -15,7 +15,7 @@ function heading() {
 function launchDash() {
   let a = heading() ?? p.angle;
   p.angle = a;
-  p.ult = DASH_CD;
+  p.ult = p.ultDuration = rechargeTime();
   p.inv = Math.max(p.inv, DASH_TIME + 0.25);
   p.dash = {
     x: p.x,

@@ -1693,3 +1693,28 @@ for(const spec of threats.slice(2))for(const stage of [1,2]){
 }
 `);
 console.log('OK · dez especiais com janelas de esquiva, dano por área e encerramento das sequências');
+
+run(`
+function heading(){return null}
+mode='play';starter=1
+for(let speed=0;speed<=5;speed++){
+ p={x:0,y:0,angle:0,lv:1,form:0,inv:0,speed}
+ launchDash()
+ assert.equal(p.ult,[10,9.4,8.8,8.2,7.6,7][speed])
+ assert.equal(p.ultDuration,p.ult)
+}
+starter=2;assert.equal(rechargeTime(),12)
+starter=0;assert.equal(rechargeTime(),11)
+resetStreams(91)
+const counts=threats.map(()=>0)
+let changedLap=0
+for(mapSeed=0;mapSeed<50000;mapSeed++) {
+ threats.forEach(({id},i)=>{if(legendShiny(id))counts[i]++})
+ if(legendShiny(493,0)!==legendShiny(493,1))changedLap++
+}
+assert.deepEqual(counts.slice(0,2),[0,0])
+assert.equal(legendShinyChance,.1)
+assert(counts.slice(2).every(n=>n>4650&&n<5350))
+assert(changedLap>7500);assert.equal(streams.wild,0)
+`);
+console.log('OK · Quick Claw de 10 a 7 s e shiny independente por encontro lendário');

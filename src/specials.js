@@ -90,7 +90,8 @@ function specialName(stage = 0, i = starter) {
   ][specialKind(i)][stage === 2 ? 1 : 0];
 }
 function rechargeTime() {
-  return [11, DASH_CD, 12, 10][specialKind()];
+  const claw = mode === 'guide' ? 0 : clamp(p?.speed || 0, 0, ranks.speed);
+  return [11, DASH_CD - DASH_CLAW_STEP * claw, 12, 10][specialKind()];
 }
 function specialPose() {
   if (!p.skillPose) return;
@@ -119,7 +120,7 @@ function specialHint() {
         : 'Corte vários inimigos com uma sequência de avanços.',
     ][specialKind()] +
     ' Recarga de ' +
-    rechargeTime() +
+    prettyStat(rechargeTime()) +
     ' s.'
   );
 }

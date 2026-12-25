@@ -90,7 +90,9 @@ function info(key) {
       'Quick Claw',
       'wing',
       5,
-      'Reduz a recarga em 8 pontos percentuais. Abaixo de 70%, o bônus cai pela metade.',
+      specialKind() === 1
+        ? '−8 p.p. na recarga dos golpes e −0,6 s no dash por nível. Dash máximo a cada 7 s.'
+        : 'Reduz a recarga em 8 pontos percentuais. Abaixo de 70%, o bônus cai pela metade.',
     ],
     clay: ['Light Clay', 'coal', 5, '+12% na duração dos golpes.'],
     egg: ['Lucky Egg', 'seed', 6, '+10% de experiência por doce.'],

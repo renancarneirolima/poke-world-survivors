@@ -30,7 +30,7 @@ function thumbSpecial(g, element) {
   g.strokeStyle = charging ? '#93ccff' : '#f8a526';
   g.lineWidth = 3;
   g.beginPath();
-  g.arc(x, y, r - 3, -Math.PI / 2, TAU * clamp(1 - p.ult / rechargeTime(), 0, 1) - Math.PI / 2);
+  g.arc(x, y, r - 3, -Math.PI / 2, TAU * clamp(1 - p.ult / (p.ultDuration || rechargeTime()), 0, 1) - Math.PI / 2);
   g.stroke();
   g.globalAlpha = charging ? 0.35 : 1;
   stamp(g, ['leaf', 'flame', 'drop'][element], element, x, y - 1, r * 1.32);
@@ -106,7 +106,7 @@ function hud(g) {
     }
     if (p.ult > 0) {
       rect(g, sx - 14, dy - 15, 28, 30, '#16182aa6');
-      rect(g, sx - 14, dy + 12, 28 * (1 - p.ult / rechargeTime()), 3, '#ffdd67');
+      rect(g, sx - 14, dy + 12, 28 * (1 - p.ult / (p.ultDuration || rechargeTime())), 3, '#ffdd67');
       label(g, Math.ceil(p.ult), sx, dy, 'white', 18);
     } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
     if (!sm) label(g, ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()], sx, dy + 26, '#ffdf84', 13, 2);
@@ -121,7 +121,7 @@ function hud(g) {
     const duel = boss.duel;
     const phase = boss.legend ? 'Fase ' + (1 + boss.legend.stage) + '/3' : duel ? (duel.far ? 'Distância' : 'Corpo a corpo') : '';
     const title = phase ? boss.name + ' · ' + phase + (duel?.rage ? ' · Fúria' : '') : boss.name;
-    label(g, title, W / 2, sm ? 65 : 54, duel?.rage ? '#ffd285' : 'white', 19);
+    label(g, title, W / 2, sm ? 65 : 54, boss.shiny ? '#ffe573' : duel?.rage ? '#ffd285' : 'white', 19);
     rect(g, W / 2 - w / 2 - 1, sm ? 76 : 66, w + 2, 7, '#191932');
     rect(g, W / 2 - w / 2, sm ? 77 : 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
     if (boss.legend) legendBar(g, boss, w, sm ? 77 : 67);

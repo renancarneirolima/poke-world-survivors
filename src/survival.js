@@ -77,6 +77,10 @@ function arrivalHP(index, base, victories = 0) {
   const hp = index === 6 ? Math.round(bossProfiles[493][1] * rules().life * 1.5 ** victories) : base;
   return Math.round(hp * 0.85);
 }
+// Uma rolagem independente para cada encontro, inclusive as voltas de Arceus.
+function legendShiny(id, lap = 0) {
+  return !!legends[id] && seed(mapSeed ^ 9731, id + lap * 1024) < legendShinyChance;
+}
 function beginBoss() {
   if (tape && tape.firstBoss == null) tape.firstBoss = clock;
   let index = endless ? 6 : bossTimes.indexOf(nextBoss);
@@ -90,7 +94,13 @@ function beginBoss() {
   boss = spawnWild(true, endless ? -Math.PI / 2 : wildRandom() * TAU, entry, spec.id);
   boss.hp = boss.max = arrivalHP(index, boss.max, endless ? endless.defeats : 0);
   Object.assign(boss, { ...spec, index, spawned: clock });
-  if (legends[boss.id]) openLegendPhase(boss, 0);
+  if (legends[boss.id]) {
+    if (legendShiny(boss.id, endless?.defeats)) {
+      boss.shiny = true;
+      boss.name += ' Shiny';
+    }
+    openLegendPhase(boss, 0);
+  }
   nextBoss = endless ? Infinity : (bossTimes[index + 1] ?? Infinity);
   warn('Chefe · ' + boss.name, 2);
   burst(boss.x, boss.y, 4, 62, 19);

@@ -20,6 +20,8 @@ const DASH_TIME = 0.3;
 const DASH_LENGTH = 148;
 const DASH_RADIUS = 93;
 const DASH_CD = 10;
+const DASH_CLAW_STEP = 0.6; // 10 s sem Quick Claw, 7 s no quinto nível.
+const legendShinyChance = 0.1;
 
 // Nas tabelas de dificuldade, a ordem é Normal, Difícil e Pesadelo.
 // life, hit e speed ajustam PV, dano e velocidade. rate ajusta a taxa e o limite.

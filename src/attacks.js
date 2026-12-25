@@ -1109,7 +1109,7 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
   stats.damage = affinity ? base * (1 + affinity / (1 + damageBonus(moveType(key)))) : base;
   stats.amount = Math.max(1, stats.amount) + (p.amount || 0);
   stats.area = Math.max(0.35, stats.area) * areaScale();
-  const minimum = ['quick', 'turn', 'self'].includes(key) ? 1.5 : 0.1;
+  const minimum = key === 'fly' ? 2 : ['quick', 'turn', 'self'].includes(key) ? 1.5 : 0.1;
   stats.cooldown = Math.max(minimum, stats.cooldown * paceOf());
   stats.duration *= durationScale();
   if (stats.status) {

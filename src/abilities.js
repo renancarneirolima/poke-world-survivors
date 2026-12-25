@@ -69,6 +69,9 @@ function stepMotion(dt) {
         }
       shots = shots.filter((b) => !b.bad || dist(p, b) > radius);
     }
+  } else if (p.beamRootUntil > clock) {
+    p.moving = false;
+    p.glideX = p.glideY = 0;
   } else {
     const x = p.x,
       y = p.y;

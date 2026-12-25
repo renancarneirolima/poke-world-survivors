@@ -50,7 +50,7 @@ function climateImmune(target) {
 }
 function weatherDamage() {
   const room = Math.floor(p.hp - p.max * 0.3);
-  if (room > 0 && !climateImmune(p)) {
+  if (room > 0 && !climateImmune(p) && !climateShelter(sky?.id)) {
     const amount = Math.min(room, Math.max(1, Math.round(p.max * 0.012)));
     damage(p, amount, 4, false, false, sky.name);
   }

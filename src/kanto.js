@@ -723,6 +723,7 @@ function earlyBeam(key, k, icon, base, heading, length, thickness, life, hit, op
     },
     delay: opt.delay || 0,
     interval: opt.interval,
+    paint: opt.paint,
   });
 }
 function earlyDrop(key, k, icon, where, r, delay, hit, opts = {}) {

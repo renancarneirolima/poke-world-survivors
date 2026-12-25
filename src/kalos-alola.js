@@ -21,6 +21,8 @@ defineMove(
       b.impact = (e) => hit(e, 0.8, false, b, true, { knockback: 40 });
       b.len = 0.4;
     }
+    if (p.protectUntil && p.protectUntil + 0.75 > clock) return;
+    if (p.flight || p.flyLanded + 0.75 > clock) return;
     p.thornsUntil = clock + Math.min(stats.duration, stats.cooldown * 0.6);
     p.retaliate = (attacker) => {
       if (attacker?.hp > 0) hit(attacker, 1.6);

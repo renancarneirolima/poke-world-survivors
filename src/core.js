@@ -234,6 +234,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   if (o.hp <= 0) return;
   const shatter = o !== p && o.frozen > clock && element !== null && !o.draining;
   if (o === p) {
+    if (p.protectUntil > clock) return;
     const weather = element === 'Neve' || element === 'Areia';
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
     if (!weather && passiveImmune(element, attacker)) return;
@@ -556,6 +557,7 @@ function opponents(dt) {
       continue;
     }
     if (wanderConfused(e, dt)) continue;
+    if (p.hidden && flyWander(e, dt)) continue;
     if (e.alpha) {
       alphaStep(e, dt);
       continue;

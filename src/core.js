@@ -260,6 +260,10 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     const multiplier = hitMultiplier(element, o);
     d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * runRandom())));
   }
+  if (o.legend) {
+    d = legendDamage(o, d);
+    if (!d) return;
+  }
   if (o.ward > 0 && o.wardUntil > clock) {
     d = wardHit(o, d);
     if (!d) {
@@ -366,6 +370,7 @@ function targetInRange(e) {
 
 function project(dt) {
   for (let b of shots) {
+    if (b.len <= 0) continue;
     b.age += dt;
     if (b.growth) b.r += b.growth * dt;
     if (b.returnAt && b.age >= b.returnAt) {
@@ -468,6 +473,10 @@ function opponents(dt) {
     bossLimit = Math.hypot(W / 2 + 80, H / 2 + 80) + 130;
   for (let e of en) {
     if (e.hp <= 0) continue;
+    if (e.legend && e.legend.opens > clock) {
+      tickPose(e, dt);
+      continue;
+    }
     if (e.push) tickPush(e, dt);
     tickFoe(e);
     updateAilment(e);

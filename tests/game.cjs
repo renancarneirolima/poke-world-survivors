@@ -21,6 +21,7 @@ const files = [
   'abilities',
   'specials',
   'survival',
+  'legends',
 ];
 files.push(
   'hordes',
@@ -1575,3 +1576,37 @@ e.x=17;basicHit(e);assert.equal(hits.length,1)
 p.inv=0;clock=3;e.x=17;basicHit(e);assert.equal(hits.length,1);assert.equal(p.hp,84)
 `);
 console.log('OK · a carapaça bloqueia impactos e só revida ataques de contato');
+
+run(`
+function burst(){}
+function motion(){return null}
+p={x:0,y:0,hp:99,max:99,buffs:{}}
+difficulty=0
+resetFeedback()
+for(const spec of threats.slice(2)){
+ clock=400
+ const e={...spec,x:100,y:0,hp:1000,max:1000,big:true,r:16}
+ boss=e;en=[e];openLegendPhase(e,0)
+ const [a,b]=e.legend.gates
+ shots=[{bossShot:true,len:2},{len:2}]
+ traps=[{fromBoss:true},{life:1}]
+ damage(e,999-a*10,1,false,false,null)
+ assert.equal(e.legend.stage,0)
+ damage(e,1000,1,false,false,null)
+ assert.equal(e.hp,b*10+1)
+ assert.equal(e.legend.stage,1)
+ assert.equal(shots[0].len,0)
+ assert.equal(shots[1].len,2)
+ assert.deepEqual(traps,[{life:1}])
+ damage(e,15,1,false,false,null)
+ assert.equal(e.hp,b*10+1)
+ clock=e.legend.opens
+ damage(e,e.hp,1,false,false,null)
+ assert.equal(e.hp,1)
+ assert.equal(e.legend.stage,2)
+ assert.equal(legendDamage(e,10),0)
+ clock=e.legend.opens
+ assert.equal(legendDamage(e,10),10)
+}
+`);
+console.log('OK · os cinco lendários têm duas transições protegidas e preservam os tiros do parceiro');

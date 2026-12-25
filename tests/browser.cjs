@@ -260,6 +260,14 @@ const pw = require('playwright-core'),
         schedule(0.025);
         check(boss?.index === i && boss.hp === [1100,2800,4420,6800,9775,18700][i], 'chefe aos ' + t + ' s');
         playfield(ctx);
+        if (boss.legend) {
+          for (let stage = 1; stage <= 2; stage++) {
+            damage(boss, boss.hp, 6, false, false, null);
+            check(boss.hp > 0 && boss.legend.stage === stage, 'transição do lendário');
+            playfield(ctx);
+            clock = boss.legend.opens;
+          }
+        }
         damage(boss, boss.hp, 6, false, false, null);
         check(boss.hp === 0, 'dano bruto');
         finishBoss();

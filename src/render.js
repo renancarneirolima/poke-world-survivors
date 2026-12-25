@@ -119,11 +119,12 @@ function hud(g) {
   if (boss) {
     let w = Math.min(290, W * 0.35);
     const duel = boss.duel;
-    const phase = duel ? (duel.far ? 'Distância' : 'Corpo a corpo') : '';
-    const title = phase ? boss.name + ' · ' + phase + (duel.rage ? ' · Fúria' : '') : boss.name;
+    const phase = boss.legend ? 'Fase ' + (1 + boss.legend.stage) + '/3' : duel ? (duel.far ? 'Distância' : 'Corpo a corpo') : '';
+    const title = phase ? boss.name + ' · ' + phase + (duel?.rage ? ' · Fúria' : '') : boss.name;
     label(g, title, W / 2, sm ? 65 : 54, duel?.rage ? '#ffd285' : 'white', 19);
     rect(g, W / 2 - w / 2 - 1, sm ? 76 : 66, w + 2, 7, '#191932');
     rect(g, W / 2 - w / 2, sm ? 77 : 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
+    if (boss.legend) legendBar(g, boss, w, sm ? 77 : 67);
   }
   paintMessages(g, sm);
   if (!urgent && clock >= msgUntil && !boss) {
@@ -318,6 +319,7 @@ function playfield(g) {
     if (e.chill > clock) glow(g, e.x, center, 24, 2, 0.83);
     if (e.big) glow(g, e.x, center - (e.lift || 0), 51, e.brace ? 2 : 4);
     if (e.flash > 0.055 || (me && p.inv > 0.01 && p.inv < 0.8 && Math.sin(clock * 37) < 0)) g.globalAlpha = 0.55;
+    if (e.legend?.opens > clock) g.globalAlpha = 0.58;
     draw(g, e.id, e.x, e.y - (e.lift || 0), s, e);
     g.globalAlpha = 1;
     if (e.ward > 0 && e.wardUntil > clock) paintWard(g, e, center, w, h);

@@ -1137,7 +1137,7 @@ function attackStatus(e, s, hit) {
 // Um disparo empurra na direção do impacto. O próximo acerto só substitui
 // o impulso se ainda tiver força para vencer o deslocamento restante.
 function knockBack(e, direction, force) {
-  if (!force || e.hp <= 0 || p.training || e.brace || e.dash) return;
+  if (!force || e.hp <= 0 || p.training || e.brace || e.dash || e.legend?.opens > clock) return;
   const weight = e.mass ? 1 / e.mass : e.big ? 0.2 : e.elite ? 0.55 : e.heavy ? 0.72 : 1;
   const progress = clamp((clock - 300) / 600, 0, 1);
   const resistance = e.big ? 1 : 1 + progress * (finalPushResistance[difficulty] - 1);

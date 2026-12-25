@@ -349,4 +349,328 @@
       });
       for (let i = 0; i < c.amount; i++) falling(c, sites[i % sites.length], 0.54 + i * 0.12, 61, 1, 'star', i % 7);
     }, { amount: 4, knockback: 50 });
+
+  // O campo é uma única colisão por inimigo. Os seis braços só se separam na quebra.
+  legend('snowscape', 'Snowscape', 'ICE', 'field', 32, 3,
+    'Um floco gigante reduz a velocidade dos inimigos. As pontas e o centro estilhaçam juntos e podem congelar.',
+    (c) => {
+      const center = movePoint(p);
+      const tips = Array.from({ length: c.amount }, (_, i) => offsetAt(center, c.a + TAU * i / c.amount, 106 * c.size));
+      earlyField(c.key, c.k, 'gem', center, 125 * c.size, c.duration, (e) => slowFoe(e, c.duration, 0.42), {
+        paint(g, z) {
+          for (const at of tips) {
+            g.strokeStyle = '#a8eeffaa';
+            g.lineWidth = 5;
+            g.beginPath();
+            g.moveTo(z.x, z.y);
+            g.lineTo(at.x, at.y);
+            g.stroke();
+            for (let j = 1; j <= 2; j++)
+              stamp(g, 'gem', 2, (at.x * j + z.x * (2 - j)) / 2, (at.y * j + z.y * (2 - j)) / 2, j * 13, clock * 2);
+          }
+        },
+      });
+      later(c.duration, () => {
+        c.circle(center, 63);
+        for (const at of tips) {
+          c.circle(at, 48);
+          burst(at.x, at.y, 2, 32, 8);
+        }
+      });
+    }, { amount: 6, duration: 1.3, status: 'freeze', chance: 0.3, time: 1.1, power: 0 }, 'arc hunter burst cruel');
+
+  function lightning(c, at, radius) {
+    const cloud = { x: at.x, y: at.y - 150 };
+    effect('beam', cloud, 6, 150, 0.2, Math.PI / 2, 7);
+    c.circle(at, radius);
+  }
+  legend('electricTerrain', 'Electric Terrain', 'ELECTRIC', 'field', 21, 4.2,
+    'Um campo segue você. A cada meio segundo um raio atinge um alvo no campo e pode paralisar os vizinhos.',
+    (c) => {
+      const field = earlyField(c.key, c.k, 'star', p, 175 * c.size, c.duration, null, {
+        startHit: Infinity,
+        motion(z) { Object.assign(z, movePoint(p)); },
+        paint(g, z) {
+          pulseArc(g, z.x, z.y, z.r, 0, TAU, '#f1c95a99', 3);
+          crown(g, z, 'star', 6, z.r, 10, clock, 14);
+        },
+      });
+      let beat = 0;
+      multiple(Math.ceil(c.duration / 0.48), 0.48, () => {
+        const foes = nearby(Infinity, p, field.r);
+        for (let j = 0; j < Math.min(c.amount, foes.length); j++)
+          lightning(c, foes[(beat + j) % foes.length], 45);
+        beat++;
+      });
+    }, { duration: 2.6, status: 'paralysis', chance: 0.25, time: 1.2, power: 0 });
+
+  legend('overheat', 'Overheat', 'FIRE', 'shot', 23, 1.9,
+    'Abre um leque de plumas ardentes. A cada três disparos, descarrega o calor em uma explosão ao redor de você.',
+    (c) => {
+      if (countCast(c) % 3 === 0) {
+        effect('mark', p, 1, 42 * c.size, 0.22);
+        later(0.22, () => {
+          c.circle(p, 190, 3, 'ring', (e) => inflict(e, 1, true));
+          burst(p.x, p.y, 1, 155 * c.size, 30);
+        });
+      } else {
+        for (let j = 0; j < c.amount; j++) {
+          const b = c.fire(c.a + (j - (c.amount - 1) / 2) * 0.22, 1, 535, 3, 9);
+          b.icon = 'wing';
+        }
+      }
+    }, { amount: 5, status: 'burn', chance: 0.35, time: 3, power: 0.4 }, 'split burst cruel hunter');
+
+  legend('thunderclap', 'Thunderclap', 'ELECTRIC', 'strike', 29, 2.1,
+    'O raio salta de inimigo em inimigo, sem se repetir. O trovão explode ao fim da corrente.',
+    (c) => {
+      const chain = new Set();
+      function leap(from, e) {
+        if (!e?.hp || e.hp < 0 || !en.includes(e)) return c.circle(from, 74, 1.4);
+        links.push({ x: from.x, y: from.y, bx: e.x, by: e.y, t: clock });
+        chain.add(e);
+        c.hit(e, 1, false, from);
+        const next = chain.size < c.amount && nearby(Infinity, e, 206 * c.size).find((foe) => !chain.has(foe));
+        const at = movePoint(e);
+        later(0.062, () => leap(at, next));
+      }
+      leap(p, c.target);
+    }, { amount: 7, status: 'paralysis', chance: 0.3, time: 1, power: 0 }, 'burst drain cruel hunter');
+
+  legend('burningBulwark', 'Burning Bulwark', 'FIRE', 'guard', 42, 4,
+    'Bloqueia um golpe e queima quem encostar. Ao quebrar ou expirar, a carapaça lança um anel de magma.',
+    (c) => {
+      let broken = false;
+      const duration = Math.min(c.duration, c.stats.cooldown * 0.6);
+      const shell = earlyField(c.key, c.k, 'flame', p, 35 * c.size, duration, (e) => {
+        c.hit(e, 0.32);
+        inflict(e, 1, true);
+      }, {
+        interval: 0.55,
+        motion(z) { Object.assign(z, movePoint(p)); },
+        paint(g, z) {
+          pulseArc(g, z.x, z.y - 8, z.r, 0, TAU, '#ff7028bb', 4);
+          crown(g, { x: z.x, y: z.y - 8 }, 'flame', 1, z.r, 7, clock * 2, 16);
+        },
+      });
+      function erupt() {
+        if (broken) return;
+        shell.dead = broken = true;
+        if (p.legendShield === shield) p.legendShield = null;
+        c.circle(p, 91);
+        for (let i = 0; i < c.amount; i++) {
+          const b = c.fire(c.a + TAU * i / c.amount, 0.55, 300, 2, 9);
+          b.icon = 'flame';
+          b.len = 0.77;
+        }
+      }
+      const shield = {
+        key: c.key, until: clock + duration,
+        block(attacker) {
+          if (attacker) inflict(attacker, 1, true);
+          p.inv = Math.max(0.35, p.inv || 0);
+          castAs(c.key, erupt);
+          return true;
+        },
+      };
+      p.legendShield = shield;
+      later(duration, erupt);
+    }, { amount: 9, duration: 2.4, status: 'burn', chance: 0.45, time: 3, power: 0.4 }, 'cruel drain burst hunter');
+
+  legend('aquaRing', 'Aqua Ring', 'WATER', 'wave', 22, 3.6,
+    'Uma espiral d’água varre o caminho. A borda da corrente mantém os inimigos afastados e recupera PV aos poucos.',
+    (c) => {
+      earlyField(c.key, c.k, 'drop', p, 8, c.duration, (e, z) => c.hit(e, 1, false, z), {
+        interval: 0.45,
+        motion(z, age) {
+          Object.assign(z, movePoint(p));
+          z.r = (8 + 95 * Math.min(1, age / 0.65)) * c.size;
+        },
+        touch: (e, z) => Math.abs(dist(z, e) - z.r) <= e.r + 19,
+        paint(g, z) {
+          pulseArc(g, z.x, z.y, z.r, 0, TAU, '#42bef17a', 18);
+          crown(g, z, 'drop', 2, z.r, c.amount, clock * 2.5, 24);
+        },
+      });
+      multiple(3, c.duration / 3, () => heal(0.012 * p.max));
+    }, { duration: 3, amount: 14, knockback: 156 });
+
+  function fracture(c, center, radius) {
+    earlyField(c.key, 6, null, center, radius, 0.7, null, {
+      startHit: Infinity, paint: paintRift, size: Math.max(0.1, (radius - 16) / 144),
+      duration: 0.26, count: 1, direction: c.a, up: false,
+      visualSeed: Math.round(clock * 90 + center.x * 3 + center.y * 17),
+    });
+  }
+  legend('rockWrecker', 'Rock Wrecker', 'ROCK', 'strike', 62, 3,
+    'Uma rocha enorme cai sobre o grupo, racha o chão e rola através dos inimigos.',
+    (c) => {
+      for (const center of groups(c.target, c.amount)) {
+        const dir = angle(p, center);
+        falling(c, center, 0.42, 87, 1, 'coal');
+        later(0.42, () => {
+          fracture(c, center, 87 * c.size);
+          const stone = c.fire(dir, 0.8, 310, Infinity, 32, null, center);
+          stone.len = c.duration;
+          stone.drawMachine = (g, b) => stamp(g, 'coal', 6, b.x, b.y, b.r * 2, b.age * 6);
+        });
+      }
+    }, { knockback: 170, duration: 1.3 }, 'arc hunter burst execute');
+
+  legend('glaciate', 'Glaciate', 'ICE', 'wave', 48, 4.2,
+    'O ar esfria em volta do ponto de lançamento. O domo se fecha e o impacto final pode congelar os inimigos.',
+    (c) => {
+      const center = movePoint(p);
+      earlyField(c.key, c.k, 'ring', center, 165 * c.size, c.duration, (e) => slowFoe(e, 0.6, 0.65), {
+        interval: 0.42,
+        motion(z, age) { z.r = (32 + 133 * Math.min(1, age / 0.54)) * c.size; },
+        paint(g, z) {
+          disk(g, z.x, z.y, z.r, '#a9ebff37');
+          pulseArc(g, z.x, z.y, z.r, 0, TAU, '#99eeff', 3);
+          crown(g, z, 'gem', 2, z.r * (z.until - clock) / c.duration, 13, clock, 16);
+        },
+      });
+      later(c.duration, () => c.circle(center, 165, (e) => e.chill > clock ? 1.4 : 1));
+    }, { duration: 1.3, status: 'freeze', chance: 0.4, time: 1.2, power: 0 }, 'cruel drain burst hunter');
+
+  legend('metalBurst', 'Metal Burst', 'STEEL', 'guard', 32, 3,
+    'Endurece a defesa e explode em fragmentos de aço. Cada pancada sofrida desde o último uso aumenta o contra-ataque.',
+    (c) => {
+      const counters = (p.legendCounts ??= {});
+      const recent = (p.recentHits || []).filter((h) => h.at > (counters[c.key] ?? clock - c.stats.cooldown)).length;
+      counters[c.key] = clock;
+      const force = 1 + 0.34 * recent;
+      p.guardUntil = Math.max(p.guardUntil || 0, clock + Math.min(c.duration, c.stats.cooldown * 0.65));
+      c.circle(p, 96, force * 1.2);
+      for (let i = 0; i < c.amount; i++) {
+        const b = c.fire(c.a + TAU * i / c.amount, force, 540, 2, 9);
+        b.icon = 'gem';
+      }
+    }, { amount: 8, knockback: 106, duration: 1.85 }, 'split burst arc hunter');
+
+  legend('telekinesis', 'Telekinesis', 'PSYCHIC', 'strike', 39, 3.2,
+    'Suspende os mais próximos e os lança contra o grupo. Chefes resistem ao arremesso e sofrem a pressão no lugar.',
+    (c) => {
+      const foes = nearby(c.amount, p, 495);
+      if (!foes.length) foes.push(c.target);
+      for (const e of foes) {
+        immobilize(e, c.duration);
+        effect('mark', e, 3, e.r + 13, c.duration);
+        c.hit(e, 0.35);
+        later(c.duration, () => {
+          if (e.hp <= 0 || !en.includes(e)) return;
+          const others = nearby(28, e, 250).filter((f) => f !== e);
+          const dir = others.length ? angle(e, denseTarget(others, 75)) : angle(p, e);
+          c.hit(e, 0.85, false, p, false, { knockback: 0 });
+          if (e.big) return;
+          knockBack(e, dir, 192);
+          const shard = c.fire(dir, 0.72, 480, 1, 17, (foe) => c.circle(foe, 39, 0.36), movePoint(e));
+          shard.hit.add(e.uid);
+          shard.len = 0.51;
+          shard.icon = 'orb';
+        });
+      }
+    }, { amount: 5, duration: 0.75, knockback: 0 });
+
+  legend('judgment', 'Judgment', 'NORMAL', 'beam', 43, 2.8,
+    'As placas douradas soltam lanças de luz. O tipo dos raios depende do bioma atual.',
+    (c) => {
+      const tag = [9, 2, 8, 0, 4, 17, 1, 12][biome?.id] ?? 10;
+      const color = paintType[tag];
+      const origin = movePoint(p);
+      const list = nearby(c.amount, p, 495);
+      if (!list.length) list.push(c.target);
+      earlyField(c.key, 6, 'gem', origin, 45, 0.38, null, {
+        startHit: Infinity,
+        paint(g, z) {
+          pulseArc(g, z.x, z.y, z.r, 0, TAU, '#ffdf7a', 3);
+          crown(g, z, 'gem', color, z.r, c.amount, clock * 4, 23);
+        },
+      });
+      list.forEach((e, j) => later(0.33 + j * 0.085, () => {
+        const at = offsetAt(origin, j * TAU / c.amount + clock * 4, 45);
+        lineAttack(at, angle(at, e), 518, 13 * c.size, color,
+          (f) => c.hit(f, 1, false, at, false, { k: color, tag }));
+      }));
+    }, { amount: 4, knockback: 78 });
+
+  legend('coreEnforcer', 'Core Enforcer', 'DRAGON', 'beam', 31, 3.2,
+    'Desenha um Z de luz sobre o grupo em três traços. Cada traço causa dano e desacelera.',
+    (c) => {
+      const center = groups(c.target, 1)[0];
+      const w = 96 * c.size, h = 47 * c.size;
+      const corners = [[-w,-h], [w,-h], [-w,h], [w,h]].map(([x,y]) => ({ x: center.x + x, y: center.y + y }));
+      for (let i = 0; i < 3; i++) later(i * 0.12, () => {
+        const from = corners[i], to = corners[i + 1];
+        const dir = angle(from, to);
+        const length = dist(from, to);
+        lineAttack(from, dir, length, 17 * c.size, 0, (e) => c.hit(e, 1, false, from));
+        effect('beam', from, 0, length, 0.74 - i * 0.12, dir, 5);
+      });
+    }, { status: 'slow', chance: 1, time: 1.6, power: 0.4, knockback: 37 }, 'cruel drain burst hunter');
+
+  legend('sunsteelStrike', 'Sunsteel Strike', 'STEEL', 'dash', 42, 3.2,
+    'Um cometa de aço atravessa a linha inimiga e explode como um pequeno sol logo depois do alvo.',
+    (c) => {
+      const start = movePoint(p);
+      const aim = groups(c.target, 1)[0];
+      const dir = angle(start, aim);
+      const end = offsetAt(aim, dir, 26);
+      const time = dist(start, end) / 620;
+      earlyField(c.key, 6, 'star', start, 27 * c.size, time, (e, z) => c.hit(e, 1, false, z), {
+        motion(z, age) { Object.assign(z, offsetAt(start, dir, age * 620)); },
+        paint(g, z) {
+          for (let i = 4; i >= 0; i--) {
+            const q = offsetAt(z, dir, -i * 13);
+            stamp(g, i ? 'flame' : 'star', i > 1 ? 1 : 6, q.x, q.y, z.r * 2 - i * 5, dir + Math.PI / 2);
+          }
+        },
+      });
+      later(time, () => {
+        effect('ring', end, 6, 86 * c.size);
+        c.circle(end, 81, 1.3);
+        burst(end.x, end.y, 6, 75, 18);
+      });
+    }, { knockback: 100 });
+
+  legend('moongeistBeam', 'Moongeist Beam', 'GHOST', 'beam', 19, 3,
+    'Um facho de luar varre o campo repetidas vezes. A lua no fim do arco continua causando dano.',
+    (c) => {
+      countCast(c);
+      const endDir = sweep(c, 2.3, 432, 30, c.duration, 0.11);
+      later(c.duration, () => {
+        const moon = offsetAt(p, endDir, 245 * c.size);
+        earlyField(c.key, c.k, 'orb', moon, 76 * c.size, 1.5, (e, z) => c.hit(e, 1, false, z), {
+          pool: true, interval: 0.34,
+        });
+      });
+    }, { duration: 1.25 }, 'arc hunter burst drain');
+
+  legend('wickedBlow', 'Wicked Blow', 'DARK', 'strike', 43, 1.9,
+    'Um soco certeiro no alvo mais próximo. O acerto é crítico e lança o alvo para trás.',
+    (c) => {
+      const aim = nearby(1, p, 440)[0] || c.target;
+      const start = offsetAt(aim, angle(aim, p), 52);
+      effect('beam', start, c.k, 57, 0.18, angle(start, aim), 14);
+      burst(aim.x, aim.y, c.k, 41, 12);
+      c.hit(aim, 1.5, true);
+    }, { knockback: 170 }, 'arc drain execute hunter');
+
+  legend('doubleIronBash', 'Double Iron Bash', 'STEEL', 'orb', 24, 2.6,
+    'Duas porcas de aço giram e voltam até você. Cada retorno termina em uma pancada no chão.',
+    (c) => {
+      multiple(c.amount, 0.18, (i) => {
+        const b = c.fire(c.a + (i - (c.amount - 1) / 2) * 0.24, 1, 445, Infinity, 16);
+        Object.assign(b, { pathKey: c.key, recall: true, returnAt: 0.46, icon: 'ring' });
+        b.drawMachine = (g, shot) => {
+          stamp(g, 'ring', shot.k, shot.x, shot.y, shot.r * 2, shot.age * 6);
+          crown(g, shot, 'gem', shot.k, shot.r * 0.85, 6, shot.age * 7, 10);
+        };
+        ongoingMove(c.key, 1.7, () => {
+          if (b.age < b.len && b.age < 1.55) return;
+          c.circle(b, 74, 0.87);
+          return false;
+        });
+      });
+    }, { amount: 2, knockback: 62 }, 'split burst drain hunter');
 })();

@@ -109,6 +109,11 @@ function tryRevive() {
   say('Revive · Você voltou com metade dos PV!', 2);
   return true;
 }
+const boostSeconds = { 1: 20, 2: 12, 4: 6, 9: 20 };
+function addBoost(kind, duration = boostSeconds[kind]) {
+  const until = p.buffs[kind] || 0;
+  p.buffs[kind] = Math.max(until, Math.min(clock + duration * 2, Math.max(clock, until) + duration));
+}
 function gift(kind, value) {
   if (kind === 18) return grantPrize('Prêmio Alfa · Escolha uma melhoria');
   if (kind === 17) {
@@ -123,11 +128,7 @@ function gift(kind, value) {
     return;
   }
   journalMission('supply');
-  let duration = { 1: 20, 2: 12, 4: 6, 9: 20 }[kind];
-  if (duration) {
-    const until = p.buffs[kind] || 0;
-    p.buffs[kind] = Math.max(until, Math.min(clock + duration * 2, Math.max(clock, until) + duration));
-  }
+  if (boostSeconds[kind]) addBoost(kind);
   let tip = supplies[kind][3];
   if (kind === 0) heal(60);
   if (kind === 7) heal(30);
@@ -179,7 +180,8 @@ function gift(kind, value) {
   burst(p.x, p.y, supplies[kind][2], kind === 12 ? 130 : 37, kind === 12 ? 42 : 12);
 }
 function dropSupply(x, y, kind, value) {
-  const item = clearTerrainDrop({ x, y, kind, value, expires: clock + 120 });
+  // O Prêmio Alfa continua disponível mesmo ao sair da região.
+  const item = clearTerrainDrop({ x, y, kind, value, expires: kind === 18 ? Infinity : clock + 120 });
   fieldDrops.push(item);
   return item;
 }

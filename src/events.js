@@ -1,4 +1,4 @@
-// Fontes e arcas são temporárias. Os marcos em field.js permanecem na mesma posição.
+// Altares, fontes e arcas são temporários. Os marcos em field.js permanecem na mesma posição.
 let fieldEvents = [],
   nextEncounter = 22,
   encounterSeq = 0;
@@ -59,15 +59,29 @@ function pickEventSpot(center, near, far, extra = [], room = 17) {
   }
   return null;
 }
+function nextSiteKind() {
+  const pool = [];
+  if (clock >= 20) pool.push(['altar', 3]);
+  if (clock >= 45) pool.push(['chest', 2.5]);
+  if (clock >= 60) pool.push(['fountain', 1 + 3 * (1 - clamp(p.hp / p.max, 0, 1))]);
+  const free = pool.filter(([kind]) => !fieldEvents.some((e) => e.kind === kind));
+  return weightedDraw(free, 1, runRandom)[0];
+}
+function altarBoost() {
+  // Favoreça um bônus diferente do que o parceiro já tem.
+  const pool = [1, 9, 4].map((kind) => [kind, (kind === 4 ? 1 : 2) * (p.buffs[kind] > clock ? 0.2 : 1)]);
+  return weightedDraw(pool, 1, runRandom)[0];
+}
 function newEncounter(kind) {
+  if (!kind) return false;
   const spot = pickEventSpot(p, 155, Math.max(230, Math.min(390, W * 0.43)));
   if (!spot) return false;
-  const fountain = kind === 'fountain';
-  const e = eventMarker(kind, spot.x, spot.y, fountain ? 'Fonte de cura' : 'Arca · defenda por 3 s');
-  Object.assign(e, { charges: 6, time: 0, born: clock });
+  const buff = kind === 'altar' ? altarBoost() : null;
+  const name = buff ? 'Altar · ' + supplies[buff][0] : kind === 'fountain' ? 'Fonte de cura' : 'Arca · defenda por 3 s';
+  const e = eventMarker(kind, spot.x, spot.y, name);
+  Object.assign(e, { charges: 6, time: 0, until: clock + (buff ? 50 : 60), buff });
   fieldEvents.push(e);
-  if (!boss && !defense && !activeMission)
-    say(fountain ? 'Fonte de cura no mapa' : 'Arca no mapa · risco de emboscada', 1.75);
+  if (!boss && !defense && !activeMission) say(kind === 'chest' ? 'Arca no mapa · risco de emboscada' : name + ' no mapa', 1.75);
   return true;
 }
 function eventAmbush(origin, count, distance) {
@@ -79,42 +93,47 @@ function eventAmbush(origin, count, distance) {
   }
 }
 function tickEncounter(e, dt) {
-  if (dist(e, p) > 1100) return false;
+  if (dist(e, p) > 1100 || clock >= e.until) return false;
   const d = dist(e, p),
     available = !transit && !p.dash;
-  if (e.kind === 'fountain') {
-    if (p.hp >= p.max || !available || d > 18) {
-      e.time = 0;
-      return true;
-    }
-    e.time += dt;
-    if (e.time + 1e-8 < 0.45) return true;
-    e.time -= 0.45;
+  if (e.kind === 'altar') {
+    if (!available || d > 12 + (p.r || 0)) return true;
+    const duration = boostSeconds[e.buff] * 1.5;
+    addBoost(e.buff, duration);
+    burst(e.x, e.y - 14, supplies[e.buff][2], 43, 22);
+    say('Altar · ' + supplies[e.buff][0] + ' por ' + duration + ' s', 1.65);
+  } else if (e.kind === 'fountain') {
+    e.time = Math.max(0, e.time - dt);
+    if (p.hp >= p.max || !available || d > 18 + (p.r || 0) || e.time > 1e-8) return true;
+    e.time = 0.45;
+    e.until = Math.max(e.until ?? 0, clock + 5);
     heal(p.max * 0.07);
     burst(e.x, e.y - 8, 2, 22, 7);
     if (--e.charges) return true;
     say('Fonte esgotada', 1.05);
   } else {
-    e.time = clamp(e.time + dt * (available && d <= 36 ? 1 : -0.5), 0, 3);
+    const inside = available && d <= 36;
+    if (inside && !e.ambushed) {
+      e.ambushed = true;
+      eventAmbush(e, 8 + Math.floor(clock / 60), 140);
+      say('Emboscada! Defenda a arca por 3 s', 1.65);
+    }
+    e.time = clamp(e.time + dt * (inside ? 1 : -0.5), 0, 3);
+    if (e.time > 0) e.until = Math.max(e.until ?? 0, clock + 4);
     if (e.time < 3 - 1e-8) return true;
-    eventAmbush(e, 8, 140);
     scatterCoins(e, Array(2 + Math.floor(clock / 240)).fill(50));
-    dropSupply(e.x, e.y, chooseSupply(0, clock, runRandom()));
+    dropSupply(e.x + 12, e.y, 6);
+    dropSupply(e.x - 12, e.y, chooseSupply(0, clock, lootRandom()));
     burst(e.x, e.y - 8, 6, 54, 21);
-    say('Arca aberta · Emboscada!', 1.65);
+    say('Arca aberta · Poké Ball, item e moedas', 1.65);
   }
   journalMission('event');
   return false;
 }
 function tickEvents(dt) {
   if (clock >= nextEncounter) {
-    // Alternar as oportunidades em uma mesma região evita três arcas ou três fontes.
-    if (fieldEvents.length < 3) {
-      const last = fieldEvents.at(-1)?.kind;
-      const fountain = last ? last !== 'fountain' : runRandom() < 0.5;
-      if (newEncounter(fountain ? 'fountain' : 'chest')) nextEncounter = clock + 24 + 14 * runRandom();
-      else nextEncounter = clock + 6;
-    } else nextEncounter = clock + 3;
+    nextEncounter = clock + 24 + 14 * runRandom();
+    if (fieldEvents.length < 3) newEncounter(nextSiteKind());
   }
   for (let i = fieldEvents.length - 1; i >= 0; i--) {
     const o = fieldEvents[i];
@@ -202,12 +221,35 @@ function chestArt(g, x, y, mini = false) {
   }
   g.restore();
 }
+function altarArt(g, o) {
+  const { x, y, buff } = o;
+  const [, symbol, k] = supplies[buff];
+  const h = y - 30 + Math.round(2 * Math.sin(clock * 3));
+  pixoval(g, x + 1, y + 1, 18, 6, '#14264d73');
+  rect(g, x - 15, y - 6, 30, 8, '#201734');
+  rect(g, x - 13, y - 5, 26, 4, '#735194');
+  rect(g, x - 10, y - 16, 20, 13, '#201734');
+  rect(g, x - 8, y - 13, 16, 9, '#a780c6');
+  rect(g, x - 6, y - 11, 12, 8, '#483572');
+  rect(g, x - 2, y - 10, 4, 6, '#ffe575');
+  rect(g, x - 15, y - 19, 30, 7, '#201734');
+  rect(g, x - 13, y - 17, 26, 3, '#ffdb63');
+  glow(g, x, h, 22, k, 0.8);
+  disk(g, x, h, 11, '#251942');
+  stamp(g, symbol, k, x, h, 19);
+}
 function paintEvents(g) {
   for (const o of fieldEvents) {
     if (!inFieldView(o, 75)) continue;
+    if (o.kind === 'altar') {
+      eventRing(g, o, 12 + p.r, 3);
+      altarArt(g, o);
+      if (dist(p, o) < 122) label(g, supplies[o.buff][0] + ' · ' + boostSeconds[o.buff] * 1.5 + ' s', o.x, o.y - 54, '#ffec93', 15, 2);
+      continue;
+    }
     const d = dist(o, p),
       fountain = o.kind === 'fountain';
-    eventRing(g, o, fountain ? 18 : 36, fountain ? 2 : 6, fountain ? o.time / 0.45 : o.time / 3);
+    eventRing(g, o, fountain ? 18 + p.r : 36, fountain ? 2 : 6, fountain ? (o.time ? 1 - o.time / 0.45 : 0) : o.time / 3);
     if (fountain) fountainArt(g, o);
     else {
       chestArt(g, o.x, o.y);
@@ -220,7 +262,7 @@ function paintEvents(g) {
           : 'Cura · ' + o.charges + '/6'
         : o.time
           ? 'Fique · ' + (3 - o.time).toFixed(1) + ' s'
-          : 'Arca · emboscada';
+          : o.ambushed ? 'Arca · defenda por 3 s' : 'Arca · emboscada';
       label(g, hint, o.x, o.y - (fountain ? 49 : 37), fountain ? '#c5faff' : '#ffea83', 15, 2);
     }
   }
@@ -228,7 +270,7 @@ function paintEvents(g) {
 }
 function drawEventPins(g, b, large) {
   for (const o of eventSites()) {
-    const task = o.kind !== 'fountain' && o.kind !== 'chest';
+    const task = o.kind !== 'fountain' && o.kind !== 'chest' && o.kind !== 'altar';
     const dest = mapCoord(b, o, !large && task),
       x = Math.round(dest.x),
       y = Math.round(dest.y);
@@ -238,6 +280,12 @@ function drawEventPins(g, b, large) {
     if (task) {
       disk(g, x, y, radius - 1, '#ffce39');
       label(g, o.kind === 'finish' ? '★' : '!', x, y + 1, '#342548', large ? 20 : 12, 0);
+    } else if (o.kind === 'altar') {
+      const [, symbol, k] = supplies[o.buff];
+      if (large) stamp(g, symbol, k, x, y - 2, 15);
+      else rect(g, x - 2, y - 4, 4, 4, '#ffed80');
+      rect(g, x - radius + 1, y + radius - 4, radius * 2 - 2, 2, '#d691ff');
+      rect(g, x - 2, y + radius - 2, 4, 2, '#d691ff');
     } else if (o.kind === 'fountain') stamp(g, 'drop', 2, x, y, large ? 20 : 12);
     else if (large) chestArt(g, x, y + 6, true);
     else {

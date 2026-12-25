@@ -589,7 +589,8 @@ const f=eventMarker('fountain',0,0,'Fonte de cura');Object.assign(f,{time:0,char
 p.hp=100;tickEncounter(f,1);assert.equal(f.charges,6);p.hp=10;pinAt(f);assert.equal(mapName(waypoint),'Fonte de cura')
 for(let i=0;i<6;i++)tickEvents(.45)
 assert.equal(waypoint,null);assert(p.hp>10);assert.equal(fieldEvents.length,0)
-const chest={x:0,y:0,kind:'chest',time:0};tickEncounter(chest,2);p.x=60;tickEncounter(chest,1);assert.equal(chest.time,1.5)
+let guardas=0;function eventAmbush(o,n){guardas+=n}
+const chest={x:0,y:0,kind:'chest',time:0};tickEncounter(chest,2);p.x=60;tickEncounter(chest,1);assert.equal(chest.time,1.5);assert.equal(guardas,8)
 for(let t of bossTimes)for(let i=-25;i<45;i++)assert(!missionWindow(t+i))
 assert(missionWindow(195));assert(!missionWindow(810))
 let rewards=0;function grantPrize(){rewards++}
@@ -1291,3 +1292,40 @@ bossTurn(b,0);tickPose(b,.7);assert(!shots.length)
 tickPose(b,.3);assert.equal(shots.length,4);assert(shots.every(s=>s.bad))
 `);
 console.log('OK · chefes alternam aproximação e distância, furiosos aceleram e o Pesadelo acrescenta uma salva');
+
+run(`
+function burst(){}function journalMission(){}
+let guards=0;function eventAmbush(origin,count){guards+=count}
+clock=22;mapSeed=1928;W=850;H=506;difficulty=0;resetStreams(mapSeed)
+p={x:0,y:0,r:12,hp:42,max:100,lv:1,prizes:0,coins:0}
+resetEvents();resetField();tickEvents(1/90)
+assert.equal(fieldEvents.length,1)
+const altar=fieldEvents[0];assert.equal(altar.kind,'altar');assert.equal(altar.until,72)
+pinAt(altar);assert.equal(waypoint,altar);assert(mapName(waypoint).includes(supplies[altar.buff][0]))
+clock=44;assert.equal(nextSiteKind(),undefined)
+clock=45;assert.equal(nextSiteKind(),'chest')
+p.x=altar.x;p.y=altar.y;tickEvents(1/90);assert.equal(waypoint,null)
+assert.equal(p.buffs[altar.buff]-clock,altar.buff===4?9:30)
+for(const buff of [1,4,9]){
+ p.buffs={};const site={kind:'altar',buff,x:p.x,y:p.y}
+ assert(!tickEncounter(site,.01));assert.equal(p.buffs[buff]-clock,buff===4?9:30)
+ tickEncounter({...site},.01);const stop=p.buffs[buff];gift(buff);assert.equal(p.buffs[buff],stop)
+}
+p.x=p.y=0;clock=250
+const c={kind:'chest',time:0,x:0,y:0,until:250.2}
+assert(tickEncounter(c,1));assert.equal(guards,12);assert.equal(c.until,254);assert.equal(fieldDrops.length,0)
+p.x=60;clock=251;tickEncounter(c,1);assert.equal(c.time,.5)
+p.x=0;clock=252;assert.equal(tickEncounter(c,2.5),false);assert.equal(guards,12)
+assert.equal(fieldDrops.filter(o=>o.kind===17).length,3)
+assert.equal(fieldDrops.filter(o=>o.kind===6).length,1);assert.equal(fieldDrops.length,5)
+const f={kind:'fountain',time:0,x:0,y:0,charges:6,until:252.1}
+tickEncounter(f,1/90);assert.equal(p.hp,49);assert.equal(f.charges,5);assert.equal(f.until,257)
+tickEncounter(f,.2);assert.equal(f.charges,5)
+clock=257;assert.equal(tickEncounter(f,.25),false)
+fieldDrops=[];resetEvents();missionDue=nextEncounter=Infinity
+dropSupply(900,0,18);dropSupply(900,0,7);clock+=121;updateField(1/90)
+assert.equal(fieldDrops.length,1);assert.equal(fieldDrops[0].kind,18)
+gift(14);for(let i=0;i<180;i++)updateField(1/90)
+assert.equal(p.prizes,1);assert.equal(fieldDrops.length,0)
+`);
+console.log('OK · altar, emboscada ao entrar na arca, recompensa, cura imediata e persistência do Prêmio Alfa');

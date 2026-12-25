@@ -590,7 +590,7 @@ function guide() {
     'Guia do treinador',
     '<p>Ande com WASD, setas ou arrastando a tela. A mira é automática, mesmo quando você corre para longe. Use Espaço ou toque no ícone dourado para o especial. Esc ou P pausa.</p><p>Use M ou toque no minimapa para marcar um destino. Entre nas casas e fique meio segundo perto do baú ou do kit médico. Cada casa dá uma recompensa por partida. Defenda um farol por 7 s para ganhar uma carta e mais uma troca.</p><p>' +
       specialHint() +
-      '</p><p>Chuva favorece Água e sol forte favorece Fogo. Neve e areia podem tirar PV até restarem 30%. O clima muda conforme o bioma. Fontes curam e arcas atraem emboscadas. Entre chefes, procure as missões no mapa.</p><p>Recolha cristais, desvie das áreas vermelhas e explore oito biomas. O primeiro chefe aparece aos 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
+      '</p><p>Chuva favorece Água e sol forte favorece Fogo. Neve e areia podem tirar PV até restarem 30%. O clima muda conforme o bioma. Altares dão bônus prolongados. Fontes curam. Defenda a arca por 3 s para ganhar uma Poké Ball. Entre chefes, procure as missões no mapa.</p><p>Recolha cristais, desvie das áreas vermelhas e explore oito biomas. O primeiro chefe aparece aos 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
       names[starter] +
       ' → ' +
       second[starter] +

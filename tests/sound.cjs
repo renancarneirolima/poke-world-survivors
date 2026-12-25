@@ -53,7 +53,13 @@ const { chromium } = require('playwright-core'),
       const launch = tones.length;
       stepMotion(1);
       const dash = tones.slice(launch);
-      const cues = ['fuse', 'coin', 'beamCharge', 'enemyPulse', 'spit', 'open'];
+      tones.length = 0;
+      const volt = { id: 100, hp: 25, x: p.x + 35, y: p.y, r: 11, contact: 12, flash: 0 };
+      for (let i = 0; i < 98; i++) voltStep(volt, 1 / 90);
+      if (tones.length || !volt.hp) throw Error('Aviso sonoro antes da explosão');
+      voltStep(volt, 1 / 90);
+      if (!tones.length || volt.hp) throw Error('Explosão sem som');
+      const cues = ['coin', 'beamCharge', 'enemyPulse', 'spit', 'open'];
       for (const [name, gap] of [...Object.values(castCues), ...cues.map((name) => [name, 40])]) {
         const count = tones.length;
         sfx(name, 0);

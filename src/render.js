@@ -250,8 +250,7 @@ function playfield(g) {
     paintSpitters(g);
   }
   for (let e of en) {
-    if (e.fuse > 0) paintFuse(g, e);
-    else if (e.beam) paintMagnetBeam(g, e);
+    if (e.beam) paintMagnetBeam(g, e);
     else paintRush(g, e);
   }
   for (let z of traps) {

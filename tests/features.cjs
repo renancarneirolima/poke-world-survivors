@@ -293,9 +293,16 @@ async function checkCombat(a) {
       p.inv = 0;
       const enemy = spawnWild(false, 0, 50, 100, true);
       for (let j = 0; j < 55; j++) step(1 / 90);
-      check(enemy.fuse > 0 && p.hp === p.max, 'aviso');
+      check(enemy.fuse > 0 && p.hp === p.max && !urgent, 'Voltorb sem mensagem antes de explodir');
       window.voltTest = enemy;
+      // A contagem interna não deve desenhar área de perigo ou exclamação.
+      const remaining = enemy.fuse;
       playfield(ctx);
+      const armed = ctx.canvas.toDataURL();
+      enemy.fuse = null;
+      playfield(ctx);
+      enemy.fuse = remaining;
+      check(armed === ctx.canvas.toDataURL(), 'Voltorb sem área de aviso');
       return { ensaios: count, waterGun: soft, hydroPump: hard };
     }),
   );

@@ -777,14 +777,14 @@ console.log('OK · recuo dos jatos, limite de uma vez por rajada e colisão com 
 run(`
 function burst(){};function voltorb(){return {x:50,y:0,id:100,contact:12,hp:25,r:11,flash:0}}
 p={x:0,y:0,r:12,inv:0,hp:90,max:90,buffs:{}};difficulty=0;clock=72;resetFeedback()
-let v=voltorb();assert(voltStep(v,.2));assert(urgent.text.includes('Voltorb'));assert.equal(p.hp,90)
+let v=voltorb();assert(voltStep(v,.2));assert.equal(urgent,null);assert.equal(p.hp,90)
 p.x=-24;voltStep(v,.9);assert.equal(v.hp,0);assert.equal(p.hp,90);assert.equal(loot.length,0)
 p.x=0;v=voltorb();voltStep(v,.55);v.hp=0;assert(!voltStep(v,.56));assert.equal(p.hp,90)
 v=voltorb();for(let i=1;i<99;i++)voltStep(v,1/90)
 assert.equal(p.hp,90);voltStep(v,1/90);assert.equal(p.hp,60);assert(p.recentHits[0].source.includes('Self-Destruct'))
 assert(voltStep({...voltorb(),elite:true},.2))
 `);
-console.log('OK · Voltorb selvagem, tempo para fugir, interrupção e explosão sem XP gratuito');
+console.log('OK · Voltorb selvagem sem aviso, tempo para fugir, interrupção e explosão sem XP gratuito');
 
 run(`
 mapSeed=5;resetStreams(mapSeed);p={x:0,y:0,hp:90,max:90,lv:1,glideX:125,glideY:0};clock=0;

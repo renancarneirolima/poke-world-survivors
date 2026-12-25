@@ -92,27 +92,18 @@ function scheduledWaves() {
 // O Voltorb selvagem dá tempo de sair da área ou interromper a explosão.
 // O Voltorb coletável (field.js) continua sendo um bônus para o parceiro.
 const fuseTime = 1.1;
-const fuseCues = [0, 0.32, 0.58, 0.78, 0.92, 1.02];
 const blastReach = (e) => e.r + 26 * unitScale;
 function voltStep(e, dt) {
   if (e.id !== 100 || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
   if (e.fuse == null) {
     if (dist(e, p) > e.r + p.r + 14 * unitScale || p.buffs?.[4] > clock) return false;
     e.fuse = fuseTime;
-    e.beep = 0;
     e.moving = false;
     e.angle = angle(e, p);
-    if (!p.voltTip && !urgent) {
-      p.voltTip = true;
-      warn('Voltorb · Afaste-se da explosão!', 1.35);
-    }
   }
   tickPose(e, dt);
   e.fuse -= dt;
-  if (e.fuse > 1e-9) {
-    if (fuseTime - e.fuse >= fuseCues[e.beep]) sfx('fuse', 45, e.beep++);
-    return true;
-  }
+  if (e.fuse > 1e-9) return true;
   sfx('blast', 140);
   const fuseRadius = blastReach(e);
   const power = bodyDamage(e) * 2.5;
@@ -129,23 +120,7 @@ function voltStep(e, dt) {
   }
   return true;
 }
-function paintFuse(g, e) {
-  const fuseRadius = blastReach(e);
-  const f = clamp(1 - e.fuse / fuseTime, 0, 1);
-  const pulse = Math.sin(f * 33 + f * f * 12) > 0;
-  const ice = e.frozen > clock;
-  disk(g, e.x, e.y, fuseRadius, ice ? '#278db235' : '#ec173536');
-  disk(g, e.x, e.y, f * fuseRadius, ice ? '#7defff55' : '#ed253954');
-  g.save();
-  g.beginPath();
-  g.arc(e.x, e.y, fuseRadius, 0, TAU);
-  g.lineWidth = 2;
-  g.strokeStyle = ice ? '#aaeaff' : pulse ? '#fff1ad' : '#a21539';
-  g.stroke();
-  g.restore();
-  glow(g, e.x, e.y, pulse ? 36 : 19, ice ? 2 : 1, pulse ? 0.92 : 0.55);
-  label(g, '!', e.x, e.y - 24, pulse ? 'white' : '#ffdd64', 24, 2);
-}
+
 // O traçado do Magnemite fica no mundo. O aviso, a luz e a colisão usam
 // o mesmo segmento, mesmo que a horda empurre o atirador após a mira.
 const beamReach = 240 * unitScale,

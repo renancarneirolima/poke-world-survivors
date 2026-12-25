@@ -49,6 +49,28 @@
   margin: 0;
   min-width: 0;
 }
+.lab-favorites {
+  margin-top: 8px;
+  display: grid;
+  align-items: center;
+  gap: 6px;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.lab-favorites button {
+  font-size: 18px;
+  padding: 5px 9px;
+}
+.lab-favorites select {
+  min-width: 0;
+  margin: 0;
+}
+.lab-favorites button:disabled {
+  opacity: 0.52;
+}
+#labSave {
+  background: #216459;
+  border-color: #6ac6b3;
+}
 .lab-stage {
   position: relative;
   overflow: hidden;
@@ -119,6 +141,17 @@
   margin: 0 auto 10px;
 }
 @media (max-width: 610px) {
+  .lab-favorites {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .lab-favorites label {
+    position: absolute;
+    clip-path: inset(100%);
+  }
+  .lab-favorites button {
+    font-size: 16px;
+    padding: 6px;
+  }
   .lab {
     padding: 12px 9px 17px;
   }

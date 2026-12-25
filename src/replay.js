@@ -1,14 +1,156 @@
-// Reproduz os passos da última partida nesta aba. Só grava mudanças nos comandos.
+// Reproduz a última partida. Só grava mudanças nos comandos.
 // O jogo continua sendo a fonte das regras. A fita não injeta PV, inimigos ou cartas.
 let tape = null,
   playback = null,
   savedRun = null;
+const replayKey = 'pws.lastReplay',
+  replayVersion = 1;
+
+function validRecording(run) {
+  const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+  const angle = (a) => a === null || (Number.isFinite(a) && Math.abs(a) <= Math.PI);
+  const camera = (w, h) => int(w, 8192) && int(h, 8192) && w > 0 && h > 0 && w * h <= 16777216;
+  if (
+    run?.version !== replayVersion ||
+    !int(run.key, 0xffffffff) ||
+    !int(run.starter, ids.length - 1) ||
+    !int(run.difficulty, 2) ||
+    !camera(run.width, run.height) ||
+    !int(run.steps, 1e7) ||
+    !Array.isArray(run.commands) ||
+    !Array.isArray(run.samples) ||
+    !Number.isFinite(run.result?.t) ||
+    run.result.t < 0 ||
+    !Array.isArray(run.result.moves) ||
+    !Array.isArray(run.result.items) ||
+    typeof run.won !== 'boolean'
+  )
+    return false;
+  const setup = run.camp;
+  if (
+    !Array.isArray(setup?.ranks) ||
+    setup.ranks.length !== camp.upgrades.length ||
+    !setup.ranks.every((n, i) => int(n, camp.upgrades[i][2])) ||
+    !Array.isArray(setup.items) ||
+    setup.items.length > 4 ||
+    !setup.items.every((n) => int(n, camp.products.length - 1)) ||
+    !int(setup.buddy, 9999) ||
+    typeof setup.shiny !== 'boolean'
+  )
+    return false;
+  const screens = {
+    take: 'pick',
+    backToCards: 'pick',
+    reroll: 'pick',
+    passBall: 'pick',
+    banish: 'pick',
+    skipChoice: 'pick',
+    removeMove: 'pause',
+    trade: 'swap',
+    cancelSwap: 'swap',
+    continueEndless: 'win',
+    afterEvolution: 'evo',
+    choosePassive: 'passive',
+    previewFusion: 'fusions',
+    cancelFusion: 'fuseConfirm',
+    closeFusions: 'fusions',
+    confirmFusion: 'fuseConfirm',
+    direction: 'play',
+    special: 'play',
+  };
+  let last = 0;
+  return run.commands.every((command) => {
+    if (!Array.isArray(command) || command.length !== 4) return false;
+    const [step, action, args, view] = command;
+    if (!int(step, run.steps) || step < last || !Array.isArray(args) || typeof action !== 'string')
+      return false;
+    last = step;
+    if (action === 'openFusions') return ['pause', 'play', 'pick'].includes(view) && !args.length;
+    if (!Object.hasOwn(screens, action) || screens[action] !== view) return false;
+    const [a, b, w, h, s] = args;
+    switch (action) {
+      case 'direction':
+        return (
+          args.length === 5 &&
+          angle(a) &&
+          Number.isFinite(b) &&
+          b >= 1 / 240 &&
+          b <= 0.1 &&
+          camera(w, h) &&
+          Number.isFinite(s) &&
+          s >= 0 &&
+          s <= 1
+        );
+      case 'special':
+        return args.length === 1 && angle(a);
+      case 'trade':
+        return args.length === 2 && int(a, 5) && int(b, 5);
+      case 'take':
+      case 'banish':
+      case 'choosePassive':
+        return args.length === 1 && int(a, 5);
+      case 'previewFusion':
+        return args.length === 1 && int(a, 63);
+      case 'removeMove':
+        return args.length === 1 && typeof a === 'string' && /^[a-z][a-z0-9]{0,48}$/i.test(a);
+      default:
+        return args.length === 0;
+    }
+  });
+}
+// O controle analógico pode registrar centenas de milhares de comandos. Fitas
+// longas usam uma base separada para não ocupar o espaço do Diário e da loja.
+function replayArchive(value) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('pws-replay', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('recordings');
+    request.onerror = request.onblocked = () => reject();
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction('recordings', value ? 'readwrite' : 'readonly');
+      const store = tx.objectStore('recordings');
+      const query = value ? store.put(value, 'last') : store.get('last');
+      tx.oncomplete = () => resolve(query.result);
+      tx.onabort = () => reject();
+      db.close();
+    };
+  });
+}
+async function restoreReplay() {
+  try {
+    const raw = localStorage.getItem(replayKey);
+    if (!raw) return;
+    const run = JSON.parse(raw === 'archive' ? await replayArchive() : raw);
+    if (!savedRun && validRecording(run)) {
+      savedRun = run;
+      // No armazenamento assíncrono a Base pode ter sido aberta enquanto o arquivo era lido.
+      if (mode === 'camp' && campTab === 4) openCamp(campTab);
+    }
+  } catch {
+    // Storage desativado ou partida de outra versão. O botão permanece oculto.
+  }
+}
+const replayReady = restoreReplay();
+async function persistReplay(run) {
+  try {
+    const raw = JSON.stringify(run);
+    if (raw.length <= 500000) {
+      localStorage.setItem(replayKey, raw);
+      return;
+    }
+    await replayArchive(raw);
+    if (savedRun === run) localStorage.setItem(replayKey, 'archive');
+  } catch {
+    // A gravação atual continua acessível em memória mesmo sem espaço em disco.
+  }
+}
 function startTape(practice) {
   if (playback || practice) {
     tape = null;
     return;
   }
   tape = {
+    version: replayVersion,
     key: streams.key,
     starter,
     difficulty,
@@ -70,10 +212,12 @@ function runSnapshot(data) {
   };
 }
 function finishTape(won) {
-  if (!tape || playback) return;
+  if (!tape || playback || !progressAllowed()) return;
   tape.result = runSnapshot(tape);
   tape.won = won;
-  savedRun = tape;
+  // Ao continuar no modo sem fim, a fita segue crescendo. A cópia da vitória não.
+  savedRun = { ...tape, commands: tape.commands.slice(), samples: tape.samples.slice() };
+  persistReplay(savedRun);
 }
 function setReplayCamera(w, h) {
   if (W === w && H === h) return;
@@ -84,9 +228,10 @@ function setReplayCamera(w, h) {
 function startPlayback() {
   if (!savedRun || playback) return;
   const run = savedRun;
+  const previous = { starter, difficulty };
   starter = run.starter;
   difficulty = run.difficulty;
-  playback = { run, step: 0, index: 0, angle: null, speed: 1, paused: false, dt: 1 / 90, bank: 0 };
+  playback = { run, previous, step: 0, index: 0, angle: null, speed: 1, paused: false, dt: 1 / 90, bank: 0 };
   document.body.classList.add('watching');
   setReplayCamera(run.width, run.height);
   begin(run.key);
@@ -107,11 +252,18 @@ function speedFilm() {
   $('#filmRate').textContent = playback.speed + '×';
 }
 function closeFilm() {
+  ({ starter, difficulty } = playback.previous);
   playback = null;
   document.body.classList.remove('watching');
   $('#filmbar')?.remove();
   resize();
   acc = 0;
+}
+function retryFilm() {
+  starter = savedRun.starter;
+  difficulty = savedRun.difficulty;
+  record = bestTime();
+  begin(savedRun.key);
 }
 function exitFilm() {
   closeFilm();
@@ -120,6 +272,7 @@ function exitFilm() {
 function filmCommand([, action, args, view]) {
   if (view === 'pause' && mode === 'play') hold();
   if (view === 'play' && mode === 'pause') resume();
+  if (mode !== view) throw Error('Tela divergente no replay');
   if (action === 'direction') {
     playback.angle = args[0];
     playback.dt = args[1];
@@ -144,6 +297,8 @@ function filmCommand([, action, args, view]) {
     take,
     backToCards,
     reroll,
+    skipChoice: () => skipChoice(),
+    removeMove: (key) => removeMove(key),
     trade,
     cancelSwap,
     passBall,
@@ -156,7 +311,7 @@ function filmCommand([, action, args, view]) {
     closeFusions,
     confirmFusion,
   };
-  if (actions[action]) actions[action](...args);
+  if (Object.hasOwn(actions, action)) actions[action](...args);
   else throw Error('Ação desconhecida no replay');
 }
 function replayFrame(dt) {
@@ -164,8 +319,18 @@ function replayFrame(dt) {
   if (f.paused) return;
   f.bank += dt * f.speed;
   const commands = f.run.commands;
-  while (f.bank + 1e-9 >= f.dt) {
-    while (f.index < commands.length && commands[f.index][0] === f.step) filmCommand(commands[f.index++]);
+  while (f.bank + 1e-9 >= f.dt || f.step === f.run.steps) {
+    try {
+      while (f.index < commands.length && commands[f.index][0] === f.step) filmCommand(commands[f.index++]);
+    } catch {
+      closeFilm();
+      mode = 'filmEnd';
+      panel(
+        'Replay interrompido',
+        '<p>As decisões gravadas não conferem com esta versão da partida.</p><button onclick="menu()">Voltar</button>',
+      );
+      return;
+    }
     // Consultar fusões durante a pausa não consome tempo de jogo.
     if (mode === 'pause') resume();
     if (f.step >= f.run.steps) break;
@@ -211,7 +376,7 @@ function replayFrame(dt) {
         p.lv +
         ' · ' +
         kills +
-        ' derrotados</div><p><button class="go" onclick="startPlayback()">Assistir de novo</button> <button onclick="begin(savedRun.key)">Jogar esta semente</button></p><button onclick="menu()">Voltar</button>',
+        ' derrotados</div><p><button class="go" onclick="startPlayback()">Assistir de novo</button> <button onclick="retryFilm()">Jogar esta semente</button></p><button onclick="menu()">Voltar</button>',
     );
   }
 }

@@ -1,6 +1,87 @@
 // Cada rodada usa o passo de combate de 1/90 s. Não gera XP, loot nem gravação.
 let lab = null;
 const labSteps = 900;
+// As três vagas pertencem ao parceiro atual. Testar uma opção não altera os favoritos.
+function setupTrainingFavorites() {
+  const key = 'pws.train.v1.' + ids[starter],
+    select = $('#labFavorite'),
+    save = $('#labSave'),
+    load = $('#labLoad');
+  let stored;
+  try {
+    stored = JSON.parse(localStorage.getItem(key));
+  } catch {}
+  const favorites = Array.from({ length: 3 }, (_, i) => {
+    const choice = stored?.[i];
+    if (
+      !choice ||
+      ![0, 1, 2].includes(choice.form) ||
+      ![0, 1, 2].includes(choice.layout) ||
+      ![1, 3].includes(choice.count) ||
+      typeof choice.move !== 'string' ||
+      typeof choice.title !== 'string'
+    )
+      return null;
+    const move = choice.move.replace(/\*$/, ''),
+      evolved = choice.move.endsWith('*');
+    if (
+      !families[starter].sets
+        .slice(0, choice.form + 1)
+        .flat()
+        .includes(move) ||
+      (evolved && (!recipeItems[move] || (move === 'basic' && choice.form !== 2))) ||
+      !Number.isInteger(choice.rank) ||
+      choice.rank < 1 ||
+      choice.rank > (evolved ? 5 : 8) ||
+      (choice.gear !== '' && !gear.includes(choice.gear))
+    )
+      return null;
+    return choice;
+  });
+  function refresh(i) {
+    select.replaceChildren(
+      ...favorites.map(
+        (item, n) =>
+          new Option(n + 1 + ' · ' + (item ? item.title.slice(0, 45) + ' · Nv. ' + item.rank : 'Vazio'), n),
+      ),
+    );
+    select.value = i;
+    load.disabled = !favorites[i];
+  }
+  refresh(0);
+  select.onchange = () => {
+    load.disabled = !favorites[+select.value];
+  };
+  save.onclick = () => {
+    const slot = +select.value,
+      move = $('#labMove');
+    favorites[slot] = {
+      title: move.selectedOptions[0].textContent,
+      move: move.value,
+      layout: lab.layout,
+      form: p.form,
+      rank: +$('#labRank').value,
+      gear: $('#labGear').value,
+      count: +$('#labCount').value,
+      labFour: $('#labFour').value,
+      labSeven: $('#labSeven').value,
+    };
+    refresh(slot);
+    try {
+      localStorage.setItem(key, JSON.stringify(favorites));
+      $('#labTip').textContent = 'Treino salvo na vaga ' + (slot + 1) + ' de ' + names[starter] + '.';
+    } catch {
+      $('#labTip').textContent = 'Sem acesso ao armazenamento. O treino só vale nesta tela.';
+    }
+  };
+  load.onclick = () => {
+    const cfg = favorites[+select.value];
+    if (!cfg) return;
+    $('#labForm').value = cfg.form;
+    $('#labCount').value = cfg.count;
+    resetTraining('load', cfg);
+  };
+}
 function labOptions(list, value) {
   return list
     .map(
@@ -16,7 +97,7 @@ function labOptions(list, value) {
     .join('');
 }
 function openTraining() {
-  if (playback || !['guide', 'menu'].includes(mode)) return;
+  if (playback || !['guide', 'menu', 'camp'].includes(mode)) return;
   panel(
     'Campo de treino',
     '<div class="lab-controls"><label>Forma<select id="labForm">' +
@@ -36,23 +117,27 @@ function openTraining() {
       ) +
       '</select></label></div>' +
       '<div class="lab-paths"><label>Nv. 4<select id="labFour"></select></label><label>Nv. 7<select id="labSeven"></select></label></div>' +
+      '<div class="lab-favorites"><label for="labFavorite">Favoritos</label><select id="labFavorite"></select><button id="labLoad">Carregar</button><button id="labSave">Salvar</button></div>' +
       '<div class="lab-stage"><canvas id="labArena" width="420" height="174" aria-label="Combate de treino"></canvas><div id="labTime"></div><div id="labBar"></div></div>' +
       '<div class="lab-score"><div><b id="labDps">0</b>Dano/s</div><div><b id="labTotal">0</b>Total</div><div><b id="labDirect">0</b>Direto</div><div><b id="labStatus">0</b>Estados</div></div>' +
-      '<div id="labTargets"></div><div class="help" id="labTip"></div>' +
+      '<div id="labTargets"></div><div class="help" id="labTip" role="status"></div>' +
       '<div class="lab-actions"><button onclick="menu()">Sair</button><button id="labShift">Reposicionar</button><button class="go" id="labReset">Reiniciar</button></div>',
     'lab',
   );
-  for (const input of ui.querySelectorAll('select')) input.onchange = () => resetTraining(input.id);
+  for (const input of ui.querySelectorAll('.lab-controls select,.lab-paths select'))
+    input.onchange = () => resetTraining(input.id);
+  setupTrainingFavorites();
   $('#labReset').onclick = () => resetTraining();
   $('#labShift').onclick = () => resetTraining('shift');
   resetTraining('open');
 }
-function resetTraining(field = '') {
+function resetTraining(field = '', favorite = null) {
   const form = +$('#labForm').value;
-  const wanted = $('#labMove').value;
+  const wanted = favorite?.move ?? $('#labMove').value;
   const count = +$('#labCount').value;
-  const oldGear = $('#labGear').value;
-  const layout = field === 'open' ? 0 : ((lab?.layout || 0) + (field === 'shift' ? 1 : 0)) % 3;
+  const oldGear = favorite?.gear ?? $('#labGear').value;
+  const layout =
+    favorite?.layout ?? (field === 'open' ? 0 : ((lab?.layout || 0) + (field === 'shift' ? 1 : 0)) % 3);
   begin(40152, true);
   for (let i = 1; i <= form; i++) {
     p.form = i;
@@ -80,7 +165,7 @@ function resetTraining(field = '') {
   const rankSel = $('#labRank');
   rankSel.innerHTML = labOptions(
     Array.from({ length: evolved ? 5 : 8 }, (_, i) => [i + 1, i + 1]),
-    wanted !== selected || field === 'labMove' ? 1 : rankSel.value,
+    wanted !== selected || field === 'labMove' ? 1 : (favorite?.rank ?? rankSel.value),
   );
   const rank = +rankSel.value + (evolved ? 7 : 0);
   p.moves[key] = rank;
@@ -97,7 +182,7 @@ function resetTraining(field = '') {
     [$('#labSeven'), 7],
   ]) {
     sel.parentElement.hidden = rank < level;
-    sel.innerHTML = labOptions(forkChoices(key, level), sel.value);
+    sel.innerHTML = labOptions(forkChoices(key, level), favorite?.[sel.id] ?? sel.value);
     if (rank >= level) (p.mods[key] ??= []).push(sel.value);
   }
   ui.querySelector('.lab-paths').hidden = rank < 4;
@@ -156,7 +241,7 @@ function trainingStep() {
   for (const e of en) {
     tickPose(e, dt);
     tickFoe(e);
-    updateAilment(e);
+    updateAilment(e, dt);
   }
   auto(nearest(p), dt);
   project(dt);

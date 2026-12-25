@@ -7,9 +7,10 @@ function resetEvents() {
   nextEncounter = 22;
   encounterSeq = 0;
   resetMissions();
+  secretArea.reset();
 }
 function eventSites() {
-  return [...fieldEvents, ...missionMarks()];
+  return [...fieldEvents, ...missionMarks(), ...secretArea.marks()];
 }
 function eventMarker(kind, x, y, eventLabel) {
   return { kind, x, y, eventLabel, key: 'event/' + ++encounterSeq };
@@ -205,6 +206,7 @@ function tickEvents(dt) {
       fieldEvents.splice(i, 1);
     }
   }
+  secretArea.tick(dt);
   tickMissions(dt);
 }
 function eventRing(g, o, radius, k, progress = 0) {
@@ -302,6 +304,7 @@ function altarArt(g, o) {
   stamp(g, symbol, k, x, h, 19);
 }
 function paintEvents(g) {
+  secretArea.paint(g);
   for (const o of fieldEvents) {
     if (!inFieldView(o, 75)) continue;
     if (o.kind === 'spikes') {
@@ -362,7 +365,10 @@ function drawEventPins(g, b, large) {
     const radius = large ? 10 : 5;
     if (x < b.x - radius || x > b.x + b.w + radius || y < b.y - radius || y > b.y + b.h + radius) continue;
     disk(g, x, y, radius + 1, '#171831');
-    if (task) {
+    if (o.kind === 'secret' || o.kind === 'secretFind') {
+      disk(g, x, y, radius - 1, o.kind === 'secret' ? '#7046bd' : '#9f6524');
+      stamp(g, o.kind === 'secret' ? 'star' : 'gem', 6, x, y, large ? 19 : 11);
+    } else if (task) {
       disk(g, x, y, radius - 1, '#ffce39');
       label(g, o.kind === 'finish' ? '★' : '!', x, y + 1, '#342548', large ? 20 : 12, 0);
     } else if (o.kind === 'altar') {

@@ -41,7 +41,7 @@ files.push(
   'galar-paldea',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
-files.push('events', 'missions', 'journal');
+files.push('events', 'missions', 'secret', 'journal');
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
@@ -1928,3 +1928,4 @@ assert.deepEqual(missing, []);
 `);
 console.log('OK · 444 combinações das especializações em combate antes e depois de evoluir');
 require('./combat.cjs')(run);
+require('./secret.cjs')(run);

@@ -182,7 +182,7 @@ function tickEscort(m, dt) {
   if (dist(cub, end) <= 20) closeMission(m, true);
 }
 function tickMissions(dt) {
-  if (!activeMission && clock >= missionDue && missionWindow(clock) && !defense && !transit) {
+  if (!activeMission && !secretArea.reserved && clock >= missionDue && missionWindow(clock) && !defense && !transit) {
     if (missionIndex < 0) missionIndex = Math.floor(runRandom() * missionKinds.length);
     if (startMission(missionKinds[missionIndex])) missionIndex = (missionIndex + 1) % missionKinds.length;
     else missionDue = clock + 6;
@@ -273,8 +273,9 @@ function paintMission(g) {
   }
 }
 function eventHud(g) {
+  if (!activeMission) return secretArea.hud(g);
   const m = activeMission;
-  if (!m || defense) return;
+  if (defense) return;
   const small = W < 545;
   const x = W / 2 + (W < 680 ? 29 : 0),
     y = H - (small ? 109 : 33);

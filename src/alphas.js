@@ -1,10 +1,5 @@
 // Os Alfas têm relógio próprio. Não ocupam uma vaga do encontro principal.
-const alphaRules = [
-  { interval: 85, quiet: 45, max: 1, hp: 1, damage: 1.2, charge: 1 },
-  { interval: 75, quiet: 30, max: 1, hp: 1, damage: 2, charge: 1.4 },
-  { interval: 60, quiet: 0, max: 2, hp: 0.7, damage: 2, charge: 1.6 },
-];
-let nextAlpha = 240;
+let nextAlpha = firstAlphaTime;
 function alphaSpecies() {
   const available = currentRound().plain;
   const grade = Math.max(...available.map(([id]) => wildTier(id)));
@@ -27,7 +22,7 @@ function scheduleAlpha() {
   e.big = true;
   e.alpha = { wait: 2 + wildRandom() * 0.5, rest: 0 };
   e.r *= 2;
-  const multiplier = 12 + 20 * clamp((clock - 240) / 360, 0, 1);
+  const multiplier = 12 + 20 * clamp((clock - firstAlphaTime) / 360, 0, 1);
   e.max = e.hp = Math.round(e.max * multiplier * rule.hp);
   e.s *= 1.1;
   e.contact *= rule.damage;

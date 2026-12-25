@@ -954,3 +954,21 @@ for(const form of [0,1,1,2,2]){
 }
 `);
 console.log('OK · níveis de evolução e curva de XP configuráveis');
+
+run(`
+difficulty=0;endless=false
+assert.equal(stages.length,stageGrades.length);assert.equal(stages.length,newSlots.length)
+assert.equal(stages.at(-1)[0],Infinity)
+for(const [i,[end,rate,limit]] of stages.entries()){
+ assert(end>(stages[i-1]?.[0]??0)&&rate>0&&limit>0)
+ assert(newSlots[i]>0&&newSlots[i]<=stageGrades[i].length)
+}
+stages[0][1]=2;stages[0][2]=64
+assert.equal(hordeBudget(0).rate,2);assert.equal(hordeBudget(0).cap,64)
+assert.equal(hordeBudget(60).rate,2.2)
+const baseline=statsAt(10,0,false,rules(),0.5)
+wildGrowth.life=1;wildGrowth.hit=1
+const after=statsAt(10,60,false,rules(),0.5)
+assert.equal(after.hp,2*baseline.hp);assert.equal(after.contact,2*baseline.contact)
+`);
+console.log('OK · ajustes independentes de taxa, limite, PV e dano dos selvagens');

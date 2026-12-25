@@ -1,10 +1,3 @@
-// Ajuste da horda à partida. Os ganhos expressam acréscimos no pico de pressão.
-// Ordem dos modos: normal, difícil, pesadelo.
-const tensionGains = [
-  { rate: 0.25, cap: 0.05, near: 0.5, speed: 0.05, elite: 0.05, period: 60 },
-  { rate: 0.6, cap: 0.1, near: 0.75, speed: 0.12, elite: 0.12, period: 30 },
-  { rate: 1.5, cap: 0.15, near: 1, speed: 0.2, elite: 0.2, period: 20 },
-];
 function newTension() {
   return {
     level: 0,

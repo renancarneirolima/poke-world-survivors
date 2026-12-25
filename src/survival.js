@@ -41,7 +41,7 @@ function startSurvival() {
   chunks.clear();
   biome = biomeAt(0, 0);
   resetTension();
-  nextAlpha = 240;
+  nextAlpha = firstAlphaTime;
   nextBoss = bossTimes[0];
   waveIndex = 0;
   resetClimate();

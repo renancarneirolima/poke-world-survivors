@@ -1,6 +1,5 @@
 // O elenco é sorteado uma vez por semente. Sorteios de combate, de cartas e de
 // itens não mudam as espécies de um estágio futuro.
-const newSlots = [3, 2, 2, 2, 3, 2, 2, 2];
 const specialWild = new Set([81, 100, 436]);
 const homeTypes = [
   [9, 2, 5],

@@ -7,16 +7,6 @@ function entranceDistance(a) {
   );
 }
 
-const stageGrades = [
-  [1, 1, 1],
-  [1, 1, 1, 2],
-  [1, 2, 2, 2],
-  [1, 2, 2, 2, 3],
-  [2, 3, 3, 3, 3],
-  [3, 3, 4, 4],
-  [3, 4, 4, 4, 5],
-  [4, 4, 5, 5],
-];
 const encounters = Array.from({ length: 6 }, (_, grade) =>
   Object.keys(wildProfiles)
     .map(Number)
@@ -33,18 +23,6 @@ function roleFor(e) {
   }
 }
 
-// Patamares de referência documentados em MAPA-E-ITENS.md.
-// A fração restante passa para o próximo quadro, mesmo com atualização irregular.
-const stages = [
-  [60, 1.4, 40],
-  [120, 2.2, 70],
-  [180, 3, 100],
-  [300, 3.6, 130],
-  [420, 4.2, 160],
-  [600, 5, 200],
-  [780, 7, 250],
-  [Infinity, 9, 300],
-];
 function wildStage(t) {
   return stages.find((row) => t < row[0]);
 }
@@ -82,7 +60,7 @@ function overtimeWave(weight) {
   endless.nextWave = clock + 40;
 }
 function rarityOfWild(e, roll) {
-  if (e.big || roll >= (e.weight || 1) / 450) return;
+  if (e.big || roll >= (e.weight || 1) / wildShinyDenominator) return;
   e.shiny = true;
   e.elite = true;
   e.hp = e.max = e.max * 8;
@@ -90,17 +68,6 @@ function rarityOfWild(e, roll) {
   e.shot = true;
 }
 
-const waveEvents = [
-  [75, 'swarm', 16, 1],
-  [165, 'swarm', 24, 1],
-  [240, 'ring', 28, 2],
-  [270, 'ring', 10, null, 100],
-  [390, 'swarm', 36, 1],
-  [480, 'ring', 30, 3],
-  [540, 'swarm', 40, 1],
-  [660, 'ring', 40, 3],
-  [810, 'swarm', 60, 1],
-];
 function scheduledWaves() {
   while (waveIndex < waveEvents.length && clock >= waveEvents[waveIndex][0]) {
     const [, kind, count] = waveEvents[waveIndex];

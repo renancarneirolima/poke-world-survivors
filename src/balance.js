@@ -164,22 +164,19 @@ function bodyRadius(id, player = false) {
   const size = fieldBody(id)[0];
   return unitScale * Math.max(player ? 6 : 5, Math.round(size * (player ? 0.3 : 0.32))) * (id === 493 ? 2 : 1);
 }
-const difficultySettings = [
-  { life: 1, hit: 1, rate: 1, speed: 1, ramp: 1, heal: 1, inv: 0.5 },
-  { life: 1.4, hit: 1.45, rate: 1.25, speed: 1.1, ramp: 1.12, heal: 1, inv: 0.4 },
-  { life: 1.8, hit: 2, rate: 1.5, speed: 1.2, ramp: 1.25, heal: 0.5, inv: 0.3 },
-];
 function rules() {
   return difficultySettings[difficulty];
 }
 function statsAt(id, time, big = false, mode = rules(), roll = wildRandom()) {
   const [grade, hp, hit, speed, xp, weight, types] = (big ? bossProfiles : wildProfiles)[id];
   const t = big ? 0 : time / 60;
-  const early = Math.min(t, 8),
+  const early = Math.min(t, wildGrowth.afterMinute),
     late = t - early;
   const growth = Math.min(10000, 1.08 ** Math.max(t - 30, 0));
-  const max = Math.round(hp * mode.life * growth * (1 + mode.ramp * (0.24 * t + 0.6 * late)));
-  const contact = hit * growth * (1 + mode.ramp * (0.07 * t + 0.12 * late));
+  const max = Math.round(
+    hp * mode.life * growth * (1 + mode.ramp * (wildGrowth.life * t + wildGrowth.extraLife * late)),
+  );
+  const contact = hit * growth * (1 + mode.ramp * (wildGrowth.hit * t + wildGrowth.extraHit * late));
   const s = speed * unitScale * (0.92 + 0.16 * roll) * (big ? 1 : mode.speed);
   return { hp: max, max, contact, xp, s, types, grade };
 }

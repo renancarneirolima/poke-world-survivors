@@ -232,6 +232,10 @@ const pw = require('playwright-core'),
 });
 
 async function checkCombat(a) {
+  await a.evaluate(async () => {
+    const m = motion(100);
+    await Promise.all([m.walk, m.idle].map((clip) => loadClip(clip).decode()));
+  });
   console.log(
     await a.evaluate(() => {
       const check = (ok, msg) => {
@@ -296,14 +300,36 @@ async function checkCombat(a) {
       for (let j = 0; j < 55; j++) step(1 / 90);
       check(enemy.fuse > 0 && p.hp === p.max && !urgent, 'Voltorb sem mensagem antes de explodir');
       window.voltTest = enemy;
-      // A contagem interna não deve desenhar área de perigo ou exclamação.
-      const remaining = enemy.fuse;
-      playfield(ctx);
-      const armed = ctx.canvas.toDataURL();
+      const remaining = enemy.fuse, beeps = enemy.beep;
+      const probe = cv(160), g = probe.getContext('2d', { willReadFrequently: true });
+      const sample = () => {
+        g.clearRect(0, 0, 160, 160);
+        draw(g, 100, 80, 96, 32, enemy);
+        return g.getImageData(0, 0, 160, 160).data;
+      };
       enemy.fuse = null;
+      const plain = sample();
       playfield(ctx);
+      const safe = ctx.canvas.toDataURL();
+      check(fuseCues.length === 6, 'seis bipes');
+      for (let i = 0; i < fuseCues.length; i++) {
+        enemy.beep = i + 1;
+        enemy.fuse = fuseTime - fuseCues[i] - 0.015;
+        const red = sample();
+        let tinted = 0;
+        for (let j = 0; j < plain.length; j += 4) {
+          if (!plain[j + 3]) check(!red[j + 3], 'pulso do Voltorb fora da silhueta');
+          if (red[j] > 190 && red[j + 1] < plain[j + 1] - 70) tinted++;
+        }
+        check(tinted > 10, 'pulso vermelho no bipe ' + (i + 1));
+        check(!voltFlash({ ...enemy, id: 101 }), 'pulso exclusivo do Voltorb');
+        enemy.fuse = fuseTime - (fuseCues[i + 1] ?? fuseTime) + 0.01;
+        check(!voltFlash(enemy), 'intervalo entre bipes');
+      }
+      playfield(ctx);
+      check(safe === ctx.canvas.toDataURL(), 'Voltorb sem área de aviso');
       enemy.fuse = remaining;
-      check(armed === ctx.canvas.toDataURL(), 'Voltorb sem área de aviso');
+      enemy.beep = beeps;
 
       // Compare o mesmo quadro antes e depois de armar os golpes dos selvagens.
       const frame = () => {
@@ -361,5 +387,5 @@ async function checkCombat(a) {
     delete window.voltTest;
   });
   await a.keyboard.up('a');
-  console.log('OK · mira sem girar o parceiro, recuo dos jatos e fuga de Voltorb pelo teclado · Voltorb e espinhos sem aviso visual');
+  console.log('OK · mira sem girar o parceiro, recuo dos jatos e fuga de Voltorb pelo teclado · seis pulsos na silhueta do Voltorb, sem área nem texto · espinhos sem aviso');
 }

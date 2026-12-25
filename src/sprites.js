@@ -134,6 +134,30 @@ function frontSize(c) {
   frontSizes.set(c, result);
   return result;
 }
+// O último bipe já disparado controla o pulso mesmo com o som desligado.
+function voltFlash(e) {
+  if (e?.id !== 100 || !(e.fuse > 0) || !e.beep) return 0;
+  const i = e.beep - 1;
+  const span = (fuseCues[i + 1] ?? fuseTime) - fuseCues[i];
+  const t = Math.max(0, fuseTime - e.fuse - fuseCues[i]) / Math.min(0.16, span * 0.72);
+  return t >= 1 ? 0 : (0.72 + i * 0.035) * (1 - t * t);
+}
+let voltMask;
+function flashFrame(g, c, sx, sy, x, y, w, h, strength) {
+  // A máscara segue os pixels opacos do quadro atual, sem tingir a sombra ou o chão.
+  if (!voltMask || voltMask.width !== c.w || voltMask.height !== c.h) voltMask = cv(c.w, c.h);
+  const mask = voltMask.getContext('2d');
+  mask.globalCompositeOperation = 'source-over';
+  mask.clearRect(0, 0, c.w, c.h);
+  mask.drawImage(c.b, sx, sy, c.w, c.h, 0, 0, c.w, c.h);
+  mask.globalCompositeOperation = 'source-in';
+  mask.fillStyle = '#ff1717';
+  mask.fillRect(0, 0, c.w, c.h);
+  g.save();
+  g.globalAlpha *= strength;
+  g.drawImage(voltMask, x, y, w, h);
+  g.restore();
+}
 function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
   let m = motion(id);
   if (!m) return;
@@ -179,19 +203,16 @@ function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
   let w = Math.round(c.w * k),
     h = Math.round(c.h * k);
   g.imageSmoothingEnabled = false;
-  g.drawImage(
-    c.b,
-    col * c.w,
-    row * c.h,
-    c.w,
-    c.h,
-    field ? unitScale * Math.round((x - w / 2) / unitScale) : Math.round(x - w / 2),
-    field
-      ? unitScale * Math.round((y - h / 2 - fieldBody(id)[2] * k) / unitScale)
-      : Math.round(y - h / 2 - (card ? 0 : m.offset * k)),
-    w,
-    h,
-  );
+  const dx = field ? unitScale * Math.round((x - w / 2) / unitScale) : Math.round(x - w / 2);
+  const dy = field
+    ? unitScale * Math.round((y - h / 2 - fieldBody(id)[2] * k) / unitScale)
+    : Math.round(y - h / 2 - (card ? 0 : m.offset * k));
+  const sx = col * c.w, sy = row * c.h;
+  g.drawImage(c.b, sx, sy, c.w, c.h, dx, dy, w, h);
+  if (field && id === 100) {
+    const strength = voltFlash(obj);
+    if (strength) flashFrame(g, c, sx, sy, dx, dy, w, h, strength);
+  }
 }
 function portrait(g, id, x, y, s) {
   let m = motion(id),

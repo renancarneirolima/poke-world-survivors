@@ -1329,3 +1329,23 @@ gift(14);for(let i=0;i<180;i++)updateField(1/90)
 assert.equal(p.prizes,1);assert.equal(fieldDrops.length,0)
 `);
 console.log('OK · altar, emboscada ao entrar na arca, recompensa, cura imediata e persistência do Prêmio Alfa');
+
+run(`
+p={training:false}
+function impulse(t,kind){
+  clock=t
+  const e={hp:100,...kind}
+  knockBack(e,0,100)
+  return e.push.x
+}
+for(difficulty=0;difficulty<3;difficulty++){
+  assert.equal(impulse(0),22);assert.equal(impulse(300),22)
+  const limit=[2.5,3,3.5][difficulty]
+  assert.equal(impulse(600),44/(1+limit))
+  assert.equal(impulse(900),22/limit)
+  assert.equal(impulse(1500),impulse(900))
+  assert.equal(impulse(300,{big:true}),impulse(900,{big:true}))
+  assert(impulse(900,{elite:true})<impulse(900))
+}
+`);
+console.log('OK · resistência ao recuo cresce entre 05:00 e 15:00 sem mudar o início nem os chefes');

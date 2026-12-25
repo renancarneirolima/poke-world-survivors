@@ -24,6 +24,8 @@ const DASH_CD = 10;
 // Nas tabelas de dificuldade, a ordem é Normal, Difícil e Pesadelo.
 // life, hit e speed ajustam PV, dano e velocidade. rate ajusta a taxa e o limite.
 // ramp controla o aumento com o tempo. heal altera a cura e inv é a proteção após dano.
+// Resistência ao empurrão ao fim da partida. Cresce desde os 5 min.
+const finalPushResistance = [2.5, 3, 3.5];
 const difficultySettings = [
   { life: 1, hit: 1, rate: 1, speed: 1, ramp: 1, heal: 1, inv: 0.5 },
   { life: 1.4, hit: 1.45, rate: 1.25, speed: 1.1, ramp: 1.12, heal: 1, inv: 0.4 },

@@ -1137,7 +1137,9 @@ function attackStatus(e, s, hit) {
 function knockBack(e, direction, force) {
   if (!force || e.hp <= 0 || p.training || e.brace || e.dash) return;
   const weight = e.big ? 0.2 : e.elite ? 0.55 : e.heavy ? 0.72 : 1;
-  const distance = Math.min(44, force * 0.22) * weight;
+  const progress = clamp((clock - 300) / 600, 0, 1);
+  const resistance = e.big ? 1 : 1 + progress * (finalPushResistance[difficulty] - 1);
+  const distance = (Math.min(44, force * 0.22) * weight) / resistance;
   if (e.push && Math.hypot(e.push.x, e.push.y) * e.push.remaining ** 2 >= distance) return;
   e.push = { x: Math.cos(direction) * distance, y: Math.sin(direction) * distance, remaining: 1 };
 }

@@ -42,6 +42,7 @@ files.push(
   'lessons',
   'tempest',
   'gallop',
+  'quakes',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
 files.push('events', 'missions', 'secret', 'journal', 'mobile');
@@ -1953,4 +1954,5 @@ require('./earlyMoves.cjs')(run);
 require('./specialMoves.cjs')(run);
 require('./tempest.cjs')(run);
 require('./gallop.cjs')(run);
+require('./quake.cjs')(run);
 require('./lessons.cjs')(run);

@@ -11,6 +11,19 @@ const tones = [
 const mudPalette = ['#432432', '#744031', '#ad633b', '#e49b57', '#ffe4a1'];
 const drawings = {
   ...extraIcons,
+  quake: [
+    '       aa',
+    '   aa  aca  aa',
+    '   aca ada aca',
+    '    aa  a  aa',
+    '     aaca',
+    '  aaaddaaaadaa',
+    ' acbbbaaadcccca',
+    'abccbbbaaaabbba',
+    ' aabbbacbaabaa',
+    '   aaacbaaaa',
+    '     aaa',
+  ],
   mud: [
     '         aa',
     '   aa   adea',

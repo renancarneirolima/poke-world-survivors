@@ -390,32 +390,35 @@ defineMove(
   'quake',
   'Earthquake',
   'GROUND',
-  'ring',
+  'quake',
   3.2,
-  'Abala o solo e atinge todos ao redor.',
-  'sand|Fissure|Uma fissura rasga o chão em linha reta.',
+  'Racha o chão em ondas que se expandem a partir dos seus pés.',
+  'sand|Fissure|Abre fendas em várias direções, puxa os inimigos e finaliza os selvagens comuns com até 20% dos PV.',
   ({ key, k, hit, up, a, amount, size, duration }) => {
+    quakeTrack(movePoint(p), size, duration, amount, a, up);
     for (let i = 0; i < amount; i++) {
       if (!up)
         earlyRing(key, k, 16, 16 + 144 * size, duration, (e, z) => hit(e, 1, false, z), {
           fixed: true,
+          ring: false,
+          icon: null,
           delay: i * 0.35,
         });
       else {
         const dir = a + (i * TAU) / amount;
         for (let j = 0; j < 7; j++)
-          earlyDrop(
+          earlyField(
             key,
             k,
-            'coal',
+            null,
             offsetAt(p, dir, (32 + 30 * j) * size),
             20 * size,
-            0.035 * j,
+            0.3,
             (e, z) => {
               hit(e, 1, false, z);
               earlyFinish(e, 0.2, k);
             },
-            { life: 0.3, pull: 46 * size },
+            { delay: j * 0.035, pull: 46 * size },
           );
       }
     }

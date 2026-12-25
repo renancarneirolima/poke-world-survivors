@@ -15,6 +15,7 @@ const localStorage = {
 vm.runInNewContext(
   code +
     `
+const unitScale=2,difficulty=0,seed=()=>.1,mapSeed=90;
 const bossProfiles={144:[],151:[]},wildProfiles={10:[1]},costFor=i=>5*i;
 let clock=180,kills=120, endless=null,tape={},playback=null;
 const player=()=>({hp:50,max:50,power:1,xp:0,lv:12});
@@ -48,6 +49,22 @@ assert.equal(localStorage.raw,saved);
 camp.periods(new Date(2020,11,28));camp.data.periods[1].totals[0]=4;
 camp.periods(new Date(2021,0,3));assert.equal(camp.data.periods[1].totals[0],4);
 camp.periods(new Date(2021,0,4));assert.equal(camp.data.periods[1].totals[0],0);
+localStorage.raw=JSON.stringify({money:500000,stock:[],shop:0});
+p=player();playback=null;tape={};
+assert(!camp.buy('item',8));
+assert(camp.buy('shop',1));assert(camp.buy('shop',2));assert(camp.buy('shop',3));assert.equal(camp.incubators(),4);
+assert(camp.buy('item',8));assert(camp.arm(8));camp.start();assert(p.everstone);assert.equal(p.hp,58);
+camp.rollEgg('chest');p.expedition.distance=16*unitScale*2000;
+camp.rollEgg('final');camp.rollEgg('amber');
+assert.equal(p.expedition.found,2);
+assert.equal(camp.finish(false).eggs,2);assert.equal(camp.finish(false).eggs,0);
+assert.equal(camp.load().eggs[0].steps,2000);
+assert.equal(camp.data.eggs[1].steps,0);
+assert(!camp.hatch(1));assert(camp.hatch(0));assert.equal(camp.load().lastHatch,10);
+for(let i=1;i<10;i++)assert(camp.buyEgg(0));
+assert(!camp.buyEgg(2));
+p.expedition.distance+=16*unitScale*2000;camp.finish(false);
+assert.equal(camp.load().eggs[3].steps,2000);assert.equal(camp.data.eggs[4].steps,0);
 localStorage.raw='{bad';assert.equal(camp.load().money,0);
 localStorage.raw='{"money":-2,"ranks":[99]}';assert.equal(camp.load().ranks[0],5);assert.equal(camp.data.money,0);
 `,

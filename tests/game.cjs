@@ -1929,3 +1929,16 @@ assert.deepEqual(missing, []);
 console.log('OK · 444 combinações das especializações em combate antes e depois de evoluir');
 require('./combat.cjs')(run);
 require('./secret.cjs')(run);
+run(`
+  clock=0; mapSeed=515; difficulty=0; p={};
+  const normal=currentRound(),id=camp.today();
+  assert(ordinary(id));assert.equal(wildTier(id),2);
+  p.outbreak=id;p.honey=true;
+  const surge=currentRound();
+  assert.equal(surge.pool.filter(a=>a[0]===id).length,1);
+  assert.equal(surge.pool.find(a=>a[0]===id)[1],2*Math.max(...normal.pool.map(a=>a[1])));
+  assert.notEqual(surge.runner,id);assert.notEqual(surge.spitter,id);
+  p={lv:11,xp:costFor(11),form:0,everstone:true};function draft(){}
+  assert(advanceLevel());assert.equal(p.lv,12);assert.equal(p.form,0);
+`);
+console.log('OK · surto diário, peso de Honey e evolução suspensa pela Everstone');

@@ -165,6 +165,7 @@ const secretArea = (() => {
     }
     if (find === 'amber') {
       o.amber = true;
+      camp.rollEgg('amber');
       grantPrize('Âmbar antigo · Escolha uma melhoria');
     }
     if (find === 'xp') {

@@ -25,6 +25,7 @@ function openSite(h) {
     say('Enfermaria · PV e especial restaurados');
   } else if (h.tutorial) {
     heal(20);
+    camp.rollEgg('chest');
     grantPrize('Baú · Escolha uma carta');
     say('Baú aberto · Carta e cura');
   } else {
@@ -170,7 +171,8 @@ function drawSite(g, o) {
       b(-34 - r, -38 + r * 2, r * 2, 2, '#c04d28');
       if (r > 6) b(-35 - r / 2, -37 + r * 2, r, 2, '#552835');
     }
-    for (let n = 0; n < 8; n++) disk(g, 33 + 12 * Math.cos(n * 0.78), -4 + 6 * Math.sin(n * 0.78), 4, '#574653');
+    for (let n = 0; n < 8; n++)
+      disk(g, 33 + 12 * Math.cos(n * 0.78), -4 + 6 * Math.sin(n * 0.78), 4, '#574653');
     glow(g, 33, -11, 26, 1, 0.9);
     stamp(g, 'flame', 1, 33, -14, 23 + 2 * Math.sin(clock * 10));
   } else {
@@ -250,7 +252,13 @@ function paintCabin(g, h) {
     inside = insideCabin(h);
   if (!inside) {
     const behind = (o) => Math.abs(o.x - h.x) < 71 && o.y < h.y && o.y > h.y - 121;
-    g.globalAlpha = behind(p) ? 0.29 : traps.some((z) => z.fromBoss && behind(z)) ? 0.38 : en.some(behind) ? 0.54 : 1;
+    g.globalAlpha = behind(p)
+      ? 0.29
+      : traps.some((z) => z.fromBoss && behind(z))
+        ? 0.38
+        : en.some(behind)
+          ? 0.54
+          : 1;
     g.drawImage(roofImage(m.id === 0 || m.id === 5), -78, -112);
     g.globalAlpha = 1;
     for (let i = 0; i < 3; i++) {

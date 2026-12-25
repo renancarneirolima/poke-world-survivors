@@ -70,7 +70,11 @@ function stepMotion(dt) {
       shots = shots.filter((b) => !b.bad || dist(p, b) > radius);
     }
   } else {
+    const x = p.x,
+      y = p.y;
     walkTerrain(heading(), dt, movementStrength());
+    if (p.expedition && p.moving)
+      p.expedition.distance += Math.min(Math.hypot(p.x - x, p.y - y), dt * 240 * unitScale);
   }
   embers = embers.filter((o) => clock - o.t < 0.32);
   if (blast && clock - blast.t > 0.54) blast = null;

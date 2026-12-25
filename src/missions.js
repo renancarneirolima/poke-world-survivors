@@ -99,6 +99,7 @@ function closeMission(m, done) {
     return;
   }
   journalMission(m.kind);
+  if (m.kind === 'defense') camp.rollEgg('defense');
   const title = { collect: 'Três fragmentos', defense: 'Ninho protegido', escort: 'Cubchoo em segurança' }[
     m.kind
   ];
@@ -182,7 +183,14 @@ function tickEscort(m, dt) {
   if (dist(cub, end) <= 20) closeMission(m, true);
 }
 function tickMissions(dt) {
-  if (!activeMission && !secretArea.reserved && clock >= missionDue && missionWindow(clock) && !defense && !transit) {
+  if (
+    !activeMission &&
+    !secretArea.reserved &&
+    clock >= missionDue &&
+    missionWindow(clock) &&
+    !defense &&
+    !transit
+  ) {
     if (missionIndex < 0) missionIndex = Math.floor(runRandom() * missionKinds.length);
     if (startMission(missionKinds[missionIndex])) missionIndex = (missionIndex + 1) % missionKinds.length;
     else missionDue = clock + 6;

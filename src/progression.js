@@ -1,7 +1,10 @@
 function costFor(level) {
   const { start, early, middle, late } = xpCurve;
   return (
-    start + early * Math.min(19, level - 1) + middle * clamp(level - 20, 0, 20) + late * Math.max(0, level - 40)
+    start +
+    early * Math.min(19, level - 1) +
+    middle * clamp(level - 20, 0, 20) +
+    late * Math.max(0, level - 40)
   );
 }
 function needXP() {
@@ -17,10 +20,11 @@ function growthRate() {
 // Lucky Egg converte o bônus de XP em força ao esgotar os aprimoramentos.
 function extraMight() {
   if (!p.egg || !p.moves) return 0;
-  const moves = Object.keys(p.moves), items = held();
+  const moves = Object.keys(p.moves),
+    items = held();
   if (moves.length < 6 || items.length < 6) return 0;
-  if (moves.some(k => levelOf(k) < capFor(k) || readyFor(k))) return 0;
-  if (items.some(k => levelOf(k) < capFor(k)) || availableFusions().length) return 0;
+  if (moves.some((k) => levelOf(k) < capFor(k) || readyFor(k))) return 0;
+  if (items.some((k) => levelOf(k) < capFor(k)) || availableFusions().length) return 0;
   return p.egg * 0.05;
 }
 
@@ -67,7 +71,7 @@ function advanceLevel() {
   p.lv++;
   sfx('select');
 
-  if (p.lv === formLevels[p.form + 1]) {
+  if (!p.everstone && p.lv === formLevels[p.form + 1]) {
     const previousMax = p.max;
     p.form++;
     addFormStats();

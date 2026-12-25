@@ -22,6 +22,9 @@ const camp = (() => {
     ['Luck Incense', '+50% de moedas', 2000],
     ['X Attack', '+10% de dano', 1500],
     ['Max Revive', 'Volte uma vez com 50% dos PV', 5000],
+    ['Incense', 'Dobra a chance de encontrar ovos', 600],
+    ['Honey', 'Ativa o surto do dia com peso dobrado', 700],
+    ['Everstone', 'Mantém a forma inicial com +15% de PV e dano', 3000],
   ];
   const costs = [0, 30000, 100000, 300000, 800000];
   const int = (n, max = 1e9) => (Number.isSafeInteger(n) && n >= 0 ? Math.min(max, n) : 0);
@@ -35,6 +38,14 @@ const camp = (() => {
     } catch {}
     return {
       money: int(a.money),
+      outbreak: a.outbreak === true,
+      hatched: int(a.hatched),
+      lastHatch: int(a.lastHatch, 9999),
+      repeats: Array.from({ length: 4 }, (_, i) => int(a.repeats?.[i], 5)),
+      eggs: (Array.isArray(a.eggs) ? a.eggs : [])
+        .slice(0, 11)
+        .filter((e) => e && Number.isInteger(e.tier) && e.tier >= 0 && e.tier <= 3)
+        .map((e) => ({ tier: e.tier, steps: int(e.steps, 8000) })),
       shop: int(a.shop, 4),
       ranks: ranksOf(a.ranks),
       stock: products.map((_, i) => int(a.stock?.[i], 99)),
@@ -77,6 +88,7 @@ const camp = (() => {
   }
   function buy(type, i) {
     load();
+    if (type === 'item' && i === 8 && account.shop < 2) return false;
     if (!Number.isInteger(i) || i < 0) return false;
     let cost;
     if (type === 'rank' && upgrades[i] && account.ranks[i] < upgrades[i][2]) {
@@ -189,6 +201,107 @@ const camp = (() => {
     save();
     return true;
   }
+  const eggNames = ['Comum', 'Raro', 'Ultra', 'Fóssil'];
+  const eggSteps = [2000, 4000, 8000, 4000];
+  const fossils = [138, 140, 142, 345, 347, 408, 410, 564, 566, 696, 698];
+  const prices = [1500, 4000, 9000];
+  function incubators() {
+    return 3 + Number(account.shop >= 3) + Number(account.shop >= 4);
+  }
+  function rollEgg(source) {
+    const run = p?.expedition;
+    if (!run || run.found >= 2 || !progressAllowed()) return;
+    const [chance, common, rare] = {
+      chest: [0.1, 0.85, 0.15],
+      boss: [0.15, 0.7, 0.25],
+      legend: [0.4, 0, 0.65],
+      defense: [[0.25, 0.5, 0.7][difficulty], 0.6, 0.35],
+      final: [1, 0, 0.7],
+      endless: [1, 0, 0],
+      amber: [1, 0, 0],
+    }[source];
+    const index = ++run.checks;
+    if (
+      (account.hatched || account.eggs.length || run.found) &&
+      seed(mapSeed ^ 32391, index) >= chance * (p.incense ? 2 : 1)
+    )
+      return;
+    const draw = seed(mapSeed ^ 78191, index);
+    const tier = source === 'amber' ? 3 : draw < common ? 0 : draw < common + rare ? 1 : 2;
+    run.eggs.push({ tier, step: Math.floor(run.distance / (16 * unitScale)) });
+    run.found++;
+  }
+  function buyEgg(i) {
+    load();
+    if (
+      !Number.isInteger(i) ||
+      !prices[i] ||
+      account.money < prices[i] ||
+      account.eggs.length >= incubators() + 6
+    )
+      return false;
+    account.money -= prices[i];
+    account.eggs.push({ tier: i, steps: 0 });
+    save();
+    return true;
+  }
+  function bankEggs(r) {
+    const steps = Math.floor(r.distance / (16 * unitScale));
+    const slots = incubators();
+    function add(e, n) {
+      e.steps = Math.min(eggSteps[e.tier], e.steps + n);
+    }
+    for (const e of account.eggs.slice(0, slots)) add(e, steps - r.walked);
+    r.walked = steps;
+    let eggs = 0,
+      refund = 0;
+    for (const { tier, step } of r.eggs) {
+      if (account.eggs.length >= slots + 6) {
+        refund += [300, 600, 1200, 600][tier];
+        continue;
+      }
+      const e = { tier, steps: 0 };
+      if (account.eggs.length < slots) add(e, steps - step);
+      account.eggs.push(e);
+      eggs++;
+    }
+    account.money += refund;
+    r.eggs = [];
+    return { eggs, refund };
+  }
+  function hatch(i) {
+    load();
+    const e = account.eggs[i];
+    if (!Number.isInteger(i) || !e || i >= incubators() || e.steps < eggSteps[e.tier]) return false;
+    const pool =
+      e.tier === 3
+        ? fossils.filter((id) => wildProfiles[id])
+        : Object.keys(wildProfiles)
+            .map(Number)
+            .filter((id) => [[1, 2], [3, 4], [5]][e.tier].includes(wildProfiles[id][0]));
+    const missing = pool.filter((id) => !caught(id));
+    const choices = account.repeats[e.tier] >= 5 && missing.length ? missing : pool.concat(missing, missing);
+    if (!choices.length) return false;
+    const id = choices[Math.floor(Math.random() * choices.length)];
+    account.repeats[e.tier] = caught(id) ? account.repeats[e.tier] + 1 : 0;
+    account.seen[id] = Math.max(account.seen[id] || 0, needed(id));
+    if (Math.random() < 0.01) account.shiny[id] = 1;
+    account.lastHatch = id;
+    account.hatched++;
+    account.eggs.splice(i, 1);
+    save();
+    return true;
+  }
+  function today() {
+    const choices = encounters[2].filter(ordinary);
+    return choices[Math.floor(seed(periods(), 75145) * choices.length)];
+  }
+  function outbreak() {
+    load();
+    account.outbreak = !account.outbreak;
+    save();
+    return true;
+  }
   function start() {
     if (p.training) return;
     let cfg;
@@ -200,6 +313,7 @@ const camp = (() => {
         .filter((i) => i >= 0)
         .slice(0, slots());
       cfg = {
+        outbreak: account.outbreak || items.includes(7) ? today() : 0,
         ranks: account.ranks.slice(),
         items,
         buddy: account.buddy,
@@ -221,6 +335,11 @@ const camp = (() => {
       foes: {},
       shiny: {},
       bosses: 0,
+      eggs: [],
+      checks: 0,
+      found: 0,
+      walked: 0,
+      distance: 0,
     };
     const friend = int(cfg?.buddy, 9999);
     if (friend && (wildProfiles[friend] || bossProfiles[friend]))
@@ -238,6 +357,19 @@ const camp = (() => {
     if (items.includes(3)) p.greed += 0.5;
     if (items.includes(4)) p.power += 0.1;
     if (items.includes(5)) p.revive = true;
+    if (items.includes(6)) p.incense = true;
+    if (cfg?.outbreak && wildProfiles[cfg.outbreak]?.[0] === 2 && ordinary(cfg.outbreak)) {
+      p.outbreak = cfg.outbreak;
+      p.honey = items.includes(7);
+      preload(p.outbreak);
+    }
+    if (items.includes(8)) {
+      p.everstone = true;
+      p.power *= 1.15;
+      const bonus = Math.round(p.max * 0.15);
+      p.hp += bonus;
+      p.max += bonus;
+    }
   }
   function knockout(o) {
     const r = p.expedition;
@@ -278,12 +410,27 @@ const camp = (() => {
       if (r.shiny[id]) account.shiny[id] = 1;
       if (!had && caught(id)) captures++;
     }
+    const hatchery = bankEggs(r);
     r.foes = {};
     r.shiny = {};
     save();
-    return { pay, captures, ready: missions().filter((m) => !m.paid && m.value >= m.goal).length };
+    return {
+      pay: pay + hatchery.refund,
+      eggs: hatchery.eggs,
+      captures,
+      ready: missions().filter((m) => !m.paid && m.value >= m.goal).length,
+    };
   }
   return {
+    hatch,
+    incubators,
+    eggNames,
+    eggSteps,
+    buyEgg,
+    prices,
+    rollEgg,
+    today,
+    outbreak,
     upgrades,
     products,
     costs,

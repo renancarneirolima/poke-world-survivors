@@ -311,6 +311,10 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     passiveKill(o);
     journalKO(o);
     camp.knockout(o);
+    if (o.big || o.mythical)
+      camp.rollEgg(
+        o.id === 493 ? 'endless' : o.id === 150 || o.mythical ? 'final' : o.legend ? 'legend' : 'boss',
+      );
     if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
     burst(o.x, o.y, k, 15, 6);
     if (o.alpha) {

@@ -42,6 +42,8 @@ function campMissions() {
   const day = camp.periods(),
     done = camp.data.gift === day;
   let result = `<div class="camp-gift">${icon('star', 6)}<div><b>Presente diário</b><small>Ganhe ₽ 250 ao visitar a Base.</small></div><button class="cash" onclick="campAction('gift')" ${done ? 'disabled' : ''}>${done ? 'Recebido' : 'Receber'}</button></div>`;
+  const daily = camp.today();
+  result += `<article class="daily-event"><canvas data-buddy="${daily}" width="108" height="98"></canvas><div><b>Surto de ${journalName(daily)}</b><small>Encontre esta espécie com mais frequência hoje.</small></div><button class="${camp.data.outbreak ? 'packed' : ''}" onclick="campAction('outbreak')">${camp.data.outbreak ? '✓ Ativo' : 'Ativar'}</button></article>`;
   camp.missions().forEach((q, i) => {
     if (i === 0 || i === 3)
       result += `<h3>${i ? 'Semanais <small>Renovam na segunda-feira</small>' : 'Diárias <small>Renovam à meia-noite</small>'}</h3>`;
@@ -82,6 +84,8 @@ function campShop() {
     used = a.armed.filter(Boolean).length;
   const rows = camp.products
     .map(([name, desc, cost], i) => {
+      if (i === 8 && a.shop < 2)
+        return '<article class="product"><div><b>Everstone</b><small>Disponível na loja de nível 3.</small></div></article>';
       const on = a.armed[i];
       return `<article class="product ${on ? 'packed' : ''}"><div><b>${name} <em>×${a.stock[i]}</em></b><small>${desc}</small></div><div class="pack-actions">
    ${campPrice('buy', "'item'," + i, cost, a.stock[i] >= 99)}
@@ -90,7 +94,29 @@ function campShop() {
     .join('');
   const next = a.shop + 1;
   return `<h3>Bolsa · ${used}/${camp.slots()} <small>Os itens equipados valem por uma partida.</small></h3><div class="camp-grid">${rows}</div>
- <article class="camp-expansion"><div><b>Loja · Nv. ${next}</b><small>${next < 4 ? 'A bolsa aumenta nos níveis 2 e 4.' : 'Bolsa completa · 4 espaços'}</small></div>${next < 4 ? campPrice('buy', "'shop'," + next, camp.costs[next]) : ''}</article>`;
+ <article class="camp-expansion"><div><b>Loja · Nv. ${next}</b><small>${['Próximo nível · 3 itens na bolsa', 'Próximo nível · +1 incubadora e Everstone', 'Próximo nível · 4 itens na bolsa', 'Próximo nível · +1 incubadora', 'Loja completa'][a.shop]}</small></div>${next < 5 ? campPrice('buy', "'shop'," + next, camp.costs[next]) : ''}</article>`;
+}
+function campNursery() {
+  const a = camp.data,
+    slots = camp.incubators();
+  const rows = Array.from({ length: slots }, (_, i) => {
+    const e = a.eggs[i];
+    if (!e) return '<article><div><b>Incubadora ' + (i + 1) + '</b><small>Livre</small></div></article>';
+    const target = camp.eggSteps[e.tier];
+    return `<article class="quest"><div><b>Ovo ${camp.eggNames[e.tier]}</b> <small>${e.steps} / ${target}</small><div class="gauge"><i style="width:${(e.steps / target) * 100}%"></i></div></div>
+      <button class="cash" onclick="campAction('hatch',${i})" ${e.steps < target ? 'disabled' : ''}>Chocar</button></article>`;
+  });
+  const last = journalName(a.lastHatch);
+  const shop = camp.prices
+    .map(
+      (price, i) =>
+        `<article><div><b>Ovo ${camp.eggNames[i]}</b><small>${camp.eggSteps[i]} passos</small></div>${campPrice('buyEgg', i, price, a.eggs.length >= slots + 6)}</article>`,
+    )
+    .join('');
+  return `<div class="capture-nav"><button onclick="openCamp(3)">‹ Capturas</button><b>Incubadoras</b><span>Na fila · ${Math.max(0, a.eggs.length - slots)}/6</span></div>
+    <p>Encontre até dois ovos por partida em baús, ninhos, chefes e escavações. Caminhe para chocar. Os passos são salvos ao encerrar a partida.</p>
+    ${last ? `<article class="daily-event"><canvas data-buddy="${a.lastHatch}" width="108" height="98"></canvas><div><b>Nasceu ${last}!</b><small>Na sua coleção · ${a.hatched} ovos chocados</small></div></article>` : ''}
+    ${rows.join('')}<h3>Comprar ovos</h3><div class="camp-grid">${shop}</div>`;
 }
 function campCaptures() {
   const a = camp.data;
@@ -105,6 +131,7 @@ function campCaptures() {
   const nav = `<div class="capture-nav"><b>${list.filter(camp.caught).length} capturas</b><span>${picked ? '♥ ' + picked : 'Sem acompanhante'}</span>
  <button onclick="capturePage--;openCamp(3)" ${capturePage ? '' : 'disabled'}>◀</button>${capturePage + 1}/${pages}<button onclick="capturePage++;openCamp(3)" ${capturePage + 1 < pages ? '' : 'disabled'}>▶</button></div>`;
   return (
+    `<button class="nursery-launch" onclick="openCamp(5)">Incubadoras · ${a.eggs.length} ovos ${a.eggs.some((e) => e.steps >= camp.eggSteps[e.tier]) ? '· Chocar!' : '›'}</button>` +
     nav +
     '<p>Derrote cada espécie de 1 a 3 vezes ou encontre e derrote um shiny. Escolha quem vai seguir você sem entrar no combate.</p><div class="capture-grid">' +
     list
@@ -133,9 +160,12 @@ function openCamp(tab = 0) {
   mode = 'camp';
   campTab = tab;
   const a = camp.load(),
-    pages = [campMissions, campUpgrades, campShop, campCaptures, campOptions];
+    pages = [campMissions, campUpgrades, campShop, campCaptures, campOptions, campNursery];
   const tabs = campTabs
-    .map((title, i) => `<button aria-pressed="${tab === i}" onclick="openCamp(${i})">${title}</button>`)
+    .map(
+      (title, i) =>
+        `<button aria-pressed="${(tab === 5 ? 3 : tab) === i}" onclick="openCamp(${i})">${title}</button>`,
+    )
     .join('');
   panel(
     `<div class="camp-top"><button onclick="menu()">‹ Voltar</button><span>Base</span><strong>${campMoney(a.money)}</strong></div>`,

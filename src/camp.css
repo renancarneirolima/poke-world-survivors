@@ -183,6 +183,18 @@
   justify-items: center;
   gap: 3px;
 }
+.camp-panel .daily-event {
+  margin: 8px 0;
+}
+.daily-event canvas {
+  height: 44px;
+  image-rendering: pixelated;
+}
+.camp-panel .nursery-launch {
+  width: 100%;
+  background: #405885;
+  margin-bottom: 8px;
+}
 .capture-grid canvas {
   height: 68px;
   image-rendering: pixelated;

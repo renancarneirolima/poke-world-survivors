@@ -401,8 +401,9 @@ function hold() {
   if (mode !== 'play') return;
   mode = 'pause';
   const gearList = gear.filter((k) => p[k]);
-  const progress =
-    p.form === 2
+  const progress = p.everstone
+    ? 'Everstone · forma inicial mantida'
+    : p.form === 2
       ? 'Forma final'
       : 'Próxima forma · ' + (p.form === 1 ? third : second)[starter] + ' no nível ' + formLevels[p.form + 1];
   panel(
@@ -437,6 +438,16 @@ function hold() {
         ? ' · Cura ' + ((p.recovery + 0.3 * p.left) * rules().heal).toFixed(1).replace('.', ',') + ' PV/s'
         : '') +
       '</div>' +
+      (p.outbreak
+        ? '<div class="next">Surto de ' + journalName(p.outbreak) + (p.honey ? ' · Honey' : '') + '</div>'
+        : '') +
+      (p.expedition
+        ? '<div class="next">Ovos encontrados · ' +
+          p.expedition.found +
+          '/2 · Passos ' +
+          Math.floor(p.expedition.distance / (16 * unitScale)) +
+          '</div>'
+        : '') +
       gameSound.controls() +
       activeStats() +
       passiveRow() +
@@ -513,6 +524,7 @@ function end(won) {
       (deposit
         ? '<p>Base · +₽ ' +
           deposit.pay +
+          (deposit.eggs ? ' · Ovos +' + deposit.eggs : '') +
           ' · ' +
           deposit.captures +
           ' novas capturas · ' +

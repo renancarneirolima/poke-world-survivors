@@ -62,7 +62,9 @@ function planEncounters(key) {
     const birds = met.filter(canFly);
     if (birds.length) return pick(birds);
     return (
-      draw(pool.filter(canFly)) ?? met.sort((a, b) => wildProfiles[b][3] - wildProfiles[a][3])[0] ?? draw(pool)
+      draw(pool.filter(canFly)) ??
+      met.sort((a, b) => wildProfiles[b][3] - wildProfiles[a][3])[0] ??
+      draw(pool)
     );
   });
   for (const [i, round] of rounds.entries()) {
@@ -98,7 +100,19 @@ function encounterPlan() {
   return wildPlan;
 }
 function currentRound() {
-  return encounterPlan().rounds[stageIndex()];
+  const round = encounterPlan().rounds[stageIndex()];
+  if (!p?.outbreak) return round;
+  const id = p.outbreak;
+  const weight = Math.max(...round.pool.map((entry) => entry[1])) * (p.honey ? 2 : 1);
+  const pool = round.pool.filter((entry) => entry[0] !== id);
+  pool.push([id, weight]);
+  return {
+    ...round,
+    pool,
+    plain: pool.filter(([n]) => ordinary(n)),
+    runner: round.runner === id ? null : round.runner,
+    spitter: round.spitter === id ? null : round.spitter,
+  };
 }
 function encounterWeights(round, home, traits) {
   const affinity = homeTypes[home] || [];

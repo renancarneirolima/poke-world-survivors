@@ -244,7 +244,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
         if (attacker) p.retaliate?.(attacker);
         return;
       }
-      p.songStreak = p.chargeFist = 0;
+      p.echoStreak = p.songStreak = p.chargeFist = 0;
       if (p.guardUntil > clock) d *= 0.6;
       p.inv = rules().inv;
       const types = element?.types || [];
@@ -271,7 +271,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     d = legendDamage(o, d);
     if (!d) return;
   }
-  if (o.ward > 0 && o.wardUntil > clock) {
+  if (o.ward > 0 && o.wardUntil > clock && !o.ignoreWard) {
     d = wardHit(o, d);
     if (!d) {
       o.flash = 0.16;
@@ -416,6 +416,7 @@ function project(dt) {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
     }
+    if (b.drift) updateDrift(b);
     if (b.arc) {
       if (b.age >= b.arc) {
         let radius = (b.radius ?? 50) * areaScale();
@@ -694,9 +695,9 @@ function step(dt) {
   for (let key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
   tickEquipment(dt);
   tickPassive(dt);
-  stepMotion(dt);
+  if (!p.lunge || p.dash) stepMotion(dt);
   if (p.buddy) followPartner(dt);
-  tickActions();
+  tickActions(dt);
   tickPose(p, dt);
   schedule(dt);
   journalTick();

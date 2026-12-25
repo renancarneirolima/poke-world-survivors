@@ -227,7 +227,8 @@ function steer(b, dt) {
   let t = b.target;
   if (!t || t.hp <= 0 || b.hit.has(t.uid)) return;
   const delta = angle(b, t) - b.angle;
-  b.angle += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)), -dt * 5, dt * 5);
+  const maxTurn = dt * (b.turnRate || 5);
+  b.angle += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)), -maxTurn, maxTurn);
   let v = Math.hypot(b.vx, b.vy);
   b.vx = v * Math.cos(b.angle);
   b.vy = v * Math.sin(b.angle);

@@ -34,12 +34,14 @@ function act(key, target, echo = false) {
   const size = stats.area,
     a = angle(p, target),
     force = stats.damage * (echo ? 0.5 : 1);
-  function hit(e, mul = 1, crit = false, center = p, projectile = false) {
+  function hit(e, mul = 1, crit = false, center = p, projectile = false, options = {}) {
     if (!e || e.hp <= 0) return;
     const d = force * mul;
     if (!projectile && hasPath(key, 'trail')) pathPatch(key, e, d, k, skill.tag, stats);
     pathHit(key, e, d, k, skill.tag, crit, center, stats);
-    attackStatus(e, stats, d);
+    if (options.status !== false) attackStatus(e, stats, d);
+    const direction = projectile && Number.isFinite(center.angle) ? center.angle : angle(center, e);
+    knockBack(e, direction, options.knockback ?? stats.knockback);
   }
 
   function fire(dir = a, mul = 1, speed = 300, count = 1, r = 6, after = null, origin = p, mirror = false) {
@@ -178,11 +180,11 @@ const meleeReach = {
   blade: 146,
   kick: 68,
   lariat: 105,
-  step: 130,
   self: 151,
 };
 const fixedReach = { quick: 218, crunch: 186, mach: 212, charge: 209, liquidation: 285 };
 function moveReach(key, stats) {
+  if (key === 'sniper') return 280 * unitScale;
   if (key === 'shell' && p.evolved.shell) return fixedReach.liquidation;
   if (fixedReach[key]) return fixedReach[key];
   let reach = meleeReach[key];
@@ -211,7 +213,7 @@ function runTechniques(target) {
   for (let key of Object.keys(p.moves)) {
     const move = techniques[key];
     if (!move || p.cooldowns[key] > clock) continue;
-    if (!target) {
+    if (!target && key !== 'sniper') {
       if (key === 'roost' && !p.evolved[key] && !p.moving) {
         p.cooldowns[key] = clock + attackStats(key).cooldown;
         act(key, p);

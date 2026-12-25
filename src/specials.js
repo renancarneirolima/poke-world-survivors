@@ -7,7 +7,48 @@ function later(seconds, fn) {
 function effect(style, o, k, r, time = 0.36, a = 0, width = 6) {
   effects.push({ style, x: o.x, y: o.y, k, r, time, a, width, start: clock });
 }
-function tickActions() {
+// Investidas dos golpes automáticos usam o relógio da simulação e preservam a direção do jogador.
+function moveLunge(dir, distance, options = {}) {
+  const lunge = { dir, distance, options, age: 0, touched: new Set() };
+  if (p.lunge || p.dash) (p.nextLunges ??= []).push(lunge);
+  else p.lunge = lunge;
+}
+function advanceLunge(dt) {
+  if (!p || p.dash || (!p.training && transit)) return;
+  if (!p.lunge && p.nextLunges?.length) p.lunge = p.nextLunges.shift();
+  const l = p.lunge;
+  if (!l) return;
+  const { time = 0.14, inv = 0.3, radius = 18, hit, done, key } = l.options;
+  if (key && !p.moves[key]) {
+    p.lunge = null;
+    return;
+  }
+  if (l.age === 0) p.inv = Math.max(p.inv || 0, inv);
+  const end = Math.min(time, l.age + dt);
+  const distance = (l.distance * (end - l.age)) / time;
+  l.age = end;
+  // Passos curtos impedem que a investida atravesse árvores e inimigos pequenos.
+  const steps = Math.max(1, Math.ceil(Math.abs(distance) / 5));
+  const dx = (Math.cos(l.dir) * distance) / steps,
+    dy = (Math.sin(l.dir) * distance) / steps;
+  for (let j = 0; j < steps; j++) {
+    p.x += dx;
+    p.y += dy;
+    if (!p.training) settleTerrain(p);
+    if (hit)
+      for (const e of en) {
+        if (e.hp <= 0 || l.touched.has(e) || dist(e, p) > radius + e.r) continue;
+        l.touched.add(e);
+        hit(e);
+      }
+  }
+  if (end >= time) {
+    p.lunge = null;
+    done?.();
+  }
+}
+function tickActions(dt = 1 / 90) {
+  advanceLunge(dt);
   const pending = delayed;
   delayed = [];
   for (const task of pending)
@@ -108,7 +149,9 @@ function specialHint() {
     specialName(stage) +
     ' · ' +
     [
-      stage === 2 ? 'Raízes prendem e semeiam os sobreviventes.' : 'Raízes prendem grupos ao redor dos alvos.',
+      stage === 2
+        ? 'Raízes prendem e semeiam os sobreviventes.'
+        : 'Raízes prendem grupos ao redor dos alvos.',
       stage === 2
         ? 'Avance, exploda e incendeie o chão na chegada.'
         : 'Avance na direção do movimento e exploda na chegada.',
@@ -185,7 +228,8 @@ function superMove() {
     const hit = new Set();
     for (let i = 0; i < (final ? 4 : 3); i++)
       later(i * 0.19, () => {
-        let e = en.filter((e) => e.hp > 0 && !hit.has(e)).sort((l, r) => dist(p, l) - dist(p, r))[0] || nearest(p);
+        let e =
+          en.filter((e) => e.hp > 0 && !hit.has(e)).sort((l, r) => dist(p, l) - dist(p, r))[0] || nearest(p);
         if (!e || dist(p, e) > 280) return;
         hit.add(e);
         const dir = angle(p, e),

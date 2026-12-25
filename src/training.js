@@ -236,7 +236,7 @@ function trainingStep() {
     p.x = Math.sin(clock * 1.7) * 85;
     p.angle = Math.cos(clock * 1.7) < 0 ? Math.PI : 0;
   }
-  tickActions();
+  tickActions(dt);
   tickPose(p, dt);
   for (const e of en) {
     tickPose(e, dt);

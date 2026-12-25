@@ -534,8 +534,7 @@ function opponents(dt) {
       tickPose(e, dt);
       continue;
     }
-    if (voltStep(e, dt) || magnetStep(e, dt)) continue;
-    if (e.id === 436) bronzorPulse(e, dt);
+    if (wildTraitStep(e, dt)) continue;
     if (!e.big && Math.abs(e.x - p.x) + Math.abs(e.y - p.y) > diagonal * 0.85 * 1.3) relocate(e);
     if (e.spitter) {
       spitterStep(e, dt);
@@ -594,7 +593,7 @@ function opponents(dt) {
     }
   }
   spreadHorde();
-  for (const e of en) if (e.hp > 0 && !e.flyby && !e.spitter && !e.brace) settleTerrain(e, dt);
+  for (const e of en) if (e.hp > 0 && !e.flyby && !e.spitter && !e.brace && !e.jumpWild) settleTerrain(e, dt);
   for (let z of traps) {
     z.life -= dt;
     if (z.life > 0) continue;

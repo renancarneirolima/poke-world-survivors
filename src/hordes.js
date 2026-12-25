@@ -18,7 +18,7 @@ function activeGrades() {
 
 function roleFor(e) {
   if (e.big) return;
-  if (e.id === 81 || e.id === 436) e.traitWait = 2 + 3 * seed(e.uid, mapSeed);
+  if (timedTraits.has(e.id)) e.traitWait = 2 + 3 * seed(e.uid, mapSeed);
   if (e.grade >= 3 && e.max >= 65) {
     e.heavy = true;
   }
@@ -74,7 +74,7 @@ function overtimeWave(weight) {
   endless.nextWave = clock + 40;
 }
 function rarityOfWild(e, roll) {
-  if (e.big || roll >= (e.weight || 1) / wildShinyDenominator) return;
+  if (e.big || roll >= (e.weight || 1) * (p?.shinyOdds || 1) / wildShinyDenominator) return;
   // O brilho muda PV e recompensa. A espécie conserva o seu modo de ataque.
   e.shiny = true;
   e.hp = e.max = e.max * 8;
@@ -88,13 +88,99 @@ function scheduledWaves() {
   }
 }
 
+// Só um comportamento que toma o controle do movimento interrompe a perseguição.
+const timedTraits = new Map([
+  [81, magnetStep], [738, magnetStep],
+  [436, bronzorPulse], [437, bronzorPulse],
+  [106, jumpingKick], [920, jumpingKick],
+  [113, healHorde], [31, summonFamily],
+]);
+const explosiveWild = new Set([100, 101, 425]);
+function wildTraitStep(e, dt) {
+  if (e.big || e.spitter || e.flyby || e.hp <= 0) return false;
+  if (explosiveWild.has(e.id)) return voltStep(e, dt);
+  return timedTraits.get(e.id)?.(e, dt) === true;
+}
+function traitReady(e, dt) {
+  e.traitWait -= dt;
+  return e.traitWait <= 0 && inFieldView(e, -8 * unitScale);
+}
+function healHorde(e, dt) {
+  if (!traitReady(e, dt)) return;
+  const radius = 64 * unitScale;
+  let healed = false;
+  for (const ally of en) {
+    if (ally === e || ally.big || ally.hp <= 0 || ally.hp >= ally.max || dist(e, ally) > radius) continue;
+    ally.hp = Math.min(ally.max, ally.hp + Math.round(ally.max * 0.25));
+    healed = true;
+  }
+  e.traitWait = healed ? 4 : 0.5;
+  if (healed) {
+    attack(e, angle(e, p), 0.5, null);
+    burst(e.x, e.y, 0, radius, 12);
+    sfx('enemyPulse', 140);
+  }
+}
+function summonFamily(e, dt) {
+  if (!traitReady(e, dt)) return;
+  let alive = 0;
+  for (const ally of en) if (ally.summoner === e.uid && ally.hp > 0) alive++;
+  if (alive >= 4) {
+    e.traitWait = 0.5;
+    return;
+  }
+  const start = wildRandom() * TAU;
+  for (let i = 0; i < Math.min(2, 4 - alive); i++) {
+    const a = start + i * Math.PI;
+    const x = e.x + (e.r + 14 * unitScale) * Math.cos(a);
+    const y = e.y + (e.r + 14 * unitScale) * Math.sin(a);
+    const child = spawnWild(false, a, 1, e.nextMale ? 32 : 29, true);
+    e.nextMale = !e.nextMale;
+    Object.assign(child, { x, y, summoner: e.uid, home: biomeAt(x, y).id });
+    settleTerrain(child, 0);
+    burst(child.x, child.y, 3, 18, 6);
+  }
+  e.traitWait = 6;
+  attack(e, angle(e, p), 0.5, null);
+  sfx('enemyPulse', 140);
+}
+function jumpingKick(e, dt) {
+  if (!e.jumpWild) {
+    if (!traitReady(e, dt)) return false;
+    const d = dist(e, p);
+    if (d < 50 * unitScale || d > 170 * unitScale) return false;
+    e.angle = angle(e, p);
+    e.moving = false;
+    e.jumpWild = { x: e.x, y: e.y, dx: p.x - e.x, dy: p.y - e.y, elapsed: -0.35 };
+    attack(e, e.angle, 0.5, null);
+  }
+  tickPose(e, dt);
+  const jump = e.jumpWild;
+  jump.elapsed += dt;
+  const t = clamp(jump.elapsed / 0.85, 0, 1);
+  e.x = jump.x + t * jump.dx;
+  e.y = jump.y + t * jump.dy;
+  e.lift = 4 * t * (1 - t) * 48 * unitScale;
+  if (t >= 1) {
+    e.jumpWild = null;
+    e.traitWait = 5.5;
+    settleTerrain(e, dt);
+    const radius = 20 * unitScale;
+    burst(e.x, e.y, 4, radius, 12);
+    sfx('thud', 140);
+    if (dist(e, p) < radius + 0.7 * p.r)
+      damage(p, bodyDamage(e) * 1.5, 4, false, false, hitSource(e, 'Salto'), e);
+  }
+  return true;
+}
+
 // O Voltorb selvagem dá tempo de sair da área ou interromper a explosão.
 // O Voltorb coletável (field.js) continua sendo um bônus para o parceiro.
 const fuseTime = 1.1;
 const fuseCues = [0, 0.32, 0.58, 0.78, 0.92, 1.02];
 const blastReach = (e) => e.r + 26 * unitScale;
 function voltStep(e, dt) {
-  if (e.id !== 100 || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
+  if (!explosiveWild.has(e.id) || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
   if (e.fuse == null) {
     if (dist(e, p) > e.r + p.r + 14 * unitScale || p.buffs?.[4] > clock) return false;
     e.fuse = fuseTime;
@@ -129,7 +215,7 @@ function voltStep(e, dt) {
 const beamReach = 240 * unitScale,
   beamWidth = 7 * unitScale;
 function magnetStep(e, dt) {
-  if (e.id !== 81 || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
+  if ((e.id !== 81 && e.id !== 738) || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
   if (!e.beam) {
     e.traitWait -= dt;
     if (e.traitWait > 0 || dist(e, p) > 150 * unitScale || !inFieldView(e, -8 * unitScale)) return false;
@@ -225,7 +311,7 @@ function paintWard(g, e, center, w, h) {
   g.restore();
 }
 function windUpRush(e, d) {
-  if (e.id === 100 && !e.elite) return;
+  if (explosiveWild.has(e.id) && !e.elite) return;
   if (!e.flank || e.rush || e.big || e.lunged || clock < 35 || e.uid % 3 === 0) return;
   e.lunged = true;
   const lead = p.moving ? Math.min(102, d * 0.57) : 0;
@@ -321,7 +407,7 @@ function eliteWarning(e) {
 function spreadHorde() {
   const cells = new Map();
   for (const a of en) {
-    if (a.flyby || a.brace || a.hp <= 0) continue;
+    if (a.flyby || a.brace || a.jumpWild || a.hp <= 0) continue;
     const x = Math.floor(a.x / 48),
       y = Math.floor(a.y / 48);
     const at = x + y * 65536;

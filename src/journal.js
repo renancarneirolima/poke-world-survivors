@@ -76,6 +76,7 @@ const fieldJournal = (() => {
     613: 'Cubchoo',
     712: 'Bergmite',
   };
+  Object.assign(creatureNames, wildNames);
   const partnerForms = new Map();
   for (let i = 0; i < ids.length; i++) {
     [names, second, third].forEach((list, stage) => {
@@ -84,7 +85,7 @@ const fieldJournal = (() => {
       partnerForms.set(id, { i, stage });
     });
   }
-  for (const b of threats) creatureNames[b.id] = b.name;
+  for (const b of bossRoster) creatureNames[b.id] = b.name;
   const all = Object.keys(creatureNames).map(Number);
   const eventList =
     'beacon cottage maze camp ruins tunnel clinic prop supply special dash weather event quest defense escort collect runs wins level seconds bosses nightmare'.split(
@@ -155,7 +156,15 @@ const fieldJournal = (() => {
     ['recipes', 'Segredos do combate', 3, 'Evolua 3 golpes diferentes.', 'Estrategista', 'coal', 3],
     ['final', 'Laço perfeito', 3, 'Alcance 3 formas finais diferentes.', 'Evolucionista', 'seed', 0],
     ['shiny', 'Um brilho raro', 1, 'Registre um Pokémon shiny.', 'Cintilante', 'star', 6],
-    ['routes', 'Nos quatro cantos', 5, 'Visite 5 tipos de marco e use seus recursos.', 'Desbravador', 'wing', 0],
+    [
+      'routes',
+      'Nos quatro cantos',
+      5,
+      'Visite 5 tipos de marco e use seus recursos.',
+      'Desbravador',
+      'wing',
+      0,
+    ],
     ['world', 'Sem fronteiras', 8, 'Explore os 8 biomas.', 'Cartógrafo', 'drop', 2],
     ['fusion', 'Combinação perfeita', 1, 'Descubra uma fusão.', 'Alquimista', 'ring', 3],
     ['weather', 'Vento a favor', 8, 'Presencie 8 mudanças de clima.', 'Meteorologista', 'drop', 5],
@@ -198,7 +207,8 @@ const fieldJournal = (() => {
       boss: data.counts.bosses,
       recipes: data.recipes.length,
       shiny: entries.filter(([, r]) => r[2]).length,
-      routes: ['cottage', 'clinic', 'maze', 'ruins', 'tunnel', 'camp'].filter((key) => data.counts[key]).length,
+      routes: ['cottage', 'clinic', 'maze', 'ruins', 'tunnel', 'camp'].filter((key) => data.counts[key])
+        .length,
       fusion: data.fusions.length,
       weather: data.counts.weather,
       pack: data.counts.supply,
@@ -351,7 +361,8 @@ const fieldJournal = (() => {
     dirty = true;
   }
   function fusion(id) {
-    if (!eligible() || !session || data.fusions.includes(id) || !fusionList().some((v) => v.id === id)) return;
+    if (!eligible() || !session || data.fusions.includes(id) || !fusionList().some((v) => v.id === id))
+      return;
     data.fusions.push(id);
     dirty = true;
   }
@@ -501,6 +512,22 @@ const fieldJournal = (() => {
     const c = el(parent, 'canvas', hidden ? 'jr-shadow' : '');
     c.width = 108;
     c.height = 98;
+    if (typeof IntersectionObserver === 'undefined') return paintCreature(c, id);
+    dexObserver ??= new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue;
+          dexObserver.unobserve(target);
+          paintCreature(target, +target.dataset.species);
+        }
+      },
+      { rootMargin: '90px' },
+    );
+    c.dataset.species = id;
+    dexObserver.observe(c);
+  }
+  let dexObserver;
+  function paintCreature(c, id) {
     const m = motion(id),
       clip = m?.idle || m?.walk;
     if (!clip) return;
@@ -552,7 +579,7 @@ const fieldJournal = (() => {
   }
   function dexPage(parent) {
     const partners = all.filter((id) => partnerForms.has(id)),
-      bossIds = threats.map((o) => o.id);
+      bossIds = bossRoster.map((o) => o.id);
     const groups = [
       partners,
       all.filter((id) => !partnerForms.has(id) && !bossIds.includes(id)),
@@ -578,6 +605,7 @@ const fieldJournal = (() => {
     function refresh() {
       const groupIds = groups[group],
         query = search.value.trim().toLowerCase().replace(/^#/, '');
+      dexObserver?.disconnect();
       grid.replaceChildren();
       hint.textContent =
         groupIds.filter((id) => data.dex[id]).length +
@@ -595,7 +623,11 @@ const fieldJournal = (() => {
         if (!creatureNames[id].toLowerCase().includes(query) && !number.includes(query)) continue;
         const r = data.dex[id],
           partner = partnerForms.get(id);
-        const tile = el(grid, 'article', 'jr-species' + (r ? '' : ' jr-unknown') + (r?.[2] ? ' jr-shiny' : ''));
+        const tile = el(
+          grid,
+          'article',
+          'jr-species' + (r ? '' : ' jr-unknown') + (r?.[2] ? ' jr-shiny' : ''),
+        );
         el(tile, 'small', 'jr-number', '#' + number);
         if (r?.[2]) el(tile, 'span', 'jr-spark', '★ ' + r[2]);
         creature(tile, id, !r);
@@ -655,7 +687,9 @@ const fieldJournal = (() => {
       save();
       repaint();
     }
-    const ordered = [...tasks].sort(([a, , goalA], [b, , goalB]) => Number(m[b] >= goalB) - Number(m[a] >= goalA));
+    const ordered = [...tasks].sort(
+      ([a, , goalA], [b, , goalB]) => Number(m[b] >= goalB) - Number(m[a] >= goalA),
+    );
     for (const [key, name, goal, detail, title, symbol, color] of ordered) {
       const value = Math.min(m[key], goal),
         done = value === goal;
@@ -766,7 +800,9 @@ const fieldJournal = (() => {
     const preview = el(wrap, 'div', 'jr-preview');
     preview.setAttribute('role', 'status');
     action(controls, 'Exportar JSON', () => {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+      );
       const a = el(wrap, 'a');
       a.href = url;
       a.download = 'poke-world-diario-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -787,7 +823,13 @@ const fieldJournal = (() => {
           preview,
           'b',
           '',
-          'Arquivo verificado · ' + m.dex + ' registros · ' + m.kills + ' abates · ' + m.recipes + ' receitas',
+          'Arquivo verificado · ' +
+            m.dex +
+            ' registros · ' +
+            m.kills +
+            ' abates · ' +
+            m.recipes +
+            ' receitas',
         );
         el(preview, 'small', '', 'Se confirmar, a versão anterior do diário fica guardada neste navegador.');
         const actions = el(preview, 'div', 'jr-controls');
@@ -833,7 +875,12 @@ const fieldJournal = (() => {
     mark(logo, 'gem', 6);
     const name = el(logo, 'div');
     el(name, 'h2', '', 'Diário de campo');
-    el(name, 'small', '', data.title ? '★ ' + tasks.find((t) => t[0] === data.title)[4] : 'Poké World Survivors');
+    el(
+      name,
+      'small',
+      '',
+      data.title ? '★ ' + tasks.find((t) => t[0] === data.title)[4] : 'Poké World Survivors',
+    );
     action(top, 'Voltar', () => menu(), 'jr-back');
     const m = metrics(data),
       n = tasks.filter(([key, , goal]) => m[key] >= goal).length;

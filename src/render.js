@@ -311,7 +311,7 @@ function playfield(g) {
   paintFire(g);
   paintActions(g);
   paintFusion(g);
-  if (boss?.legend) paintLegendZones(g, boss);
+  for (const e of en) if (e.legend) paintLegendZones(g, e);
   let actors = [...en, p, ...trees].sort((a, b) => a.y + (a.r || 0) - (b.y + (b.r || 0)));
   for (let e of actors) {
     if (e.type === 'beacon') {
@@ -382,6 +382,7 @@ function playfield(g) {
     if (me && p.guardUntil > clock) stamp(g, 'ring', 2, e.x, e.y, s * 1.55, clock * 9);
     if (!me) ailmentIcon(g, e, s);
     if (e.alpha) alphaBar(g, e, e.y - h - 10);
+    else if (e.mythical) guestBar(g, e, e.y - h - 10);
     else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8 - (e.lift || 0), 18);
   }
   paintOrbit(g);

@@ -1,7 +1,8 @@
 const library = PWS_ATLAS,
   artistText = PWS_CREDITS,
   creditLine =
-    '159 formas incluídas · PMDCollab / SpriteCollab. Animações de repouso, caminhada, ataque e dano disponíveis offline.';
+    Object.keys(library).length +
+    ' formas incluídas · PMDCollab / SpriteCollab. Animações de repouso, caminhada, ataque e dano disponíveis offline.';
 const custom = {},
   allowedIds = Object.keys(library).map(Number),
   available = new Map();

@@ -382,7 +382,7 @@ for(const id of Object.keys(wildProfiles)){
 difficulty=0
 assert.equal(statsAt(10,0).max,10)
 assert.equal(statsAt(100,60).max,25)
-assert.equal(statsAt(614,150,true).max,1100)
+assert.equal(statsAt(95,150,true).max,1100)
 assert.equal(statsAt(150,900,true).xp,0)
 assert.equal(typeFactor(1,[0,16]),2)
 assert.equal(typeFactor(1,[9,2]),1)
@@ -858,11 +858,11 @@ const viewCases=[[1440,810,1,480,270,3],[1152,648,1,576,324,2],[1920,1080,1,480,
 for(const [w,h,d,x,y,k] of viewCases){
  const fit=fieldView(w,h,d);assert.equal(fit.w/unitScale,x);assert.equal(fit.h/unitScale,y);assert.equal(fit.css*unitScale*d,k)
 }
-assert.equal(Object.keys(bodyMetrics).length,159)
+assert.equal(Object.keys(bodyMetrics).length,851)
 for(const [id,[w,h,y]] of Object.entries(bodyMetrics)){
  assert(w>0&&h>0&&Number.isFinite(y));assert.equal(bodyRadius(+id),Math.max(5,Math.round(w*.32))*unitScale*(+id===493?2:1))
 }
-assert.deepEqual(fieldBody(4),[19,22,5]);assert.deepEqual(fieldBody(614),[34,30,5])
+assert.deepEqual(fieldBody(4),[19,22,5]);assert.deepEqual(fieldBody(95),[24,47,4])
 mapSeed=19;clock=1;starter=1;difficulty=0
 function terrainSurface(){return 'ground'}function settleTerrain(){}
 p={x:0,y:0,form:0,pace:0,buffs:{}};familyBonus()
@@ -881,7 +881,7 @@ for(const id of Object.keys(wildProfiles)){
  }
 }
 `);
-console.log('OK · câmera, 159 medidas, velocidades por forma e desaceleração por dano');
+console.log('OK · câmera, 851 medidas, velocidades por forma e desaceleração por dano');
 
 run(`
 mapSeed=230;W=1000;H=600;p={x:0,y:0,hp:80,max:90,lv:12,r:12};en=[];clock=239;difficulty=0;
@@ -1086,7 +1086,7 @@ p={x:0,y:0,r:12,glideX:100,glideY:0,moving:true,angle:0,inv:0,buffs:{},hp:90,max
 const e={...threats[0],x:-430,y:0,index:0,uid:77,angle:0,flash:0,walk:0,hp:1100,max:1100,cycle:1,s:76,r:16,big:true}
 boss=e;en=[e];defeated=0;bossFootwork(e,430)
 bossTurn(e,0)
-assert(e.leap&&e.brace?.frost)
+assert(e.leap&&e.brace&&!e.brace.frost)
 const landing=e.brace
 assert(landing.x>0&&landing.life>1)
 p.x=-100;p.glideX=0;p.moving=false
@@ -1099,7 +1099,7 @@ assert(lift>50&&!e.leap&&!e.brace);assert.equal(e.lift,0)
 assert.equal(e.x,landing.x);assert.equal(e.y,landing.y);assert.equal(p.hp,90)
 assert(landing.landed);for(let i=0;i<15;i++){clock+=1/90;opponents(1/90)}
 assert.equal(traps.length,0)
-e.duel.far=true;bossTurn(e,0);assert.equal(traps.length,3);assert(traps.every(z=>z.frost&&z.power===14))
+e.duel.far=true;bossTurn(e,0);assert.equal(traps.length,3);assert(traps.every(z=>!z.frost&&z.power===14))
 traps=[];p.x=e.x+60;e.duel.far=false
 bossTurn(e,0);assert.equal(e.brace.x,e.x);assert.equal(e.brace.power,16)
 p.x+=100
@@ -1109,9 +1109,9 @@ e.hp=e.max/2;bossFootwork(e,160);bossTurn(e,0);tickPose(e,.4)
 assert.equal(shots.length,8);assert(shots.every(b=>b.d===12&&b.bossShot))
 finishBoss()
 assert.equal(shots.length,8);assert.equal(p.inv,0);assert.equal(p.prizes,1)
-assert.equal(shots[0].source,'Beartic · Disparo')
+assert.equal(shots[0].source,'Onix · Disparo')
 `);
-console.log('OK · salto e impacto de Beartic, nevasca, segunda fase e estilhaços após a derrota');
+console.log('OK · salto e impacto de Onix, Rock Slide, segunda fase e estilhaços após a derrota');
 
 run(`
 function damage(){}function terrainBlocked(){return false}function collideLandmark(){}function burst(){}

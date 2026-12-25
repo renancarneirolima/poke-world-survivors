@@ -1,5 +1,5 @@
 const threats = [
-  { id: 614, mass: 20, name: 'Beartic', move: 'Blizzard' },
+  { id: 95, mass: 20, name: 'Onix', move: 'Rock Slide' },
   { id: 143, mass: 30, name: 'Snorlax', move: 'Body Slam' },
   { id: 144, mass: 30, name: 'Articuno', move: 'Ice Beam' },
   { id: 145, mass: 30, name: 'Zapdos', move: 'Thunder' },
@@ -7,6 +7,35 @@ const threats = [
   { id: 150, mass: 50, name: 'Mewtwo', move: 'Psystrike' },
   { id: 493, mass: 999, name: 'Arceus', move: 'Judgment' },
 ];
+const trios = [
+  threats.slice(2, 5),
+  [
+    { id: 243, mass: 30, name: 'Raikou', move: 'Thunder' },
+    { id: 244, mass: 30, name: 'Entei', move: 'Sacred Fire' },
+    { id: 245, mass: 30, name: 'Suicune', move: 'Surf' },
+  ],
+  [
+    { id: 377, mass: 30, name: 'Regirock', move: 'Rock Slide' },
+    { id: 378, mass: 30, name: 'Regice', move: 'Ice Beam' },
+    { id: 379, mass: 30, name: 'Registeel', move: 'Iron Head' },
+  ],
+];
+const mythicals = [
+  { id: 151, mass: 40, name: 'Mew', move: 'Psychic' },
+  { id: 251, mass: 40, name: 'Celebi', move: 'Leaf Storm' },
+  { id: 385, mass: 40, name: 'Jirachi', move: 'Doom Desire' },
+];
+const bossRoster = [...threats, ...trios[1], ...trios[2], ...mythicals];
+// O trio inteiro usa o mesmo sorteio. Consultar o diário ou pré-carregar
+// as animações não consome números aleatórios das hordas.
+function threatFor(index) {
+  if (index < 2 || index > 4) return threats[index];
+  return trios[Math.floor(seed(mapSeed, 701) * trios.length)][index - 2];
+}
+function mythicalGuest() {
+  if (seed(mapSeed, 702) >= 0.1) return null;
+  return mythicals[Math.floor(seed(mapSeed, 703) * mythicals.length)];
+}
 const modes = ['Normal', 'Difícil', 'Pesadelo'];
 const bossTimes = [150, 300, 420, 570, 720, 900];
 let difficulty = 0,
@@ -52,7 +81,8 @@ function startSurvival() {
   tier = 0;
   for (let id of [
     ...currentRound().ids,
-    ...threats.map((e) => e.id),
+    ...threats.map((_, index) => threatFor(index).id),
+    ...(mythicalGuest() ? [mythicalGuest().id] : []),
     ids[starter],
     ids[starter] + 1,
     ids[starter] + 2,
@@ -81,30 +111,44 @@ function arrivalHP(index, base, victories = 0) {
 function legendShiny(id, lap = 0) {
   return !!legends[id] && seed(mapSeed ^ 9731, id + lap * 1024) < legendShinyChance;
 }
+function spawnChief(spec, index, heading, entry) {
+  const e = spawnWild(true, heading, entry, spec.id);
+  e.hp = e.max = arrivalHP(index, e.max, endless ? endless.defeats : 0);
+  Object.assign(e, spec, { index, spawned: clock });
+  if (legendShiny(e.id, endless?.defeats)) {
+    e.shiny = true;
+    e.name += ' Shiny';
+  }
+  if (legends[e.id]) openLegendPhase(e, 0);
+  burst(e.x, e.y, 4, 62, 19);
+  return e;
+}
+function guestBar(g, e, y) {
+  rect(g, e.x - 32, y, 64, 7, '#20182e');
+  rect(g, e.x - 31, y + 1, 62 * clamp(e.hp / e.max, 0, 1), 5, '#b979ff');
+  label(g, e.name, e.x, y - 8, '#fff1fa', 14, 2);
+}
 function beginBoss() {
   sfx('thunder');
   if (tape && tape.firstBoss == null) tape.firstBoss = clock;
   let index = endless ? 6 : bossTimes.indexOf(nextBoss);
   if (boss) {
     clearBossAttacks();
-    en = en.filter((e) => e !== boss);
+    en = en.filter((e) => e !== boss && !e.mythical);
   }
   if (index === 5 || index === 6) repelFinale();
-  let spec = threats[index];
   const entry = endless ? H / 2 + 24 * unitScale : Math.hypot(W, H) / 2 + 12 * unitScale;
-  boss = spawnWild(true, endless ? -Math.PI / 2 : wildRandom() * TAU, entry, spec.id);
-  boss.hp = boss.max = arrivalHP(index, boss.max, endless ? endless.defeats : 0);
-  Object.assign(boss, { ...spec, index, spawned: clock });
-  if (legends[boss.id]) {
-    if (legendShiny(boss.id, endless?.defeats)) {
-      boss.shiny = true;
-      boss.name += ' Shiny';
-    }
-    openLegendPhase(boss, 0);
+  const heading = endless ? -Math.PI / 2 : wildRandom() * TAU;
+  boss = spawnChief(threatFor(index), index, heading, entry);
+  const guest = index === 5 && mythicalGuest();
+  if (guest) {
+    const visitor = spawnChief(guest, 7, heading + Math.PI, entry);
+    visitor.mythical = true;
+    warn('Chefes · ' + boss.name + ' e ' + visitor.name, 2.5);
+  } else {
+    warn('Chefe · ' + boss.name, 2);
   }
   nextBoss = endless ? Infinity : (bossTimes[index + 1] ?? Infinity);
-  warn('Chefe · ' + boss.name, 2);
-  burst(boss.x, boss.y, 4, 62, 19);
 }
 function finishBoss() {
   let { x, y, name, index } = boss;
@@ -116,15 +160,17 @@ function finishBoss() {
   defeated++;
   p.banishes++;
   traps = [];
-  // Os estilhaços já lançados por Beartic ainda podem atingir o parceiro.
+  // As pedras já lançadas por Onix ainda podem atingir o parceiro.
   if (index !== 0) {
     shots = shots.filter((b) => !b.bad);
     p.inv = Math.max(p.inv, 1.4);
   }
   burst(x, y, 6, 78, 36);
   say(name + ' derrotado! +1 Esquecer', 2.1);
-  if (index === 5) end(true);
-  else grantPrize('Recompensa de ' + name);
+  if (index === 5) {
+    en = en.filter((e) => !e.mythical);
+    end(true);
+  } else grantPrize('Recompensa de ' + name);
 }
 function schedule(dt) {
   tier = Math.floor(clock / 150);
@@ -178,7 +224,7 @@ function heavyTurn(e, a) {
   e.cd = 0.09;
   if (d >= Math.hypot(W, H) * 0.6) return;
   const state = e.duel;
-  const ice = e.index === 0;
+  const rock = e.index === 0;
   const pressure = (1 - 0.08 * difficulty) * (state.rage ? 0.8 : 1);
   const delay = (s) => Math.max(0.8, s * (1 - 0.05 * difficulty));
   const call = (name, time) => {
@@ -186,8 +232,7 @@ function heavyTurn(e, a) {
     warn(e.name + ' · ' + name, Math.min(time, 1.2));
   };
   const mark = (name, pos, radius, time, damage) => {
-    const zone = bossStrike(pos.x, pos.y, radius, time, ice ? 2 : 4, hitSource(e, name), damage);
-    zone.frost = ice;
+    const zone = bossStrike(pos.x, pos.y, radius, time, rock ? 6 : 4, hitSource(e, name), damage);
     return zone;
   };
   const vx = p.glideX || 0, vy = p.glideY || 0;
@@ -196,49 +241,49 @@ function heavyTurn(e, a) {
   const count = (n) => Math.round(n * [1, 1.15, 1.25][difficulty]);
 
   if (d > 110 * unitScale && clock >= state.leap) {
-    const name = ice ? 'Salto de gelo' : 'Heavy Slam';
-    const time = delay(ice ? 1.28 : 1.4);
+    const name = rock ? 'Dig' : 'Heavy Slam';
+    const time = delay(rock ? 1.28 : 1.4);
     const destination = clearTerrainDrop(aim);
     collideLandmark(destination);
-    e.brace = mark(name, destination, ice ? 52 : 64, time, ice ? 16 : 22);
+    e.brace = mark(name, destination, rock ? 52 : 64, time, rock ? 16 : 22);
     e.leap = { x: e.x, y: e.y };
     e.angle = angle(e, e.brace);
-    state.leap = clock + (ice ? 7 : 7.5) * pressure;
+    state.leap = clock + (rock ? 7 : 7.5) * pressure;
     call(name, time);
     return;
   }
-  if (clock >= state.ring && (ice ? state.rage : !state.far && difficulty === 2)) {
+  if (clock >= state.ring && (rock ? state.rage : !state.far && difficulty === 2)) {
     state.ring = clock + 4.5 * pressure;
-    call(ice ? 'Estilhaços' : 'Rock Slide', 0.9);
-    const n = count(ice ? 8 : 10);
+    call(rock ? 'Rock Blast' : 'Rock Slide', 0.9);
+    const n = count(rock ? 8 : 10);
     attack(e, a, e.cd, () => {
       for (let j = 0; j < n; j++) {
-        shoot(e, a + (j * TAU) / n, ice ? 2 : 4, ice ? 12 : 16, ice ? 128 : 140, 10, 1);
-        if (ice) shots.at(-1).hostileIcon = 'gem';
+        shoot(e, a + (j * TAU) / n, rock ? 6 : 4, rock ? 12 : 16, rock ? 128 : 140, 10, 1);
+        if (rock) shots.at(-1).hostileIcon = 'gem';
       }
     });
     return;
   }
-  if (!state.far && d < (ice ? 112 : 138) && clock >= state.close) {
-    const time = delay(ice ? 1.16 : 1.3);
-    const name = ice ? 'Impacto' : 'Body Slam';
-    state.close = clock + (ice ? 4.5 : 5) * pressure;
-    e.brace = mark(name, e, ice ? 74 : 92, time, ice ? 16 : 22);
+  if (!state.far && d < (rock ? 112 : 138) && clock >= state.close) {
+    const time = delay(rock ? 1.16 : 1.3);
+    const name = rock ? 'Impacto' : 'Body Slam';
+    state.close = clock + (rock ? 4.5 : 5) * pressure;
+    e.brace = mark(name, e, rock ? 74 : 92, time, rock ? 16 : 22);
     call(name, time);
     return;
   }
   if (!state.far) return;
   if (clock >= state.line) {
-    state.line = clock + (ice ? 4 : 4.5) * pressure;
-    if (!ice && !state.rage) {
+    state.line = clock + (rock ? 4 : 4.5) * pressure;
+    if (!rock && !state.rage) {
       const time = delay(1.3);
       mark('Body Slam', p, 52, time, 20);
       call('Body Slam', time);
       return;
     }
-    const name = ice ? 'Nevasca' : 'Rollout';
-    const n = count(ice ? 3 : 4);
-    const time = delay(ice ? 1.05 : 1.2);
+    const name = rock ? 'Rock Slide' : 'Rollout';
+    const n = count(rock ? 3 : 4);
+    const time = delay(rock ? 1.05 : 1.2);
     const axis = p.moving ? p.angle : a + Math.PI / 2;
     // Sem deslocamento, forme uma faixa em vez de empilhar os avisos.
     const span = Math.max(Math.hypot(vx, vy) * lead, 48 * (n - 1));
@@ -246,16 +291,16 @@ function heavyTurn(e, a) {
     for (let i = 0; i < n; i++) {
       const offset = start + i * span / (n - 1);
       const spot = { x: p.x + Math.cos(axis) * offset, y: p.y + Math.sin(axis) * offset };
-      mark(name, spot, ice ? 26 : 30, time + i * (ice ? 0.06 : 0.12), ice ? 14 : 18);
+      mark(name, spot, rock ? 26 : 30, time + i * (rock ? 0.06 : 0.12), rock ? 14 : 18);
     }
     call(name, time);
-  } else if (ice && difficulty === 2 && clock >= state.volley) {
+  } else if (rock && difficulty === 2 && clock >= state.volley) {
     state.volley = clock + 5 * pressure;
     const time = delay(0.95);
-    call('Lanças de gelo', time);
+    call('Stone Edge', time);
     attack(e, a, e.cd, () => {
       for (let j = 0; j < 4; j++) {
-        shoot(e, a + (j - 1.5) * 0.18, 2, 14, 220, 10, 1);
+        shoot(e, a + (j - 1.5) * 0.18, 6, 14, 220, 10, 1);
         shots.at(-1).hostileIcon = 'gem';
       }
     });

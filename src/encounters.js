@@ -1,6 +1,7 @@
 // O elenco é sorteado uma vez por semente. Sorteios de combate, de cartas e de
 // itens não mudam as espécies de um estágio futuro.
-const specialWild = new Set([81, 100, 436]);
+// Cada etapa admite uma única espécie com comportamento especial.
+const specialWild = new Set([31, 81, 100, 101, 106, 113, 425, 436, 437, 738, 920]);
 const homeTypes = [
   [9, 2, 5],
   [2, 5, 10],
@@ -9,7 +10,7 @@ const homeTypes = [
   [7, 13, 14, 4],
   [17, 12, 11, 4],
   [1, 17, 12],
-  [12, 17, 6],
+  [12, 17, 3],
 ];
 let wildPlan;
 const ordinary = (id) => !specialWild.has(id);
@@ -72,8 +73,12 @@ function planEncounters(key) {
       !ordinary(id) ? 1 : j < round.keep ? 3 : id === round.runner ? 2 : 4,
     ]);
     round.plain = round.pool.filter(([id]) => ordinary(id));
+  }
+  // O sorteio de atiradores não deve alterar os corredores das próximas etapas.
+  const firstSpitter = stageIndex(Math.min(...spitDifficulty.map((d) => d.from)));
+  for (const [i, round] of rounds.entries()) {
     round.spitter = null;
-    if (i >= stageIndex(Math.min(...spitDifficulty.map((d) => d.from)))) {
+    if (i >= firstSpitter) {
       const allowed = encounters[Math.min(...stageGrades[i])].filter(
         (id) => ordinary(id) && !round.ids.includes(id),
       );

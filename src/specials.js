@@ -189,6 +189,8 @@ function superMove() {
         lineAttack(p, dir, len, 14, 0, (foe) => damage(foe, power * 0.65, 0, false, true));
         p.x += len * Math.cos(dir);
         p.y += len * Math.sin(dir);
+        // O impacto de cada corte sai do ponto de chegada livre, como no dash de fogo.
+        settleTerrain(p);
         effect('cut', p, 0, 62, 0.32, dir, 17);
         if (final && i === 3) effect('ring', p, 6, 97, 0.48);
         explode(p.x, p.y, final && i === 3 ? 97 : 69, power * 0.64, 0);

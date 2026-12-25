@@ -893,3 +893,16 @@ clock=810;scheduleAlpha();assert.equal(en.length,3)
 en=[];clock=870;scheduleAlpha();assert.equal(en.length,0)
 `);
 console.log('OK · Alfas por etapa, limite simultâneo, espera, aviso da investida e prêmio por nível');
+
+run(`
+function damage(){}function burst(){}
+starter=6;mapSeed=1928;clock=1;mode='play'
+p={x:1178,y:144,inv:0,lv:1,form:0,moves:{},fires:[],angle:Math.PI/2,ult:0}
+en=[{x:1263,y:144,hp:100,r:8}]
+assert(terrainBlocked(1281,144,8))
+superMove();tickActions()
+const cut=effects.find(o=>o.style==='cut')
+assert(!terrainBlocked(p.x,p.y,8));assert.equal(cut.x,p.x);assert.equal(cut.y,p.y)
+assert.equal(p.angle,Math.PI/2)
+`);
+console.log('OK · impacto de Leaf Blade fora da pedra, sem virar o parceiro');

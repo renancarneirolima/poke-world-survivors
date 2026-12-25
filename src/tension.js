@@ -238,6 +238,7 @@ function spitVolley(e) {
   let active = 0;
   for (const b of shots) if (b.spit) active++;
   if (active >= 40) return;
+  sfx('spit', 110);
   const n = Math.max(minimum, role.min + Math.floor(wildRandom() * (1 + role.max - role.min)));
   const power = e.contact * role.power * 1.1 * mul;
   const venom = e.types[0] === 4;

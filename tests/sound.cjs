@@ -53,7 +53,8 @@ const { chromium } = require('playwright-core'),
       const launch = tones.length;
       stepMotion(1);
       const dash = tones.slice(launch);
-      for (const [name, gap] of Object.values(castCues)) {
+      const cues = ['fuse', 'coin', 'beamCharge', 'enemyPulse', 'spit', 'open'];
+      for (const [name, gap] of [...Object.values(castCues), ...cues.map((name) => [name, 40])]) {
         const count = tones.length;
         sfx(name, 0);
         if (tones.length === count || !(gap > 0)) throw Error(name);

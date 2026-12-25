@@ -117,6 +117,7 @@ function addBoost(kind, duration = boostSeconds[kind]) {
 function gift(kind, value) {
   if (kind === 18) return grantPrize('Prêmio Alfa · Escolha uma melhoria');
   if (kind === 17) {
+    sfx('coin', 90);
     const coins = value || 10;
     p.coins += coins;
     if (p.coins >= 250) {
@@ -128,6 +129,7 @@ function gift(kind, value) {
     return;
   }
   journalMission('supply');
+  if (kind !== 6) sfx(kind === 12 ? 'explosion' : kind === 8 || kind === 14 ? 'whoosh' : 'chat', 100);
   if (boostSeconds[kind]) addBoost(kind);
   let tip = supplies[kind][3];
   if (kind === 0) heal(60);

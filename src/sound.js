@@ -80,7 +80,27 @@ const gameSound = (() => {
     src.start(t);
   };
 
+  // Os seis sinais passam pelo relógio da partida para que parar ou derrotar
+  // o Voltorb interrompa o aviso imediatamente.
   const SFX = {
+    fuse: (index) => {
+      const hz = 1100 + 90 * index;
+      tone(hz, hz, 0.05, 'square', 0.07);
+    },
+    coin: () => {
+      tone(988, 988, 0.05, 'square', 0.1);
+      tone(1319, 1319, 0.14, 'square', 0.1, 0.05);
+    },
+    beamCharge: () => tone(220, 880, 0.75, 'triangle', 0.09),
+    enemyPulse: () => tone(660, 990, 0.16, 'triangle', 0.06),
+    spit: () => {
+      noise(0.05, 0.05);
+      tone(520, 240, 0.08, 'square', 0.05);
+    },
+    open: () => {
+      tone(1400, 900, 0.03, 'square', 0.08);
+      noise(0.06, 0.08, 0.03);
+    },
     hit: () => tone(320, 90, 0.07, 'square', 0.08),
     superHit: () => tone(520, 120, 0.1, 'square', 0.12),
     kill: () => noise(0.08, 0.06),
@@ -270,12 +290,12 @@ const gameSound = (() => {
       tone(660, 1320, 0.22, 'triangle', 0.04, 0.3);
     },
   };
-  function play(name, gap = 40) {
+  function play(name, gap = 40, index = 0) {
     if (!graph || muted || !volume || document.hidden || !SFX[name]) return;
     const now = graph.ctx.currentTime * 1000;
     if (now - (last.get(name) ?? -Infinity) < gap) return;
     last.set(name, now);
-    SFX[name]();
+    SFX[name](index);
   }
   function adjust(value) {
     if (value === undefined) {

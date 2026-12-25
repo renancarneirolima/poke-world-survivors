@@ -129,6 +129,7 @@ function slot(key) {
   );
 }
 function openBall() {
+  sfx('open', 120);
   const card = ballCard();
   const item = info(card.key);
   if (card.key !== 'hp' && !levelOf(card.key)) {

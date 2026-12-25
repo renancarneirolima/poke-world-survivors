@@ -1980,3 +1980,4 @@ require('./climate-moves.cjs')(run);
 require('./pulses.cjs')(run);
 require('./lessons.cjs')(run);
 require('./catalog-events.cjs')(run);
+require('./catalog-family.cjs')(run);

@@ -96,7 +96,8 @@ function validRecording(run) {
       case 'chooseLesson':
         return args.length === 1 && typeof a === 'string' && Object.hasOwn(extraMoves,a) && !extraMoves[a].boss;
       case 'removeMove':
-        return args.length === 1 && typeof a === 'string' && /^[a-z][a-z0-9]{0,48}$/i.test(a);
+        return args.length === 1 && typeof a === 'string' &&
+          (/^[a-z][a-z0-9]{0,48}$/i.test(a) || Object.hasOwn(extraMoves, a));
       default:
         return args.length === 0;
     }

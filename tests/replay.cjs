@@ -29,6 +29,9 @@ process.chdir(path.join(__dirname, '..'));
       while (mode === 'pick') take(0);
       for (let i = 0; i < 120; i++) step(1 / 90);
       finishTape(false);
+      const removal = key => ({ ...savedRun, commands: [[0, 'removeMove', [key], 'pause']] });
+      if (!validRecording(removal('dex_dig')) || validRecording(removal('dex_invalid')))
+        throw Error('Remoção de golpe do catálogo na gravação');
       if (!validRecording(savedRun) || !savedRun.commands.some(([, k]) => k === 'skipChoice'))
         throw Error('Fita incompleta');
       if (

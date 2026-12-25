@@ -3,11 +3,9 @@ const familyRange = (reach) => (s) => reach * s.area;
 function familyStatus(status, chance, time, power = 0, increment = 0) {
   return { status, chance, time, power, statusChance: [0, [5, increment]] };
 }
-function familyTough(e) {
-  return e.big || e.legend || e.alpha || e.elite;
-}
 function familyPriority(foes) {
-  return foes.sort((x, y) => Number(!!familyTough(y)) - Number(!!familyTough(x)) || y.max - x.max);
+  const tier = (e) => e.big || e.legend ? 2 : e.alpha || e.elite ? 1 : 0;
+  return foes.sort((x, y) => tier(y) - tier(x) || y.max - x.max);
 }
 function familySiphon(key, e, fraction, impact) {
   const before = e.hp;
@@ -206,7 +204,7 @@ catalogMove('family', 'rollout', 'Rollout', 'ROCK', 'orb', 5, 5,
   'Rola sob seu comando com um bônus de velocidade. Cada impacto dobra a força do próximo até o limite de 5×.',
   ({ key, hit, k, size, duration }) => {
     let power = 1;
-    p.gallopUntil = Math.max(p.gallopUntil || 0, clock + duration);
+    p.rolloutUntil = clock + duration;
     earlyField(key, k, 'tmBoulder', p, 40 * size, duration, (e, z) => {
       hit(e, power, false, z);
       power = Math.min(5, power * 2);
@@ -720,3 +718,322 @@ catalogMove('family', 'cottonSpore', 'Cotton Spore', 'GRASS', 'field', 3, 4.5,
     }
   }, { reach: 340, paths: 'vortex drain burst cruel',
     stats: { amount: [1, [6, 1]], duration: [3, [5, 0.6]], knockback: 0, ...familyStatus('slow', 1, 0.7, 0.65) } });
+
+function familyHaste() {
+  if (p.wildChargeUntil > clock) return 1.3;
+  if (p.rolloutUntil > clock) return 1.25;
+  return p.wingbeatUntil > clock ? 1.22 : 1;
+}
+
+catalogMove('family', 'wildCharge', 'Wild Charge', 'ELECTRIC', 'dash', 18, 4.2,
+  'Ganha 30% de velocidade e eletrifica o corpo. Acertos podem paralisar e custam até 5% dos PV máximos por uso.',
+  ({ key, k, size, hit, duration }) => {
+    const recoil = familyRecoil(0.01, 0.05);
+    p.wildChargeUntil = clock + duration;
+    earlyField(key, k, 'star', p, 32 * size, duration, (e, z) => {
+      hit(e, 1, false, z);
+      recoil();
+    }, { interval: 0.3, pool: true, motion(z, t) {
+      z.angle = t * 12;
+      Object.assign(z, movePoint(p));
+    } });
+  }, { reach: familyRange(120), paths: 'trail arc burst cruel',
+    stats: { duration: [1.8, [3, 0.5]], knockback: 80, ...familyStatus('paralysis', 0.25, 1, 0, 0.2) } });
+
+catalogMove('family', 'playRough', 'Play Rough', 'FAIRY', 'star', 10, 2.4,
+  'Nuvens de poeira e estrelas cercam os alvos em uma briga de curta duração. Cada impacto pode enfraquecê-los.',
+  ({ key, k, size, amount, hit }) => {
+    nearby(amount, p, 220).forEach((e, i) => {
+      earlyField(key, k, 'star', e, 32 * size, 0.9, (foe, z) => {
+        hit(foe, 1, false, z);
+        burst(z.x, z.y, k, 24, 4);
+      }, { interval: 0.22, delay: i * 0.1, paint(g, z) {
+        oval(g, z.x, z.y, z.r, z.r * 0.75, '#ffbae581');
+        for (let n = 0; n < 5; n++) {
+          const a = n * TAU / 5 + (clock - z.born) * 11;
+          const point = offsetAt(z, a, z.r * 0.8);
+          stamp(g, 'star', n % 2 ? k : 6, point.x, point.y, 17, -a);
+        }
+      } });
+    });
+  }, { reach: 220, paths: 'vortex arc burst cruel', stats: { knockback: 30, amount: [1, [3, 1], [8, 1]],
+    ...familyStatus('weaken', 0.6, 3, 0.3, 0.2) } });
+
+catalogMove('family', 'spore', 'Spore', 'GRASS', 'field', 8, 6,
+  'Espalha esporos em volta e adormece os inimigos próximos. Quando acordam ainda estão lentos.',
+  ({ circle, k, size, stats }) => {
+    burst(p.x, p.y, k, 100 * size, 17);
+    circle(p, 100, 1, 'root', (e) => {
+      if (e.sleepUntil > clock) slowFoe(e, stats.time + 1, 0.35);
+    });
+  }, { reach: familyRange(100), paths: 'arc echo burst cruel',
+    stats: { knockback: 0, ...familyStatus('sleep', 0.85, 2.5, 0, 0.15) } });
+
+catalogMove('family', 'waterfall', 'Waterfall', 'WATER', 'wave', 18, 2.1,
+  'Uma sequência de jatos sobe do chão e interrompe quem passa. A força aumenta a cada evolução do parceiro.',
+  ({ key, k, amount, a, hit, size }) => {
+    const mult = [0.5, 1.25, 1.35][p.form || 0];
+    for (let i = 0; i < amount; i++) {
+      const at = offsetAt(p, a, 24 + i * 36);
+      const delay = 0.06 * i;
+      earlyField(key, k, 'drop', at, 22 * size, 0.54, (e, z) => hit(e, mult, false, z), {
+        delay, startHit: clock + delay + 0.07, endHit: clock + delay + 0.2,
+        paint(g, z) {
+          const t = clock - z.born;
+          const h = 62 * Math.min(1, t / 0.12) * Math.min(1, (0.54 - t) / 0.36);
+          oval(g, z.x, z.y, z.r, z.r * 0.52, '#55ceff90');
+          for (let j = -1; j <= 1; j++) {
+            const rise = h * (1 - Math.abs(j) * 0.33);
+            const x = z.x + j * z.r * 0.45;
+            rect(g, x - 5, z.y - rise, 10, rise, j ? '#37aef3ce' : '#c5f7ff');
+            stamp(g, 'drop', k, x, z.y - rise, 16);
+          }
+        },
+      });
+    }
+  }, { reach: (s) => 24 + (s.amount - 1) * 36 + s.area * 22, paths: 'arc trail burst echo',
+    stats: { amount: [4, [3, 1], [6, 2]], knockback: 70, ...familyStatus('sleep', 1, 0.5) } });
+
+catalogMove('family', 'lastResort', 'Last Resort', 'NORMAL', 'star', 36, 3.8,
+  'Uma estrela cai no alvo. Com quatro outros golpes, sai de 20% para 100% da força. Com cinco, alcança 115%.',
+  ({ key, k, size, hit, target }) => {
+    const others = Object.keys(p.moves).filter((id) => id !== key && p.moves[id]).length;
+    const ready = others >= 4;
+    const mult = ready ? 1 + 0.15 * (others - 4) : 0.2;
+    const where = movePoint(target);
+    const radius = size * (ready ? 60 : 24);
+    earlyDrop(key, k, 'star', where, radius, 0.22, (e, z) =>
+      hit(e, mult, ready, z, false, { knockback: ready ? 200 : 60 }), { life: 0.12 });
+    later(0.22, () => burst(where.x, where.y, k, radius, ready ? 14 : 5));
+  }, { reach: 410, paths: 'arc trail execute echo', stats: { knockback: 200 } });
+
+// O ataque inicial funciona parado. Só o rastro mede a distância percorrida.
+// Uma travessia instantânea entre dois pontos não deve cobrir o mapa de poças.
+function familyTrail(c, fire) {
+  const { key, k, hit, size, duration, circle } = c;
+  const step = fire ? 28 : 32;
+  const power = () => !fire ? 1 : !p.moving ? 0.5 : Math.min(1.8, 1 + Math.max(0, walkSpeed() / unitScale - 68) * 0.02);
+  let prev = movePoint(p);
+  circle(p, fire ? 68 : 56, power());
+  ongoingMove(key, duration, () => {
+    if (p.hidden || dist(prev, p) > step * 5) {
+      prev = movePoint(p);
+      return;
+    }
+    while (dist(prev, p) >= step) {
+      prev = offsetAt(prev, angle(prev, p), step);
+      const mult = power() * (fire ? 0.6 : 0.7);
+      earlyField(key, k, fire ? 'flame' : 'tmIce', prev, (fire ? 24 : 26) * size, fire ? 1.4 : 1.8,
+        (e, z) => hit(e, mult, false, z), { pool: true, interval: fire ? 0.4 : 0.5 });
+    }
+  });
+}
+catalogMove('family', 'powderSnow', 'Powder Snow', 'ICE', 'field', 5, 3.2,
+  'Uma nuvem de neve atrasa os inimigos ao redor. Ande para deixar uma trilha de gelo.',
+  (c) => familyTrail(c, false), { reach: familyRange(112), paths: 'vortex arc burst cruel',
+    stats: { duration: [2.4, [3, 0.4]], knockback: 0, ...familyStatus('slow', 1, 1.6, 0.35) } });
+
+catalogMove('family', 'flareBlitz', 'Flare Blitz', 'FIRE', 'field', 9, 2.8,
+  'Explode em chamas e deixa um caminho de fogo. Quanto mais rápido correr, maior o dano. Parado, causa metade.',
+  (c) => familyTrail(c, true), { reach: familyRange(126), paths: 'arc drain burst cruel',
+    stats: { duration: [2.2, [5, 0.4]], knockback: 90, ...familyStatus('burn', 0.35, 2.5, 0.3, 0.15) } });
+
+catalogMove('family', 'dazzlingGleam', 'Dazzling Gleam', 'FAIRY', 'wave', 11, 2.6,
+  'Um clarão rosa pode confundir os inimigos ao redor. Recupera 12% do dano causado.',
+  ({ key, k, hit, size }) => {
+    effect('ring', p, k, 100 * size);
+    burst(p.x, p.y, k, 95 * size, 19);
+    hitProps(p.x, p.y, 100 * size);
+    for (const e of nearby(Infinity, p, 100 * size)) familySiphon(key, e, 0.12, () => hit(e));
+  }, { reach: familyRange(100), paths: 'arc echo burst cruel', stats: { knockback: 60, ...familyStatus('confuse', 0.2, 2, 0, 0.15) } });
+
+catalogMove('family', 'electroweb', 'Electroweb', 'ELECTRIC', 'field', 9, 1.8,
+  'Uma teia salta entre inimigos e reduz a velocidade deles. Os fios continuam eletrificados por um instante.',
+  ({ key, k, amount, hit, size }) => {
+    const visited = new Set();
+    let from = movePoint(p);
+    for (let i = 0; i < amount; i++) {
+      const e = nearby(Infinity, from, i ? 168 * size : 360).find((foe) => !visited.has(foe));
+      if (!e) break;
+      visited.add(e);
+      effect('beam', from, k, dist(from, e), 0.32, angle(from, e), 4);
+      hit(e, 1, false, from);
+      earlyField(key, k, 'ring', e, 18 * size, 1.1, (foe, z) => hit(foe, 0.35, false, z),
+        { interval: 0.5, pool: true, startHit: clock + 0.2 });
+      from = movePoint(e);
+    }
+  }, { reach: 360, paths: 'vortex echo burst cruel', stats: { amount: [3, [3, 1], [6, 2]], knockback: 0,
+    ...familyStatus('slow', 1, 1.4, 0.3) } });
+
+// Guarde só as vítimas da nuvem que ainda podem espalhar o veneno.
+function familyContagion(key, k, victims, duration) {
+  ongoingMove(key, duration + 12, (_, age) => {
+    for (const [foe, hops] of victims) {
+      if (foe.hp > 0 && foe.poison?.until > clock) continue;
+      victims.delete(foe);
+      if (foe.hp > 0 || !hops || !(foe.poison?.until > clock)) continue;
+      const next = nearby(Infinity, foe, 144).find((e) => !victims.has(e));
+      if (!next) continue;
+      effect('beam', foe, k, dist(foe, next), 0.2, angle(foe, next), 5);
+      addDot(next, 0, Math.max(2, foe.poison.until - clock), Math.max(0.5, foe.poison.power * 0.75));
+      victims.set(next, hops - 1);
+    }
+    // Uma nova vítima ainda pode entrar enquanto a nuvem está ativa.
+    if (!victims.size && age >= duration) return false;
+  });
+}
+catalogMove('family', 'corrosiveGas', 'Corrosive Gas', 'POISON', 'field', 4, 2.6,
+  'Envenena o centro da horda. Ao cair, uma vítima pode passar o veneno adiante, até dois saltos.',
+  ({ key, k, hit, size, duration, target }) => {
+    const where = denseTarget(nearby(48, p, 340), 80, true) || target;
+    const victims = new Map();
+    familyContagion(key, k, victims, duration);
+    earlyField(key, k, 'orb', where, 48 * size, duration, (e, z) => {
+      hit(e, 1, false, z);
+      if (!e.poison) return;
+      victims.set(e, 2);
+    }, { interval: 0.45, pool: true });
+  }, { reach: 340, paths: 'vortex arc burst cruel',
+    stats: { duration: [1.3, [6, 0.4]], knockback: 0, ...familyStatus('poison', 1, 3.5, 0.5) } });
+
+catalogMove('family', 'magicCoat', 'Magic Coat', 'PSYCHIC', 'guard', 11, 5,
+  'Abre um espelho psíquico que rebate até oito projéteis inimigos com velocidade maior.',
+  ({ key, k, circle, hit, size, duration, stats }) => {
+    circle(p, 78);
+    const span = Math.min(duration, stats.cooldown * 0.5);
+    const mirror = earlyField(key, k, null, p, 60 * size, span, null, {
+      startHit: Infinity, ring: true, motion: (z) => Object.assign(z, movePoint(p)),
+    });
+    let left = 8;
+    ongoingMove(key, span, () => {
+      for (const b of shots) {
+        if (!b.bad || b.age >= b.len || b.arc || dist(b, p) > mirror.r + b.r) continue;
+        if (b.puddle) {
+          if (typeof tension !== 'undefined' && tension?.puddles)
+            tension.puddles = tension.puddles.filter((pool) => pool !== b.puddle);
+          delete b.puddle;
+        }
+        const speed = Math.max(340, 1.25 * Math.hypot(b.vx, b.vy));
+        const dir = Math.atan2(-b.vy, -b.vx);
+        Object.assign(b, {
+          bad: false, bossShot: false, spit: false, source: '', age: 0, len: 1.6,
+          hit: new Set(), pierce: 1, k, moveKey: key, icon: 'orb', angle: dir,
+          vx: speed * Math.cos(dir), vy: speed * Math.sin(dir),
+          impact: (e) => hit(e, 1, false, b, true),
+        });
+        burst(b.x, b.y, k, 18, 5);
+        if (--left === 0) { mirror.dead = true; return false; }
+      }
+    });
+  }, { reach: familyRange(195), paths: 'arc drain burst hunter', stats: { duration: [2, [6, 0.4]], knockback: 60 } });
+
+catalogMove('family', 'appleAcid', 'Apple Acid', 'GRASS', 'orb', 14, 2.2,
+  'Maçãs estouram em ácido que marca os atingidos. Evoluir aumenta a área ou a força da explosão.',
+  ({ key, k, hit, size, amount }) => {
+    const targets = nearby(amount, p, 420);
+    const radius = 32 * size * (p.form === 1 ? 1.35 : 1);
+    const power = p.form === 2 ? 1.25 : 1;
+    for (let i = 0; i < amount && targets.length; i++) {
+      const to = movePoint(targets[i % targets.length]);
+      familyLob(key, k, 'seed', to, radius, 0.42 + i * 0.075, (e, z) => hit(e, power, false, z));
+    }
+  }, { reach: 420, paths: 'trail arc burst hunter', stats: { knockback: 40, amount: [2, [6, 1]],
+    ...familyStatus('mark', 0.7, 3, 0.1, 0.2) } });
+
+catalogMove('family', 'icicleSpear', 'Icicle Spear', 'ICE', 'shot', 12, 2,
+  'Um leque de lanças de gelo perde velocidade no ar e atrasa os inimigos atingidos.',
+  ({ fire, amount, a, duration }) => {
+    for (let i = 0; i < amount; i++)
+      movingShot(fire, [shotAngle(a, i, amount, 0.2), 1, 520, Infinity, 11], (b) => {
+        b.drag = 2.6;
+        b.icon = 'tmIce';
+        b.len = duration;
+      });
+  }, { reach: 170, paths: 'rear guide burst cruel',
+    stats: { amount: [5, [3, 1], [8, 2]], knockback: 30, duration: 0.75, ...familyStatus('slow', 0.6, 1.4, 0.3, 0.2) } });
+
+catalogMove('family', 'headSmash', 'Head Smash', 'ROCK', 'dash', 30, 3.2,
+  'Uma investida rochosa rompe a linha inimiga. Acertar custa 4% dos PV máximos, sem consumir o último PV.',
+  ({ k, hit, size, a }) => {
+    const recoil = familyRecoil(0.04);
+    effect('beam', p, k, 240, 0.31, a, 16);
+    moveLunge(a, 240, { time: 0.26, inv: 0.35, radius: 32 * size, hit(e) {
+      hit(e);
+      recoil();
+      burst(e.x, e.y, k, 20, 7);
+    } });
+  }, { reach: 252, paths: 'trail arc burst hunter', stats: { knockback: 150 } });
+
+catalogMove('family', 'ironDefense', 'Iron Defense', 'STEEL', 'guard', 20, 5.5,
+  'Uma barreira metálica fere ao contato. Bloqueia um golpe e revida com uma onda que cresce em força com a armadura.',
+  ({ key, k, size, hit, circle, duration, stats }) => {
+    const span = Math.min(duration, stats.cooldown * 0.5);
+    const field = earlyField(key, k, 'tmShield', p, 40 * size, span,
+      (e, z) => hit(e, 0.3, false, z), {
+        pool: true, interval: 0.5, motion: (z) => Object.assign(z, movePoint(p)),
+      });
+    if (p.legendShield?.until > clock) return;
+    const shield = {
+      key, until: clock + span, block() {
+        field.dead = true;
+        p.legendShield = null;
+        p.inv = Math.max(p.inv || 0, 0.3);
+        castAs(key, () => circle(p, 150, 1 + familyArmorBonus()));
+        return true;
+      },
+    };
+    p.legendShield = shield;
+  }, { reach: familyRange(123), paths: 'arc drain burst hunter', stats: { duration: 2.2, knockback: 150 } });
+
+catalogMove('family', 'dualWingbeat', 'Dual Wingbeat', 'FLYING', 'slash', 10, 1.1,
+  'Bate as asas em sequência sobre os alvos próximos. Depois do último golpe, ganha 22% de velocidade por 1,1 s.',
+  ({ amount, a, cut, size }) => {
+    multiple(amount, 0.1, (i) => {
+      const e = nearby(1, p, 106 * size)[0];
+      const dir = e ? angle(p, e) : a;
+      cut(dir + (i % 2 ? 0.3 : -0.3), 106, 1.12);
+      if (i === amount - 1) p.wingbeatUntil = clock + 1.1;
+    });
+  }, { reach: familyRange(106), paths: 'twin trail burst execute',
+    stats: { amount: [2, [6, 1]], knockback: 60 } });
+
+catalogMove('family', 'bite', 'Bite', 'DARK', 'fang', 10, 0.95,
+  'A mordida marca o alvo. Cada marca que já estava nele acrescenta 40% de dano, até três marcas.',
+  ({ k, target, size, hit }) => {
+    const n = target.mark?.until > clock ? Math.min(3, target.mark.stacks) : 0;
+    const dir = angle(target, p);
+    for (const side of [-1, 1]) effect('cut', target, k, 25 * size, 0.2, dir + side * 1.57, 14);
+    hit(target, 1 + 0.4 * n, n === 3);
+  }, { reach: familyRange(112), paths: 'cruel drain burst execute', stats: { knockback: 25, ...familyStatus('mark', 1, 3, 0.04) } });
+
+catalogMove('family', 'auroraVeil', 'Aurora Veil', 'ICE', 'field', 7, 5,
+  'O véu de aurora acompanha seus passos, atrasa e pode congelar. Na neve, fica 25% maior e causa 30% mais dano.',
+  ({ key, k, hit, size, duration, stats }) => {
+    const snow = sky?.id === 'snow';
+    const r = Math.min(208, 124 * size) * (snow ? 1.25 : 1);
+    stats.chance = Math.min(0.3, stats.chance);
+    earlyField(key, k, null, p, r, duration, (e, z) => {
+      hit(e, snow ? 1.3 : 1, false, z);
+      slowFoe(e, 1.2, 0.3);
+    }, { interval: 0.6, motion: (z) => Object.assign(z, movePoint(p)), paint(g, z) {
+      disk(g, z.x, z.y, z.r, '#48daff12');
+      const colors = ['#4afecd', '#74c9fb', '#c38ffe'];
+      for (let i = 0; i < 60; i++) {
+        const a = i * TAU / 60;
+        const at = offsetAt(z, a, z.r);
+        const h = 6 + 10 * (1 + Math.sin(4 * a + clock * 5));
+        rect(g, at.x, at.y - h, 5, h, colors[Math.floor((i + clock * 6) / 5) % 3] + '70');
+      }
+    } });
+  }, { reach: familyRange(124), paths: 'vortex arc burst cruel', stats: { duration: [2.6, [5, 0.45]], knockback: 0,
+    ...familyStatus('freeze', 0.14, 0.8, 0, 0.1) } });
+
+for (const [id, fields] of Object.entries({
+  rollout: ['rolloutUntil'], dualWingbeat: ['wingbeatUntil'], wildCharge: ['wildChargeUntil'],
+  avalanche: ['avalancheWound'], furySwipes: ['swipeBy', 'swipeChain'], furyCutter: ['furyChain'],
+  meteorMash: ['mashChain', 'mashWound'], gigatonHammer: ['hammerRaised'],
+})) {
+  extraMoves['dex_' + id].onForget = () => {
+    for (const field of fields) delete p[field];
+  };
+}

@@ -128,6 +128,9 @@ function openTraining() {
   $('#labShift').onclick = () => resetTraining('shift');
   resetTraining('open');
 }
+function trainingRoute(key) {
+  return ['trail', 'highHorsepower', 'dex_powderSnow', 'dex_flareBlitz'].includes(key);
+}
 function resetTraining(field = '', favorite = null) {
   const form = +$('#labForm').value;
   const wanted = favorite?.move ?? $('#labMove').value;
@@ -205,7 +208,7 @@ function resetTraining(field = '', favorite = null) {
   lab.context.imageSmoothingEnabled = false;
   const baseRadius =
     key === 'orbit' ? Math.round(57 * attackStats(key).area) + (evolved ? 20 : 0) : key === 'spin' ? 32 : 58;
-  const radius = [{ ironHead: 26, rockSlide: 52 }[key] ?? baseRadius, 28, 112][layout];
+  const radius = [{ ironHead: 26, rockSlide: 52, dex_rollout: 26, dex_wildCharge: 26, dex_ironDefense: 26 }[key] ?? baseRadius, 28, 112][layout];
   for (let i = 0; i < count; i++) {
     const target = spawnWild(false, 0, 1, 613, true);
     const x = key === 'trail' ? [0, -46, 46][i] : radius + (i && layout === 2 ? i * 33 : 0);
@@ -224,7 +227,7 @@ function resetTraining(field = '', favorite = null) {
   }
   $('#labTip').textContent =
     'Alvos neutros · ' +
-    (['trail', 'highHorsepower'].includes(key) ? 'Percurso automático' : ['Distância padrão', 'Curta distância', 'Em linha'][layout]) +
+    (trainingRoute(key) ? 'Percurso automático' : ['Distância padrão', 'Curta distância', 'Em linha'][layout]) +
     ' · ' +
     (evolved
       ? 'Item da receita equipado'
@@ -245,7 +248,7 @@ function trainingStep() {
   clock = ++lab.frames / 90;
   tickFX(dt);
   for (const key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
-  if (lab.key === 'trail' || lab.key === 'highHorsepower') {
+  if (trainingRoute(lab.key)) {
     const x = p.x;
     p.moving = true;
     p.walk += dt;

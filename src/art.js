@@ -304,7 +304,30 @@ function paintFX(g) {
   }
   g.globalAlpha = 1;
 }
+// O alcance do sopro cresce com cada pulso. Só o núcleo é opaco para
+// manter os alvos e os avisos de perigo visíveis sob os leques de Outrage.
+function paintBreath(g, b) {
+  const f = b.age / b.len;
+  const size = Math.min(26, b.r * 1.7);
+  const alpha = Math.min(1, (1 - f) * 3.5);
+  const twist = 26 * b.age + b.angle * 8;
+  g.save();
+  g.globalAlpha = alpha;
+  glow(g, b.x, b.y, b.r * 1.45, 3, 0.58);
+  g.translate(Math.round(b.x), Math.round(b.y));
+  g.rotate(b.angle);
+  for (let i = 3; i > 0; i--) {
+    const d = Math.min(8, b.r * 0.4) * i;
+    const side = Math.sin(twist + i) * (2 + i);
+    const w = size * (0.32 - i * 0.05);
+    rect(g, -d - w, side - w / 2, w * 1.7, w, i === 1 ? '#ae62ffb0' : '#7039ec8c');
+    rect(g, -d, -side * 1.6, 2, 2, '#ffddff');
+  }
+  stamp(g, 'flame', 3, 0, 0, size, -Math.PI / 2 + Math.sin(twist) * 0.14);
+  g.restore();
+}
 function paintBullet(g, b) {
+  if (b.growth) return paintBreath(g, b);
   let a = b.angle,
     k = b.k,
     x = b.x,

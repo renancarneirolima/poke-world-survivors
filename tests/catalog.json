@@ -1,4 +1,21 @@
 {
+  "legend": [
+    "whirlwind",
+    "sacredFire",
+    "originPulse",
+    "scorchingSands",
+    "dragonAscent",
+    "roarOfTime",
+    "mistBall",
+    "lusterPurge",
+    "psychoBoost",
+    "wish",
+    "ancientPower",
+    "magicalLeaf",
+    "darkVoid",
+    "lunarBlessing",
+    "teraStarstorm"
+  ],
   "event": [
     "sketch",
     "crossChop",

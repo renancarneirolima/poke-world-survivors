@@ -211,7 +211,9 @@ function resetTraining(field = '', favorite = null) {
   const radius = [{ ironHead: 26, rockSlide: 52, dex_rollout: 26, dex_wildCharge: 26, dex_ironDefense: 26 }[key] ?? baseRadius, 28, 112][layout];
   for (let i = 0; i < count; i++) {
     const target = spawnWild(false, 0, 1, 613, true);
-    const x = key === 'trail' ? [0, -46, 46][i] : radius + (i && layout === 2 ? i * 33 : 0);
+    // Vise Grip cobre a retaguarda. A forma final ganha a segunda mordida à frente.
+    const side = key === 'dex_viseGrip' && (form < 2 || !i) ? -1 : 1;
+    const x = key === 'trail' ? [0, -46, 46][i] : side * (radius + (i && layout === 2 ? i * 33 : 0));
     const y = key === 'trail' ? layout * 10 : layout === 2 ? 0 : [0, -37, 37][i];
     Object.assign(target, {
       hp: 1e6,

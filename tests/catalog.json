@@ -1,4 +1,16 @@
 {
+  "winter": [
+    "uproar",
+    "hail",
+    "iceSpinner",
+    "bodyPress",
+    "present",
+    "psyshieldBash",
+    "mirrorShot",
+    "headbutt",
+    "chillingWater",
+    "rockThrow"
+  ],
   "regional": [
     "metalClaw",
     "shellSideArm",

@@ -1,11 +1,11 @@
 const threats = [
-  { id: 614, name: 'Beartic', move: 'Blizzard' },
-  { id: 143, name: 'Snorlax', move: 'Body Slam' },
-  { id: 144, name: 'Articuno', move: 'Ice Beam' },
-  { id: 145, name: 'Zapdos', move: 'Thunder' },
-  { id: 146, name: 'Moltres', move: 'Fire Blast' },
-  { id: 150, name: 'Mewtwo', move: 'Psystrike' },
-  { id: 493, name: 'Arceus', move: 'Judgment' },
+  { id: 614, mass: 20, name: 'Beartic', move: 'Blizzard' },
+  { id: 143, mass: 30, name: 'Snorlax', move: 'Body Slam' },
+  { id: 144, mass: 30, name: 'Articuno', move: 'Ice Beam' },
+  { id: 145, mass: 30, name: 'Zapdos', move: 'Thunder' },
+  { id: 146, mass: 30, name: 'Moltres', move: 'Fire Blast' },
+  { id: 150, mass: 50, name: 'Mewtwo', move: 'Psystrike' },
+  { id: 493, mass: 999, name: 'Arceus', move: 'Judgment' },
 ];
 const modes = ['Normal', 'Difícil', 'Pesadelo'];
 const bossTimes = [150, 300, 420, 570, 720, 900];

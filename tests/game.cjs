@@ -1349,3 +1349,18 @@ for(difficulty=0;difficulty<3;difficulty++){
 }
 `);
 console.log('OK · resistência ao recuo cresce entre 05:00 e 15:00 sem mudar o início nem os chefes');
+
+run(`
+p={training:false}
+const mass=[20,30,30,30,30,50,999]
+const expected=[[1100,18,50],[2800,24,90],[5200,26,150],[8000,30,200],[11500,34,250],[22000,45,0],[300000,90,0]]
+for(difficulty=0;difficulty<3;difficulty++)for(const [i,spec] of threats.entries()){
+  clock=bossTimes[i]||1200
+  const o={...spec,...statsAt(spec.id,clock,true,rules(),.5),big:true}
+  const [hp,hit,xp]=expected[i]
+  assert.equal(o.max,Math.round(hp*rules().life));assert.equal(o.contact,hit);assert.equal(o.xp,xp)
+  knockBack(o,0,100)
+  assert(Math.abs(o.push.x-22/mass[i])<1e-8)
+}
+`);
+console.log('OK · PV, contato, XP e massa dos sete chefes nas três dificuldades');

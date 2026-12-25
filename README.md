@@ -29,7 +29,9 @@ A tag `base-jogavel-v1` guarda a versão de partida para as próximas mudanças.
 
 Para experimentar uma abertura mais intensa, troque só a primeira linha de `stages` de `[60, 1.4, 40]` para `[60, 1.8, 40]`. O primeiro minuto passa de 84 para 108 aparições comuns se houver espaço na horda. A segunda etapa e o limite de 40 selvagens da primeira ficam iguais. Use a mesma semente para comparar. Os testes de ritmo registram os valores desta versão.
 
-Os atributos de cada espécie ficam em [balance.js](src/balance.js), os golpes por forma em [families.js](src/families.js) e as combinações de golpe e item em [recipes.js](src/recipes.js). Para rever os valores originais sem alterar o trabalho atual, execute `git show base-jogavel-v1:src/tuning.js` no repositório.
+Para trocar os golpes de uma família, procure a linha `family(...)` da região em [Kanto](src/kanto.js), [Johto e Hoenn](src/johto-hoenn.js), [Sinnoh e Unova](src/sinnoh-unova.js), [Kalos e Alola](src/kalos-alola.js) ou [Galar e Paldea](src/galar-paldea.js). As três listas correspondem às formas do parceiro. O primeiro golpe da primeira lista é o de assinatura. Para Charmander, `basic` representa Ember.
+
+Os atributos de cada espécie ficam em [balance.js](src/balance.js). As combinações de golpe e item começam em [recipes.js](src/recipes.js). Para rever os valores originais sem alterar o trabalho atual, execute `git show base-jogavel-v1:src/tuning.js` no repositório.
 
 ## O que explorar nesta versão
 

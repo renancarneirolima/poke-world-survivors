@@ -215,7 +215,7 @@ function spawnWild(big = false, a = wildRandom() * TAU, range, override, event =
   return e;
 }
 function hitMultiplier(element, o) {
-  const strength = p.power + 0.1 * (p.band || 0);
+  const strength = attackPower();
   return (
     incomingFactor(o) *
     passiveDamage(element, o) *

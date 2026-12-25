@@ -71,10 +71,11 @@ function tickEquipment(dt) {
   }
 }
 function walkSpeed() {
-  return unitScale * (baseWalk + p.pace + 5.5 * (p.scarf || 0) + (p.buffs?.[9] > clock ? 30 : 0));
+  const speed = baseWalk + p.pace + 5.5 * (p.scarf || 0) + passiveStat('speed');
+  return unitScale * (speed + (p.buffs?.[9] > clock ? 30 : 0));
 }
 function afterDefense(d) {
-  const defense = (p.armor || 0) + (p.vest || 0);
+  const defense = (p.armor || 0) + (p.vest || 0) + passiveStat('armor');
   return Math.max(1, Math.round(d - Math.min(defense, d * 0.5)));
 }
 function sharedGear(key, name, color, icon) {

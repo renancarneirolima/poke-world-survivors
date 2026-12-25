@@ -1190,3 +1190,37 @@ assert(edge.push.x>0);assert(!outside.hits);assert.equal(p.angle,Math.PI)
 advance(10);assert(!shots.length&&!effects.length&&!delayed.length)
 `);
 console.log('OK · sopro crescente, largura, leque de Outrage e rugido sem repetir dano');
+
+run(`
+clock=42;difficulty=0;resetFeedback()
+const close=(a,b)=>assert(Math.abs(a-b)<1e-9,a+' e '+b)
+function hit(amount,types){
+ p.inv=0;p.hp=p.max
+ damage(p,amount,4,false,false,hitSource({name:'Teste',types},'Contato'))
+ assert.equal(p.recentHits.at(-1).source,'Teste · Contato')
+ return p.max-p.hp
+}
+for(const [i,set] of ['overgrow chlorophyll leafGuard','blaze flashFire solar','torrent shell rain'].entries())
+ assert.equal(passiveOptions(i).join(' '),set)
+p={x:0,y:0,hp:100,max:100,buffs:{},pace:0,power:1.25,band:2,item:2,mods:{},passive:'flashFire'}
+starter=1
+close(hitMultiplier(1),1.45*1.35);close(hitMultiplier(2),1.45)
+assert.equal(hit(20,[1,5]),8);assert.equal(hit(20,[0]),20)
+beginWeather('sun',20);assert.equal(hit(20,[1]),12)
+p.passive='solar';close(hitMultiplier(1),1.75*1.2*1.5);close(hitMultiplier(0),1.75)
+assert.equal(hit(20,[0]),22);resetClimate();assert.equal(hit(20,[0]),20)
+close(hitMultiplier(1),1.45*1.2)
+starter=0;p.passive='chlorophyll';close(walkSpeed()/unitScale,baseWalk);close(paceOf('basic'),1)
+beginWeather('sun',20)
+close(walkSpeed()/unitScale,baseWalk+18);close(paceOf('basic'),.92)
+p.passive='leafGuard';assert.equal(hit(20,[0]),14)
+tickPassive(2);assert.equal(p.hp,87)
+resetClimate();tickPassive(2);assert.equal(p.hp,87)
+starter=2;p.passive='shell';p.armor=2
+assert.equal(hit(20,[0]),16);assert.equal(hit(4,[0]),2)
+p.passive='rain';beginWeather('rain',20);tickPassive(2);assert.equal(p.hp,100)
+p.hp=70;tickPassive(2);assert.equal(p.hp,73)
+p.passive='current';close(walkSpeed()/unitScale,baseWalk+18);close(paceOf('basic'),.92)
+resetClimate();close(walkSpeed()/unitScale,baseWalk);close(paceOf('basic'),1)
+`);
+console.log('OK · passivas de Kanto, clima, recarga, potência, resistência e armadura');

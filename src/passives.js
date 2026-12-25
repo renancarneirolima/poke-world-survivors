@@ -30,37 +30,62 @@ const abilityBook = {
     boost: 1.5,
     note: 'Água causa +50% de dano enquanto seus PV estiverem abaixo de um terço.',
   },
+  chlorophyll: {
+    name: 'Chlorophyll',
+    symbol: 'leaf',
+    k: 0,
+    when: () => sky?.k === 1,
+    speed: 18,
+    cooldown: -0.08,
+    badge: '+18',
+    note: 'Sob sol forte, ganhe 18 de velocidade e reduza a recarga dos golpes em 8 pontos percentuais.',
+  },
+  flashFire: {
+    name: 'Flash Fire',
+    symbol: 'flame',
+    k: 1,
+    tag: 1,
+    typeDamage: 0.15,
+    resist: 0.4,
+    badge: '+15%',
+    note: 'Ganhe 15% de dano de fogo e receba 60% menos dano de inimigos do tipo fogo.',
+  },
   solar: {
     name: 'Solar Power',
     symbol: 'star',
     k: 1,
     when: () => sky?.k === 1,
-    boost: 1.32,
-    note: 'Sob sol forte, todos os ataques causam +32% de dano.',
+    might: 0.3,
+    guard: 1.1,
+    badge: '+30%',
+    note: 'Sob sol forte, ganhe 30% de ataque, mas receba 10% mais dano.',
   },
   leafGuard: {
     name: 'Leaf Guard',
     symbol: 'leaf',
     k: 0,
     when: () => sky?.k === 1,
-    guard: 0.65,
-    note: 'Sob sol forte, receba 35% menos dano.',
+    guard: 0.7,
+    regen: 0.5,
+    note: 'Sob sol forte, receba 30% menos dano e recupere 0,5 PV por segundo.',
   },
   rain: {
     name: 'Rain Dish',
     symbol: 'drop',
     k: 2,
     when: () => sky?.k === 2,
-    regen: 2,
-    note: 'A chuva recupera 2 PV por segundo, antes do ajuste de dificuldade.',
+    regen: 1.5,
+    note: 'A chuva recupera 1,5 PV por segundo antes do ajuste de dificuldade.',
   },
   current: {
     name: 'Swift Swim',
     symbol: 'wing',
     k: 2,
     when: () => sky?.k === 2,
-    boost: 1.35,
-    note: 'Durante a chuva, todos os seus ataques causam +35% de dano.',
+    speed: 18,
+    cooldown: -0.08,
+    badge: '+18',
+    note: 'Na chuva, ganhe 18 de velocidade e reduza a recarga dos golpes em 8 pontos percentuais.',
   },
   cover: {
     name: 'Overcoat',
@@ -74,8 +99,9 @@ const abilityBook = {
     name: 'Shell Armor',
     symbol: 'ring',
     k: 2,
-    guard: 0.84,
-    note: 'Receba 16% menos dano, inclusive durante lutas contra chefes.',
+    armor: 2,
+    badge: '+2 DEF',
+    note: 'Ganhe 2 de defesa. A defesa total pode bloquear até metade de cada acerto.',
   },
   sturdy: {
     name: 'Sturdy',
@@ -213,19 +239,19 @@ const abilityBook = {
 };
 // A primeira opção acompanha o elemento. As outras duas variam por espécie.
 const alternativeAbilities = {
-  Bulbasaur: ['solar', 'venom'],
-  Charmander: ['solar', 'brave'],
-  Squirtle: ['rain', 'shell'],
+  Bulbasaur: ['chlorophyll', 'leafGuard'],
+  Charmander: ['flashFire', 'solar'],
+  Squirtle: ['shell', 'rain'],
   Chikorita: ['leafGuard', 'recover'],
-  Cyndaquil: ['rush', 'solar'],
+  Cyndaquil: ['rush', 'flashFire'],
   Totodile: ['fist', 'current'],
   Treecko: ['surge', 'cunning'],
   Torchic: ['fist', 'dance'],
-  Mudkip: ['rain', 'steady'],
+  Mudkip: ['current', 'steady'],
   Turtwig: ['shell', 'sturdy'],
   Chimchar: ['fist', 'rush'],
-  Piplup: ['duel', 'cover'],
-  Snivy: ['protean', 'focus'],
+  Piplup: ['current', 'duel'],
+  Snivy: ['chlorophyll', 'focus'],
   Tepig: ['thick', 'fist'],
   Oshawott: ['shell', 'poised'],
   Chespin: ['sturdy', 'venom'],
@@ -236,7 +262,7 @@ const alternativeAbilities = {
   Popplio: ['rain', 'recover'],
   Grookey: ['fist', 'recover'],
   Scorbunny: ['protean', 'dance'],
-  Sobble: ['sniper', 'current'],
+  Sobble: ['current', 'sniper'],
   Sprigatito: ['protean', 'cunning'],
   Fuecoco: ['thick', 'duel'],
   Quaxly: ['dance', 'rush'],
@@ -246,6 +272,13 @@ function passiveOptions(i = starter) {
 }
 function passiveOn(trait) {
   return !trait.when || trait.when();
+}
+function passiveStat(key) {
+  const trait = abilityBook[p.passive];
+  return trait?.[key] && passiveOn(trait) ? trait[key] : 0;
+}
+function attackPower() {
+  return p.power + 0.1 * (p.band || 0) + passiveStat('might');
 }
 function passiveDamage(element, e) {
   const trait = abilityBook[p.passive];
@@ -257,8 +290,9 @@ function passiveDamage(element, e) {
   }
   return trait.boost;
 }
-function passiveDefense() {
+function passiveDefense(types = []) {
   const trait = abilityBook[p.passive];
+  if (trait?.resist && types.includes(trait.tag)) return trait.resist;
   return trait?.guard && passiveOn(trait) ? trait.guard : 1;
 }
 function passiveLit(trait) {
@@ -283,11 +317,13 @@ function paintPassive(g, x, y) {
   const trait = abilityBook[p.passive];
   if (trait) {
     const active = passiveLit(trait);
-    const badge = trait.guard
-      ? '−' + Math.round((1 - trait.guard) * 100) + '%'
-      : trait.boost
-        ? '+' + Math.round((trait.boost - 1) * 100) + '%'
-        : 'PV/s';
+    const badge =
+      trait.badge ||
+      (trait.guard
+        ? '−' + Math.round((1 - trait.guard) * 100) + '%'
+        : trait.boost
+          ? '+' + Math.round((trait.boost - 1) * 100) + '%'
+          : 'PV/s');
     rect(g, x + 109, y + 34, 51, 14, active ? '#554322' : '#1b213d');
     g.globalAlpha = active ? 1 : 0.58;
     stamp(g, trait.symbol, trait.k, x + 117, y + 41, 13);

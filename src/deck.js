@@ -31,9 +31,10 @@ const gearType = {
   spell: 7,
 };
 function damageBonus(tag) {
-  if (tag === starter % 3) return 0.1 * (p.item || 0);
-  const key = typeGear[tag];
-  return key ? 0.1 * (p[key] || 0) : 0;
+  const key = tag === starter % 3 ? 'item' : typeGear[tag];
+  const trait = abilityBook[p.passive];
+  const bonus = trait?.typeDamage && trait.tag === tag ? trait.typeDamage : 0;
+  return bonus + (key ? 0.1 * (p[key] || 0) : 0);
 }
 const typeGear = Object.fromEntries(Object.entries(gearType).map(([k, v]) => [v, k]));
 function moveType(k) {

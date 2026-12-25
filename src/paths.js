@@ -49,7 +49,7 @@ function boostHit(key, preview) {
   return hasPath(key, 'force', preview) ? 1.3 : 1;
 }
 function paceOf(key, preview) {
-  const cd = 1 + (p.cooldown || 0) - 0.08 * (p.speed || 0);
+  const cd = 1 + (p.cooldown || 0) + passiveStat('cooldown') - 0.08 * (p.speed || 0);
   return (
     (cd >= 0.7 ? cd : 0.7 + 0.5 * (cd - 0.7)) *
     (hasPath(key, 'tempo', preview) ? 0.78 : 1) *
@@ -109,7 +109,7 @@ function cardChange(card, path) {
 function activeStats() {
   const percent = (v) => prettyStat(v * 100) + '%';
   const lasting = [
-    'Dano ' + percent(p.power + 0.1 * p.band),
+    'Dano ' + percent(attackPower()),
     'Área ' + percent(areaScale()),
     'Duração ' + percent(durationScale()),
     'Velocidade ' + prettyStat(walkSpeed() / unitScale - (p.buffs[9] > clock ? 30 : 0)),

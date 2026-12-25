@@ -314,7 +314,7 @@ function playfield(g) {
   if (p.patches)
     for (const z of p.patches) {
       g.globalAlpha = clamp((z.until - clock) * 1.5, 0, 0.7);
-      const c = tones[z.k],
+      const c = z.key === 'mud' ? mudPalette : tones[z.k],
         w = 9 * unitScale;
       rect(g, z.x - w, z.y - 5, w * 2, 10, c[0]);
       rect(g, z.x - w + 4, z.y - 8, w * 2 - 8, 16, c[1]);

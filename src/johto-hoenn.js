@@ -374,7 +374,7 @@ defineMove(
   'mud',
   'Mud Shot',
   'GROUND',
-  'coal',
+  'mud',
   1.8,
   'A onda de lama se alarga, atrasa o grupo e reduz em 25% o dano de contato e dos disparos por 3 s.',
   '',

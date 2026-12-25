@@ -8,7 +8,22 @@ const tones = [
   '293193 4162fc 829aff c2faff ffffff',
   '87322a dc7618 fdb72d ffe971 ffffff',
 ].map(ramp);
+const mudPalette = ['#432432', '#744031', '#ad633b', '#e49b57', '#ffe4a1'];
 const drawings = {
+  mud: [
+    '         aa',
+    '   aa   adea',
+    '  ada   accba',
+    '   a     abba',
+    '     aaa   a',
+    '    aeddaaa',
+    '   aeddddcba',
+    '  addcccddcba',
+    '  accbbcccbba',
+    ' aacbbbabbbaaa',
+    'abbbbbbbbbbbba',
+    ' aaaaaaaaaaaa',
+  ],
   flame: [
     '       a',
     '      aba',
@@ -184,7 +199,7 @@ function art(name, type = 0) {
   let c = cv(16),
     g = c.getContext('2d'),
     a = drawings[name] || drawings.orb,
-    p = tones[type],
+    p = name === 'mud' ? mudPalette : tones[type],
     w = Math.max(...a.map((s) => s.length));
   a.forEach((row, y) =>
     [...row].forEach((v, x) => {
@@ -391,7 +406,51 @@ function paintBreath(g, b) {
   stamp(g, 'flame', 3, 0, 0, size, -Math.PI / 2 + Math.sin(twist) * 0.14);
   g.restore();
 }
+// A frente de lama acompanha a direção e o raio da colisão. A espuma
+// alterna entre seis quadros em pixel art sem girar o ícone da carta.
+const mudFrames = [];
+function mudCrest(frame) {
+  if (mudFrames[frame]) return mudFrames[frame];
+  const tile = cv(36, 36), g = tile.getContext('2d');
+  for (let y = -16; y <= 16; y++) {
+    const t = y / 16, rim = Math.sqrt(1 - t * t);
+    const phase = frame * TAU / 6 + y * 0.55;
+    const front = Math.round(15 * rim - 2 + Math.sin(phase) * 0.85);
+    const back = Math.round(front - rim * (12 + 2 * Math.cos(phase)) - 1);
+    for (let x = back; x <= front; x++) {
+      const d = front - x, edge = Math.abs(y) === 16 || x === back || !d;
+      const shade = edge ? 0 : d === 1 || x < back + 3 ? 1 :
+        d < 4 && Math.cos(phase * 2) > 0.15 ? 4 : d < 5 + Math.sin(phase) ? 3 : 2;
+      rect(g, 18 + x, 18 + y, 1, 1, mudPalette[shade]);
+    }
+  }
+  return (mudFrames[frame] = tile);
+}
+function paintMudShot(g, b) {
+  const r = b.r;
+  g.save();
+  g.globalAlpha *= clamp((b.len - b.age) / 0.12, 0, 1);
+  g.translate(Math.round(b.x), Math.round(b.y));
+  g.rotate(b.angle);
+  if (r < 7) {
+    stamp(g, 'mud', 6, 0, 0, 3 * r);
+  } else {
+    // Os respingos se dispersam atrás da onda sem aumentar a área de dano.
+    for (let i = 0; i < 10; i++) {
+      const t = (b.age * 3 + i * 0.37) % 1;
+      const x = (0.26 - t * 1.15) * r;
+      const y = (i % 2 ? 1 : -1) * (0.32 + (i % 5) * 0.13 + t * 0.33) * r;
+      const s = Math.max(2, Math.round(r * 0.17 * (1 - t)));
+      rect(g, x, y, s + 2, s + 2, mudPalette[0]);
+      rect(g, x + 1, y + 1, s, s, mudPalette[2 + (i % 2)]);
+    }
+    const d = Math.round((r * 18) / 16);
+    g.drawImage(mudCrest(Math.floor(b.age * 16) % 6), -d, -d, 2 * d, 2 * d);
+  }
+  g.restore();
+}
 function paintBullet(g, b) {
+  if (b.moveKey === 'mud') return paintMudShot(g, b);
   if (b.growth && b.k === 3 && !b.icon) return paintBreath(g, b);
   let a = b.angle,
     k = b.k,

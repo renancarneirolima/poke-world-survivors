@@ -32,6 +32,15 @@ const { pathToFileURL } = require('node:url');
         ready.add(id);
       }
       await load(613);
+      const mud = cv(120), ink = mud.getContext('2d');
+      const wave = {moveKey: 'mud', k: 6, x: 60, y: 60, r: 32, angle: 0, age: 0.3, len: 0.85};
+      paintBullet(ink, wave);
+      const facing = mud.toDataURL();
+      wave.angle = Math.PI;
+      ink.clearRect(0, 0, 120, 120);
+      paintBullet(ink, wave);
+      if (mud.toDataURL() === facing || art('mud', 6).toDataURL() === art('coal', 6).toDataURL())
+        throw Error('Mud Shot precisa de uma frente orientada e de um ícone próprio');
       async function play(key, up, fusion) {
         begin(1951, true);
         const id = ids[starter] + 2;

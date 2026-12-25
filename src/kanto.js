@@ -150,7 +150,7 @@ defineMove(
   ({ key, k, hit, amount, size, duration, up, echo }) => {
     if (up) {
       for (const [i, foe] of earlyTargets(amount, 320).entries()) {
-        earlyField(key, k, 'seed', foe, 18 * size, duration, earlyDrain(hit, key, 0.35), {
+        earlyField(key, k, 'seed', foe, 18 * size, duration, (e, z) => hit(e, 1, false, z), {
           delay: 0.05 * i,
           interval: 0.3,
           motion: (z) => {
@@ -380,7 +380,7 @@ defineMove(
         .filter((e) => inFieldView(e, 0))
         .slice(0, amount * (time >= 0.6 ? 2 : 1));
       for (const [i, t] of targets.entries()) {
-        earlyDrop(key, k, 'wing', t, 30 * size, 0.1 + i * 0.04, earlyDrain(hit, key, 0.5));
+        earlyDrop(key, k, 'wing', t, 30 * size, 0.1 + i * 0.04, (e, z) => hit(e, 1, false, z));
         links.push({ x: p.x, y: p.y, bx: t.x, by: t.y, t: clock });
       }
       return;
@@ -728,14 +728,6 @@ function earlyDrop(key, k, icon, where, r, delay, hit, opts = {}) {
 function earlyFinish(e, fraction, k) {
   if (e.hp > 0 && e.hp <= fraction * e.max && !e.big && !e.shiny && !e.elite && !e.alpha && !e.legend)
     damage(e, Math.ceil(e.hp), k, true, false, null);
-}
-function earlyDrain(hit, key, share) {
-  return (e, z) => {
-    const prev = e.hp;
-    hit(e, 1, false, z);
-    const lost = prev - Math.max(0, e.hp);
-    if (lost > 0) healFromHit(key, lost, share);
-  };
 }
 function earlyToss(key, e, k, force, hit) {
   if (e.big || e.hp <= 0) return;

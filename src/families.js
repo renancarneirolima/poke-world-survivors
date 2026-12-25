@@ -126,14 +126,19 @@ function endMove(key) {
   if (p.siphons) delete p.siphons[key];
   if (key === 'orbit') p.orbitState = null;
   if (key === 'wisp') wisps = [];
+  if (key === 'step' && p.stepBoost) {
+    p.pace -= p.stepBoost;
+    p.danceSteps = p.stepBoost = p.stepUntil = 0;
+  }
   if (key === 'trail') {
+    p.flamePosition = null;
     zones = [];
     p.lastTrail = null;
     p.flameSteps = p.wheelAura = 0;
   }
   if (key === 'basic') {
     p.jet = null;
-    p.fires = [];
+    p.fires = (p.fires || []).filter((f) => f.blast);
   }
   if (key === 'ice') p.blizzard = 0;
   if (key === 'dragon') p.roar = null;

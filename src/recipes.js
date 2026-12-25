@@ -27,17 +27,20 @@ function technique(key) {
   if (techniques[key]) return techniques[key].detail;
   return {
     basic: [
-      'Uma tempestade de folhas curvas corta vários alvos.',
-      'Um jato contínuo queima vários alvos e deixa o chão em chamas na ponta.',
-      'Jatos concentrados atravessam a horda e empurram com mais força.',
+      'Pares de folhas giram em espiral e se afastam de você.',
+      'Lança uma rajada de chamas que pode queimar os alvos e incendeia o chão na ponta.',
+      'Jatos de água se abrem em leque, empurram os alvos e explodem no fim do alcance.',
     ][starter % 3],
-    ball: 'Mais um quique. Cada explosão lança seis projéteis ao redor.',
-    orbit: 'A órbita se expande e contrai, acerta mais rápido e causa mais dano.',
-    trail: 'Ao desaparecer, cada trecho do rastro explode nos inimigos próximos.',
+    ball: 'A bola explode ao cair e lança seis brasas ao redor. Cada brasa pode atingir dois alvos.',
+    orbit:
+      starter % 3 === 2
+        ? 'Lança ondas em direções diferentes. Cada onda empurra e desacelera os inimigos atingidos.'
+        : 'Atinge os inimigos com explosões em forma de estrela que deixam o chão em chamas.',
+    trail: 'Ao correr, deixa um rastro de fogo mais largo e solta ondas de calor a cada trecho percorrido.',
     dragon: 'Rajadas em leque seguidas de um rugido que empurra os inimigos ao redor.',
     wisp: 'A fogueira queima quem se aproxima. Cada chama disparada para no primeiro alvo.',
-    ice: 'Uma segunda onda perfura os inimigos e os congela por instantes.',
-    bolt: 'O raio ganha alcance e atinge também os inimigos ao redor de cada salto.',
+    ice: 'Uma chuva de cristais atinge os inimigos e deixa áreas de gelo que causam dano e lentidão.',
+    bolt: 'A cada salto, o raio se divide entre até dois inimigos próximos.',
   }[key];
 }
 function readyFor(key) {

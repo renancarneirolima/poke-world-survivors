@@ -1946,3 +1946,4 @@ console.log('OK · surto diário, peso de Honey e evolução suspensa pela Evers
 require('./lateMoves.cjs')(run);
 require('./middleMoves.cjs')(run);
 require('./upgradeMoves.cjs')(run);
+require('./earlyMoves.cjs')(run);

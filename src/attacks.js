@@ -1403,26 +1403,32 @@ function fireBallVolley(k, s) {
 function wheelTrail(k, dt) {
   const up = p.evolved.trail;
   const gap = up ? 18 : 22;
-  const distance = p.lastTrail ? dist(p, p.lastTrail) : 0;
-  if (p.moving && (!p.lastTrail || distance >= gap)) {
+  const walking = p.moving && !p.hidden;
+  if (walking && (!p.lastTrail || dist(p, p.lastTrail) >= gap)) {
     const s = attackStats('trail');
     p.lastTrail = { x: p.x, y: p.y };
     zones.push({ ...p.lastTrail, life: s.duration, k, cd: 0, s, r: (up ? 22 : 18) * s.area });
-    if (up) {
-      p.flameSteps = (p.flameSteps || 0) + distance;
+  }
+  if (up) {
+    // O avanço real conta até numa curva fechada. Parar retém no máximo meia carga.
+    const prev = p.flamePosition;
+    p.flamePosition = walking ? { x: p.x, y: p.y } : null;
+    if (!walking) p.flameSteps = Math.min(150, p.flameSteps || 0);
+    else {
+      const s = zones.at(-1)?.s || attackStats('trail');
+      if (prev) p.flameSteps = (p.flameSteps || 0) + Math.min(34, dist(p, prev));
       if (p.flameSteps >= 300) {
         p.flameSteps %= 300;
-        earlyRing('trail', k, 8, 100 * s.area, 0.22, (e, z) => moveImpact('trail', s, k, e, z), {
+        earlyRing('trail', k, 16, 100 * s.area, 0.22, (e, z) => moveImpact('trail', s, k, e, z, 1, k, 160), {
           fixed: true,
         });
       }
-    }
-  }
-  if (up && p.moving) {
-    const s = zones.at(-1)?.s || attackStats('trail');
-    if (!(p.wheelAura > clock)) {
-      p.wheelAura = clock + 0.3;
-      earlyRing('trail', k, 30 * s.area, 30 * s.area, 0.3, (e, z) => moveImpact('trail', s, k, e, z));
+      if (!(p.wheelAura > clock)) {
+        p.wheelAura = clock + 0.3;
+        earlyRing('trail', k, 30 * s.area, 30 * s.area, 0.3, (e, z) => moveImpact('trail', s, k, e, z), {
+          touch: (e, z) => p.moving && !p.hidden && dist(e, z) <= z.r + e.r,
+        });
+      }
     }
   }
   for (const z of zones) {

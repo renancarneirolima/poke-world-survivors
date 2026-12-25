@@ -23,13 +23,13 @@ function info(key) {
       k === 1 ? 'star' : 'ring',
       k,
       l
-        ? l < 5
-          ? 'Adiciona um projétil à órbita e aumenta o dano.'
-          : 'Aumenta o dano causado pela órbita.'
+        ? k === 2
+          ? 'Melhora o redemoinho que desacelera os inimigos.'
+          : 'Melhora as chamas que giram ao seu redor.'
         : [
             'Duas folhas afiadas giram ao seu redor.',
             'Duas chamas giram ao seu redor e atingem quem se aproxima.',
-            'Um redemoinho protege você com duas esferas de água.',
+            'Um redemoinho causa dano e desacelera os inimigos ao seu redor.',
           ][k],
     ],
     ball: [
@@ -67,7 +67,7 @@ function info(key) {
       6,
       l
         ? 'O raio salta mais uma vez e causa mais dano.'
-        : 'Uma descarga elétrica salta entre três inimigos próximos.',
+        : 'Uma descarga salta entre até três alvos. A cada salto, perde 15% do dano.',
     ],
     ice: [
       'Ice Shard',
@@ -75,7 +75,7 @@ function info(key) {
       2,
       l
         ? 'Mais cristais de gelo, com mais dano e menos tempo de recarga.'
-        : 'Dispara cristais em leque e reduz a velocidade dos inimigos atingidos.',
+        : 'Dispara cristais que perdem velocidade e ficam no chão. Eles podem desacelerar os inimigos.',
     ],
     dragon: [
       'Dragon Breath',
@@ -212,6 +212,9 @@ function renderOffer() {
           if (card.evolve) {
             a.name += ' → ' + resultName(key);
             a.description = technique(key) + '<small class="delta">' + cardChange(card) + '</small>';
+            if (p.mods[key]?.length)
+              sub = '<small class="delta">' +
+                (moveDrain(key) ? 'Só a drenagem é mantida.' : 'Substitui as especializações.') + '</small>';
           }
 
           if (!card.evolve && unlockAt(card)) {
@@ -365,6 +368,7 @@ function buildRow(key) {
   const choices = (p.mods[key] || [])
     .map((id, i) => forkChoices(key, i === 0 ? 4 : 7).find((f) => f[0] === id)?.[1])
     .filter(Boolean);
+  if (evo && moveDrain(key)) choices.push('Drenagem de ' + Math.round(100 * moveDrain(key)) + '%');
   let detail = !item
     ? (key === opening() ? 'Assinatura · ' : '') + a.lv + '/8 · Especializações'
     : evo

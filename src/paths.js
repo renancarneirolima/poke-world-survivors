@@ -272,8 +272,7 @@ function healFromHit(key, amount, share) {
 function pathHit(key, e, d, k, tag = k, crit = false, center = p, cast = null) {
   if (!e || e.hp <= 0) return;
   const mods = p.mods?.[key] || [];
-  const share =
-    key === 'fusion' ? moveDrain(key) : Math.max(p.inherited?.[key] || 0, mods.includes('drain') ? 0.2 : 0);
+  const share = moveDrain(key);
   if (!mods.length && !share) return damage(e, d, k, crit, false, tag);
   const tough = e.big || e.elite || e.alpha || e.legend;
   if (tough && mods.includes('hunter')) d *= 1.5;

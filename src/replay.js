@@ -134,7 +134,8 @@ async function restoreReplay() {
     // Storage desativado ou partida de outra versão. O botão permanece oculto.
   }
 }
-const replayReady = restoreReplay();
+// A lista completa de aulas só existe depois de carregar os módulos de golpes.
+const replayReady = Promise.resolve().then(restoreReplay);
 async function persistReplay(run) {
   try {
     const raw = JSON.stringify(run);

@@ -222,8 +222,7 @@ function hitMultiplier(element, o) {
     typeFactor(element, o?.types) *
     climateFactor(element) *
     (1 + damageBonus(element)) *
-    strength *
-    (p.buffs?.[1] > clock ? 1.5 : 1)
+    strength
   );
 }
 function damage(o, d, k, crit = false, special = false, element = k) {

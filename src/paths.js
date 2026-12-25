@@ -49,12 +49,9 @@ function boostHit(key, preview) {
   return hasPath(key, 'force', preview) ? 1.3 : 1;
 }
 function paceOf(key, preview) {
-  const cd = 1 + (p.cooldown || 0) + passiveStat('cooldown') - 0.08 * (p.speed || 0);
-  return (
-    (cd >= 0.7 ? cd : 0.7 + 0.5 * (cd - 0.7)) *
-    (hasPath(key, 'tempo', preview) ? 0.78 : 1) *
-    (p.buffs?.[9] > clock ? 0.85 : 1)
-  );
+  const gear = 0.08 * (p.speed || 0) + (p.buffs?.[9] > clock ? 0.15 : 0);
+  const cd = 1 + (p.cooldown || 0) + passiveStat('cooldown') - gear;
+  return (cd >= 0.7 ? cd : 0.7 + 0.5 * (cd - 0.7)) * (hasPath(key, 'tempo', preview) ? 0.78 : 1);
 }
 function forkChoices(key, rank) {
   if (rank === 4) return routes[key];
@@ -112,7 +109,7 @@ function activeStats() {
     'Dano ' + percent(attackPower()),
     'Área ' + percent(areaScale()),
     'Duração ' + percent(durationScale()),
-    'Velocidade ' + prettyStat(walkSpeed() / unitScale - (p.buffs[9] > clock ? 30 : 0)),
+    'Velocidade ' + prettyStat(walkSpeed() / unitScale),
   ];
   const temp = Object.entries(p.buffs)
     .filter(([, until]) => until > clock)
@@ -120,7 +117,7 @@ function activeStats() {
   if (sky) temp.push(sky.name + ' ' + Math.ceil(sky.until - clock) + ' s');
   if (p.guardUntil > clock) temp.push('Guarda ' + Math.ceil(p.guardUntil - clock) + ' s');
   return (
-    '<div class="stat-summary"><b>Forma e itens</b> ' +
+    '<div class="stat-summary"><b>Atributos atuais</b> ' +
     lasting.join(' · ') +
     '<br><b>Temporários</b> ' +
     (temp.join(' · ') || 'Nenhum') +

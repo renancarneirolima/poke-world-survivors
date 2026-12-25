@@ -1,7 +1,7 @@
 // Os números identificam consumíveis tanto no chão quanto nos indicadores ativos.
 const supplies = [
   ['Super Potion', 'heart', 4, '+60 PV'],
-  ['X Attack', 'star', 1, '+50% de dano por 20 s'],
+  ['X Attack', 'star', 1, '+50% do ataque base por 20 s'],
   ['Lucky Egg', 'seed', 6, 'Experiência em dobro por 12 s'],
   ['Max Ether', 'drop', 5, 'Especial recarregado'],
   ['Max Repel', 'wing', 2, 'Proteção e repulsão por 6 s'],
@@ -136,14 +136,14 @@ function gift(kind, value) {
   if (kind === 3) p.ult = 0;
   if (kind === 4) shots = shots.filter((b) => !b.bad || dist(p, b) > 176);
   if (kind === 5) {
-    // Some o próximo nível sem perder cristais ou outro doce ainda pendente.
+    // Complete a barra atual sem consumir os níveis que já estão na fila.
     let level = p.lv,
       carry = p.xp;
     while (carry >= costFor(level)) {
       carry -= costFor(level);
       level++;
     }
-    p.xp += costFor(level);
+    p.xp += costFor(level) - carry;
   }
   if (kind === 6) p.balls = (p.balls || 0) + 1;
   if (kind === 8 || kind === 14) magnet = 0;

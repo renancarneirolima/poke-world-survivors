@@ -702,13 +702,12 @@ console.log('OK · retorno alternado do chefe fora da câmera, sem mover ataques
 run(`
 function burst(){};let picks=0,forms=0;function draft(){picks++}function evolution(){forms++}
 starter=1;p={lv:10,xp:costFor(10)-2,x:0,y:0,form:0,hp:90,max:90,power:1,pace:0}
-const earned=p.xp
-gift(5);gift(5);assert.equal(p.xp,earned+costFor(10)+costFor(11))
-assert(advanceLevel());assert(advanceLevel());assert(!advanceLevel());assert.equal(p.xp,earned)
+gift(5);gift(5);assert.equal(p.xp,costFor(10)+costFor(11))
+assert(advanceLevel());assert(advanceLevel());assert(!advanceLevel());assert.equal(p.xp,0)
 assert.equal(p.lv,12);assert.equal(forms,1);assert.equal(picks,1)
-p.xp=costFor(12)+3;gift(5);assert.equal(p.xp,costFor(12)+costFor(13)+3)
+p.xp=costFor(12)+3;gift(5);assert.equal(p.xp,costFor(12)+costFor(13))
 `);
-console.log('OK · Rare Candy conserva o XP e os níveis pendentes, incluindo a evolução');
+console.log('OK · Rare Candy completa uma barra por doce e mantém os níveis pendentes');
 
 run(`
 W=850;H=506;p={x:0,y:0};clock=12;fieldPoints=[];fieldDrops=[];props=[];resetEvents()
@@ -1513,3 +1512,13 @@ fireWisp(wisps[0]);assert.equal(en.map(o=>o.hits).join(''),'110')
 assert(shots.every(b=>b.pierce===1))
 `);
 console.log('OK · três alvos em fila, limite por tiro de fogo, passagens da folha e caminhos de Water Gun');
+
+run(`
+clock=0;starter=1;difficulty=0
+p={power:1.5,band:5,speed:3,buffs:{1:20,9:20},mods:{}}
+assert.equal(attackPower(),2.5)
+assert.equal(hitMultiplier(1),2.5)
+assert(Math.abs(paceOf('basic')-.655)<1e-6)
+clock=20;assert.equal(hitMultiplier(1),2);assert.equal(paceOf('basic'),.76)
+`);
+console.log('OK · bônus de ataque e rapidez somados antes do cálculo final');

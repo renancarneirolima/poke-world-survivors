@@ -278,7 +278,7 @@ function passiveStat(key) {
   return trait?.[key] && passiveOn(trait) ? trait[key] : 0;
 }
 function attackPower() {
-  return p.power + 0.1 * (p.band || 0) + passiveStat('might');
+  return p.power + 0.1 * (p.band || 0) + passiveStat('might') + (p.buffs?.[1] > clock ? 0.5 : 0);
 }
 function passiveDamage(element, e) {
   const trait = abilityBook[p.passive];

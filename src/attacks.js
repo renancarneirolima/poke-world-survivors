@@ -1178,10 +1178,6 @@ function shotAngle(a, j, count, step) {
 function basicVolley(k, target, s, up) {
   const foe = target.hp > 0 ? target : nearest(p) || target;
   const a = angle(p, foe);
-  if (up && k === 1) {
-    igniteJet(a, foe);
-    return;
-  }
   const n = s.amount,
     wave = k === 2 ? {} : null;
   function fire(j, rear = false) {
@@ -1209,6 +1205,7 @@ function basicVolley(k, target, s, up) {
     }
   }
   if (hasPath('basic', 'rear')) fire(0, true);
+  if (up && k === 1) return igniteJet(a, foe, s);
   multiple(n, k === 2 ? 0.08 : 0, (i) => fire(i));
   burst(p.x + 17 * Math.cos(a), p.y + 17 * Math.sin(a), k, 6, 3);
 }

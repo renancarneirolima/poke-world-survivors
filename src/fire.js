@@ -1,6 +1,18 @@
-// O jato usa a própria direção de mira e acompanha a posição do jogador.
-function igniteJet(a, enemy) {
-  p.jet = { a, enemy, t: 0, next: 0, duration: 0.64, reach: 0, s: attackStats('basic', p.moves.basic, true) };
+// O jato acompanha o parceiro. O chão queima no ponto escolhido ao lançar,
+// mesmo se o parceiro correr ou uma nova rajada começar antes da ignição.
+function igniteJet(a, enemy, s = attackStats('basic', p.moves.basic, true)) {
+  const range = s.speed * 0.62 * shotScale;
+  const pending = p.jet?.pending ?? [];
+  const start = clock + 0.3;
+  pending.push({
+    x: p.x + Math.cos(a) * range,
+    y: p.y + Math.sin(a) * range,
+    r: 14 * shotScale * s.area,
+    d: s.damage * 0.25,
+    until: start + s.duration,
+    hit: start,
+  });
+  p.jet = { a, enemy, t: 0, next: 0, duration: 0.64, reach: 0, s, range, pending };
 }
 function updateFire(dt) {
   const jet = p.jet;
@@ -16,7 +28,7 @@ function updateFire(dt) {
     }
     let dx = Math.cos(jet.a),
       dy = Math.sin(jet.a);
-    jet.reach = s.speed * 0.62 * shotScale * Math.min(1, jet.t / 0.14);
+    jet.reach = jet.range * Math.min(1, jet.t / 0.14);
     jet.width = 25 * s.area;
     if (jet.t >= jet.next && (jet.count || 0) < s.amount) {
       jet.count = (jet.count || 0) + 1;
@@ -41,19 +53,12 @@ function updateFire(dt) {
         }
       }
     }
-    if (jet.t >= jet.duration) {
-      const field = {
-        x: p.x + dx * jet.reach,
-        y: p.y + dy * jet.reach,
-        r: 14 * shotScale * s.area,
-        d: s.damage * 0.25,
-        until: clock + s.duration,
-        hit: 0,
-      };
+    while (jet.pending.length && clock >= jet.pending[0].hit) {
+      const field = jet.pending.shift();
       p.fires.push(field);
       burst(field.x, field.y, 1, field.r, 15);
-      p.jet = null;
     }
+    if (jet.t >= jet.duration) p.jet = null;
   }
   p.fires = p.fires.filter((f) => clock < f.until);
   for (let f of p.fires)

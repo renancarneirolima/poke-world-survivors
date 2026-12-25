@@ -979,3 +979,30 @@ const after=statsAt(10,60,false,rules(),0.5)
 assert.equal(after.hp,2*baseline.hp);assert.equal(after.contact,2*baseline.contact)
 `);
 console.log('OK · ajustes independentes de taxa, limite, PV e dano dos selvagens');
+
+run(`
+function burst(){}
+starter=1
+p={x:0,y:0,lv:28,angle:Math.PI,form:2,power:1,band:0,item:1,clay:0,mods:{basic:['rear']},moves:{basic:8},evolved:{basic:true},fires:[]}
+const foe={x:80,y:0,hp:500,r:10}
+const cast=attackStats('basic')
+basicVolley(1,foe,cast,true)
+p.x=-148
+clock=.29;updateFire(.29)
+assert.equal(p.fires.length,0)
+clock=.3;updateFire(.01)
+assert.equal(p.fires.length,1)
+assert.equal(p.fires[0].x,cast.speed*shotScale*.62)
+assert.equal(p.fires[0].y,0)
+assert.equal(shots.length,1);assert(shots[0].vx<0)
+assert.equal(p.angle,Math.PI)
+clock=.45;basicVolley(1,foe,cast,true)
+clock=.76;updateFire(.31)
+assert.equal(p.fires.length,2)
+assert.equal(p.fires[1].x,p.fires[0].x-148)
+clock=1.71;updateFire(.95)
+assert.equal(p.fires.length,1)
+clock=2.16;updateFire(.45)
+assert.equal(p.fires.length,0)
+`);
+console.log('OK · Flamethrower preserva a retaguarda e o ponto de ignição ao mover ou disparar de novo');

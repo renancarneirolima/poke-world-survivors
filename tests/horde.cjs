@@ -3,9 +3,11 @@
 const fs = require('node:fs'),
   path = require('node:path'),
   vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../src/hordes.js'), 'utf8');
+const source = ['balance', 'hordes']
+  .map((name) => fs.readFileSync(path.join(__dirname, '../src/' + name + '.js'), 'utf8'))
+  .join('\n');
 const en = Array.from({ length: 300 }, (_, i) => ({ x: 0, y: 0, r: 11 + (i % 4), hp: 50 }));
-const grid = vm.compileFunction(source + '\nreturn spreadHorde', ['en', 'wildProfiles'])(en, {});
+const grid = vm.compileFunction(source + '\nreturn spreadHorde', ['en'])(en);
 function reset() {
   for (let i = 0; i < en.length; i++) {
     en[i].x = (i % 20) * 29 + ((i * 19) % 17);

@@ -225,6 +225,19 @@ function playfield(g) {
     else paintRush(g, e);
   }
   for (let z of traps) {
+    if (z.landed) {
+      const fade = Math.max(0, 1 + z.life / z.window);
+      g.save();
+      g.globalAlpha = fade;
+      disk(g, z.x, z.y, z.r, z.frost ? '#9ceeffc0' : '#ffb24ca8');
+      g.strokeStyle = '#fffbe5';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(z.x, z.y, z.r, 0, TAU);
+      g.stroke();
+      g.restore();
+      continue;
+    }
     if (z.frost) {
       frostWarning(g, z);
       continue;

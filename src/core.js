@@ -540,12 +540,20 @@ function opponents(dt) {
   for (const e of en) if (e.hp > 0 && !e.flyby && !e.spitter && !e.brace) settleTerrain(e, dt);
   for (let z of traps) {
     z.life -= dt;
-    if (z.life <= 0) {
+    if (z.life > 0) continue;
+    if (!z.landed) {
+      z.landed = true;
       burst(z.x, z.y, z.k, z.r, 15);
-      if (dist(z, p) < z.r) damage(p, z.power ?? 16 + Math.min(6, tier), 4, false, false, z.source);
+    }
+    // Um golpe de chefe ainda atinge quem entra na área logo após o impacto.
+    if (z.window && z.life < -z.window) continue;
+    if (!z.hit && dist(z, p) < z.r + (z.window ? 0.7 * (p.r || 0) : 0)) {
+      const hp = p.hp;
+      damage(p, z.power ?? 16 + Math.min(6, tier), 4, false, false, z.source);
+      if (p.hp < hp) z.hit = true;
     }
   }
-  traps = traps.filter((z) => z.life > 0);
+  traps = traps.filter((z) => z.life > -(z.window ?? 0));
 }
 function collect(dt) {
   const all = clock >= magnet;

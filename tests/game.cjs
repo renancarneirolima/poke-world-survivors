@@ -1089,6 +1089,7 @@ for(let i=0;i<120&&e.brace;i++){
 }
 assert(lift>50&&!e.leap&&!e.brace);assert.equal(e.lift,0)
 assert.equal(e.x,landing.x);assert.equal(e.y,landing.y);assert.equal(p.hp,90)
+assert(landing.landed);for(let i=0;i<15;i++){clock+=1/90;opponents(1/90)}
 assert.equal(traps.length,0)
 bossTurn(e,0);assert.equal(traps.length,3);assert(traps.every(z=>z.frost&&z.power===14))
 traps=[];p.x=e.x+60
@@ -1121,3 +1122,16 @@ assert.equal(pushed({brace:{}}),0);assert.equal(pushed({dash:{}}),0)
 p.training=true;assert.equal(pushed({}),0);assert.equal(p.angle,Math.PI)
 `);
 console.log('OK · Ember empurra na direção do tiro, respeita o peso e preserva investidas e treino');
+
+run(`
+function burst(){} function damage(o,d){o.hp-=d}
+W=1152; H=648; clock=0; p={x:80,y:0,r:10,hp:90}
+const zone=bossStrike(0,0,30,.9,4,'Teste',12)
+const advance=n=>{for(let i=0;i<n;i++){clock+=1/90;opponents(1/90)}}
+advance(85);assert(zone.landed);assert.equal(p.hp,90)
+p.x=39;advance(1);assert.equal(p.hp,90)
+p.x=34;advance(4);assert.equal(p.hp,78)
+advance(9);assert.equal(traps.length,0);assert.equal(p.hp,78)
+danger(0,0,30,.02);advance(2);assert.equal(traps.length,0);assert.equal(p.hp,78)
+`);
+console.log('OK · impacto de chefe continua ativo por 150 ms, só acerta uma vez e não amplia outras armadilhas');

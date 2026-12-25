@@ -133,11 +133,16 @@ function bodyDamage(e) {
 
 // O golpe fica preso ao solo depois do aviso. Virar ou usar o dash a tempo
 // permite sair da área. A investida também usa esse ponto como destino.
+function bossStrike(x, y, radius, delay, hue, source, power) {
+  danger(x, y, radius, delay, hue, source, power);
+  const zone = traps.at(-1);
+  zone.window = 0.15;
+  return zone;
+}
 function bearticTurn(e, a) {
   const distance = dist(e, p);
   const mark = (name, spot, radius, delay, power) => {
-    danger(spot.x, spot.y, radius, delay, 2, hitSource(e, name), power);
-    const zone = traps.at(-1);
+    const zone = bossStrike(spot.x, spot.y, radius, delay, 2, hitSource(e, name), power);
     zone.frost = true;
     return zone;
   };
@@ -204,7 +209,7 @@ function holdStrike(e, dt) {
 function bossTurn(e, a) {
   if (e.index === 0) return bearticTurn(e, a);
   const hue = [2, 4, 2, 6, 1, 3, 6][e.index];
-  const mark = (x, y, r, delay) => danger(x, y, r, delay, hue, hitSource(e, e.move));
+  const mark = (x, y, r, delay) => bossStrike(x, y, r, delay, hue, hitSource(e, e.move));
   const x = p.x,
     y = p.y,
     n = e.index,

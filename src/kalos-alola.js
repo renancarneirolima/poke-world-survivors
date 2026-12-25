@@ -52,7 +52,7 @@ defineMove(
         if (up && !e.big) {
           e.x += (t.x - e.x) * 0.36;
           e.y += (t.y - e.y) * 0.36;
-          e.frozen = clock + 0.5;
+          immobilize(e, 0.5);
         }
       }),
     ),
@@ -84,7 +84,7 @@ defineMove(
   ({ fire, circle, a, up, amount }) => {
     for (let i = 0; i < amount; i++)
       fire(shotAngle(a, i, amount, 0.23), 1, 367, 2, 6, (e) => {
-        if (!e.big) e.frozen = clock + 0.72;
+        immobilize(e, 0.72);
         if (up) circle(e, 47, 0.67);
       });
   },
@@ -100,7 +100,7 @@ defineMove(
   ({ hit, up, amount }) => {
     for (let t of nearby(amount)) {
       effect('mark', t, 3, 19, 0.4);
-      hit(t, t.ailment || t.chill > clock || t.frozen > clock ? 2 : 1);
+      hit(t, afflicted(t) ? 2 : 1);
       if (up) inflict(t, 1, true);
     }
   },

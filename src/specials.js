@@ -175,7 +175,7 @@ function superMove() {
             damage(e, power, 0, false, true);
             if (final) seedFoe(e, true);
             e.chill = clock + 3;
-            if (!e.big) e.frozen = clock + 1.05;
+            immobilize(e, 1.05);
           }
       }),
     );

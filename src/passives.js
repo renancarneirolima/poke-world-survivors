@@ -164,12 +164,7 @@ const abilityBook = {
     symbol: 'orb',
     k: 4,
     boost: 1.35,
-    against: (e) =>
-      e.ailment?.until > clock ||
-      e.frozen > clock ||
-      e.chill > clock ||
-      e.mark?.until > clock ||
-      e.weaken?.until > clock,
+    against: (e) => afflicted(e) || e.mark?.until > clock || e.weaken?.until > clock,
     note: 'Cause +35% de dano a inimigos queimados, envenenados, lentos, imobilizados, marcados ou enfraquecidos.',
   },
   protean: {

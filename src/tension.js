@@ -155,7 +155,7 @@ function flybyStep(e, dt) {
     e.hp = 0;
     return;
   }
-  if (e.frozen > clock) {
+  if (heldStill(e)) {
     e.moving = false;
     return;
   }

@@ -127,9 +127,9 @@ let e={hp:100,max:100,x:5,y:0}
 inflict(e,1,true);clock=.3;inflict(e,1,true)
 clock=.51;updateAilment(e);assert(e.hp<100)
 const h=e.hp;updateAilment(e);assert.equal(h,e.hp)
-clock=4;updateAilment(e);assert.equal(e.ailment,null)
+clock=4;updateAilment(e);assert.equal(e.burning,null)
 inflict(e,2,true);assert(e.chill>clock&&e.x>5)
-inflict(e,0,true);assert.equal(e.ailment.kind,0)
+inflict(e,0,true);assert.equal(e.poison.stacks,1)
 `);
 console.log('OK · queimadura, veneno, lentidão e empurrão');
 
@@ -154,7 +154,7 @@ assert.equal(resultName('wisp'),'Inferno')
 en=[{x:80,y:0,hp:500,r:10},{x:-80,y:0,hp:500,r:10},{x:273,y:4,hp:500,r:10}]
 igniteJet(0,en[0])
 for(let i=0;i<62;i++){clock+=1/90;updateFire(1/90)}
-assert(en[0].hp<500&&en[0].ailment);assert.equal(en[1].hp,500)
+assert(en[0].hp<500&&en[0].burning);assert.equal(en[1].hp,500)
 assert.equal(p.angle,Math.PI);assert.equal(p.jet,null);assert.equal(p.fires.length,1)
 clock+=2;updateFire(.01);assert.equal(p.fires.length,0)
 fireWisp({x:0,y:0,bonfire:true,s:attackStats('wisp',8,true)});assert.equal(shots.length,3)
@@ -265,7 +265,7 @@ difficulty=1;assert(wildAim(e)>0)
 tier=1;wildVolley(e,wildAim(e));assert.equal(shots.length,5)
 assert(shots.every(b=>b.bad&&b.k===6&&b.hostileIcon==='star'))
 eliteWarning(e);eliteWarning(e);assert.equal(traps.length,3)
-assert.equal(bodyDamage({contact:10,ailment:{kind:1}}),5)
+assert.equal(bodyDamage({contact:10,burning:{until:clock+1}}),5)
 `);
 console.log('OK · mira antecipada, tiros do bioma e contra-ataque de elite');
 
@@ -330,7 +330,7 @@ p.hp=110;forget('vest');assert.equal(p.max,90);assert.equal(p.hp,90);assert.equa
 equip('scarf');assert.equal(walkSpeed(),73.5*unitScale);forget('scarf');assert.equal(walkSpeed(),68*unitScale)
 p.hp=32;equip('left');tickEquipment(10);assert.equal(p.hp,35);forget('left');tickEquipment(10);assert.equal(p.hp,35)
 equip('toxin')
-let victim={x:5,y:0,r:10,hp:70,ailment:{kind:1,pulse:0,until:1,power:10}}
+let victim={x:5,y:0,r:10,hp:70,burning:{stacks:1,pulse:0,until:1,power:10}}
 updateAilment(victim);assert.equal(victim.hp,58)
 `);
 console.log('OK · regeneração, defesa, velocidade, dano contínuo e troca de equipamento');
@@ -746,14 +746,14 @@ starter=2;clock=1;p={power:1,form:0,moves:{shell:1,mud:1},mods:{},evolved:{}};Ma
 const e={x:0,y:0,uid:101,hp:900,max:900,contact:20,r:10}
 const mark=attackStats('shell');attackStatus(e,mark,10);assert.equal(incomingFactor(e),1)
 mark.chance=1;attackStatus(e,mark,10);attackStatus(e,mark,10)
-damage(e,100,2);assert.equal(e.hp,785);assert.equal(bodyDamage(e),20)
+damage(e,100,2);assert.equal(e.hp,770);assert.equal(bodyDamage(e),20)
 attackStatus(e,attackStats('mud'),10);assert.equal(bodyDamage(e),15);shoot(e,0,1,20,100,5,1)
 assert.equal(shots.at(-1).d,15)
 attackStatus(e,attackStats('tail',8,true),10);attackStatus(e,attackStats('mud'),10);assert.equal(bodyDamage(e),14)
 clock=4;assert.equal(bodyDamage(e),20);assert.equal(shots.at(-1).d,15)
-assert.equal(incomingFactor(e),1.15);clock=5;assert.equal(incomingFactor(e),1)
+assert.equal(incomingFactor(e),1.3);clock=5;assert.equal(incomingFactor(e),1)
 `);
-console.log('OK · marca e enfraquecimento, sem duplicação, com recarga e expiração independentes');
+console.log('OK · marcas acumuladas e enfraquecimento, com recarga e expiração independentes');
 
 run(`
 function collideLandmark(){};let obstacle=Infinity;function terrainBlocked(x,y,r){return x+r>=obstacle}
@@ -1718,3 +1718,34 @@ assert(counts.slice(2).every(n=>n>4650&&n<5350))
 assert(changedLap>7500);assert.equal(streams.wild,0)
 `);
 console.log('OK · Quick Claw de 10 a 7 s e shiny independente por encontro lendário');
+
+run(`
+function burst(){}
+function sliceProps(){}
+Math.random=()=>.5;clock=0;starter=1
+p={lv:1,power:1,x:0,y:0,moves:{ice:1},mods:{},evolved:{}}
+const e={x:38,y:0,uid:1,r:9,hp:2000,max:2000,contact:20}
+const apply=(status,power,time=3)=>attackStatus(e,{status,power,chance:1,time},20)
+apply('burn',.5,1.6)
+clock=.1;apply('poison',.2);apply('poison',.1)
+assert.equal(bodyDamage(e),10)
+freezeFoe(e,1)
+clock=.51;updateAilment(e);assert.equal(e.hp,1995)
+clock=.62;updateAilment(e);assert.equal(e.hp,1991)
+assert(e.frozen>clock)
+damage(e,100,1);assert.equal(e.hp,1841);assert(!heldStill(e))
+damage(e,100,1);assert.equal(e.hp,1741)
+immobilize(e,.5);damage(e,100,1);assert.equal(e.hp,1641);assert(heldStill(e))
+clock=1.7;updateAilment(e);assert(e.poison&&!e.burning);assert.equal(bodyDamage(e),20)
+for(let i=1;i<=5;i++){
+ apply('mark',.15)
+ assert.equal(incomingFactor(e),1+Math.min(i,3)*.15)
+}
+clock=4.8;assert.equal(incomingFactor(e),1)
+apply('mark',.15);assert.equal(e.mark.stacks,1)
+clock=8;en=[e];const old=e.hp
+shoot(p,0,2,100,100,6,1);shots[0].freeze=2;project(.28)
+assert.equal(old-e.hp,100);assert(e.frozen>clock)
+damage(e,100,1);assert.equal(old-e.hp,250)
+`);
+console.log('OK · veneno e queimadura simultâneos, gelo de um impacto e até três marcas');

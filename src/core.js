@@ -227,6 +227,7 @@ function hitMultiplier(element, o) {
 }
 function damage(o, d, k, crit = false, special = false, element = k, attacker = null) {
   if (o.hp <= 0) return;
+  const shatter = o !== p && o.frozen > clock && element !== null && !o.draining;
   if (o === p) {
     const weather = element === 'Neve' || element === 'Areia';
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
@@ -257,7 +258,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   } else if (element === null) {
     d = Math.max(1, Math.round(d));
   } else {
-    const multiplier = hitMultiplier(element, o);
+    const multiplier = hitMultiplier(element, o) * (shatter ? 1.5 : 1);
     d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * runRandom())));
   }
   if (o.legend) {
@@ -270,6 +271,10 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       o.flash = 0.16;
       return;
     }
+  }
+  if (shatter) {
+    o.frozen = 0;
+    burst(o.x, o.y - (o.r || 0), 2, 22, 7);
   }
   if (p.training && o !== p) trainingHit(o, d, element === null || o.draining);
   if (tape) tape[o === p ? 'hpLost' : 'damage'] += Math.min(o.hp, d);
@@ -449,12 +454,12 @@ function project(dt) {
       if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r) {
         b.hit.add(e.uid);
         if (b.split) splitOnHit(b, e);
-        if (b.freeze) {
-          e.chill = clock + 1.45 + (hasPath('ice', 'stay') ? 1.5 : 0);
-          if (b.freeze === 2 && !e.big) e.frozen = clock + 0.73;
-        }
         if (b.impact) b.impact(e);
         else damage(e, b.d, b.k, false, false, b.freeze ? 9 : b.k === 5 ? 1 : b.k);
+        if (b.freeze) {
+          e.chill = Math.max(e.chill || 0, clock + 1.45 + (hasPath('ice', 'stay') ? 1.5 : 0));
+          if (b.freeze === 2) freezeFoe(e, 0.73);
+        }
         if (!b.freeze && !b.impact) inflict(e, b.k === 5 ? 1 : b.k, b.ignite === true);
         burst(b.x, b.y, b.k, 9, 3);
 
@@ -491,7 +496,7 @@ function opponents(dt) {
       flybyStep(e, dt);
       continue;
     }
-    if (e.frozen > clock) {
+    if (heldStill(e)) {
       if (e.alpha && e.dash) {
         e.dash = null;
         e.alpha.rest = 0.6;

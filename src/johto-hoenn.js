@@ -82,7 +82,7 @@ defineMove(
     for (let i = 0; i < amount; i++)
       fire(a + (i * TAU) / amount, 1, 260, 1, 9, (e) => {
         e.chill = clock + 1.5;
-        if (up && !e.big) e.frozen = clock + 0.45;
+        if (up) immobilize(e, 0.45);
       });
   },
 );
@@ -121,7 +121,7 @@ defineMove(
           ? (t) => {
               if (i % 3 === 0) inflict(t, 1, true);
               else if (i % 3 === 1) t.chill = clock + 2;
-              else if (!t.big) t.frozen = clock + 0.47;
+              else immobilize(t, 0.47);
             }
           : null,
       );
@@ -154,7 +154,7 @@ defineMove(
   ({ up, hit, amount }) => {
     for (let e of nearby(amount, p, fixedReach.crunch)) {
       hit(e);
-      if (!e.big) e.frozen = clock + (up ? 0.79 : 0.33);
+      immobilize(e, up ? 0.79 : 0.33);
       for (let s of [-1, 1]) effect('cut', e, 5, 22, 0.27, s * 1.57, 9);
     }
   },
@@ -224,7 +224,7 @@ defineMove(
     p.inv = Math.max(p.inv, 0.4);
     multiple(amount, 0.15, () =>
       cut(a, 111, 1.35, 1, (e) => {
-        if (up && !e.big) e.frozen = clock + 0.7;
+        if (up) immobilize(e, 0.7);
       }),
     );
     circle(target, 71, 0.5);

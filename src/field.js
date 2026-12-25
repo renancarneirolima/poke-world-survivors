@@ -157,7 +157,7 @@ function gift(kind, value) {
     for (const e of en) {
       if (!(e.hp > 0) || !inFieldView(e)) continue;
       if (kind === 11) {
-        e.frozen = Math.max(e.frozen || 0, clock + 6);
+        e.heldUntil = Math.max(e.heldUntil || 0, clock + 6);
         e.cast = null;
         if (!e.alpha) e.dash = null;
       } else damage(e, e.big ? Math.round(e.max * 0.1) : Math.ceil(e.hp), 6, false, false, null);

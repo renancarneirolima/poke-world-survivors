@@ -112,7 +112,7 @@ defineMove(
   ({ up, fire, hit, amount, a }) => {
     for (let i = 0; i < amount; i++)
       fire(up ? (TAU * i) / amount : shotAngle(a, i, amount, 0.2), 1, 276, 3, 6, (e) => {
-        if (e.ailment?.kind === 0) hit(e, 0.6);
+        if (e.poison?.until > clock) hit(e, 0.6);
       });
   },
 );
@@ -188,7 +188,7 @@ defineMove(
           const d = angle(p, e);
           e.x += Math.cos(d) * 28;
           e.y += Math.sin(d) * 28;
-          if (i) e.frozen = clock + 0.47;
+          if (i) immobilize(e, 0.47);
         }
       }),
     ),
@@ -258,8 +258,8 @@ defineMove(
   'WATER',
   'wing',
   1.2,
-  'Corta à frente. Pode marcar o alvo por 4 s para receber 15% mais dano.',
-  'crown|Liquidation|O corte solta uma onda perfurante que pode marcar o alvo (+15% de dano recebido por 4 s).',
+  'Corta à frente. Pode marcar o alvo por 4 s para receber +15% de dano por marca (até 3).',
+  'crown|Liquidation|O corte solta uma onda perfurante que pode marcar o alvo (+15% por marca por 4 s, até 3).',
   ({ cut, line, a, up, amount }) => {
     multiple(amount, 0.14, (i) => cut(a + (i % 2) * Math.PI, meleeReach.shell, 1.35));
     if (up) line(a, fixedReach.liquidation, 23);
@@ -301,11 +301,11 @@ defineMove(
   'ICE',
   'star',
   3.5,
-  'Marca uma área e congela os inimigos comuns.',
+  'Congela os alvos na área. O primeiro golpe quebra o gelo e causa 1,5× o dano.',
   'frost|Glacial Lance|Estilhaços atravessam os alvos congelados.',
   ({ target, mine, up, a, line }) => {
     mine(target, 85, 0.37, 1, 'ring', (e) => {
-      if (!e.big) e.frozen = clock + 1.1;
+      freezeFoe(e, 1.1);
     });
     if (up) later(0.49, () => line(a, 380, 21));
   },

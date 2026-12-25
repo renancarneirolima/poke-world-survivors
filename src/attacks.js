@@ -1119,20 +1119,10 @@ function attackStatus(e, s, hit) {
   if (!s.status || e.hp <= 0 || runRandom() >= s.chance) return;
   if (s.status === 'mark' || s.status === 'weaken') setModifier(e, s);
   if (s.status === 'slow') e.chill = Math.max(e.chill || 0, clock + s.time);
-  if ((s.status === 'freeze' || s.status === 'paralysis' || s.status === 'confuse') && !e.big)
-    e.frozen = clock + s.time;
-  if (s.status === 'burn' || s.status === 'poison') {
-    const kind = +(s.status === 'burn');
-    const prev = e.ailment;
-    const stacks = kind || !prev || prev.kind !== kind ? 1 : Math.min(5, (prev.stacks || 1) + 1);
-    e.ailment = {
-      kind,
-      stacks,
-      until: clock + s.time,
-      pulse: prev?.pulse ?? clock + 0.5,
-      power: hit * s.power * stacks * 0.5,
-    };
-  }
+  if (s.status === 'freeze') freezeFoe(e, s.time);
+  if (s.status === 'paralysis' || s.status === 'confuse') immobilize(e, s.time);
+  if (s.status === 'burn' || s.status === 'poison')
+    addDot(e, +(s.status === 'burn'), s.time, hit * s.power * 0.5);
 }
 // Um disparo empurra na direção do impacto. O próximo acerto só substitui
 // o impulso se ainda tiver força para vencer o deslocamento restante.

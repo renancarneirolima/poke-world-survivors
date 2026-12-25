@@ -355,7 +355,7 @@ function fusionHit(enemy, amount, element) {
   if (enemy.hp > 0) damage(enemy, amount, paintType[element], false, false, element);
 }
 function stopWild(enemy, time) {
-  if (!enemy.big) enemy.frozen = Math.max(enemy.frozen || 0, clock + time);
+  immobilize(enemy, time);
   enemy.chill = Math.max(enemy.chill || 0, clock + time + 0.35);
 }
 function boltChain() {
@@ -468,7 +468,6 @@ function pulseFusion(field) {
     const first = !field.entered.has(e.uid);
     if (first) field.entered.add(e.uid);
     if (length) {
-      if (first) stopWild(e, 0.85);
       e.chill = Math.max(e.chill || 0, clock + 0.55);
     }
     if (!due) continue;
@@ -483,8 +482,9 @@ function pulseFusion(field) {
         e.y += 12 * Math.sin(dir);
       }
     } else if (element === 7 && first) stopWild(e, 1);
-    const poisoned = element === 7 && e.ailment?.kind === 0 && e.ailment.until > clock;
+    const poisoned = element === 7 && e.poison?.until > clock;
     fusionHit(e, poisoned ? amount * 2 : amount, element);
+    if (length && first) freezeFoe(e, 0.85);
     if (element === 7 && e.hp > 0) inflict(e, 0, true);
   }
   if (drained) heal(1);

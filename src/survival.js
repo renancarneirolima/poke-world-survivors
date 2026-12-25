@@ -143,7 +143,7 @@ function schedule(dt) {
   if (endless && boss) boss.s = bossProfiles[493][3] * unitScale * Math.min(2, 1 + (clock - boss.spawned) / 150);
 }
 function bodyDamage(e) {
-  return e.contact * outgoingFactor(e) * (e.ailment?.kind === 1 ? 0.5 : 1);
+  return e.contact * outgoingFactor(e) * (e.burning?.until > clock ? 0.5 : 1);
 }
 
 // O golpe fica preso ao solo depois do aviso. Virar ou usar o dash a tempo

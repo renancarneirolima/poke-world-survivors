@@ -1135,3 +1135,23 @@ advance(9);assert.equal(traps.length,0);assert.equal(p.hp,78)
 danger(0,0,30,.02);advance(2);assert.equal(traps.length,0);assert.equal(p.hp,78)
 `);
 console.log('OK · impacto de chefe continua ativo por 150 ms, só acerta uma vez e não amplia outras armadilhas');
+
+run(`
+clock=42;difficulty=0
+p={x:0,y:0,hp:100,max:100,buffs:{},inv:0}
+const attacker={name:'Vulpix',types:[1]},shot=hitSource(attacker,'Disparo')
+function hit(amount,source){
+ p.inv=0;p.hp=p.max
+ damage(p,amount,4,false,false,source)
+ return p.max-p.hp
+}
+const wave=hitSource({name:'Psyduck',types:[2]},'Contato')
+beginWeather('sun',15)
+assert.equal(hit(20,shot),30);assert.equal(p.recentHits.at(-1).source,'Vulpix · Disparo')
+assert.equal(hit(20,wave),15);assert.equal(hit(20,'Área de perigo'),20)
+beginWeather('rain',15)
+assert.equal(hit(20,shot),15);assert.equal(hit(20,wave),30)
+assert.equal(hit(20,'Neve'),20)
+resetClimate();assert.equal(hit(20,shot),20)
+`);
+console.log('OK · dano de fogo e água no sol e na chuva, identificação do atacante após o disparo');

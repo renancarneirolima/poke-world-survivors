@@ -64,5 +64,7 @@ function popNumber(o, category, amount, color, prefix = '', suffix = '', big = f
 function hitSource(foe, what) {
   const who =
     foe.name || (typeof journalName === 'function' && journalName(foe.id)) || (foe.id ? 'Nº ' + foe.id : '');
-  return [who, what].filter(Boolean).join(' · ');
+  const label = [who, what].filter(Boolean).join(' · ');
+  // O disparo pode acertar mesmo depois que o atacante saiu do campo.
+  return foe.types?.length ? { label, types: foe.types } : label;
 }

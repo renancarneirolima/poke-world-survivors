@@ -236,14 +236,16 @@ function damage(o, d, k, crit = false, special = false, element = k) {
       if (p.thornsUntil > clock) p.retaliate?.();
       if (p.guardUntil > clock) d *= 0.6;
       p.inv = rules().inv;
-      d = afterDefense(d * rules().hit * passiveDefense());
+      const types = element?.types || [];
+      for (const type of types) d *= climateFactor(type);
+      d = afterDefense(d * rules().hit * passiveDefense(types));
     }
     const recent = (p.recentHits ??= []);
     recent.push({
       at: clock,
       d: Math.min(o.hp, d),
       left: Math.max(0, o.hp - d),
-      source: typeof element === 'string' ? element : 'Contato',
+      source: typeof element === 'string' ? element : element?.label || 'Contato',
     });
     if (recent.length > 3) recent.shift();
     shake = 2.4;

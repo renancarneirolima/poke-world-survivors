@@ -1944,4 +1944,5 @@ run(`
 `);
 console.log('OK · surto diário, peso de Honey e evolução suspensa pela Everstone');
 require('./lateMoves.cjs')(run);
+require('./middleMoves.cjs')(run);
 require('./upgradeMoves.cjs')(run);

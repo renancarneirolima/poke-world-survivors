@@ -182,7 +182,6 @@ const meleeReach = {
   thrash: 96,
   blade: 66,
   kick: 64,
-  self: 151,
   lariat: 86,
 };
 const fixedReach = { quick: 218, crunch: 186, mach: 212, charge: 300, liquidation: 285 };

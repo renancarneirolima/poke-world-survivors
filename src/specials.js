@@ -55,6 +55,7 @@ function tickActions(dt = 1 / 90) {
     if (task.at <= clock) castAs(task.key, task.fn);
     else delayed.push(task);
   tickEarlyMoves();
+  updateMiddleMoves(dt);
   effects = effects.filter((x) => x.start + x.time > clock);
 }
 function paintActions(g) {

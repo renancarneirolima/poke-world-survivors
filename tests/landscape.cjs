@@ -34,13 +34,13 @@ const path = require('node:path'),
         Math.random = rng(1920);
         paint(1000);
       });
-      const tap = async (sel) => {
+      const tap = async (sel, fractionX = 0.5) => {
         const b = await page.locator(sel).first().boundingBox();
         assert(
           b && b.y >= 0 && b.y + b.height <= height + 1 && b.x >= 0 && b.x + b.width <= width + 1,
           sel + ' ' + JSON.stringify(b),
         );
-        await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+        await page.touchscreen.tap(b.x + b.width * fractionX, b.y + b.height / 2);
       };
       const settle = async () => {
         await page.evaluate(async () => {
@@ -117,9 +117,19 @@ const path = require('node:path'),
       await page.touchscreen.tap(...radar);
       await settle();
       await inspect('Map');
-      await tap('#atlasView');
-      assert(await page.evaluate(() => !!waypoint));
+      await tap('#atlasView', 0.75);
       await tap('.map-panel .go');
+      assert(
+        await page.evaluate(() => {
+          if (mode !== 'play' || !waypoint) return false;
+          const pin = waypoint;
+          step(1 / 90);
+          playfield(ctx);
+          const map = radarBounds(true);
+          return waypoint === pin && mapCoord(map, pin).x > map.X;
+        }),
+        'destino à direita após voltar ao jogo ' + width,
+      );
       await tap('#pause');
       await settle();
       await tap('.build-panel .go');

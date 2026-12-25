@@ -477,10 +477,11 @@ function opponents(dt) {
       tickPose(e, dt);
       continue;
     }
+    if (e.legend) stepLegend(e);
     if (e.push) tickPush(e, dt);
     tickFoe(e);
     updateAilment(e);
-    if (e.hp <= 0) continue;
+    if (e.hp <= 0 || e.legend?.opens > clock) continue;
     if (e.brace) {
       holdStrike(e, dt);
       continue;

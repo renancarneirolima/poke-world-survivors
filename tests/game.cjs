@@ -1629,7 +1629,7 @@ for(const [id,count,power,marks,ground] of [[144,12,18,3,18],[145,0,0,4,24],[146
  assert.equal(traps.length,marks)
  assert(traps.every(z=>Number.isFinite(z.x)&&z.power===ground&&z.fromBoss))
  if(id===150||id===493){
-  openLegendPhase(e,1);clock=e.legend.nextJump
+  openLegendPhase(e,1);clock=e.legend.nextJump;e.legend.nextSpecial=Infinity
   legendTurn(e,0);assert(e.leap.teleport)
   holdStrike(e,.1);assert.equal(e.x,-250)
   e.brace.life=.01;holdStrike(e,.02);assert.equal(e.x,0);assert(!e.leap)
@@ -1637,3 +1637,59 @@ for(const [id,count,power,marks,ground] of [[144,12,18,3,18],[145,0,0,4,24],[146
 }
 `);
 console.log('OK · projéteis, marcas de área e teletransporte dos lendários');
+
+run(`
+function burst(){}
+function motion(){return null}
+function terrainBlocked(){return false}
+function collideLandmark(){}
+function damage(o,d){o.hp-=d}
+p={x:0,y:0,angle:0,hp:10000,r:10,buffs:{}}
+W=1000;H=468;difficulty=0
+for(const spec of threats.slice(2))for(const stage of [1,2]){
+  clock=500
+  const e={...spec,uid:82,x:-180,y:0,r:20,hp:1000,max:1000,big:true,angle:0,cycle:1}
+  shots=[];traps=[];p.x=p.y=0
+  openLegendPhase(e,stage)
+  const f=e.legend, start=f.nextSpecial
+  clock=start-.05;stepLegend(e);assert(!f.zones.length)
+  const hp=p.hp
+  clock=start;stepLegend(e)
+  assert.equal(f.nextSpecial,start+18)
+  assert(f.zones.length>0)
+  assert.equal(p.hp,hp)
+  assert(urgent.text.includes(f.moves[stage]))
+  const first=f.zones[Math.floor(f.zones.length/2)]
+  if(first.kind==='beam'){
+    clock=first.at+(first.until-first.at)*.5
+    assert(legendHits(first,p))
+    assert(!legendHits(first,{x:0,y:85,r:10}))
+    clock=start
+  }
+  let blastTested=false
+  for(let i=1;i<=320;i++){
+    clock=start+i/50
+    stepLegend(e)
+    const area=f.zones.find(z=>z.kind==='blast')
+    if(area && !blastTested){
+      const inside=area.spots[0]
+      assert.equal(legendHits(area,inside),e.id===145)
+      assert.equal(legendHits(area,{x:900,y:900}),e.id!==145)
+      if(area.rule==='spots')assert.equal(area.spots.length,3)
+      blastTested=true
+    }
+  }
+  assert.equal(blastTested,stage===2)
+  assert.equal(f.zones.length,0)
+  assert.equal(f.queue.length,0)
+  if(stage===1){
+    assert.equal(shots.length,({144:40,145:0,146:18,150:27,493:0})[e.id])
+    if(e.id===145)assert.equal(hp-p.hp,26)
+    if(e.id===493)assert.equal(hp-p.hp,32)
+  }else{
+    assert.equal(hp-p.hp,({144:26,145:30+22,146:34,150:26+26+34,493:60})[e.id])
+    if(e.id===493)assert.equal(traps.length,9)
+  }
+}
+`);
+console.log('OK · dez especiais com janelas de esquiva, dano por área e encerramento das sequências');

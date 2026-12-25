@@ -683,6 +683,8 @@ onblur = () => {
   keys = {};
   if (mode === 'play') hold();
 };
+// Distâncias em pixels CSS para manter a mesma resposta em qualquer densidade.
+const stickDeadZone = 5, stickReach = 31;
 world.onpointerdown = (e) => {
   if (playback) return;
   if (mode !== 'play') return;
@@ -703,12 +705,20 @@ world.onpointerdown = (e) => {
   if (stick?.id != null) return;
   world.setPointerCapture(e.pointerId);
   stick = { x, y, dx: 0, dy: 0, id: e.pointerId };
+  if (touchSkill && e.pointerType === 'touch') {
+    stick.unit = W / bounds.width;
+    stick.strength = 0;
+  }
 };
 world.onpointermove = (e) => {
   if (stick && e.pointerId === stick.id) {
     const bounds = world.getBoundingClientRect();
     stick.dx = ((e.clientX - bounds.left) * W) / bounds.width - stick.x;
     stick.dy = ((e.clientY - bounds.top) * H) / bounds.height - stick.y;
+    if (stick.unit) {
+      const distance = Math.hypot(stick.dx, stick.dy) / stick.unit;
+      stick.strength = clamp((distance - stickDeadZone) / (stickReach - stickDeadZone), 0, 1);
+    }
   }
 };
 world.onlostpointercapture = (e) => {

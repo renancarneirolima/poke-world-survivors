@@ -152,10 +152,11 @@ function hud(g) {
   journalHud(g);
   if (boss) bossDirection(g);
   if (stick) {
-    let a = Math.atan2(stick.dy, stick.dx),
-      r = Math.min(30, Math.hypot(stick.dx, stick.dy));
-    disk(g, stick.x, stick.y, 34, '#19244355');
-    disk(g, stick.x + r * Math.cos(a), stick.y + r * Math.sin(a), 14, '#ffffffb0');
+    const a = Math.atan2(stick.dy, stick.dx),
+      unit = stick.unit ?? 1,
+      r = stick.unit ? stickReach * unit * stick.strength : Math.min(30, Math.hypot(stick.dx, stick.dy));
+    disk(g, stick.x, stick.y, 34 * unit, '#19244355');
+    disk(g, stick.x + r * Math.cos(a), stick.y + r * Math.sin(a), 14 * unit, '#ffffffb0');
   }
 }
 function playfield(g) {

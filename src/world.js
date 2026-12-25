@@ -521,13 +521,13 @@ function clearTerrainDrop(o) {
   pushOffLand(o, 10, false, 0);
   return o;
 }
-function walkTerrain(a, dt) {
+function walkTerrain(a, dt, strength = 1) {
   const surface = terrainSurface(p.x, p.y);
   const water = terrainType(p, 2),
     fly = terrainType(p, 5),
     ice = terrainType(p, 9);
   const pace = surface === 'water' ? (water ? 1.15 : fly ? 1 : 0.62) : surface === 'ice' && ice ? 1.1 : 1;
-  const speed = a === null ? 0 : walkSpeed() * pace;
+  const speed = a === null ? 0 : walkSpeed() * pace * strength;
   const grip = surface === 'ice' && !ice && !fly ? 1 - Math.exp(-2.6 * dt) : 1;
   p.glideX = speed * Math.cos(a) * grip + (p.glideX || 0) * (1 - grip);
   p.glideY = speed * Math.sin(a) * grip + (p.glideY || 0) * (1 - grip);

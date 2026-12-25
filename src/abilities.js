@@ -6,8 +6,12 @@ let embers = [],
   links = [],
   wisps = [],
   blast = null;
+function movementStrength() {
+  return (playback ?? stick)?.strength ?? 1;
+}
 function heading() {
   if (playback) return playback.angle;
+  if (stick?.strength === 0) return null;
   let x = stick ? stick.dx : +!!(keys.d || keys.arrowright) - !!(keys.a || keys.arrowleft);
   let y = stick ? stick.dy : +!!(keys.s || keys.arrowdown) - !!(keys.w || keys.arrowup);
   return Math.hypot(x, y) > 0.08 ? Math.atan2(y, x) : null;
@@ -68,7 +72,7 @@ function stepMotion(dt) {
       shots = shots.filter((b) => !b.bad || dist(p, b) > radius);
     }
   } else {
-    walkTerrain(heading(), dt);
+    walkTerrain(heading(), dt, movementStrength());
   }
   embers = embers.filter((o) => clock - o.t < 0.32);
   if (blast && clock - blast.t > 0.54) blast = null;

@@ -30,13 +30,15 @@ function recordAction(name, ...args) {
 }
 function captureStep(dt) {
   if (!tape || playback) return;
-  const angle = heading();
-  if (angle !== tape.angle || dt !== tape.dt || W !== tape.w || H !== tape.h) {
+  const angle = heading(),
+    strength = movementStrength();
+  if (angle !== tape.angle || strength !== tape.strength || dt !== tape.dt || W !== tape.w || H !== tape.h) {
     tape.angle = angle;
+    tape.strength = strength;
     tape.dt = dt;
     tape.w = W;
     tape.h = H;
-    recordAction('direction', angle, dt, W, H);
+    recordAction('direction', angle, dt, W, H, strength);
   }
   tape.steps++;
   if (clock >= tape.next) {
@@ -121,12 +123,16 @@ function filmCommand([, action, args, view]) {
   if (action === 'direction') {
     playback.angle = args[0];
     playback.dt = args[1];
+    playback.strength = args[4] ?? 1;
     setReplayCamera(args[2], args[3]);
     return;
   }
   if (action === 'special') {
+    // O toque no especial pode ocorrer entre dois passos de movimento.
+    const previous = playback.angle;
     playback.angle = args[0];
     superMove();
+    playback.angle = previous;
     return;
   }
   if (action === 'banish') {

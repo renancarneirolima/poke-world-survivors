@@ -90,14 +90,28 @@ const path = require('node:path'),
       const touch = (type, ...touchPoints) => input.send('Input.dispatchTouchEvent', { type, touchPoints });
       const left = { id: 1, x: 112, y: height - 85 },
         moving = { ...left, x: 168 };
+      const walk = async (point, steps) => {
+        await touch('touchMove', point);
+        // O Chromium pode agrupar eventos de toque antes do próximo quadro.
+        await page.waitForFunction(
+          (x) => Math.abs(stick.dx / stick.unit - x) < 0.1,
+          point.x - left.x,
+          { polling: 10, timeout: 3000 },
+        );
+        return page.evaluate((steps) => {
+          const x = p.x;
+          for (let i = 0; i < steps; i++) step(1 / 90);
+          return p.x - x;
+        }, steps);
+      };
       await touch('touchStart', left);
-      await touch('touchMove', moving);
-      await page.evaluate(() => {
-        for (let i = 0; i < 45; i++) step(1 / 90);
-      });
+      assert.equal(await walk({ ...left, x: left.x + 3 }, 9), 0, 'zona morta ' + width);
+      const slow = await walk({ ...left, x: left.x + 18 }, 9);
+      assert(Math.abs(slow - 6.8) < 0.001, 'meia velocidade ' + width + ' ' + slow);
+      assert(Math.abs((await walk(moving, 45)) - 68) < 0.001, 'velocidade máxima ' + width);
       await touch('touchStart', moving, { x: skill[0], y: skill[1], id: 2 });
       assert(
-        await page.evaluate(() => Math.abs(p.x - 68) < 0.001 && p.dash?.a === 0 && stick.dx > 0),
+        await page.evaluate(() => p.dash?.a === 0 && stick.dx > 0),
         'andar e dar dash ' + width,
       );
       await touch('touchEnd', { x: skill[0], y: skill[1], id: 2 });
@@ -134,8 +148,17 @@ const path = require('node:path'),
       await settle();
       await tap('.build-panel .go');
       assert(await page.evaluate(() => mode === 'play' && !p.dash));
+      assert(
+        await page.evaluate(() => {
+          finishTape(false);
+          startPlayback();
+          replayFrame(3);
+          return mode === 'filmEnd' && ui.innerText.includes('repetiu');
+        }),
+        'replay do movimento analógico ' + width,
+      );
       await page.close();
-      console.log('OK · ' + width + ' × ' + height + ' · dois dedos, especial, mapa e pausa');
+      console.log('OK · ' + width + ' × ' + height + ' · toque analógico, dois dedos, especial, mapa, pausa e replay');
     }
   } finally {
     await browser.close();

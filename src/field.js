@@ -118,7 +118,8 @@ function gift(kind, value) {
   if (kind === 18) return grantPrize('Prêmio Alfa · Escolha uma melhoria');
   if (kind === 17) {
     sfx('coin', 90);
-    const coins = value || 10;
+    const coins = Math.round((value || 10) * (p.greed || 1));
+    if (p.expedition) p.expedition.coins += coins;
     p.coins += coins;
     if (p.coins >= 250) {
       p.coins -= 250;
@@ -207,7 +208,7 @@ function wildDrop(e, random = lootRandom) {
     return scatterCoins(e, coins);
   }
   if (e.shiny) scatterCoins(e, [50, 10, 10]);
-  else if (random() < (0.0125 + 0.005 * (e.xp ?? 1)) * (endless ? 0.5 : 1))
+  else if (random() < (0.0125 + 0.005 * (e.xp ?? 1)) * (endless ? 0.5 : 1) * (e.weight || 1))
     dropSupply(e.x, e.y, 17, random() < 0.1 ? 50 : 10);
   if (random() < 0.012 * lootShare(e)) dropSupply(e.x + 6, e.y, 13);
   else if (random() < 0.004 * lootShare(e)) dropSupply(e.x - 6, e.y, chooseSupply(3, clock, random()));

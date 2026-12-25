@@ -179,6 +179,7 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
   startSurvival();
   p.shiny = seed(1762, mapSeed) < 1 / 64;
   resetField();
+  camp.start();
   journalStart();
   if (practice) {
     mode = 'training';
@@ -305,6 +306,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     sfx(o.big ? 'explosion' : 'kill', 65);
     senseKill(o);
     journalKO(o);
+    camp.knockout(o);
     if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
     burst(o.x, o.y, k, 15, 6);
     if (o.alpha) {

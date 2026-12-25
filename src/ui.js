@@ -423,7 +423,7 @@ function confirmExit() {
   mode = 'leave';
   panel(
     'Encerrar a partida?',
-    '<p>O recorde de tempo fica salvo. Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();journalEnd(false);menu()">Encerrar</button>',
+    '<p>O recorde de tempo fica salvo. Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();journalEnd(false);camp.finish(false);menu()">Encerrar</button>',
   );
 }
 function saveBest() {
@@ -452,6 +452,7 @@ function end(won) {
   mode = won ? 'win' : 'lose';
   finishTape(won);
   journalEnd(won);
+  const deposit = camp.finish(won);
   saveBest();
   panel(
     won ? 'Mewtwo foi derrotado!' : monName() + ' desmaiou',
@@ -472,6 +473,7 @@ function end(won) {
       '</b></span></div><div class="moves">' +
       Object.keys(p.moves).map(slot).join('') +
       '</div>' +
+      (deposit ? '<p>Base · +₽ ' + deposit.pay + ' · ' + deposit.captures + ' novas capturas · ' + deposit.ready + ' missões prontas</p>' : '') +
       (won
         ? '<p>Continue com seus golpes e itens. Arceus chega a partir de 20:00.</p><button class="go" onclick="continueEndless()">Modo sem fim ▶</button>'
         : lastHits() +

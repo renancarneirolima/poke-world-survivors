@@ -3,14 +3,44 @@ const fs = require('node:fs')
 const path = require('node:path')
 process.chdir(__dirname)
 const read = n => fs.readFileSync(n,'utf8')
+// No Pages a seleção fica embutida e as demais imagens usam URLs relativas
+// com conteúdo versionado. O HTML local continua inteiramente offline.
+const pages = process.argv.includes('--pages')
+function spriteSource() {
+  if (!pages) return read('assets/atlas.json')
+  const {createHash} = require('node:crypto')
+  const {runInNewContext} = require('node:vm')
+  const ids = runInNewContext(read('src/core.js')+'\nids', {world:{getContext:()=>null}})
+  const initial = new Set([...ids, 25, 613, 220, 363])
+  const atlas = JSON.parse(read('assets/atlas.json'))
+  const images = new Map()
+  fs.mkdirSync('dist/sprites', {recursive:true})
+  function asset(value) {
+    if (typeof value !== 'string' || !value.startsWith('data:image/png;base64,')) return value
+    if (images.has(value)) return images.get(value)
+    const bytes = Buffer.from(value.slice(value.indexOf(',')+1),'base64')
+    const file = 'sprites/'+createHash('sha256').update(bytes).digest('hex').slice(0,24)+'.png'
+    fs.writeFileSync(path.join('dist',file),bytes)
+    images.set(value,file)
+    return file
+  }
+  for (const [id,entry] of Object.entries(atlas)) {
+    if (initial.has(+id)) continue
+    for (const clip of Object.values(entry.clips)) clip.src = asset(clip.src)
+    for (const [pose,src] of Object.entries(entry.portrait || {})) entry.portrait[pose] = asset(src)
+  }
+  console.log('Imagens externas', images.size)
+  return JSON.stringify(atlas)
+}
 const files = ['import','tuning','sound','core','streams','camp','replay','feedback','balance','progression','deck','recipes','paths','status','attacks','fire','survival','legends','hordes','encounters','tension','alphas','climate','events','missions','secret','abilities','specials','families','passives','fusions','techniques','kanto','johto-hoenn','sinnoh-unova','kalos-alola','galar-paldea','lessons','tempest','gallop','quakes','world','props','field','cabins','beacons','map','art','sprites','ui','journal','training','base','mobile','render']
 const scripts = files.map(n=>read('src/'+n+'.js')).join('\n')
-  .replace('PWS_ATLAS',()=>read('assets/atlas.json'))
+  .replace('PWS_ATLAS',spriteSource)
   .replace('PWS_CREDITS',()=>JSON.stringify(read('assets/credits.txt')).replaceAll('<','\\u003c'))
 const css=['layout','journal','perks','training','camp','mobile'].map(n=>read('src/'+n+'.css')).join('\n').replace('__FONT__',()=>fs.readFileSync('assets/pixel.woff2').toString('base64'))
 const license=['Jersey10','fflate','audio'].map(n=>read('vendor/LICENSE-'+n+'.txt')).join('\n')
 const html=read('src/page.html').replace('__STYLE__',()=>css)
   .replace('__VENDOR__',()=>read('vendor/fflate.js'))
   .replace('__GAME__',()=>scripts)
-fs.writeFileSync(path.join(__dirname,'Poke World Survivors.html'),html+'<!--\n'+license+'-->', 'utf8')
+const version = pages && /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA) ? '<!-- '+process.env.GITHUB_SHA+' -->' : ''
+fs.writeFileSync(pages ? 'dist/index.html' : 'Poke World Survivors.html',html+version+'<!--\n'+license+'-->', 'utf8')
 console.log('Poké World Survivors · HTML pronto')

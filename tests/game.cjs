@@ -1610,3 +1610,30 @@ for(const spec of threats.slice(2)){
 }
 `);
 console.log('OK · os cinco lendários têm duas transições protegidas e preservam os tiros do parceiro');
+
+run(`
+function burst(){}
+function motion(){return null}
+function clearTerrainDrop(o){return o}
+function collideLandmark(){}
+p={x:0,y:0,angle:0,hp:90,max:90,buffs:{}}
+W=1000; H=500; difficulty=0;mapSeed=17
+for(const [id,count,power,marks,ground] of [[144,12,18,3,18],[145,0,0,4,24],[146,8,20,3,20],[150,16,26,5,30],[493,24,40,7,45]]){
+ clock=500;shots=[];traps=[]
+ const e={...threats.find(t=>t.id===id),uid:80,angle:0,cycle:1,x:-250,y:0,hp:1000,max:1000,big:true,r:20}
+ openLegendPhase(e,0)
+ legendTurn(e,0);tickPose(e,.6)
+ assert.equal(shots.length,count)
+ assert(shots.every(b=>b.bad&&b.bossShot&&b.d===power))
+ if(count){clock+=1.4;legendTurn(e,0);tickPose(e,.6)}
+ assert.equal(traps.length,marks)
+ assert(traps.every(z=>Number.isFinite(z.x)&&z.power===ground&&z.fromBoss))
+ if(id===150||id===493){
+  openLegendPhase(e,1);clock=e.legend.nextJump
+  legendTurn(e,0);assert(e.leap.teleport)
+  holdStrike(e,.1);assert.equal(e.x,-250)
+  e.brace.life=.01;holdStrike(e,.02);assert.equal(e.x,0);assert(!e.leap)
+ }
+}
+`);
+console.log('OK · projéteis, marcas de área e teletransporte dos lendários');

@@ -258,7 +258,13 @@ function holdStrike(e, dt) {
   e.moving = false;
   e.cd -= dt;
   tickPose(e, dt);
-  if (e.leap) {
+  if (e.leap?.teleport) {
+    if (area.life <= dt) {
+      burst(e.x, e.y, area.k, 42, 12);
+      e.x = area.x;
+      e.y = area.y;
+    }
+  } else if (e.leap) {
     const t = clamp(1 - (area.life - dt) / 0.48, 0, 1);
     e.x = e.leap.x + (area.x - e.leap.x) * t;
     e.y = e.leap.y + (area.y - e.leap.y) * t;
@@ -272,61 +278,7 @@ function holdStrike(e, dt) {
 }
 function bossTurn(e, a) {
   if (e.index < 2) return heavyTurn(e, a);
-  const hue = [2, 4, 2, 6, 1, 3, 6][e.index];
-  const mark = (x, y, r, delay) => bossStrike(x, y, r, delay, hue, hitSource(e, e.move));
-  const x = p.x,
-    y = p.y,
-    n = e.index,
-    phase = e.hp < e.max * 0.48;
-  const circle = (r, count, offset = 0, delay = 1.2) => {
-    for (let j = 0; j < count; j++) {
-      let d = (j * TAU) / count + offset;
-      mark(x + Math.cos(d) * r, y + Math.sin(d) * r, 29, delay + 0.045 * j);
-    }
-  };
-  if (e.cycle % 2 === 0) {
-    warn(e.name + ' · ' + e.move, 1.05);
-
-
-    if (n === 2 || n === 3) {
-      let dir = n === 2 ? 0 : Math.PI / 2;
-      for (let i = -4; i <= 4; i++)
-        for (let r = -1; r <= 1; r++)
-          mark(
-            x + Math.cos(dir) * i * 47 - Math.sin(dir) * r * 117,
-            y + Math.sin(dir) * i * 47 + Math.cos(dir) * r * 117,
-            30,
-            0.98 + Math.abs(i) * 0.08 + 0.27 * Math.abs(r),
-          );
-    }
-    if (n === 4) {
-      for (let j = 0; j < 5; j++)
-        for (let h = 0; h < 4; h++) {
-          let d = (j * TAU) / 5 + e.cycle;
-          mark(x + Math.cos(d) * h * 49, y + Math.sin(d) * h * 49, 30, 0.95 + h * 0.13);
-        }
-    }
-    if (n >= 5) {
-      circle(133, 13, e.cycle * 0.57, 1.27);
-      mark(x, y, 59, 0.96);
-      if (phase || n === 6) circle(74, 6, a, 1.89);
-      // Aim ahead of runners, leave a gap if they turn back.
-      if (p.moving)
-        for (let j = 0; j < 3; j++) {
-          let d = 100 + j * 60;
-          mark(x + Math.cos(p.angle) * d, y + Math.sin(p.angle) * d, 34, 0.87 + j * 0.27);
-        }
-      e.x = x + Math.cos(a) * 174;
-      e.y = y + Math.sin(a) * 174;
-      burst(e.x, e.y, 3, 34, 15);
-    }
-  } else {
-    attack(e, a, e.cd, () => {
-      let count = 10 + n + (phase ? 4 : 0);
-      for (let j = 0; j < count; j++) shoot(e, a + (j * TAU) / count, hue, 12, 109 + (j % 2) * 26, 6, 1);
-      for (let j = -1; j <= 1; j++) shoot(e, a + j * 0.18, hue, 13, 165, 5, 1);
-    });
-  }
+  legendTurn(e, a);
 }
 
 const biteAnimationInterval = 0.72;

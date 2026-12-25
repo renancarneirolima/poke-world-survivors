@@ -516,7 +516,7 @@ function opponents(dt) {
       d = dist(e, p);
       a = angle(e, p);
     }
-    const stride = e.big && e.index < 2 ? bossFootwork(e, d) : 1;
+    const stride = e.legend ? legendStride(e, d) : e.big ? bossFootwork(e, d) : 1;
     let move = pursuit(e, d, a);
     e.angle = move;
     e.moving = d > 10 && stride > 0;

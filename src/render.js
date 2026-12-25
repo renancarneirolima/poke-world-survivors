@@ -30,7 +30,13 @@ function thumbSpecial(g, element) {
   g.strokeStyle = charging ? '#93ccff' : '#f8a526';
   g.lineWidth = 3;
   g.beginPath();
-  g.arc(x, y, r - 3, -Math.PI / 2, TAU * clamp(1 - p.ult / (p.ultDuration || rechargeTime()), 0, 1) - Math.PI / 2);
+  g.arc(
+    x,
+    y,
+    r - 3,
+    -Math.PI / 2,
+    TAU * clamp(1 - p.ult / (p.ultDuration || rechargeTime()), 0, 1) - Math.PI / 2,
+  );
   g.stroke();
   g.globalAlpha = charging ? 0.35 : 1;
   stamp(g, ['leaf', 'flame', 'drop'][element], element, x, y - 1, r * 1.32);
@@ -111,7 +117,15 @@ function hud(g) {
     } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
     if (!sm) label(g, ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()], sx, dy + 26, '#ffdf84', 13, 2);
   }
-  label(g, fmt(clock), W < 450 ? Math.max(W / 2, sx + 51) : W / 2, 30, '#fff', W < 375 ? 20 : sm ? 26 : 31, 4);
+  label(
+    g,
+    fmt(clock),
+    W < 450 ? Math.max(W / 2, sx + 51) : W / 2,
+    30,
+    '#fff',
+    W < 375 ? 20 : sm ? 26 : 31,
+    4,
+  );
   let cx = W - (touchSkill ? Math.max(85, W - touchSkill.x + 23) : W < 375 ? 53 : 75);
   stamp(g, 'star', 6, cx - 31, 26, 16);
   label(g, kills, cx, 26, 'white', 18);
@@ -119,7 +133,13 @@ function hud(g) {
   if (boss) {
     let w = Math.min(290, W * 0.35);
     const duel = boss.duel;
-    const phase = boss.legend ? 'Fase ' + (1 + boss.legend.stage) + '/3' : duel ? (duel.far ? 'Distância' : 'Corpo a corpo') : '';
+    const phase = boss.legend
+      ? 'Fase ' + (1 + boss.legend.stage) + '/3'
+      : duel
+        ? duel.far
+          ? 'Distância'
+          : 'Corpo a corpo'
+        : '';
     const title = phase ? boss.name + ' · ' + phase + (duel?.rage ? ' · Fúria' : '') : boss.name;
     label(g, title, W / 2, sm ? 65 : 54, boss.shiny ? '#ffe573' : duel?.rage ? '#ffd285' : 'white', 19);
     rect(g, W / 2 - w / 2 - 1, sm ? 76 : 66, w + 2, 7, '#191932');
@@ -129,7 +149,8 @@ function hud(g) {
   paintMessages(g, sm);
   if (!urgent && clock >= msgUntil && !boss) {
     let countdown = nextBoss - clock;
-    if (countdown <= 10) label(g, 'Chefe em ' + Math.ceil(countdown) + ' s', W / 2, sm ? 73 : 56, '#ffdc83', 18);
+    if (countdown <= 10)
+      label(g, 'Chefe em ' + Math.ceil(countdown) + ' s', W / 2, sm ? 73 : 56, '#ffdc83', 18);
     else label(g, endless ? 'Sem fim' : 'Meta 15:00', W / 2, sm ? 73 : 50, '#f1f3ff', 14, 2);
   }
   g.save();
@@ -271,17 +292,21 @@ function playfield(g) {
       );
     } else label(g, '!', z.x, z.y, '#ffdde4', 25);
   }
+  if (p.patches)
+    for (const z of p.patches) {
+      g.globalAlpha = clamp((z.until - clock) * 1.5, 0, 0.7);
+      const c = tones[z.k],
+        w = 9 * unitScale;
+      rect(g, z.x - w, z.y - 5, w * 2, 10, c[0]);
+      rect(g, z.x - w + 4, z.y - 8, w * 2 - 8, 16, c[1]);
+      for (let i = 0; i < 3; i++)
+        rect(g, z.x - 11 + i * 9, z.y - 4 - ((i * 3 + clock * 12) % 10), 4, 4, c[3]);
+    }
+  g.globalAlpha = 1;
   for (let z of zones) {
     g.globalAlpha = clamp(z.life * 2, 0, 1);
     glow(g, z.x, z.y, 19, z.k);
-    stamp(
-      g,
-      ['leaf', 'flame', 'drop'][z.k],
-      z.k,
-      z.x,
-      z.y,
-      (hasPath('trail', 'wide') ? 27 : 18) + Math.sin(clock * 22 + z.x) * 3,
-    );
+    stamp(g, ['leaf', 'flame', 'drop'][z.k], z.k, z.x, z.y, 18 + Math.sin(clock * 22 + z.x) * 3);
   }
   g.globalAlpha = 1;
   paintDash(g);
@@ -324,7 +349,8 @@ function playfield(g) {
     }
     if (e.chill > clock) glow(g, e.x, center, 24, 2, 0.83);
     if (e.big) glow(g, e.x, center - (e.lift || 0), 51, e.brace ? 2 : 4);
-    if (e.flash > 0.055 || (me && p.inv > 0.01 && p.inv < 0.8 && Math.sin(clock * 37) < 0)) g.globalAlpha = 0.55;
+    if (e.flash > 0.055 || (me && p.inv > 0.01 && p.inv < 0.8 && Math.sin(clock * 37) < 0))
+      g.globalAlpha = 0.55;
     if (e.legend?.opens > clock) g.globalAlpha = 0.58;
     draw(g, e.id, e.x, e.y - (e.lift || 0), s, e);
     g.globalAlpha = 1;
@@ -367,7 +393,16 @@ function playfield(g) {
 function preview(c, id, s, t, card = false) {
   let g = c.getContext('2d');
   g.clearRect(0, 0, c.width, c.height);
-  draw(g, id, c.width / 2, c.height * 0.52, s, id === ids[starter] ? { moving: true, walk: wall } : null, t, card);
+  draw(
+    g,
+    id,
+    c.width / 2,
+    c.height * 0.52,
+    s,
+    id === ids[starter] ? { moving: true, walk: wall } : null,
+    t,
+    card,
+  );
 }
 function lobby() {
   if (!skyCache) skyCache = village(W, H);
@@ -376,7 +411,8 @@ function lobby() {
   if (mode === 'menu')
     ui.querySelectorAll('.card canvas').forEach((c, i) => preview(c, ids[i], 70, i * 0.19, true));
 
-  if (mode === 'guide') for (const c of ui.querySelectorAll('[data-dex]')) preview(c, +c.dataset.dex, 37, 0.5);
+  if (mode === 'guide')
+    for (const c of ui.querySelectorAll('[data-dex]')) preview(c, +c.dataset.dex, 37, 0.5);
   if (mode === 'demo') showDemo();
 }
 let prev = 0,
@@ -426,7 +462,14 @@ function showEvolution() {
   for (let j = 0; j < 14; j++) {
     let a = t * 1.72 + j * 2.4,
       r = 45 + 21 * Math.sin(j * 0.83 + t * 4) + Math.min(13, t * 6);
-    stamp(g, 'star', 6, 120 + Math.cos(a) * r * 1.4, 64 + Math.sin(a) * r * 0.8, 9 + Math.sin(j * 20 + t * 7) * 4);
+    stamp(
+      g,
+      'star',
+      6,
+      120 + Math.cos(a) * r * 1.4,
+      64 + Math.sin(a) * r * 0.8,
+      9 + Math.sin(j * 20 + t * 7) * 4,
+    );
   }
   draw(g, aid() - (t < 0.61 ? 1 : 0), 120, 65, t < 0.61 ? 70 : 96, { moving: true, walk: wall });
   if (t < 1) glow(g, 120, 65, 112, 6, Math.max(0, 1 - Math.abs(t - 0.61) * 2.66));

@@ -106,7 +106,7 @@ for(starter=0;starter<3;starter++)for(let key in recipeItems){
 console.log('OK · receitas, prioridade, requisitos e itens preservados');
 
 run(`
-for(let key of Object.keys(routes)){
+for(let key of ['basic','orbit','ball','trail','wisp','dragon','bolt','ice',...Object.keys(techniques)]){
  p={moves:{[key]:2},mods:{},evolved:{}}
  let card={key,gain:2}
  assert.equal(unlockAt(card),4)
@@ -115,8 +115,11 @@ for(let key of Object.keys(routes)){
  assert.equal(unlockAt(card),0)
  applyCard(card)
  assert.equal(unlockAt(card),7)
- applyCard(card,'tempo')
- assert.equal(paceOf(key),.78)
+ applyCard(card,forkChoices(key,7)[1][0])
+ assert.equal(paceOf(key),1)
+ const paths = [...forkChoices(key,4),...forkChoices(key,7)]
+ assert.equal(new Set(paths.map(v=>v[0])).size,4)
+ assert(paths.every(([id,name,desc])=>!!name && !!desc && !['tempo','force','surge'].includes(id)))
  assert.equal(p.mods[key].length,2)
 }
 `);
@@ -188,7 +191,7 @@ for(const id of Object.keys(families)){
    p.lv=[1,12,28][form]
    assert.equal(new Set(learnableMoves()).size,6+2*form)
    for(let key of learnableMoves()){
-     assert(routes[key],names[starter]+' '+key)
+     assert(forkChoices(key,4),names[starter]+' '+key)
      if(recipeItems[key])assert(gear.includes(recipeItems[key])&&resultName(key)&&technique(key),key)
    }
    if(form)assert(freshMoves().every(k=>cardPool().some(([id,w])=>k===id&&w===2)))
@@ -531,7 +534,7 @@ for(starter=0;starter<27;starter++){
    if(up&&!recipeItems[key])continue
    for(let rank=up?8:1;rank<=(up?12:8);rank++){
     for(let variant=0;variant<4;variant++){
-     p.mods[key]=[routes[key][variant%2][0],forkChoices(key,7)[variant>>1][0]]
+     p.mods[key]=[forkChoices(key,4)[variant%2][0],forkChoices(key,7)[variant>>1][0]]
      const stats=attackStats(key,rank,up)
      for(const field of ['cooldown','damage','area','duration','amount','speed'])
        assert(Number.isFinite(stats[field])&&stats[field]>=0,[starter,key,up,rank,field].join('/'))
@@ -628,7 +631,7 @@ console.log('OK · limiar das habilidades das 27 famílias e receitas de fusão'
 run(`
 for(starter=0;starter<27;starter++){
  for(const key of families[starter].sets.flat())for(const rank of [4,7])for(const gain of [1,2])for(const [path] of forkChoices(key,rank)){
- p={moves:{[key]:rank-1},mods:{[key]:rank===7?[routes[key][0][0]]:[]},evolved:{},hp:90,max:90,form:2,power:1}
+ p={moves:{[key]:rank-1},mods:{[key]:rank===7?[forkChoices(key,4)[0][0]]:[]},evolved:{},hp:90,max:90,form:2,power:1}
  const card={key,gain};const snapshot=JSON.stringify(p);const stats=projectedStats(card,path);cardChange(card,path)
  assert.equal(JSON.stringify(p),snapshot);applyCard(card,path);assert.deepEqual(attackStats(key),stats)
  }
@@ -1179,8 +1182,8 @@ assert.equal(shots.length,1);const first=shots[0];assert.equal(first.len,.45)
 assert.equal(first.r,6);advance(4);assert.equal(shots.length,3);assert(first.r>6)
 const near={uid:1,x:60,y:-8,r:13,hp:100},far={...near,uid:2,x:242}
 en=[near,far];advance(43);assert(near.hits>0);assert(!far.hits);assert.equal(shots.length,0);assert.equal(p.angle,Math.PI)
-launch(4,false,['wide']);advance(2);assert(shots.every(b=>b.r>9))
-launch(4,false,['rear']);assert(shots[0].vx<0)
+launch(4,false,['trail']);advance(2);assert(p.patches?.length>0)
+launch(4,false,['rear']);advance(6);assert(shots.some(b=>b.vx<0));assert(shots.some(b=>b.vx>0))
 launch(8,true)
 assert.equal(shots.length,1);advance(12);assert.equal(shots.length,3);assert(shots.every(b=>b.vy<0))
 advance(11);assert.equal(shots.length,8);assert(shots.slice(3).some(b=>b.vy>0))
@@ -1192,7 +1195,7 @@ advance(13);assert(!p.roar);assert.equal(edge.hits,1);assert.equal(edge.lastValu
 assert(edge.push.x>0);assert(!outside.hits);assert.equal(p.angle,Math.PI)
 advance(10);assert(!shots.length&&!effects.length&&!delayed.length)
 `);
-console.log('OK · sopro crescente, largura, leque de Outrage e rugido sem repetir dano');
+console.log('OK · sopro crescente, rastro, leque de Outrage e rugido sem repetir dano');
 
 run(`
 clock=42;difficulty=0;resetFeedback()
@@ -1783,3 +1786,52 @@ for(difficulty=0;difficulty<3;difficulty++){
 assert.equal(p.prizes,3)
 `);
 console.log('OK · 60% de altar, 40% de espinhos, um impacto por ciclo e defesa de 25/28/30 segundos');
+
+run(`
+function damage(e,d){e.hp-=d;e.hits=(e.hits||0)+1}
+function burst(){}function hitProps(){}function sliceProps(){}function popNumber(){}
+function row(key,mods){
+ clock=0;shots=[];links=[];effects=[];delayed=[];zones=[];wisps=[];starter=1;difficulty=0;resetStreams(17)
+ p={x:0,y:0,r:10,lv:15,hp:30,max:100,form:1,angle:0,pace:0,moves:{[key]:7},mods:{[key]:mods},evolved:{},power:1,buffs:{},fires:[]}
+ en=[48,98,148,198].map((x,i)=>({x,y:-2,uid:i+1,r:12,hp:100,max:100,hits:0,types:[]}))
+}
+function advance(frames){for(let j=0;j<frames;j++){clock+=1/90;tickActions();project(1/90);tickPatches()}}
+row('basic',['guide','split'])
+basicVolley(1,en[0],{...attackStats('basic'),amount:1},false)
+assert.equal(shots[0].target,en[0]);const d=shots[0].d
+advance(6);const fragments=shots.filter(b=>b.d===d*.55)
+assert.equal(fragments.length,2);assert(fragments.every(b=>!b.split&&b.hit.has(1)))
+row('basic',['trail','rear'])
+basicVolley(1,en[0],{...attackStats('basic'),amount:2},false)
+assert.equal(shots.length,4);assert.equal(shots.filter(b=>b.vx<0).length,2)
+advance(10);assert(p.patches.length>1);shots=[];advance(130);assert.equal(p.patches.length,0)
+row('basic',['guide','bounce']);starter=2;en[1].y=84;en[2].y=89;en[3].hp=0
+const ric=attackShot(p,0,2,{damage:1,speed:180,pierce:1,area:1},5)
+advance(80);assert.equal(ric.bounces,0);assert.deepEqual(en.map(e=>e.hits),[1,1,1,0])
+row('basic',['rear','boomerang']);starter=2;en.length=1
+const back=attackShot(p,0,2,{damage:1,speed:180,pierce:1,area:1},5)
+advance(117);assert(back.returning);assert.equal(en[0].hits,2)
+row('basic',['echo']);starter=0;en=[]
+basicVolley(0,{x:50,y:0,hp:10},{...attackStats('basic'),amount:1},false)
+advance(26);assert.equal(shots.length,1);advance(2)
+assert.equal(shots.length,2);assert.equal(shots[1].d,.5*shots[0].d);assert.equal(delayed.length,0)
+row('ice',['halo','execute']);coldWave(7,0,false);advance(5)
+assert(shots.every(b=>Math.abs(dist(b,p)-38*unitScale)<.01))
+row('orbit',['twin','echo']);orbitHits(1)
+const count=p.orbitState.amount;assert.equal(orbCount(),count*2);assert.equal(orbitRadius(count),orbitRadius()*1.65)
+advance(29);assert.equal(orbCount(),count*3)
+row('vine',['arc','drain']);pathHit('vine',en[0],60,0)
+assert.deepEqual(en.map(e=>e.hp),[40,70,70,100]);assert.equal(p.hp,40);assert.equal(links.length,2)
+pathHit('vine',en[0],10,0);assert.equal(p.hp,40)
+clock+=.5;pathHit('vine',en[1],30,0);assert.equal(p.hp,45)
+row('venom',['split','burst']);pathHit('venom',en[0],110,4)
+assert.equal(en[1].hp,34);assert.equal(en[2].hp,100)
+row('sludge',['vortex','cruel']);en[0].chill=1;pathHit('sludge',en[0],20,4)
+assert.equal(en[0].hp,73);assert(en[0].push.x<0)
+row('sniper',['hunter','execute']);en[0].big=true
+pathHit('sniper',en[0],60,2);assert.equal(en[0].hp,10)
+pathHit('sniper',en[1],88,2);assert.equal(en[1].hp,0)
+assert.equal(Object.keys(specializations).length,65)
+
+`);
+console.log('OK · efeitos de trajetória, retorno, eco, área, cura e dano condicional');

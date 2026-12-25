@@ -70,7 +70,8 @@ function resetTraining(field = '') {
   const choices = [];
   for (const key of learnableMoves()) {
     choices.push([key, info(key).name]);
-    if (recipeItems[key] && (key !== 'basic' || form === 2)) choices.push([key + '*', '★ ' + resultName(key)]);
+    if (recipeItems[key] && (key !== 'basic' || form === 2))
+      choices.push([key + '*', '★ ' + resultName(key)]);
   }
   $('#labMove').innerHTML = labOptions(choices, wanted);
   const selected = $('#labMove').value;
@@ -103,11 +104,7 @@ function resetTraining(field = '') {
   lab = { key, layout, frames: 0, bank: 0, total: 0, status: 0, context: $('#labArena').getContext('2d') };
   lab.context.imageSmoothingEnabled = false;
   const baseRadius =
-    key === 'orbit'
-      ? Math.round(57 * attackStats(key).area) + (hasPath('orbit', 'reach') ? 21 : 0) + (evolved ? 20 : 0)
-      : key === 'spin'
-        ? 32
-        : 58;
+    key === 'orbit' ? Math.round(57 * attackStats(key).area) + (evolved ? 20 : 0) : key === 'spin' ? 32 : 58;
   const radius = [baseRadius, 28, 112][layout];
   for (let i = 0; i < count; i++) {
     const target = spawnWild(false, 0, 1, 613, true);

@@ -12,8 +12,8 @@ const names =
       ' ',
     ),
   ids = [
-    1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501, 650, 653, 656, 722, 725, 728, 810, 813,
-    816, 906, 909, 912,
+    1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501, 650, 653, 656, 722, 725, 728, 810,
+    813, 816, 906, 909, 912,
   ];
 const regions = 'Kanto Johto Hoenn Sinnoh Unova Kalos Alola Galar Paldea'.split(' ');
 const second =
@@ -73,14 +73,18 @@ let W,
 let touchSkill = null;
 function fieldView(width, height, density = 1) {
   const side = Math.min(width, height);
-  const zoom = Math.max(2, Math.round(density * (side < 600 ? side / 220 : Math.max(2, Math.round(side / 300)))));
+  const zoom = Math.max(
+    2,
+    Math.round(density * (side < 600 ? side / 220 : Math.max(2, Math.round(side / 300)))),
+  );
   const span = (length) => unitScale * 2 * Math.ceil((length * density) / (2 * zoom));
   return { w: span(width), h: span(height), css: zoom / density / unitScale };
 }
 function resize() {
   if (playback) return;
   const view = window.visualViewport;
-  const area = view && view.width >= 100 && view.height >= 100 ? view : { width: innerWidth, height: innerHeight };
+  const area =
+    view && view.width >= 100 && view.height >= 100 ? view : { width: innerWidth, height: innerHeight };
   const fit = fieldView(area.width, area.height, window.devicePixelRatio || 1);
   if ((W !== fit.w || H !== fit.h) && stick?.id != null) stick = null;
   W = fit.w;
@@ -384,39 +388,42 @@ function project(dt) {
     if (b.growth) b.r += b.growth * dt;
     if (b.returnAt && b.age >= b.returnAt) {
       b.returnAt = 0;
+      b.returning = true;
+      b.target = null;
       b.hit.clear();
       b.angle = angle(b, p);
       b.vx = Math.cos(b.angle) * 252;
       b.vy = Math.sin(b.angle) * 252;
     }
+    if (b.pathKey) advancePathShot(b, dt);
     if (b.ultimate && b.k === 0) {
       b.angle += b.turn * dt * 2.8;
-      b.vx = Math.cos(b.angle) * 318;
-      b.vy = Math.sin(b.angle) * 318;
+      b.vx = Math.cos(b.angle) * 318 * (b.spread || 1);
+      b.vy = Math.sin(b.angle) * 318 * (b.spread || 1);
     }
-    if (b.target) steer(b, dt);
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
+    if (b.halo === undefined) {
+      if (b.target) steer(b, dt);
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+    }
     if (b.arc) {
       if (b.age >= b.arc) {
-        let radius = (b.radius ?? 50) * areaScale() * (hasPath('ball', 'splash') ? 1.35 : 1);
+        let radius = (b.radius ?? 50) * areaScale();
         hitProps(b.x, b.y, radius);
         burst(b.x, b.y, b.k, radius, 18);
         let last = null;
+        if (b.ballStats && hasPath('ball', 'trail')) pathPatch('ball', b, b.d, b.k, b.k, b.ballStats);
         for (let e of en)
           if (dist(e, b) < radius + e.r) {
-            damage(e, b.d, b.k);
+            if (b.ballStats) pathHit('ball', e, b.d, b.k, b.k, false, b, b);
+            else damage(e, b.d, b.k);
             knockBack(e, angle(b, e), b.knockback);
             inflict(e, b.k);
             last = e;
           }
         let next = nearest(b, last);
         if (b.scatter) fireShards(b);
-        if (
-          b.ric < (b.maxBounces ?? (b.scatter ? 2 : 1)) + (hasPath('ball', 'bounce') ? 1 : 0) &&
-          next &&
-          dist(next, b) < 270
-        ) {
+        if (b.ric < (b.maxBounces ?? (b.scatter ? 2 : 1)) && next && dist(next, b) < 270) {
           b.ric++;
           b.age = 0;
           b.arc = b.len = 0.3;
@@ -456,16 +463,19 @@ function project(dt) {
     for (let e of en)
       if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r) {
         b.hit.add(e.uid);
+        b.nextHits?.set(e.uid, b.age + 0.45);
         if (b.split) splitOnHit(b, e);
         if (b.impact) b.impact(e);
         else damage(e, b.d, b.k, false, false, b.freeze ? 9 : b.k === 5 ? 1 : b.k);
         if (b.freeze) {
-          e.chill = Math.max(e.chill || 0, clock + 1.45 + (hasPath('ice', 'stay') ? 1.5 : 0));
+          e.chill = Math.max(e.chill || 0, clock + 1.45);
           if (b.freeze === 2) freezeFoe(e, 0.73);
         }
         if (!b.freeze && !b.impact) inflict(e, b.k === 5 ? 1 : b.k, b.ignite === true);
         burst(b.x, b.y, b.k, 9, 3);
 
+        if (bounceShot(b)) break;
+        if (b.recall && !b.returning) continue;
         if (--b.pierce === 0) {
           b.len = 0;
           break;

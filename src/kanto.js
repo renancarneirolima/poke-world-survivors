@@ -221,8 +221,8 @@ defineMove(
       return;
     }
     const time = clock - (p.standingSince ?? clock),
-      quick = hasPath('roost', 'surge'),
-      deep = hasPath('roost', 'tempo');
+      quick = hasPath('roost', 'quickRest'),
+      deep = hasPath('roost', 'deepRest');
     const wait = (rank < 4 ? 1 : rank < 7 ? 0.8 : 0.6) * (quick ? 0.5 : 1) * (deep ? 1.4 : 1);
     if (time < wait) return;
     if (time - wait < stats.cooldown) circle(p, 84);

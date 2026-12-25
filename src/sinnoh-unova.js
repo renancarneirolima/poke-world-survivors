@@ -89,11 +89,19 @@ defineMove(
   '',
   ({ circle, a, duration, amount, stats, fire }) => {
     for (let i = 0; i < amount; i++) {
-      const o = { x: p.x, y: p.y },
-        dir = shotAngle(a, i, amount, 0.3);
+      const o = { x: p.x, y: p.y };
+      let dir = shotAngle(a, i, amount, 0.3);
       multiple(Math.ceil(duration / 0.2), 0.2, (j) => {
-        o.x += stats.speed * shotScale * 0.2 * Math.cos(dir);
-        o.y += stats.speed * shotScale * 0.2 * Math.sin(dir);
+        if (hasPath('tornado', 'halo')) {
+          const theta = dir + 3.6 * j * 0.2;
+          o.x = p.x + 38 * unitScale * Math.cos(theta);
+          o.y = p.y + 38 * unitScale * Math.sin(theta);
+        } else {
+          const foe = hasPath('tornado', 'guide') && nearest(o);
+          if (foe) dir = angle(o, foe);
+          o.x += stats.speed * shotScale * 0.2 * Math.cos(dir);
+          o.y += stats.speed * shotScale * 0.2 * Math.sin(dir);
+        }
         circle(o, 49, 1, 'root', (e) => {
           if (!e.big) {
             e.x += (o.x - e.x) * 0.22;

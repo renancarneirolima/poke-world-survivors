@@ -33,6 +33,8 @@ function updateFire(dt) {
     if (jet.t >= jet.next && (jet.count || 0) < s.amount) {
       jet.count = (jet.count || 0) + 1;
       jet.next += 0.05;
+      if (hasPath('basic', 'trail'))
+        pathPatch('basic', { x: p.x + dx * jet.reach, y: p.y + dy * jet.reach }, s.damage, 1, 1, s);
       for (let e of en) {
         if (e.hp <= 0) continue;
         const x = e.x - p.x,
@@ -116,20 +118,20 @@ function paintFire(g) {
 // O limite vale por projétil. A fogueira causa dano em área separadamente.
 function fireWisp(w) {
   const { s, bonfire } = w;
-  const reach = 160 * unitScale * (hasPath('wisp', 'reach') ? 1.45 : 1);
+  const reach = 160 * unitScale;
   const foe = nearest(w);
   if (!foe || dist(w, foe) > reach) return;
   w.cd = clock + (bonfire ? 0.45 : 0.6);
   const aim = angle(w, foe);
   for (let i = 0; i < s.amount; i++) {
     const heading = aim + (i - (s.amount - 1) / 2) * 0.22;
-    const shot = attackShot(w, heading, bonfire ? 1 : 5, s, 4 * unitScale, 1);
+    const shot = attackShot(w, heading, bonfire ? 1 : 5, s, 4 * unitScale, 1, 'wisp');
     shot.len = 1.2;
   }
   if (!bonfire) return;
   for (const enemy of en)
     if (enemy.hp > 0 && dist(w, enemy) < enemy.r + 30 * shotScale * s.area) {
-      damage(enemy, s.damage * 0.35, 1);
+      pathHit('wisp', enemy, s.damage * 0.35, 1);
       inflict(enemy, 1, true);
     }
 }

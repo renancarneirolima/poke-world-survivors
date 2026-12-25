@@ -26,7 +26,7 @@ function multiple(count, spacing, fn) {
 function act(key, target, echo = false) {
   let rank = levelOf(key);
   if (!rank) return;
-  if (!echo && castCues[key]) sfx(...castCues[key]);
+  if (!echo && key !== 'focus' && castCues[key]) sfx(...castCues[key]);
   const skill = techniques[key],
     k = skill.k,
     up = !!p.evolved[key];
@@ -34,36 +34,39 @@ function act(key, target, echo = false) {
   const size = stats.area,
     a = angle(p, target),
     force = stats.damage * (echo ? 0.5 : 1);
-  let one = true;
-  function hit(e, mul = 1, crit = false) {
+  function hit(e, mul = 1, crit = false, center = p, projectile = false) {
     if (!e || e.hp <= 0) return;
-    damage(e, force * mul, k, crit, false, skill.tag);
-    if (one && hasPath(key, 'surge')) explode(e.x, e.y, 48, force * 0.48, k, skill.tag);
-    one = false;
-    attackStatus(e, stats, force * mul);
+    const d = force * mul;
+    if (!projectile && hasPath(key, 'trail')) pathPatch(key, e, d, k, skill.tag, stats);
+    pathHit(key, e, d, k, skill.tag, crit, center, stats);
+    attackStatus(e, stats, d);
   }
-  function fire(dir = a, mul = 1, speed = 300, count = 1, r = 6, after = null, origin = p) {
+
+  function fire(dir = a, mul = 1, speed = 300, count = 1, r = 6, after = null, origin = p, mirror = false) {
+    if (!mirror && hasPath(key, 'rear')) fire(dir + Math.PI, mul, speed, count, r, after, origin, true);
     if (stats.speed > 30) speed = stats.speed * shotScale;
     if (Number.isFinite(stats.pierce)) count = stats.pierce;
     shoot(origin, dir, k, force * mul, speed, r * size, count);
     let b = shots.at(-1);
     b.icon = skill.icon;
     b.impact = (e) => {
-      hit(e, mul);
+      hit(e, mul, false, b, true);
       if (after) after(e, b);
     };
-    return b;
+    return prepareShot(b, key, skill.tag, stats);
   }
   function circle(o, r, mul = 1, style = 'ring', after = null) {
     r *= size;
     hitProps(o.x, o.y, r);
     effect(style, o, k, r, 0.37);
+    if (hasPath(key, 'trail')) pathPatch(key, o, force, k, skill.tag, stats);
     for (let e of nearby(Infinity, o, r)) {
-      hit(e, typeof mul === 'function' ? mul(e) : mul);
+      hit(e, typeof mul === 'function' ? mul(e) : mul, false, o);
       if (after) after(e);
     }
   }
-  function cut(dir = a, reach = 105, arc = 0.98, mul = 1, after = null) {
+  function cut(dir = a, reach = 105, arc = 0.98, mul = 1, after = null, outer = false) {
+    if (!outer && hasPath(key, 'twin')) cut(Math.PI - dir * 0.8, reach * 1.65, arc, mul, after, true);
     const r = reach * size;
     for (let i = -1; i <= 1; i++) {
       const dirHit = dir + i * arc * 0.68;
@@ -71,6 +74,7 @@ function act(key, target, echo = false) {
     }
     effect('cut', p, k, r * 0.71, 0.26, dir, 19);
     for (let e of nearby(Infinity, p, r)) {
+      if (outer && dist(p, e) < r * 0.55) continue;
       let diff = dir - angle(p, e);
       if (Math.cos(diff) >= Math.cos(arc) || dist(p, e) < 29) {
         hit(e, mul);
@@ -78,14 +82,61 @@ function act(key, target, echo = false) {
       }
     }
   }
-  function line(dir = a, len = 320, width = 12, mul = 1, after = null) {
+  function line(dir = a, len = 320, width = 12, mul = 1, after = null, repeat = false) {
+    if (!repeat) {
+      if (hasPath(key, 'halo')) return fire(dir, mul, 220, 1, width, after);
+      if (hasPath(key, 'rear')) line(dir + Math.PI, len, width, mul, after, true);
+      if (hasPath(key, 'boomerang')) later(0.5, () => line(dir, len, width, mul, after, true));
+    }
+    let split = hasPath(key, 'split');
     sliceProps(p.x, p.y, p.x + len * Math.cos(dir), p.y + len * Math.sin(dir), width * size);
     lineAttack(p, dir, len, width * size, k, (e) => {
+      if (split) {
+        split = false;
+        splitOnHit(
+          {
+            x: e.x,
+            y: e.y,
+            angle: dir,
+            k,
+            d: force * mul,
+            element: skill.tag,
+            spec: stats,
+            icon: skill.icon,
+          },
+          e,
+        );
+      }
       hit(e, mul);
       if (after) after(e);
     });
   }
+
   function mine(o, r, delay, mul = 1, style = 'ring', after = null) {
+    const dir = angle(p, o);
+    if (hasPath(key, 'halo')) return fire(dir, mul, 210, 1, r * 0.35, after);
+    if (hasPath(key, 'split')) {
+      const first = after;
+      let divided = false;
+      after = (e) => {
+        if (!divided)
+          splitOnHit(
+            {
+              x: e.x,
+              y: e.y,
+              angle: dir,
+              k,
+              d: force * mul,
+              element: skill.tag,
+              spec: stats,
+              icon: skill.icon,
+            },
+            e,
+          );
+        divided = true;
+        first?.(e);
+      };
+    }
     let where = { x: o.x, y: o.y };
     effect('mark', where, k, r * size, delay);
     later(delay, () => circle(where, r, mul, style, after));
@@ -109,8 +160,8 @@ function act(key, target, echo = false) {
     a,
     echo,
   });
-  if (!echo && hasPath(key, 'echo'))
-    later(0.28, () => {
+  if (!echo)
+    echoCast(key, () => {
       let t = nearest(p);
       if (t) act(key, t, true);
     });

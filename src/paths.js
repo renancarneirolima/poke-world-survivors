@@ -1,67 +1,123 @@
-// As duas decisões pertencem ao espaço do golpe e sobrevivem à evolução.
-const routes = {
-  basic: [
-    ['guide', 'Mira guiada', 'Os projéteis fazem curvas para alcançar o alvo.'],
-    ['rear', 'Retaguarda', 'Lança um disparo extra para trás da direção de tiro.'],
-  ],
-  orbit: [
-    ['reach', 'Órbita larga', 'Gira 21 pontos mais longe para segurar grupos.'],
-    ['spin', 'Rotação rápida', 'Aumenta em 40% a velocidade da órbita.'],
-  ],
-  trail: [
-    ['wide', 'Trilha larga', 'Aumenta em 55% a largura da trilha.'],
-    ['stay', 'Rastro duradouro', 'O rastro permanece mais 2 segundos.'],
-  ],
-  ball: [
-    ['bounce', 'Mais um quique', 'A esfera salta para mais um alvo antes de sumir.'],
-    ['splash', 'Explosão ampla', 'O raio de cada explosão aumenta em 35%.'],
-  ],
-  wisp: [
-    ['reach', 'Sentinela', 'O fogo-fátuo alcança inimigos 45% mais distantes.'],
-    ['stay', 'Fogo persistente', 'Cada fogo-fátuo permanece por mais 2 segundos.'],
-  ],
-  dragon: [
-    ['wide', 'Dragon Pulse', 'Aumenta a largura do pulso em 50%.'],
-    ['rear', 'Eco reverso', 'Lança outro pulso no sentido contrário.'],
-  ],
-  ice: [
-    ['stay', 'Frio intenso', 'A lentidão dura mais 1,5 segundo.'],
-    ['burst', 'Cristais extras', 'Cada onda lança mais oito cristais.'],
-  ],
-  bolt: [
-    ['reach', 'Arco longo', 'O raio pode saltar 45% mais longe.'],
-    ['jump', 'Descarga', 'A descarga salta para mais três alvos.'],
-  ],
+// Cada par corresponde às alternativas da curva numérica nos níveis 4 e 7.
+// A evolução troca a curva, mas o espaço do golpe mantém os efeitos escolhidos.
+const pathEffects = {
+  guide: ['Mira guiada', 'O disparo faz curvas para perseguir os alvos próximos.'],
+  trail: ['Rastro', 'Deixa no chão o elemento do golpe por 1,4 s. Cada pulso causa 30% do dano.'],
+  split: ['Fragmentação', 'No primeiro impacto, lança dois fragmentos com 55% do dano.'],
+  rear: ['Retaguarda', 'Dispara também na direção oposta.'],
+  echo: ['Eco', 'Repete o golpe após 0,3 s com metade do dano.'],
+  burst: ['Estouro', 'Os inimigos abatidos explodem e causam 60% do dano aos vizinhos.'],
+  twin: ['Anel duplo', 'Um segundo anel gira em sentido contrário, 65% mais longe.'],
+  cruel: ['Ponto fraco', 'Causa 35% mais dano contra alvos com efeitos negativos.'],
+  drain: ['Drenagem', 'Recupera 20% do dano causado, até 10% dos PV máximos por segundo.'],
+  arc: ['Faísca', 'O impacto salta até dois alvos próximos com metade do dano.'],
+  execute: ['Finalização', 'Derrota selvagens comuns que ficarem com 12% dos PV ou menos.'],
+  bounce: ['Ricochete', 'Pode desviar para até dois inimigos que ainda não acertou.'],
+  boomerang: ['Bumerangue', 'O golpe volta e pode acertar o mesmo alvo no retorno.'],
+  halo: ['Satélites', 'Os projéteis passam a orbitar você e podem acertar de novo após 0,45 s.'],
+  vortex: ['Vórtice', 'Puxa os inimigos atingidos para o centro do golpe.'],
+  hunter: ['Caça pesada', 'Causa 50% mais dano a elites e chefes.'],
+  quickRest: ['Pouso rápido', 'O repouso começa na metade do tempo e cura 30% menos.'],
+  deepRest: ['Repouso profundo', 'Cura 60% mais PV após uma espera 40% maior.'],
+  windup: ['Punho veloz', 'Carrega o soco em cinco etapas em vez de oito.'],
 };
-const mastery = [
-  ['force', 'Potência', 'Aumenta o dano deste golpe em 30%.'],
-  ['tempo', 'Ritmo', 'Reduz em 22% o intervalo entre ataques deste golpe.'],
-];
+const specializations = {
+  ember: 'guide trail split rear',
+  leaf: 'rear echo trail burst',
+  gun: 'guide rear bounce boomerang',
+  orbit: 'twin trail burst echo',
+  whirl: 'cruel drain arc execute',
+  trail: 'drain arc burst cruel',
+  ball: 'trail arc burst echo',
+  wisp: 'trail burst echo hunter',
+  dragon: 'rear trail burst cruel',
+  ice: 'halo rear split execute',
+  bolt: 'burst echo trail arc',
+  vine: 'trail arc burst drain',
+  swift: 'bounce halo burst echo',
+  sludge: 'vortex echo cruel burst',
+  echoed: 'echo arc burst execute',
+  gust: 'drain echo burst arc',
+  mach: 'arc drain execute burst',
+  cannon: 'split boomerang rear hunter',
+  shackle: 'guide rear bounce cruel',
+  shuriken: 'bounce trail split execute',
+  crunch: 'arc echo burst trail',
+  psyshock: 'halo split arc hunter',
+  quake: 'echo arc burst execute',
+  drum: 'cruel drain arc burst',
+  voice: 'bounce halo split drain',
+  song: 'guide halo burst trail',
+  blade: 'twin execute burst drain',
+  shell: 'arc drain burst cruel',
+  quick: 'trail arc burst execute',
+  hex: 'burst drain trail echo',
+  spikes: 'arc trail burst cruel',
+  rock: 'trail arc burst hunter',
+  pins: 'bounce rear split execute',
+  solar: 'arc trail burst hunter',
+  brine: 'arc trail execute burst',
+  electro: 'guide arc split boomerang',
+  venom: 'split trail bounce burst',
+  self: 'drain trail burst hunter',
+  roost: 'quickRest trail burst deepRest',
+  focus: 'arc hunter burst windup',
+  gyro: 'drain vortex burst execute',
+  sucker: 'drain arc execute burst',
+  future: 'vortex arc burst hunter',
+  stones: 'vortex arc burst hunter',
+  turn: 'trail drain burst arc',
+  tail: 'drain hunter burst execute',
+  cold: 'cruel burst echo hunter',
+  leech: 'trail arc burst echo',
+  spin: 'arc drain burst execute',
+  petals: 'twin trail burst vortex',
+  eruption: 'trail echo burst hunter',
+  thrash: 'arc drain burst hunter',
+  kick: 'arc echo execute burst',
+  mud: 'rear trail split boomerang',
+  hammer: 'arc trail burst hunter',
+  drill: 'guide rear split trail',
+  tornado: 'guide halo burst trail',
+  charge: 'trail arc burst drain',
+  needles: 'arc drain burst echo',
+  psybeam: 'rear cruel split halo',
+  lariat: 'vortex drain twin execute',
+  aria: 'trail arc burst echo',
+  sniper: 'hunter split execute arc',
+  flower: 'split trail burst execute',
+  step: 'trail drain arc burst',
+};
+const pathsByMove = Object.fromEntries(
+  Object.entries(specializations).map(([key, spec]) => {
+    const choices = spec.split(' ').map((id) => [id, ...pathEffects[id]]);
+    return [key, [choices.slice(0, 2), choices.slice(2)]];
+  }),
+);
+function moveVariant(key) {
+  return key === 'basic'
+    ? ['leaf', 'ember', 'gun'][starter % 3]
+    : key === 'orbit' && starter % 3 === 2
+      ? 'whirl'
+      : key;
+}
+function forkChoices(key, rank) {
+  return pathsByMove[moveVariant(key)]?.[rank === 4 ? 0 : 1];
+}
 function unlockAt(card) {
-  if (card.evolve || !routes[card.key]) return 0;
+  if (card.evolve || !forkChoices(card.key, 4)) return 0;
   let rank = levelOf(card.key);
   return [4, 7].find((n) => rank < n && rank + card.gain >= n) || 0;
 }
 function hasPath(key, id, preview) {
-  return (preview !== undefined && preview === id) || !!p.mods[key]?.includes(id);
+  return (preview !== undefined && preview === id) || !!p.mods?.[key]?.includes(id);
 }
-function boostHit(key, preview) {
-  return hasPath(key, 'force', preview) ? 1.3 : 1;
-}
-function paceOf(key, preview) {
+function paceOf() {
   const gear = 0.08 * (p.speed || 0) + (p.buffs?.[9] > clock ? 0.15 : 0);
   const cd = 1 + (p.cooldown || 0) + passiveStat('cooldown') - gear;
-  return (cd >= 0.7 ? cd : 0.7 + 0.5 * (cd - 0.7)) * (hasPath(key, 'tempo', preview) ? 0.78 : 1);
+  return cd >= 0.7 ? cd : 0.7 + 0.5 * (cd - 0.7);
 }
-function forkChoices(key, rank) {
-  if (rank === 4) return routes[key];
-  if (key === 'basic')
-    return [
-      ['split', 'Fragmentação', 'O primeiro impacto divide o disparo em duas faíscas com 45% do dano.'],
-      ['tempo', 'Rajada', 'Reduz a recarga em 22%.'],
-    ];
-  return mastery;
-}
+
 function prettyStat(value) {
   return String(+value.toFixed(2)).replace('.', ',');
 }
@@ -98,7 +154,9 @@ function cardChange(card, path) {
   return Object.keys(after)
     .filter(
       (k) =>
-        Number.isFinite(after[k]) && Number.isFinite(before[k]) && prettyStat(before[k]) !== prettyStat(after[k]),
+        Number.isFinite(after[k]) &&
+        Number.isFinite(before[k]) &&
+        prettyStat(before[k]) !== prettyStat(after[k]),
     )
     .map((k) => k + ' ' + prettyStat(before[k]) + ' → ' + prettyStat(after[k]))
     .join(' · ');
@@ -177,9 +235,185 @@ function steer(b, dt) {
 function splitOnHit(b, e) {
   b.split = false;
   for (let sign of [-1, 1]) {
-    shoot(b, b.angle + sign * 0.65, b.k, b.d * 0.45, 248, 4, 1);
+    shoot(b, b.angle + sign * 0.6, b.k, b.d * 0.55, 248, 4, 1);
     const shard = shots.at(-1);
     shard.hit.add(e.uid);
-    shard.len = 0.49;
+    shard.len = 0.55;
+    shard.icon = b.icon;
+    shard.impact = (target) => {
+      damage(target, shard.d, shard.k, false, false, b.element ?? b.k);
+      if (b.spec) attackStatus(target, b.spec, shard.d);
+    };
   }
+}
+
+// Efeitos secundários infligem dano diretamente. Não voltam a acionar a especialização.
+function pathHit(key, e, d, k, tag = k, crit = false, center = p, cast = null) {
+  if (!e || e.hp <= 0) return;
+  const mods = p.mods?.[key];
+  if (!mods?.length) return damage(e, d, k, crit, false, tag);
+  const tough = e.big || e.elite || e.alpha || e.legend;
+  if (tough && mods.includes('hunter')) d *= 1.5;
+  if (
+    mods.includes('cruel') &&
+    (afflicted(e) || e.mark?.until > clock || e.weaken?.until > clock || e.bud?.until > clock)
+  )
+    d *= 1.35;
+  const before = e.hp;
+  damage(e, d, k, crit, false, tag);
+  if (e.hp >= before) return;
+  if (mods.includes('drain') && p.hp < p.max) {
+    const cap = p.max * 0.1;
+    const budget = (p.siphon ??= { at: clock, left: cap });
+    const available = Math.min(cap, budget.left + (clock - budget.at) * cap);
+    const amount = Math.min(available, (before - Math.max(0, e.hp)) * 0.2);
+    budget.at = clock;
+    budget.left = available - amount;
+    if (amount > 0) heal(amount);
+  }
+  if (!tough && e.hp > 0 && e.hp <= e.max * 0.12 && mods.includes('execute'))
+    damage(e, Math.ceil(e.hp), k, true, false, null);
+  if (e.hp <= 0 && mods.includes('burst')) {
+    const r = 26 * unitScale;
+    effect('ring', e, k, r, 0.34);
+    explode(e.x, e.y, r, d * 0.6, k, tag);
+  }
+  if (mods.includes('vortex') && e.hp > 0 && dist(e, center) > 2)
+    knockBack(e, angle(e, center), Math.min(90, dist(e, center) / 0.22));
+  if (!mods.includes('arc') || cast?.arcs >= 3) return;
+  if (cast) cast.arcs = (cast.arcs || 0) + 1;
+  let origin = e;
+  for (let i = 0; i < 2; i++) {
+    let foe = null,
+      reach = 72 * unitScale;
+    for (const target of en) {
+      if (target === origin || target === e || target.hp <= 0) continue;
+      const range = dist(origin, target);
+      if (range <= reach) {
+        foe = target;
+        reach = range;
+      }
+    }
+    if (!foe || dist(origin, foe) > 72 * unitScale) break;
+    links.push({ x: origin.x, y: origin.y, bx: foe.x, by: foe.y, t: clock });
+    damage(foe, d * 0.5, k, false, false, tag);
+    origin = foe;
+  }
+}
+function pathPatch(key, o, d, k, tag, s) {
+  const patches = (p.patches ??= []);
+  for (let i = patches.length - 1; i >= 0; i--) {
+    const prev = patches[i];
+    if (prev.until - clock < 1.05) break;
+    if (prev.key === key && dist(o, prev) < 14 * unitScale) return;
+  }
+  patches.push({ key, x: o.x, y: o.y, d: d * 0.3, k, tag, s, until: clock + 1.4, next: clock });
+}
+function tickPatches() {
+  if (!p.patches?.length) return;
+  const r = 9 * unitScale;
+  p.patches = p.patches.filter((z) => {
+    if (clock >= z.until || !p.moves[z.key]) return false;
+    if (clock < z.next) return true;
+    z.next += 0.5;
+    for (const e of en) {
+      if (e.hp <= 0 || dist(e, z) > e.r + r || e.patchUntil?.[z.key] > clock) continue;
+      (e.patchUntil ??= {})[z.key] = clock + 0.49;
+      damage(e, z.d, z.k, false, false, z.tag);
+      if (z.s) attackStatus(e, z.s, z.d);
+    }
+    return true;
+  });
+}
+function echoCast(key, fn) {
+  if (hasPath(key, 'echo'))
+    later(0.3, () => {
+      if (p.moves[key]) fn();
+    });
+}
+
+// O tiro carrega a própria lista de alvos. Fragmentos não geram outras cópias.
+function prepareShot(b, key, tag, s, dir = b.angle) {
+  if (!p.mods?.[key]?.length) return b;
+  b.pathKey = key;
+  b.element = tag;
+  b.spec = s;
+  if (hasPath(key, 'split')) b.split = true;
+  if (hasPath(key, 'bounce')) b.bounces = 2;
+  if (hasPath(key, 'guide')) b.seeking = true;
+  if (hasPath(key, 'boomerang')) {
+    b.returnAt = 0.55;
+    b.recall = true;
+  }
+  if (hasPath(key, 'halo')) {
+    b.halo = dir;
+    b.len = Math.max(b.len, s.duration || 1);
+    b.pierce = Infinity;
+    b.nextHits = new Map();
+    b.returnAt = 0;
+  }
+  return b;
+}
+function advancePathShot(b, dt) {
+  if (b.seeking && !b.returning) {
+    if (!b.target || b.target.hp <= 0 || b.hit.has(b.target.uid)) {
+      b.target = null;
+      let range = 260 * unitScale;
+      for (const e of en) {
+        if (e.hp <= 0 || b.hit.has(e.uid)) continue;
+        const d = dist(b, e);
+        if (d < range) {
+          range = d;
+          b.target = e;
+        }
+      }
+    }
+  }
+  if (b.halo !== undefined) {
+    const theta = b.halo + 3.6 * b.age;
+    const r = 38 * unitScale;
+    b.x = p.x + Math.cos(theta) * r;
+    b.y = p.y + Math.sin(theta) * r;
+    b.angle = theta + Math.PI / 2;
+    for (const [id, t] of b.nextHits)
+      if (t <= b.age) {
+        b.nextHits.delete(id);
+        b.hit.delete(id);
+      }
+  }
+  if (b.recall) {
+    b.len = Math.max(1.35, b.len);
+    if (b.returning) {
+      if (dist(b, p) < Math.max(10, dt * 400)) b.len = 0;
+      b.angle = angle(b, p);
+      b.vx = Math.cos(b.angle) * 400;
+      b.vy = Math.sin(b.angle) * 400;
+    }
+  }
+  if (hasPath(b.pathKey, 'trail') && (!b.lastPatch || dist(b, b.lastPatch) >= 15 * unitScale)) {
+    b.lastPatch = { x: b.x, y: b.y };
+    pathPatch(b.pathKey, b, b.d, b.k, b.element, b.spec);
+  }
+}
+function bounceShot(b) {
+  if (!b.bounces) return false;
+  let target = null,
+    radius = 130 * unitScale;
+  for (const foe of en) {
+    if (foe.hp <= 0 || b.hit.has(foe.uid)) continue;
+    const d = dist(foe, b);
+    if (d <= radius) {
+      target = foe;
+      radius = d;
+    }
+  }
+  if (!target) return false;
+  b.bounces--;
+  b.angle = angle(b, target);
+  const speed = Math.hypot(b.vx, b.vy);
+  b.vx = Math.cos(b.angle) * speed;
+  b.vy = Math.sin(b.angle) * speed;
+  b.len = Math.max(b.len, b.age + radius / Math.max(1, speed) + 0.08);
+  b.target = target;
+  return true;
 }

@@ -78,12 +78,17 @@ function info(key) {
         : 'Dispara cristais em leque e reduz a velocidade dos inimigos atingidos.',
     ],
     dragon: [
-      l && hasPath('dragon', 'wide') ? 'Dragon Pulse' : 'Dragon Breath',
+      'Dragon Breath',
       'beam',
       3,
       l ? 'Fortalece o sopro de dragão.' : 'Um sopro curto se abre em leque e atravessa os inimigos.',
     ],
-    item: [items[k], ['seed', 'coal', 'drop'][k], k, '+10% de dano do seu tipo. Permite evoluir ' + base[k] + '.'],
+    item: [
+      items[k],
+      ['seed', 'coal', 'drop'][k],
+      k,
+      '+10% de dano do seu tipo. Permite evoluir ' + base[k] + '.',
+    ],
     pull: ['Dowsing Machine', 'gem', 2, '+12 de alcance para atrair doces de XP e itens.'],
     band: ['Muscle Band', 'ring', 6, '+10% de dano em todos os golpes.'],
     speed: [
@@ -515,7 +520,9 @@ function menu() {
       )
       .join('') +
     '</div></section><footer><div class="tally"></div><button id="confirm" class="go" onclick="begin()"></button><div class="difficulty" role="group" aria-label="Dificuldade">' +
-    modes.map((n, i) => '<button onclick="setDifficulty(' + i + ');this.blur()">' + n + '</button>').join('') +
+    modes
+      .map((n, i) => '<button onclick="setDifficulty(' + i + ');this.blur()">' + n + '</button>')
+      .join('') +
     '</div></footer>';
   setDifficulty(difficulty);
   choose(starter, true);

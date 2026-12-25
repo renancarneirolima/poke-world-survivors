@@ -95,10 +95,7 @@ function defineMove(key, name, type, icon, seconds, text, recipe, cast) {
   if (tag < 0 || (item && !gear.includes(item))) throw Error('Dados inválidos ' + key);
   techniques[key] = { name, tag, k: paintType[tag], icon, seconds, text, result, detail, cast };
   if (item) recipeItems[key] = item;
-  routes[key] = [
-    ['surge', 'Onda de impacto', 'O primeiro acerto de cada uso causa uma pequena explosão.'],
-    ['echo', 'Eco', 'Repete o golpe após um instante com metade do dano.'],
-  ];
+  if (!pathsByMove[key]) throw Error('Especializações ausentes para ' + name);
 }
 function held() {
   return gear.filter((k) => p[k] > 0);
@@ -146,7 +143,10 @@ function swapPrompt(index) {
       info(card.key).name +
       '. A troca perde os níveis do que sair.</p><div class="trades">' +
       keys
-        .map((k, i) => '<button onclick="trade(' + index + ',' + i + ')">' + slot(k) + info(k).name + '</button>')
+        .map(
+          (k, i) =>
+            '<button onclick="trade(' + index + ',' + i + ')">' + slot(k) + info(k).name + '</button>',
+        )
         .join('') +
       '</div><p><button onclick="cancelSwap()">Voltar às cartas</button></p>',
     'offer',

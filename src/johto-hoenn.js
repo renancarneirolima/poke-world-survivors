@@ -26,6 +26,13 @@ defineMove(
       b.ultimate = true;
       b.turn = (stats.speed * (1 + 0.45 * (p.petalBeat - 1))) / 2.8;
       b.len = duration;
+      if (hasPath('petals', 'twin')) {
+        const outer = fire(b.angle, 1, 156, 12, 7);
+        outer.ultimate = true;
+        outer.turn = -0.8 * b.turn;
+        outer.spread = 1.65 * 0.8;
+        outer.len = duration;
+      }
     }
   },
 );
@@ -217,9 +224,10 @@ defineMove(
   'Carrega um soco pesado enquanto você evita dano. Ataca quando o alvo chega perto.',
   'belt|Sky Uppercut|O impacto atordoa e acerta duas vezes.',
   ({ cut, circle, a, up, amount, target }) => {
-    const steps = hasPath('focus', 'tempo') ? 5 : 8;
+    const steps = hasPath('focus', 'windup') ? 5 : 8;
     p.chargeFist = Math.min((p.chargeFist || 0) + 1, steps);
     if (p.chargeFist < steps || dist(p, target) > 96 + target.r) return;
+    sfx(...castCues.focus);
     p.chargeFist = 0;
     p.inv = Math.max(p.inv, 0.4);
     multiple(amount, 0.15, () =>

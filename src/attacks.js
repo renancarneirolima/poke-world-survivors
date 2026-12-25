@@ -1081,14 +1081,13 @@ const moveTuning = {
 // é convertida para a escala do mundo da beta somente no lançamento.
 const shotScale = unitScale;
 function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], preview) {
-  const id =
-    key === 'basic' ? ['leaf', 'ember', 'gun'][starter % 3] : key === 'orbit' && starter % 3 === 2 ? 'whirl' : key;
+  const id = moveVariant(key);
   const row = moveTuning[(up ? 'super' : '') + id];
   if (!row) throw Error('Golpe sem parâmetros: ' + id);
   const stage = up ? Math.max(1, rank - 7) : Math.max(1, rank);
   const stats = { area: 1, amount: 1, duration: 1, pierce: Infinity, speed: 0 };
-  const branch4 = routes[key]?.[1]?.[0],
-    branch7 = key === 'basic' ? 'tempo' : mastery[1][0];
+  const branch4 = forkChoices(key, 4)[1][0],
+    branch7 = forkChoices(key, 7)[1][0];
   for (const field in row) {
     const curve = row[field];
     if (!Array.isArray(curve)) {
@@ -1103,10 +1102,10 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
     }
     stats[field] = n;
   }
-  stats.damage = Math.max(0, stats.damage) * boostHit(key, preview);
+  stats.damage = Math.max(0, stats.damage);
   stats.amount = Math.max(1, stats.amount) + (p.amount || 0);
   stats.area = Math.max(0.35, stats.area) * areaScale();
-  stats.cooldown = Math.max(0.1, stats.cooldown * paceOf(key, preview));
+  stats.cooldown = Math.max(0.1, stats.cooldown * paceOf());
   stats.duration *= durationScale();
   if (stats.status) {
     stats.chance += (stats.statusChance || 0) + (p.crown || 0) * 0.06;
@@ -1165,16 +1164,16 @@ function tickPush(e, dt) {
   }
   if (!f) e.push = null;
 }
-function attackShot(o, a, k, s, r, tag = k) {
+function attackShot(o, a, k, s, r, tag = k, key = 'basic') {
   shoot(o, a, k, s.damage, s.speed * shotScale, r * s.area, s.pierce);
   const b = shots.at(-1);
   b.impact = (e) => {
-    damage(e, b.d, k, false, false, tag);
+    pathHit(key, e, b.d, k, tag, false, b, b);
     attackStatus(e, s, b.d);
     if (b.wave) waterImpact(e, b, s);
     else knockBack(e, b.angle, s.knockback);
   };
-  return b;
+  return prepareShot(b, key, tag, s);
 }
 function shotAngle(a, j, count, step) {
   // Em leques pares, alinhe um dos dois tiros internos com o alvo.
@@ -1182,7 +1181,8 @@ function shotAngle(a, j, count, step) {
   if (j === count / 2 && count * Math.abs(step) < TAU) return a;
   return a + (j - (count - 1) / 2) * step;
 }
-function basicVolley(k, target, s, up) {
+function basicVolley(k, target, s, up, echo = false) {
+  if (!echo) echoCast('basic', () => basicVolley(k, target, { ...s, damage: s.damage * 0.5 }, up, true));
   if (up) sfx(['whirl', 'heatWave', 'splash'][k], 250);
   const foe = target.hp > 0 ? target : nearest(p) || target;
   const a = angle(p, foe);
@@ -1191,7 +1191,7 @@ function basicVolley(k, target, s, up) {
   function fire(j, rear = false) {
     if (!p.moves.basic) return;
     let dir = rear
-      ? a + Math.PI
+      ? shotAngle(a + Math.PI, j, n, k === 1 ? 0.2 : 0.45)
       : k === 2
         ? a + (runRandom() - 0.5) * 0.16
         : shotAngle(a, j, n, k === 1 ? 0.2 : 0.45);
@@ -1201,8 +1201,7 @@ function basicVolley(k, target, s, up) {
       if (!up) shot.returnAt = 0.67;
       shot.len = 2.2 * s.duration;
     } else shot.len = k === 1 ? 1.6 : 0.9;
-    if (hasPath('basic', 'guide')) shot.target = foe;
-    if (hasPath('basic', 'split')) shot.split = true;
+    if (shot.seeking && !rear) shot.target = foe;
     if (up) {
       shot.ultimate = true;
       shot.turn = j % 2 ? 1 : -1;
@@ -1212,9 +1211,12 @@ function basicVolley(k, target, s, up) {
       }
     }
   }
-  if (hasPath('basic', 'rear')) fire(0, true);
+  if (up && k === 1 && hasPath('basic', 'rear')) fire(0, true);
   if (up && k === 1) return igniteJet(a, foe, s);
-  multiple(n, k === 2 ? 0.08 : 0, (i) => fire(i));
+  multiple(n, k === 2 ? 0.08 : 0, (i) => {
+    fire(i);
+    if (hasPath('basic', 'rear')) fire(i, true);
+  });
   burst(p.x + 17 * Math.cos(a), p.y + 17 * Math.sin(a), k, 6, 3);
 }
 // Os pulsos externos saem depois do centro. A origem e a mira ficam no
@@ -1224,12 +1226,12 @@ function dragonBreath(target) {
     rage = p.evolved.dragon,
     aim = angle(p, target),
     origin = { x: p.x, y: p.y - 6 },
-    width = shotScale * (hasPath('dragon', 'wide') ? 1.5 : 1),
+    width = shotScale,
     beat = 0.16;
   sfx('blast', 300);
   p.dragon = s.cooldown;
   function puff(dir) {
-    const shot = attackShot(origin, dir + (runRandom() - 0.5) * 0.16, 3, s, 3 * width);
+    const shot = attackShot(origin, dir + (runRandom() - 0.5) * 0.16, 3, s, 3 * width, 3, 'dragon');
     const speed = 1.1 - runRandom() * (rage ? 0.5 : 0.55);
     shot.vx *= speed;
     shot.vy *= speed;
@@ -1239,12 +1241,16 @@ function dragonBreath(target) {
   function fan(dir, count) {
     for (let i = 0; i < count; i++) {
       const offset = i - (count - 1) / 2;
-      const fire = () => puff(dir + offset * (rage ? 0.18 : 0.2));
+      const fire = () => {
+        const heading = dir + offset * (rage ? 0.18 : 0.2);
+        if (hasPath('dragon', 'rear')) puff(heading + Math.PI);
+        puff(heading);
+      };
       if (offset) later(Math.abs(offset) * (rage ? 0.03 : 0.04), fire);
       else fire();
     }
   }
-  if (hasPath('dragon', 'rear')) puff(aim + Math.PI);
+
   if (!rage) return fan(aim, s.amount);
   multiple(s.amount, beat, (i) => {
     const side = i === s.amount - 1 ? 0 : i % 2 ? 1 : -1;
@@ -1265,7 +1271,7 @@ function tickDragonRoar() {
   for (const e of en) {
     if (e.hp <= 0 || hit.has(e.uid) || dist(p, e) > ring.r + e.r) continue;
     hit.add(e.uid);
-    damage(e, power, 3);
+    pathHit('dragon', e, power, 3);
     knockBack(e, angle(p, e), 220);
     attackStatus(e, stats, power);
   }
@@ -1283,6 +1289,7 @@ function auto(target, dt) {
     p.cd = s.cooldown;
     attack(p, angle(p, target), p.cd, () => basicVolley(k, target, s, up));
   }
+  tickPatches();
   runTechniques(target);
   updateFire(dt);
   extraAttacks(dt, target);
@@ -1293,29 +1300,33 @@ function auto(target, dt) {
     if (opening() === 'ball' && !p.cast) attack(p, angle(p, target), s.cooldown, () => {});
     sfx('kick', 200);
     p.ball = s.cooldown;
-    multiple(s.amount, 0.12, () => {
-      if (!p.moves.ball) return;
-      const choices = nearby(Infinity, p, 170 * shotScale);
-      const foe = choices[Math.floor(runRandom() * choices.length)] || nearest(p);
-      if (!foe) return;
-      const dir = angle(p, foe);
-      shoot(p, dir, k, s.damage, Math.max(0, dist(p, foe) - 12) / 0.45, 10, 1, 0.45);
-      const b = shots.at(-1);
-      b.radius = (20 * shotScale * s.area) / areaScale();
-      b.scatter = p.evolved.ball;
-      b.knockback = s.knockback;
-    });
+    const toss = (power) =>
+      multiple(s.amount, 0.12, () => {
+        if (!p.moves.ball) return;
+        const choices = nearby(Infinity, p, 170 * shotScale);
+        const foe = choices[Math.floor(runRandom() * choices.length)] || nearest(p);
+        if (!foe) return;
+        const dir = angle(p, foe);
+        shoot(p, dir, k, power, Math.max(0, dist(p, foe) - 12) / 0.45, 10, 1, 0.45);
+        const b = shots.at(-1);
+        b.radius = (20 * shotScale * s.area) / areaScale();
+        b.scatter = p.evolved.ball;
+        b.knockback = s.knockback;
+        b.ballStats = s;
+      });
+    toss(s.damage);
+    echoCast('ball', () => toss(s.damage * 0.5));
   }
   if (m.trail && p.moving && (!p.lastTrail || dist(p, p.lastTrail) >= 11 * shotScale)) {
     const s = attackStats('trail');
     p.lastTrail = { x: p.x, y: p.y };
     zones.push({
       ...p.lastTrail,
-      life: s.duration + (hasPath('trail', 'stay') ? 2 : 0),
+      life: s.duration,
       k,
       cd: 0,
       s,
-      r: 9 * shotScale * s.area * (hasPath('trail', 'wide') ? 1.55 : 1),
+      r: 9 * shotScale * s.area,
     });
   }
   for (const z of zones) {
@@ -1327,7 +1338,7 @@ function auto(target, dt) {
     hitProps(z.x, z.y, z.r);
     for (const e of en)
       if (e.hp > 0 && dist(e, z) < e.r + z.r && !(e.hot > clock)) {
-        damage(e, z.s.damage, z.k);
+        pathHit('trail', e, z.s.damage, z.k, z.k, false, z, z);
         attackStatus(e, z.s, z.s.damage);
         e.hot = clock + 0.39;
       }
@@ -1338,7 +1349,10 @@ function auto(target, dt) {
 function orbitHits(k) {
   if (!p.orbitState || clock >= p.orbitState.until) {
     const s = attackStats('orbit');
-    p.orbitState = { ...s, until: clock + s.cooldown, active: clock + s.duration };
+    const state = (p.orbitState = { ...s, until: clock + s.cooldown, active: clock + s.duration });
+    echoCast('orbit', () => {
+      state.echoEnd = clock + s.duration;
+    });
   }
   const s = p.orbitState;
   const radius = orbitRadius();
@@ -1347,7 +1361,7 @@ function orbitHits(k) {
     for (const e of en)
       if (e.hp > 0 && dist(e, p) < radius + e.r && !(e.lastOrb > clock)) {
         e.lastOrb = clock + s.cooldown;
-        damage(e, s.damage, k);
+        pathHit('orbit', e, s.damage, k, k, false, p, s);
         knockBack(e, angle(p, e), s.knockback);
         attackStatus(e, s, s.damage);
       }
@@ -1355,39 +1369,52 @@ function orbitHits(k) {
   }
   for (let j = 0; j < orbCount(); j++) {
     const a = orbAngle(j),
+      radius = orbitRadius(j),
+      copy = j >= s.amount && !outerOrb(j),
       pos = { x: p.x + radius * Math.cos(a), y: p.y + radius * Math.sin(a) };
+    const d = copy ? s.damage * 0.5 : s.damage;
+    if (hasPath('orbit', 'trail')) pathPatch('orbit', pos, d, k, k, s);
     hitProps(pos.x, pos.y, 11 * s.area);
+    const timer = j >= s.amount ? 'lastOrbCopy' : 'lastOrb';
     for (let e of en)
-      if (e.hp > 0 && dist(e, pos) < e.r + 11 * s.area && !(e.lastOrb > clock)) {
-        e.lastOrb = clock + 0.45;
-        damage(e, s.damage, k);
+      if (e.hp > 0 && dist(e, pos) < e.r + 11 * s.area && !(e[timer] > clock)) {
+        e[timer] = clock + 0.45;
+        pathHit('orbit', e, d, k, k, false, pos, s);
         knockBack(e, angle(p, e), s.knockback);
-        attackStatus(e, s, s.damage);
+        attackStatus(e, s, d);
       }
   }
 }
 function orbCount() {
   const s = p.orbitState;
-  return !s ? 0 : starter % 3 === 2 ? Math.max(2, s.amount) : s.active > clock ? s.amount : 0;
+  if (!s) return 0;
+  if (starter % 3 === 2) return Math.max(2, s.amount);
+  if (s.active <= clock) return 0;
+  return s.amount * (1 + Number(hasPath('orbit', 'twin')) + Number(s.echoEnd > clock));
+}
+function outerOrb(j) {
+  return j >= p.orbitState?.amount && j < p.orbitState.amount * 2 && hasPath('orbit', 'twin');
 }
 function orbAngle(j) {
+  const n = starter % 3 === 2 ? orbCount() : p.orbitState.amount;
+  const speed = p.orbitState.speed || 3.4;
   return (
-    clock * (p.orbitState?.speed || 3.4) * (hasPath('orbit', 'spin') ? 1.4 : 1) +
-    (j * TAU) / Math.max(1, orbCount())
+    clock * speed * (outerOrb(j) ? -0.8 : 1) +
+    (j * TAU) / Math.max(1, n) +
+    (j >= n && !outerOrb(j) ? Math.PI / n : 0)
   );
 }
-function orbitRadius() {
-  return (
-    57 * (p.orbitState?.area || 1) +
-    (hasPath('orbit', 'reach') ? 21 : 0) +
-    (p.evolved.orbit ? 26 + 25 * Math.sin(clock * 3) : 0)
-  );
+function orbitRadius(j = 0) {
+  const r = 57 * (p.orbitState?.area || 1) + (p.evolved.orbit ? 26 + 25 * Math.sin(clock * 3) : 0);
+  return r * (outerOrb(j) ? 1.65 : 1);
 }
+
 function coldWave(rank, offset, enhanced) {
   const s = attackStats('ice', rank);
-  const n = s.amount + (hasPath('ice', 'burst') ? 8 : 0);
+  const n = s.amount * (hasPath('ice', 'rear') ? 2 : 1);
   for (let i = 0; i < n; i++) {
-    const b = attackShot(p, shotAngle(offset, i, n, 0.32), 2, { ...s, speed: s.speed || 180 }, 5, 9);
+    const dir = shotAngle(offset + (i >= s.amount ? Math.PI : 0), i % s.amount, s.amount, 0.32);
+    const b = attackShot(p, dir, 2, { ...s, speed: s.speed || 180 }, 5, 9, 'ice');
     b.freeze = enhanced ? 2 : 1;
     b.len = s.duration;
   }

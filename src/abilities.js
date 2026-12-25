@@ -100,7 +100,15 @@ function paintDash(g) {
     let a = (TAU * i) / 26,
       b = r * (0.86 + 0.12 * Math.sin(i * 7)),
       s = (25 + 18 * seed(i, 25)) * (1 - u * 0.65);
-    stamp(g, 'flame', 1, x + b * Math.cos(a), y + b * Math.sin(a) - 18 * u, s, 0.24 * Math.sin(i + clock * 19));
+    stamp(
+      g,
+      'flame',
+      1,
+      x + b * Math.cos(a),
+      y + b * Math.sin(a) - 18 * u,
+      s,
+      0.24 * Math.sin(i + clock * 19),
+    );
   }
   g.globalAlpha = 1;
 }
@@ -111,41 +119,50 @@ function extraAttacks(dt, target) {
     const s = attackStats('bolt');
     sfx('discharge', 250);
     p.bolt = clock + s.cooldown;
-    let start = p,
-      end = target,
-      hit = new Set();
-    for (let i = 0; i < s.amount + (hasPath('bolt', 'jump') ? 3 : 0) && end; i++) {
-      links.push({ x: start.x, y: start.y, bx: end.x, by: end.y, t: clock });
-      hit.add(end);
-      const d = s.damage * 0.85 ** i;
-      sliceProps(start.x, start.y, end.x, end.y, 6);
-      damage(end, d, 6, false, false, 8);
-      attackStatus(end, s, d);
-      burst(end.x, end.y, 6, 13, 5);
-      start = end;
-      end = null;
-      if (p.evolved.bolt) explode(start.x, start.y, 39, s.damage * 0.35, 6, 8);
-      let best = (p.evolved.bolt ? 254 : 90 * shotScale) * (hasPath('bolt', 'reach') ? 1.45 : 1);
-      for (let e of en) {
-        let d = dist(start, e);
-        if (!hit.has(e) && e.hp > 0 && d < best) {
-          best = d;
-          end = e;
+    const discharge = (target, power) => {
+      if (!target || target.hp <= 0) return;
+      let start = p,
+        end = target,
+        hit = new Set();
+      for (let i = 0; i < s.amount && end; i++) {
+        links.push({ x: start.x, y: start.y, bx: end.x, by: end.y, t: clock });
+        hit.add(end);
+        const d = power * 0.85 ** i;
+        sliceProps(start.x, start.y, end.x, end.y, 6);
+        if (hasPath('bolt', 'trail')) pathPatch('bolt', end, d, 6, 8, s);
+        pathHit('bolt', end, d, 6, 8, false, start, s);
+        attackStatus(end, s, d);
+        burst(end.x, end.y, 6, 13, 5);
+        start = end;
+        end = null;
+        if (p.evolved.bolt) explode(start.x, start.y, 39, power * 0.35, 6, 8);
+        let best = p.evolved.bolt ? 254 : 90 * shotScale;
+        for (let e of en) {
+          let d = dist(start, e);
+          if (!hit.has(e) && e.hp > 0 && d < best) {
+            best = d;
+            end = e;
+          }
         }
       }
-    }
+    };
+    discharge(target, s.damage);
+    echoCast('bolt', () => discharge(nearest(p), s.damage * 0.5));
   }
   if (m.wisp && clock >= p.wisp) {
     const s = attackStats('wisp');
     p.wisp = clock + s.cooldown;
-    wisps.push({
-      x: p.x,
-      y: p.y,
-      bonfire: !!p.evolved.wisp,
-      until: clock + s.duration + (hasPath('wisp', 'stay') ? 2 : 0),
-      cd: clock + 0.25,
-      s,
-    });
+    const place = (s) =>
+      wisps.push({
+        x: p.x,
+        y: p.y,
+        bonfire: !!p.evolved.wisp,
+        until: clock + s.duration,
+        cd: clock + 0.25,
+        s,
+      });
+    place(s);
+    echoCast('wisp', () => place({ ...s, damage: s.damage * 0.5 }));
   }
   wisps = wisps.filter((w) => w.until > clock);
   for (const w of wisps) if (clock >= w.cd) fireWisp(w);

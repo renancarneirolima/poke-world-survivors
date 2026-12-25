@@ -189,7 +189,14 @@ function art(name, type = 0) {
   a.forEach((row, y) =>
     [...row].forEach((v, x) => {
       if (v !== ' ')
-        rect(g, x + Math.floor((16 - w) / 2), y + Math.floor((16 - a.length) / 2), 1, 1, p[v.charCodeAt(0) - 97]);
+        rect(
+          g,
+          x + Math.floor((16 - w) / 2),
+          y + Math.floor((16 - a.length) / 2),
+          1,
+          1,
+          p[v.charCodeAt(0) - 97],
+        );
     }),
   );
   stamps[id] = c;
@@ -388,7 +395,8 @@ function paintBullet(g, b) {
   }
   let speed = b.arc ? 0.29 : 1;
   if (b.ultimate && k === 2) {
-    for (let j = 1; j < 6; j++) stamp(g, 'orb', 2, x - Math.cos(a) * j * 9, y - Math.sin(a) * j * 9, 24 - j * 2);
+    for (let j = 1; j < 6; j++)
+      stamp(g, 'orb', 2, x - Math.cos(a) * j * 9, y - Math.sin(a) * j * 9, 24 - j * 2);
   }
   for (let i = 8; i > 0; i--) {
     let s = Math.ceil(r * (1 - i / 10)),
@@ -429,19 +437,20 @@ function paintOrbit(g) {
   if (!p.moves.orbit) return;
   let k = starter % 3;
   for (let j = 0; j < orbCount(); j++) {
-    let a = orbAngle(j);
+    let a = orbAngle(j),
+      radius = orbitRadius(j);
     for (let h = 13; h >= 1; h--) {
-      let d = a - h * 0.074,
+      let d = a - h * 0.074 * (outerOrb(j) ? -1 : 1),
         q = 7 * (1 - h / 16),
-        x = p.x + orbitRadius() * Math.cos(d),
-        y = p.y + orbitRadius() * Math.sin(d);
+        x = p.x + radius * Math.cos(d),
+        y = p.y + radius * Math.sin(d);
       g.globalAlpha = 1 - h * 0.056;
       rect(g, x - q / 2, y - q / 2, q, q, tones[k][h > 10 ? 0 : h > 6 ? 1 : h > 3 ? 2 : 3]);
       if (h % 2) rect(g, x + Math.sin(h * j + clock * 13) * 6, y + 3, 2, 2, tones[k][1]);
     }
     g.globalAlpha = 1;
-    let x = p.x + orbitRadius() * Math.cos(a),
-      y = p.y + orbitRadius() * Math.sin(a);
+    let x = p.x + radius * Math.cos(a),
+      y = p.y + radius * Math.sin(a);
     glow(g, x, y, 22, k, 0.65);
     stamp(
       g,

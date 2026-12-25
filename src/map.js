@@ -319,7 +319,7 @@ function openMap() {
     '<canvas id="atlasView" width="580" height="396" aria-label="Mapa da região. Toque para marcar um destino"></canvas>' +
       '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b><b>Farol</b><span>' +
       icon('gem', 2) +
-      ' Grupo de XP</span></div><small>Gota · fonte　 Baú · emboscada　 ! · missão</small>' +
+      ' Grupo de XP</span></div><small>Altar · bônus　 Gota · cura<br>Baú · emboscada　 ! · missão</small>' +
       '<div id="mapTip" role="status"></div><button id="erasePin">Limpar marca</button> <button class="go" onclick="resume()">Voltar</button>',
     'map-panel',
   );

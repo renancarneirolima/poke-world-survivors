@@ -73,7 +73,8 @@ function tickEquipment(dt) {
 function walkSpeed() {
   const speed = baseWalk + p.pace + 5.5 * (p.scarf || 0) + passiveStat('speed');
   const tempo = (p.guardUntil > clock ? 1.15 : 1) * (p.thrashUntil > clock || p.dizzyUntil > clock ? 0.6 : 1);
-  return unitScale * (speed + (p.buffs?.[9] > clock ? 30 : 0)) * tempo * (p.gallopUntil > clock ? 1.25 : 1);
+  return unitScale * (speed + (p.buffs?.[9] > clock ? 30 : 0)) * tempo * (p.gallopUntil > clock ? 1.25 : 1)
+    * (p.rocketUntil > clock ? 1.15 : 1);
 }
 function afterDefense(d) {
   const defense = (p.armor || 0) + (p.vest || 0) + passiveStat('armor');
@@ -115,6 +116,7 @@ function canReplace(key) {
   return gear.includes(key) ? held().length >= 6 : Object.keys(p.moves).length >= 6;
 }
 function endMove(key) {
+  extraMoves[key]?.onForget?.();
   if (p.legendShield?.key === key) p.legendShield = null;
   if (key === 'dex_fieryDance') p.danceMightUntil = 0;
   if (key === 'dex_chargeBeam') p.chargeMightUntil = 0;

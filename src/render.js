@@ -388,7 +388,7 @@ function playfield(g) {
     if (e.flash > 0.055 || (me && p.inv > 0.01 && p.inv < 0.8 && Math.sin(clock * 37) < 0))
       g.globalAlpha = 0.55;
     if (e.legend?.opens > clock) g.globalAlpha = 0.58;
-    draw(g, e.id, e.x, e.y - Math.max(e.lift || 0, e.flyLift || 0), s, e);
+    if (!me || !p.flight?.dig) draw(g, e.id, e.x, e.y - Math.max(e.lift || 0, e.flyLift || 0), s, e);
     g.globalAlpha = 1;
     if (e.ward > 0 && e.wardUntil > clock) paintWard(g, e, center, w, h);
     if (me) {

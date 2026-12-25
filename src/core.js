@@ -254,6 +254,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       for (const type of types) d *= climateFactor(type);
       d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker));
     }
+    if (p.pumpHits && d > 0) p.pumpHits = 0;
     const recent = (p.recentHits ??= []);
     recent.push({
       at: clock,

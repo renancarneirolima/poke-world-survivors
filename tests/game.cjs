@@ -48,6 +48,7 @@ files.push(
   'climate-moves',
   'pulses',
   'catalog',
+  'catalog-ultra',
   'catalog-legends',
   'catalog-events',
   'catalog-family',

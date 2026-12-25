@@ -34,6 +34,8 @@ Execute `node tests/pacing.cjs --teclado` para conferir o percurso de Charmander
 
 Use `node tests/pacing.cjs --rotas` para comparar os três iniciais de Kanto em exploração, defesa e fuga no Normal e no Pesadelo. Execute `node tests/features.cjs` para testar o treino, o diário, as fusões, o replay, a mira de 80 disparos, o recuo da água e a fuga de Voltorb no navegador. Para testar a interface horizontal e os controles com dois dedos em quatro tamanhos de tela, rode `node tests/landscape.cjs`. A medição de separação com 300 selvagens usa apenas Node.js e roda com `node tests/horde.cjs`.
 
+Para [medir o minimapa](MAPA-E-ITENS.md#desempenho-do-minimapa), rode `node tests/radar.cjs` após gerar o HTML. O teste usa o mesmo navegador dos demais e registra o tempo por quadro e a quantidade de consultas ao terreno em duas resoluções. Para testar outra versão, defina `GAME` com o caminho do HTML correspondente.
+
 ## Histórico
 
 A tag `beta-inicial` marca a primeira versão registrada neste repositório. Para comparar o código atual com essa versão, execute `git diff beta-inicial HEAD -- src build.cjs`.

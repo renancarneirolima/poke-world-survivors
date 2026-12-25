@@ -55,6 +55,19 @@ A partir dos 22 s, o jogo tenta posicionar uma [fonte ou arca](src/events.js) pr
 
 As [missões de campo](src/missions.js) começam a partir de 03:15 e até antes de 13:30. Não são abertas nos 25 s anteriores nem nos 45 s seguintes à chegada de um chefe. Duram até 72 s e terminam pelo menos seis segundos antes do próximo chefe. Colete três fragmentos, proteja o ninho por nove segundos ou acompanhe Cubchoo ao abrigo. Concluir dá uma única recompensa.
 
+## Desempenho do minimapa
+
+O [minimapa](src/map.js) e o mapa pausado guardam desenhos separados do terreno. A cada passo, o jogo desloca a imagem e calcula apenas as faixas que ficaram visíveis. No minimapa de 102 px, avançar uma coluna custa 35 consultas. Ficar parado não exige nenhuma. Mudar a semente, a escala ou o tamanho da vista reconstrói a imagem. Os marcadores continuam a acompanhar a partida a cada quadro. Os pontos vermelhos são desenhados juntos, com as estrelas de chefes e elites por cima.
+
+O [teste de desenho](tests/radar.cjs) compara o HTML de `d9d3692` com a versão otimizada. Na semente 1928, a câmera segue uma diagonal a 136 unidades internas por segundo em uma cena com 90 selvagens e 90 cristais. Depois de 30 quadros de aquecimento, o teste calcula a mediana das médias de seis blocos de 60 quadros. A tabela traz a mediana de três execuções por versão no Edge.
+
+| Tela | Minimapa antes | Minimapa depois | Desenho total antes | Desenho total depois |
+| --- | ---: | ---: | ---: | ---: |
+| Celular horizontal simulado, 844 × 390 | 3,485 ms | 1,076 ms | 5,873 ms | 3,083 ms |
+| Computador, 1440 × 810 | 3,208 ms | 0,788 ms | 5,567 ms | 2,663 ms |
+
+Nos 360 quadros, as consultas ao terreno caíram de 416.160 para 805. A contagem é feita em uma passagem separada. As medições incluem as chamadas de desenho do Canvas no navegador. O custo da simulação de combate, a apresentação pela GPU e o desempenho em um celular físico ficam fora desse teste.
+
 ## Quem aparece
 
 Os tempos e taxas seguem os [estágios de ondas](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/waves.ts). A taxa é a quantidade de novos selvagens por segundo antes de modificadores. Eventos, faróis e chefes têm geração própria. Assim que aparecem, os selvagens dos cercos ocupam vagas da horda. Os enxames só entram nessa contagem no modo sem fim.

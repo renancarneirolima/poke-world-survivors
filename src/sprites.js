@@ -37,7 +37,13 @@ function motion(id) {
 }
 const good = (b) => b && (!('complete' in b) || (b.complete && b.naturalWidth > 0));
 function loadClip(c) {
-  if (c && !c.b) c.b = imgOf(c.src);
+  if (c && !c.b) {
+    if (c.blob) {
+      const url = URL.createObjectURL(c.blob);
+      c.b = imgOf(url);
+      c.b.onload = c.b.onerror = () => URL.revokeObjectURL(url);
+    } else c.b = imgOf(c.src);
+  }
   return c?.b;
 }
 function measure(m) {
@@ -76,7 +82,8 @@ function preload(id) {
   for (let c of [m.idle, m.walk, m.attack, m.melee, m.hurt, m.clips.Strike, m.clips.Charge, m.clips.Swing])
     loadClip(c);
   let rec = library[id];
-  if (rec?.portrait.Normal && m.portraits && !m.portraits.Normal) m.portraits.Normal = imgOf(rec.portrait.Normal);
+  if (rec?.portrait.Normal && m.portraits && !m.portraits.Normal)
+    m.portraits.Normal = imgOf(rec.portrait.Normal);
 }
 function dir(a) {
   // PMDCollab lines are S, SE, E, NE, N, NW, W, SW. Canvas Y increases downward.
@@ -106,7 +113,13 @@ function frontSize(c) {
         bottom = Math.max(bottom, y + 1);
         pixels++;
       }
-    return { pixels, width: right - left, height: bottom - top, x: (left + right - c.w) / 2, y: bottom - c.h / 2 };
+    return {
+      pixels,
+      width: right - left,
+      height: bottom - top,
+      x: (left + right - c.w) / 2,
+      y: bottom - c.h / 2,
+    };
   });
   const avg = (key) => frames.reduce((sum, f) => sum + f[key], 0) / frames.length;
   const max = (key) => Math.max(1, ...frames.map((f) => f[key]));
@@ -199,7 +212,8 @@ function showDemo() {
   g.clearRect(0, 0, c.width, c.height);
   let u = wall - demoTime,
     ratio =
-      (u % (clip.total / 60 + (['Walk', 'Idle', 'Sleep'].includes(demoAction) ? 0 : 0.33))) / (clip.total / 60);
+      (u % (clip.total / 60 + (['Walk', 'Idle', 'Sleep'].includes(demoAction) ? 0 : 0.33))) /
+      (clip.total / 60);
   let ang = (demoDir * Math.PI) / 4 + Math.PI / 2;
   oval(g, 136, 118, 39, 7, '#141b37');
   draw(g, id, 136, 78, 77, { angle: ang, cast: { angle: ang, clip, len: 1, age: Math.min(ratio, 0.999) } });

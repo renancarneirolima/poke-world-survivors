@@ -1,6 +1,19 @@
 let loaded = '';
 const allowed = { has: (n) => !!library[n] };
 const wanted = /^(?:.*\/)?(\d{4})\/(AnimData\.xml|[a-z0-9_-]+-Anim\.png)$/i;
+const importActions = [
+  'idle',
+  'walk',
+  'shoot',
+  'attack',
+  'special',
+  'strike',
+  'hurt',
+  'swing',
+  'charge',
+  'sleep',
+  'hop',
+];
 function valid(path) {
   let m = path.match(wanted);
   return m && allowed.has(+m[1]) && !/\/\d{4}\/\d{4}\//.test('/' + path);
@@ -58,10 +71,24 @@ async function install(data, persist = true) {
           w = +val('FrameWidth'),
           h = +val('FrameHeight');
         if (!blob || !w || !h) return;
-        let b = await createImageBitmap(blob),
-          n = b.width / w,
-          rows = b.height / h;
-        if (!Number.isInteger(n) || !Number.isInteger(rows) || n > 100 || rows > 16) return;
+        // Metadados bastam para montar a animação. Só o personagem em uso decodifica o PNG.
+        if (blob.size < 33 || blob.size > 4000000 || w < 1 || h < 1) return;
+        const head = new DataView(await blob.slice(0, 24).arrayBuffer());
+        if (head.getUint32(0) !== 0x89504e47 || head.getUint32(12) !== 0x49484452) return;
+        const width = head.getUint32(16),
+          height = head.getUint32(20),
+          n = width / w,
+          rows = height / h;
+        if (
+          !Number.isInteger(n) ||
+          !Number.isInteger(rows) ||
+          !n ||
+          !rows ||
+          n > 100 ||
+          rows > 16 ||
+          width * height > 16000000
+        )
+          return;
         let a = [...doc.querySelectorAll('Anim')].find(
           (x) => x.querySelector('Name')?.textContent.trim().toLowerCase() === name,
         );
@@ -71,7 +98,8 @@ async function install(data, persist = true) {
           hit = Math.max(0, Math.min(n - 1, +(val('HitFrame') || val('RushFrame') || Math.floor(n / 2))));
         used.set(key, blob);
         return (clips[name] = {
-          b,
+          blob,
+          d: Array.from({ length: n }, (_, i) => Math.max(1, d[i] || 7)),
           w,
           h,
           rows,
@@ -81,19 +109,7 @@ async function install(data, persist = true) {
         });
       }
       try {
-        for (let name of [
-          'idle',
-          'walk',
-          'shoot',
-          'attack',
-          'special',
-          'strike',
-          'hurt',
-          'swing',
-          'charge',
-          'sleep',
-        ])
-          await read(name);
+        for (const name of importActions) await read(name);
         let idle = clips.idle || clips.walk,
           attack = clips.shoot || clips.attack || clips.special || clips.strike || clips.swing;
         if (!idle) continue;
@@ -105,6 +121,9 @@ async function install(data, persist = true) {
             ...prior.clips,
             Walk: clips.walk || idle,
             Idle: idle,
+            Swing: clips.swing || prior.clips.Swing,
+            Hop: clips.hop || prior.clips.Hop,
+            Charge: clips.charge || prior.clips.Charge,
             Strike: clips.strike || prior.clips.Strike,
             Attack: clips.attack || prior.melee,
             Shoot: attack || prior.attack,
@@ -120,6 +139,7 @@ async function install(data, persist = true) {
         };
         used.set(path, file);
         count++;
+        if (count % 40 === 0) status('Formas carregadas · ' + count);
         if (clips.walk && attack) full++;
       } catch {}
     }
@@ -169,7 +189,7 @@ async function ingest(input) {
 files.onchange = () => ingest(files);
 zip.onchange = () => ingest(zip);
 
-// Read the directory first, then decompress the selected sprite sets in bounded batches.
+// Resolva os nomes alternativos no XML antes de escolher quais PNGs extrair.
 async function readArchive(file, add) {
   const slice = async (a, n) => new Uint8Array(await file.slice(a, a + n).arrayBuffer());
   const tail = await slice(Math.max(0, file.size - 65557), 65557);
@@ -190,7 +210,7 @@ async function readArchive(file, add) {
   if (len > 100000000 || len + start > file.size) throw Error('Índice do ZIP');
   const directory = await slice(start, len),
     decode = new TextDecoder(),
-    jobs = [];
+    jobs = new Map();
   let sum = 0;
   for (let j = 0; j + 46 <= directory.length && long(directory, j) === 0x02014b50;) {
     const n = word(directory, j + 28),
@@ -199,22 +219,47 @@ async function readArchive(file, add) {
       z = long(directory, j + 20),
       method = word(directory, j + 10),
       offset = long(directory, j + 42);
-    if (valid(name) && size < 4000000 && z < 4000000 && (method === 8 || method === 0) && sum + size < 115000000) {
-      sum += size;
-      jobs.push({ name, size, z, method, offset });
+    if (valid(name) && size < 4000000 && z < 4000000 && (method === 8 || method === 0)) {
+      jobs.set(name.toLowerCase().split('/').slice(-2).join('/'), { name, size, z, method, offset });
     }
     j += 46 + n + word(directory, j + 30) + word(directory, j + 32);
   }
-  for (let k = 0; k < jobs.length; k += 20) {
-    await Promise.all(
-      jobs.slice(k, k + 20).map(async ({ name, size, z, method, offset }) => {
-        let local = await slice(offset, 30);
-        if (long(local, 0) !== 0x04034b50) return;
-        const buf = await slice(offset + 30 + word(local, 26) + word(local, 28), z);
-        const image = method === 0 ? buf : fflate.inflateSync(buf, { out: new Uint8Array(size) });
-        add(name, new Blob([image]));
-      }),
-    );
-    if (k % 300 === 0) status('Lendo sprites · ' + Math.round((100 * k) / jobs.length) + '%');
+  const required = new Set();
+  async function extract({ name, size, z, method, offset }) {
+    sum += size;
+    if (sum > 240000000) throw Error('Conjunto de animações grande demais');
+    const local = await slice(offset, 30);
+    if (long(local, 0) !== 0x04034b50) throw Error('Entrada inválida');
+    const buf = await slice(offset + 30 + word(local, 26) + word(local, 28), z);
+    const data = method === 0 ? buf : fflate.inflateSync(buf, { out: new Uint8Array(size) });
+    const file = new Blob([data], { type: name.toLowerCase().endsWith('.png') ? 'image/png' : 'text/xml' });
+    add(name, file);
+    return file;
   }
+  async function batch(list, fn, message) {
+    for (let k = 0; k < list.length; k += 20) {
+      await Promise.all(list.slice(k, k + 20).map(fn));
+      if (!(k % 200)) status(message + ' · ' + Math.round((100 * k) / list.length) + '%');
+    }
+  }
+  const xml = [...jobs.keys()].filter((k) => k.endsWith('animdata.xml'));
+  await batch(
+    xml,
+    async (path) => {
+      const file = await extract(jobs.get(path));
+      const doc = new DOMParser().parseFromString(await file.text(), 'text/xml');
+      const refs = new Map();
+      for (const a of doc.querySelectorAll('Anim')) {
+        const get = (k) => a.querySelector(k)?.textContent.trim().toLowerCase();
+        refs.set(get('Name'), get('CopyOf'));
+      }
+      for (let action of importActions) {
+        for (let i = 0; i < 5 && refs.get(action); i++) action = refs.get(action);
+        const job = jobs.get(path.slice(0, -12) + action + '-anim.png');
+        if (job) required.add(job);
+      }
+    },
+    'Lendo conjuntos',
+  );
+  await batch([...required], extract, 'Lendo animações');
 }

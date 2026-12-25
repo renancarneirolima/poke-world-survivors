@@ -1,5 +1,5 @@
 // Cada par corresponde às alternativas da curva numérica nos níveis 4 e 7.
-// A evolução troca a curva, mas o espaço do golpe mantém os efeitos escolhidos.
+// A evolução substitui as duas escolhas. Só a maior drenagem acompanha o novo golpe.
 const pathEffects = {
   guide: ['Mira guiada', 'O disparo faz curvas para perseguir os alvos próximos.'],
   trail: ['Rastro', 'Deixa no chão o elemento do golpe por 1,4 s. Cada pulso causa 30% do dano.'],
@@ -148,6 +148,7 @@ function statPreview(key, s, up) {
   return row;
 }
 function cardChange(card, path) {
+  if (card.key === 'fusion') return fusionUpgradeText(card);
   const key = card.key;
   const before = statPreview(key, attackStats(key), p.evolved[key]);
   const after = statPreview(key, projectedStats(card, path), card.evolve || p.evolved[key]);
@@ -248,11 +249,31 @@ function splitOnHit(b, e) {
   }
 }
 
+function moveDrain(key) {
+  if (key === 'fusion') return p.fusion?.drain || 0;
+  const intrinsic = p.evolved?.[key] ? { drum: 0.35, roost: 0.5 }[key] || 0 : 0;
+  return Math.max(intrinsic, p.inherited?.[key] || 0, hasPath(key, 'drain') ? 0.2 : 0);
+}
+// Cada golpe repõe separadamente até 10% dos PV máximos por segundo.
+function healFromHit(key, amount, share) {
+  if (!(share > 0 && amount > 0)) return;
+  const cap = p.max * 0.1;
+  const all = (p.siphons ??= {});
+  const budget = (all[key] ??= { at: clock, left: cap });
+  const available = Math.min(cap, budget.left + (clock - budget.at) * cap);
+  const value = Math.min(available, amount * share);
+  budget.at = clock;
+  budget.left = available - value;
+  if (value > 0) heal(value);
+}
+
 // Efeitos secundários infligem dano diretamente. Não voltam a acionar a especialização.
 function pathHit(key, e, d, k, tag = k, crit = false, center = p, cast = null) {
   if (!e || e.hp <= 0) return;
-  const mods = p.mods?.[key];
-  if (!mods?.length) return damage(e, d, k, crit, false, tag);
+  const mods = p.mods?.[key] || [];
+  const share =
+    key === 'fusion' ? moveDrain(key) : Math.max(p.inherited?.[key] || 0, mods.includes('drain') ? 0.2 : 0);
+  if (!mods.length && !share) return damage(e, d, k, crit, false, tag);
   const tough = e.big || e.elite || e.alpha || e.legend;
   if (tough && mods.includes('hunter')) d *= 1.5;
   if (
@@ -263,15 +284,7 @@ function pathHit(key, e, d, k, tag = k, crit = false, center = p, cast = null) {
   const before = e.hp;
   damage(e, d, k, crit, false, tag);
   if (e.hp >= before) return;
-  if (mods.includes('drain') && p.hp < p.max) {
-    const cap = p.max * 0.1;
-    const budget = (p.siphon ??= { at: clock, left: cap });
-    const available = Math.min(cap, budget.left + (clock - budget.at) * cap);
-    const amount = Math.min(available, (before - Math.max(0, e.hp)) * 0.2);
-    budget.at = clock;
-    budget.left = available - amount;
-    if (amount > 0) heal(amount);
-  }
+  healFromHit(key, before - Math.max(0, e.hp), share);
   if (!tough && e.hp > 0 && e.hp <= e.max * 0.12 && mods.includes('execute'))
     damage(e, Math.ceil(e.hp), k, true, false, null);
   if (e.hp <= 0 && mods.includes('burst')) {

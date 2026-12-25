@@ -1081,6 +1081,7 @@ const moveTuning = {
 // é convertida para a escala do mundo da beta somente no lançamento.
 const shotScale = unitScale;
 function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], preview) {
+  if (key === 'fusion') return fusionStatsFor(rank);
   const id = moveVariant(key);
   const row = moveTuning[(up ? 'super' : '') + id];
   if (!row) throw Error('Golpe sem parâmetros: ' + id);
@@ -1105,12 +1106,14 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
   stats.damage = Math.max(0, stats.damage) * moveAffinity(id, row, up);
   stats.amount = Math.max(1, stats.amount) + (p.amount || 0);
   stats.area = Math.max(0.35, stats.area) * areaScale();
-  stats.cooldown = Math.max(0.1, stats.cooldown * paceOf());
+  const minimum = ['quick', 'turn', 'self'].includes(key) ? 1.5 : 0.1;
+  stats.cooldown = Math.max(minimum, stats.cooldown * paceOf());
   stats.duration *= durationScale();
   if (stats.status) {
-    stats.chance += (stats.statusChance || 0) + (p.crown || 0) * 0.06 + passiveStat('statusChance');
+    stats.chance = Math.min(1, stats.chance + (stats.statusChance || 0) + (p.crown || 0) * .06 + passiveStat('statusChance') + fusionStatusBonus());
     stats.time *= durationScale();
-    stats.power *= 1 + (stats.statusDamage || 0) + passiveStat('statusDamage');
+    if (['burn','poison','seed'].includes(stats.status))
+      stats.power *= 1 + (stats.statusDamage || 0) + passiveStat('statusDamage');
   }
   return stats;
 }

@@ -1,4 +1,4 @@
-// A chave fusion ocupa um dos seis espaços e não entra no sorteio de melhorias.
+// Uma fusão libera um espaço e ainda ganha quatro aprimoramentos através das cartas.
 // Os dois ataques de origem precisam estar no nível 8 ou ter evoluído.
 const fusionList = [
   {
@@ -7,8 +7,8 @@ const fusionList = [
     types: [1, 0],
     tag: 1,
     symbol: 'flame',
-    seconds: 1.8,
-    description: 'Raízes seguram a horda e incendeiam o chão por 2,5 s. O fogo continua atingindo quem entrar.',
+    seconds: 2.6,
+    description: 'Oito pilares nascem ao redor de você. Um mar de fogo queima quem entrar no círculo.',
   },
   {
     id: 'waterPledge',
@@ -16,8 +16,9 @@ const fusionList = [
     types: [2, 1],
     tag: 2,
     symbol: 'drop',
-    seconds: 1.6,
-    description: 'Três jatos de vapor perfuram a horda e apagam projéteis hostis no caminho.',
+    seconds: 2,
+    description:
+      'Gêiseres arremessam grupos de inimigos. O arco-íris dá +25 pontos percentuais de chance de aplicar efeitos.',
   },
   {
     id: 'grassPledge',
@@ -25,8 +26,8 @@ const fusionList = [
     types: [0, 2],
     tag: 0,
     symbol: 'leaf',
-    seconds: 2.1,
-    description: 'Cria um pântano por 3 s. A cada pulso que atingir inimigos, recupere 1 PV.',
+    seconds: 1.6,
+    description: 'Um pântano acompanha você, desacelera quem se aproxima e ataca com colunas de cipós.',
   },
   {
     id: 'fusionFlare',
@@ -34,8 +35,9 @@ const fusionList = [
     types: [1, 8],
     tag: 1,
     symbol: 'orb',
-    seconds: 1.7,
-    description: 'Prende os alvos em uma explosão elétrica e queima toda a área com um segundo impacto.',
+    seconds: 2.4,
+    description:
+      'Um cometa de fogo cai sobre a maior concentração de inimigos e deixa brasas que podem queimar.',
   },
   {
     id: 'fusionBolt',
@@ -43,9 +45,9 @@ const fusionList = [
     types: [1, 8],
     tag: 8,
     symbol: 'beam',
-    seconds: 1.35,
+    seconds: 2.4,
     description:
-      'Foca o adversário com mais PV e salta para até 5 vizinhos. O primeiro impacto dobra contra chefes.',
+      'Um cometa elétrico cai sobre a maior concentração de inimigos e deixa raios que podem paralisar.',
   },
   {
     id: 'ionDeluge',
@@ -53,8 +55,8 @@ const fusionList = [
     types: [8, 2],
     tag: 8,
     symbol: 'star',
-    seconds: 1.7,
-    description: 'Cria um campo ao seu redor por 1,5 s. Ondas elétricas paralisam a horda e afastam ameaças.',
+    seconds: 1.3,
+    description: 'Poças elétricas ferem e paralisam. A chuva cria uma poça a mais por uso.',
   },
   {
     id: 'freezeDry',
@@ -62,8 +64,9 @@ const fusionList = [
     types: [9, 2],
     tag: 9,
     symbol: 'star',
-    seconds: 1.9,
-    description: 'Uma onda deixa gelo por 2,8 s. Quem atravessa congela brevemente e sofre dano contínuo.',
+    seconds: 2.2,
+    description:
+      'A névoa de gelo se expande ao seu redor, pode congelar e causa 40% a mais em alvos já congelados.',
   },
   {
     id: 'nightmare',
@@ -71,8 +74,9 @@ const fusionList = [
     types: [7, 4],
     tag: 7,
     symbol: 'orb',
-    seconds: 2.2,
-    description: 'Uma névoa tóxica adormece os selvagens por 1 s. Cada pulso causa o dobro em alvos envenenados.',
+    seconds: 1.4,
+    description:
+      'A maldição salta entre alvos e morde de novo. Dano dobrado em afetados por estados e triplo em envenenados.',
   },
 ];
 function fusionCatalog() {
@@ -85,8 +89,18 @@ function availableFusions() {
   if (p.fusion) return [];
   const candidates = Object.keys(p.moves).filter(canFuseMove);
   if (candidates.length < 2) return [];
+  // Preserve a escolha manual dos ingredientes e ofereça o par menos poderoso primeiro.
+  const score = (key) => {
+    const value = attackStats(key);
+    return (value.damage * Math.max(1, value.amount - (p.amount || 0))) / value.cooldown;
+  };
+  candidates.sort((a, b) => score(a) - score(b));
+  const fire = candidates.find((k) => moveType(k) === 1);
+  const electric = candidates.find((k) => moveType(k) === 8);
+  const recipes = fusionList.slice();
+  if (fire && electric && score(electric) > score(fire)) [recipes[3], recipes[4]] = [recipes[4], recipes[3]];
   const options = [];
-  for (const recipe of fusionList) {
+  for (const recipe of recipes) {
     const [first, second] = recipe.types;
     for (const a of candidates)
       if (moveType(a) === first)
@@ -102,7 +116,7 @@ function fusionInfo() {
     type: paintType[f.tag],
     description: f.description,
     passive: false,
-    lv: '✦',
+    lv: p.moves.fusion,
   };
 }
 function fusionRow() {
@@ -204,7 +218,7 @@ function renderFusions() {
       ? '<div class="picks">' + rows + '</div>'
       : '<p class="perk-intro">Combine dois golpes de nível 8 ou evoluídos. A união libera um espaço e mantém os itens e o especial.</p>';
   const summary = options.length
-    ? '<p class="perk-intro">Uma fusão por partida. Veja o que muda antes de confirmar.</p>'
+    ? '<p class="perk-intro">Uma fusão por partida. Aprimore a fusão até o nível 5.</p>'
     : '';
   const guide =
     options.length || p.fusion
@@ -231,19 +245,153 @@ function fusionCost(key) {
     '</small></div></div>'
   );
 }
-function fusionStats(f) {
-  const stats = {
-    firePledge: '53 de impacto + 21 por pulso',
-    waterPledge: '65 por jato',
-    grassPledge: '28 por pulso',
-    fusionFlare: '45 elétrico + 102 de fogo',
-    fusionBolt: '100 no alvo + 63 por salto',
-    ionDeluge: '34 por onda',
-    freezeDry: '78 de impacto + 18 por pulso',
-    nightmare: '19 por pulso ou 38 com veneno',
+// Cada coluna variável contém os valores totais por nível, antes dos bônus do parceiro.
+const fusionTuning = {
+  firePledge: {
+    damage: [48, 58, 58, 74, 74],
+    amount: [8, 10, 10, 10, 12],
+    area: [1, 1, 1.15, 1.15, 1.15],
+    duration: [3, 3, 4, 4, 4],
+    knockback: 70,
+    final: 2.2,
+    status: 'burn',
+    chance: 0.5,
+    time: 3,
+    power: [0.35, 0.35, 0.35, 0.4375, 0.4375],
+  },
+  waterPledge: {
+    damage: [54, 64, 64, 76, 76],
+    amount: [4, 5, 5, 5, 7],
+    area: [1, 1, 1, 1.25, 1.25],
+    duration: [2.6, 2.6, 3.8, 3.8, 3.8],
+    knockback: 230,
+    final: 1.65,
+  },
+  grassPledge: {
+    damage: [38, 45, 45, 55, 55],
+    amount: [3, 4, 4, 4, 6],
+    area: [1, 1, 1.2, 1.2, 1.2],
+    knockback: 30,
+    final: 1.3,
+    status: 'slow',
+    chance: 1,
+    time: 1,
+    power: 0.55,
+  },
+  fusionFlare: {
+    damage: [84, 84, 102, 102, 102],
+    amount: [1, 2, 2, 2, 3],
+    area: [1, 1, 1.15, 1.15, 1.15],
+    duration: [1.6, 1.6, 1.6, 2.6, 2.6],
+    knockback: 170,
+    final: 2,
+    status: 'burn',
+    chance: [0.6, 0.6, 0.6, 0.75, 0.75],
+    time: 3,
+    power: 0.35,
+  },
+  fusionBolt: {
+    damage: [165, 165, 201, 201, 201],
+    amount: [1, 2, 2, 2, 3],
+    area: [1, 1, 1.15, 1.15, 1.15],
+    duration: [1.6, 1.6, 1.6, 2.6, 2.6],
+    knockback: 170,
+    final: 2,
+    status: 'paralysis',
+    chance: [0.5, 0.5, 0.5, 0.65, 0.65],
+    time: 1.4,
+    power: 0,
+  },
+  ionDeluge: {
+    damage: [30, 30, 39, 39, 39],
+    amount: [2, 3, 3, 3, 4],
+    area: [1, 1, 1, 1.25, 1.25],
+    duration: [4, 4, 5, 5, 5],
+    final: 1,
+    status: 'paralysis',
+    chance: [0.25, 0.25, 0.25, 0.35, 0.35],
+    time: 1,
+    power: 0,
+  },
+  freezeDry: {
+    damage: [32, 32, 38, 38, 38],
+    amount: [1, 2, 2, 2, 2],
+    area: [1, 1, 1, 1.25, 1.4],
+    duration: 0.6,
+    knockback: 50,
+    final: 1.9,
+    status: 'freeze',
+    chance: [0.5, 0.5, 0.65, 0.65, 0.65],
+    time: 1.6,
+    power: 0,
+  },
+  nightmare: {
+    damage: [46, 46, 60, 60, 60],
+    amount: [5, 7, 7, 7, 9],
+    area: [1, 1, 1, 1.25, 1.25],
+    final: 1.1,
+    status: 'poison',
+    chance: [0.55, 0.55, 0.7, 0.7, 0.7],
+    time: 3,
+    power: [0.3, 0.3, 0.3, 0.375, 0.375],
+  },
+};
+function fusionStatusBonus() {
+  return p?.rainbowUntil > clock ? 0.25 : 0;
+}
+function fusionStatsFor(rank = p.moves.fusion, f = p.fusion) {
+  const level = clamp(rank || 1, 1, 5);
+  const stats = { area: 1, knockback: 0, duration: 1, pierce: Infinity, speed: 0 };
+  for (const [key, curve] of Object.entries(fusionTuning[f.id]))
+    stats[key] = Array.isArray(curve) ? curve[level - 1] : curve;
+  stats.cooldown = Math.max(0.1, (level === 5 ? stats.final : f.seconds) * paceOf());
+  stats.amount += p.amount || 0;
+  stats.area *= areaScale();
+  stats.duration *= durationScale();
+  if (stats.status) {
+    stats.chance = Math.min(
+      1,
+      stats.chance + (p.crown || 0) * 0.06 + passiveStat('statusChance') + fusionStatusBonus(),
+    );
+    stats.time *= durationScale();
+    stats.power *= 1 + passiveStat('statusDamage');
+  }
+  return stats;
+}
+function fusionUpgradeText(card) {
+  const from = fusionStatsFor(),
+    to = fusionStatsFor(levelOf('fusion') + card.gain);
+  const labels = {
+    damage: 'Dano',
+    amount: 'Quantidade',
+    cooldown: 'Recarga',
+    area: 'Área',
+    duration: 'Duração',
+    chance: 'Chance',
+    power: 'Efeito',
   };
-  const seconds = String(+(f.seconds * paceOf('fusion')).toFixed(2)).replace('.', ',');
-  return '<small class="fusion-stats">' + stats[f.id] + ' · Recarga de ' + seconds + ' s</small>';
+  return Object.entries(labels)
+    .filter(([k]) => from[k] !== to[k])
+    .map(([k, title]) => {
+      const format = (n) => (['chance', 'power'].includes(k) ? prettyStat(100 * n) + '%' : prettyStat(n));
+      return title + ' ' + format(from[k]) + ' → ' + format(to[k]);
+    })
+    .join(' · ');
+}
+function fusionStats(f) {
+  const rank = f === p.fusion ? p.moves.fusion : 1;
+  const s = fusionStatsFor(rank, f);
+  return (
+    '<small class="fusion-stats">Nv. ' +
+    rank +
+    '/5 · Dano ' +
+    s.damage +
+    ' × ' +
+    s.amount +
+    ' · Recarga de ' +
+    prettyStat(s.cooldown) +
+    ' s</small>'
+  );
 }
 function previewFusion(index) {
   if (mode !== 'fusions' || !Number.isInteger(index) || !fusionMenu?.options[index]) return;
@@ -307,12 +455,16 @@ function confirmFusion() {
   recordPerk('confirmFusion');
   p.banished ??= new Set();
   p.cooldowns ??= {};
+  const inheritedDrain = Math.max(moveDrain(a), moveDrain(b));
+  const slots = Object.keys(p.moves);
   for (const key of [a, b]) {
     forget(key);
     p.banished.add(key);
   }
-  p.fusion = { ...r, consumed: [a, b], fields: [], next: clock };
-  p.moves.fusion = 1;
+  p.fusion = { ...r, consumed: [a, b], drain: inheritedDrain, fields: [], next: clock };
+  p.moves = Object.fromEntries(
+    slots.filter((k) => k !== b).map((k) => (k === a ? ['fusion', 1] : [k, p.moves[k]])),
+  );
   p.fusionAvailable = false;
   if (typeof journalFusion === 'function') journalFusion(r.id);
   // Manter as cartas em aberto. Só substituir as que ficaram inválidas.
@@ -334,160 +486,232 @@ function confirmFusion() {
   burst(p.x, p.y, paintType[r.tag], 85, 25);
 }
 
-// Campos em coordenadas do mundo. O mesmo comprimento e raio servem à
-// colisão, à quebra de objetos do mapa e ao desenho da faixa de gelo.
-function fusionField(center, r, ttl, period, element, amount, options = {}) {
-  p.fusion.fields.push({
-    x: center.x,
-    y: center.y,
-    r: r * areaScale(),
-    element,
-    amount,
-    period,
-    at: clock,
-    next: clock,
-    until: clock + ttl * durationScale(),
-    entered: new Set(),
+// Colunas, poças, cometas e ondas usam o mesmo relógio para colisão e desenho.
+// Cada alvo possui o próprio instante de retorno aos campos persistentes.
+function placeFusion(kind, at, s, r, delay, life, options = {}) {
+  const field = {
+    kind,
+    x: at.x,
+    y: at.y,
+    s,
+    r: r * s.area * unitScale,
+    starts: clock + delay,
+    ends: clock + delay + life,
+    hits: new Map(),
     ...options,
-  });
+  };
+  p.fusion.fields.push(field);
+  return field;
 }
-function fusionHit(enemy, amount, element) {
-  if (enemy.hp > 0) damage(enemy, amount, paintType[element], false, false, element);
+function fusionHit(enemy, s, origin, portion = 1, force = 0) {
+  if (enemy.hp <= 0) return;
+  const { id, tag } = p.fusion;
+  let power = s.damage * portion;
+  if (id === 'nightmare') {
+    if (afflicted(enemy)) power *= 2;
+    if (enemy.poison?.until > clock) power *= 1.5;
+  }
+  if (id === 'freezeDry' && enemy.frozen > clock) power *= 1.4;
+  const before = enemy.hp;
+  pathHit('fusion', enemy, power, paintType[tag], tag, false, origin);
+  if (before <= enemy.hp || enemy.hp <= 0) return;
+  attackStatus(enemy, s, power);
+  if (force) knockBack(enemy, angle(origin === enemy || dist(enemy, origin) < 1 ? p : origin, enemy), force);
 }
-function stopWild(enemy, time) {
-  immobilize(enemy, time);
-  enemy.chill = Math.max(enemy.chill || 0, clock + time + 0.35);
+function fusionTargets(reach) {
+  const radius = reach * unitScale;
+  return en.filter((e) => e.hp > 0 && dist(e, p) <= radius);
 }
-function boltChain() {
-  const targets = nearby(Infinity, p, 355).sort((a, b) => b.hp - a.hp);
-  let from = p,
-    to = targets[0];
-  const seen = new Set();
-  for (let i = 0; to && i < 6; i++) {
-    const d = i === 0 ? 100 * (to.big ? 2 : 1) : 63;
-    seen.add(to);
-    links.push({ x: from.x, y: from.y, bx: to.x, by: to.y, t: clock });
-    sliceProps(from.x, from.y, to.x, to.y, 8);
-    fusionHit(to, d, 8);
-    effect('ring', to, 1, i === 0 ? 43 : 27, 0.28);
-    if (to.hp > 0) inflict(to, 1, true);
-    from = to;
-    to = nearby(7, from, 194).find((foe) => !seen.has(foe));
+// Uma varredura horizontal enumera apenas os vizinhos que podem pertencer ao grupo.
+function fusionGroups(reach, radius, count) {
+  const groups = [],
+    foes = fusionTargets(reach).sort((a, b) => a.x - b.x);
+  const limit = radius * unitScale;
+  const members = foes.map((_, i) => new Set([i]));
+  for (let i = 0; i < foes.length; i++) {
+    const e = foes[i];
+    for (let j = i + 1; j < foes.length && foes[j].x - e.x <= limit; j++) {
+      if (dist(e, foes[j]) > limit) continue;
+      members[i].add(j);
+      members[j].add(i);
+    }
+  }
+  for (let k = 0; k < count; k++) {
+    let best = -1;
+    for (let i = 0; i < members.length; i++) {
+      if (!members[i].size) continue;
+      if (
+        best < 0 ||
+        members[i].size > members[best].size ||
+        (members[i].size === members[best].size && foes[i].uid < foes[best].uid)
+      )
+        best = i;
+    }
+    if (best < 0) break;
+    const remove = Array.from(members[best]);
+    let x = 0,
+      y = 0;
+    for (const i of remove) {
+      x += foes[i].x;
+      y += foes[i].y;
+      for (const j of members[i]) members[j].delete(i);
+      members[i].clear();
+    }
+    groups.push({ x: x / remove.length, y: y / remove.length });
+  }
+  return groups;
+}
+function fusionNear(min, max) {
+  return pointAlong(p, TAU * runRandom(), unitScale * (min + (max - min) * runRandom()));
+}
+function fusionSample(pool) {
+  const i = Math.floor(runRandom() * pool.length);
+  const at = pool[i];
+  pool[i] = pool.at(-1);
+  pool.pop();
+  return at;
+}
+function nightmareChain(s) {
+  const visited = new Set();
+  let from = p;
+  for (let i = 0; i < s.amount; i++) {
+    let range = (i === 0 ? 200 : 90 * s.area) * unitScale,
+      victim;
+    for (const e of en) {
+      if (e.hp <= 0 || visited.has(e)) continue;
+      const d = dist(from, e);
+      if (d > range || (d === range && victim && e.uid > victim.uid)) continue;
+      range = d;
+      victim = e;
+    }
+    if (!victim) break;
+    const point = { x: victim.x, y: victim.y };
+    const share = 0.85 ** i;
+    const delay = 0.035 * i;
+    visited.add(victim);
+    fusionHit(victim, s, from, share);
+    placeFusion('hex', point, s, 4, delay, 0.3, { from: { x: from.x, y: from.y } });
+    placeFusion('bite', point, s, 5, 0.32 + delay, 0.5, {
+      share,
+      window: 0.06,
+      extra: victim.r,
+      preferred: victim,
+    });
+    from = point;
   }
 }
-function castFusion(target) {
+function castFusion() {
   const f = p.fusion,
-    a = angle(p, target),
-    center = { x: target.x, y: target.y };
-  f.next = clock + f.seconds * paceOf('fusion');
-  const area = areaScale();
+    s = fusionStatsFor();
+  f.next = clock + s.cooldown;
+  const pillar = (at, r, delay, rise, window) =>
+    placeFusion('pillar', at, s, r, delay, rise + 0.42, { rise, window, force: s.knockback });
   switch (f.id) {
-    case 'firePledge':
-      effect('root', center, 0, 106 * area, 0.7);
-      for (const e of nearby(Infinity, center, 106 * area)) {
-        fusionHit(e, 53, 0);
-        stopWild(e, 0.82);
-      }
-      fusionField(center, 106, 2.5, 0.48, 1, 21);
+    case 'firePledge': {
+      const offset = runRandom() * TAU;
+      for (let i = 0; i < s.amount; i++)
+        pillar(
+          pointAlong(p, offset + (i * TAU) / s.amount, 44 * unitScale * s.area),
+          10,
+          0.03 * i,
+          0.05,
+          0.17,
+        );
+      placeFusion('sea', p, s, 56, 0, s.duration, { rise: 0.25, gap: 0.5, share: 0.4 });
       break;
+    }
     case 'waterPledge': {
-      const origin = { x: p.x, y: p.y };
-      multiple(3, 0.105, (i) => {
-        const dir = a + [0, -0.21, 0.21][i];
-        const dx = Math.cos(dir),
-          dy = Math.sin(dir);
-        const width = 25 * area;
-        for (const b of shots) {
-          if (!b.bad) continue;
-          const x = b.x - origin.x,
-            y = b.y - origin.y;
-          const along = x * dx + y * dy;
-          if (along >= 0 && along <= 417 && Math.abs(x * dy - y * dx) <= width + b.r) b.extinguished = true;
-        }
-        shots = shots.filter((b) => !b.extinguished);
-        lineAttack(origin, dir, 417, width, i === 0 ? 1 : 2, (e) => fusionHit(e, 65, i === 0 ? 1 : 2));
+      const groups = fusionGroups(220, 26, s.amount);
+      for (let i = 0; i < s.amount; i++) pillar(groups[i] || fusionNear(40, 100), 13, 0.07 * i, 0.22, 0.12);
+      p.rainbowUntil = clock + s.duration;
+      break;
+    }
+    case 'grassPledge': {
+      const swamp =
+        f.fields.find((z) => z.kind === 'swamp') ||
+        placeFusion('swamp', p, s, 72, 0, Infinity, { follow: true, gap: 0.6, share: 0.2 });
+      swamp.s = s;
+      swamp.r = 72 * unitScale * s.area;
+      const foes = fusionTargets(72 * s.area);
+      for (let i = 0; i < s.amount && foes.length; i++) pillar(fusionSample(foes), 11, 0.08 * i, 0.12, 0.14);
+      break;
+    }
+    case 'fusionFlare':
+    case 'fusionBolt': {
+      const groups = fusionGroups(240, 34, s.amount);
+      if (!groups.length) groups.push(pointAlong(p, p.angle, 80 * unitScale));
+      groups.forEach((o, i) => {
+        placeFusion('comet', o, s, 26, i * 0.22, 1, { rise: 0.6, window: 0.08, force: s.knockback });
+        placeFusion('crater', o, s, 22, 0.6 + i * 0.22, s.duration, { share: 0.15, gap: 0.5 });
       });
       break;
     }
-    case 'grassPledge':
-      effect('ring', center, 2, 120 * area, 0.54);
-      fusionField(center, 120, 3, 0.46, 0, 28);
+    case 'ionDeluge': {
+      const foes = fusionTargets(180);
+      const count = s.amount + Number(sky?.id === 'rain');
+      for (let i = 0; i < count; i++)
+        placeFusion(
+          'pool',
+          foes.length ? fusionSample(foes) : fusionNear(30, 90),
+          s,
+          16,
+          0.06 * i,
+          s.duration,
+          { rise: 0.15, gap: 0.6 },
+        );
+      const excess = f.fields.length - 12;
+      if (excess > 0) f.fields.splice(0, excess);
       break;
-    case 'fusionFlare':
-      effect('beam', p, 6, dist(p, target), 0.3, a, 8);
-      effect('mark', center, 6, 125 * area, 0.35);
-      hitProps(center.x, center.y, 125 * area);
-      for (const e of nearby(Infinity, center, 125 * area)) {
-        fusionHit(e, 45, 8);
-        stopWild(e, 0.9);
-      }
-      later(0.32, () => {
-        effect('ring', center, 1, 125 * area, 0.45);
-        hitProps(center.x, center.y, 125 * area);
-        burst(center.x, center.y, 1, 105, 20);
-        for (const e of nearby(Infinity, center, 125 * area)) {
-          fusionHit(e, 102, 1);
-          if (e.hp > 0) inflict(e, 1, true);
-        }
-      });
-      break;
-    case 'fusionBolt':
-      boltChain();
-      break;
-    case 'ionDeluge':
-      effect('ring', p, 2, 134 * area, 0.55);
-      fusionField(p, 134, 1.5, 0.39, 8, 34, { follow: true });
-      break;
+    }
     case 'freezeDry':
-      lineAttack(p, a, 377, 37 * area, 2, (e) => fusionHit(e, 78, 2));
-      fusionField(p, 37, 2.8, 0.46, 9, 18, { angle: a, length: 377, dx: Math.cos(a), dy: Math.sin(a) });
+      for (let i = 0; i < s.amount; i++)
+        placeFusion('mist', p, s, 78, 0.3 * i, s.duration + 0.25, {
+          follow: true,
+          window: s.duration,
+          force: s.knockback,
+        });
       break;
     case 'nightmare':
-      effect('ring', center, 3, 115 * area, 0.78);
-      fusionField(center, 115, 2.5, 0.54, 7, 19);
+      nightmareChain(s);
       break;
   }
 }
-function pulseFusion(field) {
-  const { x, y, r, length, dx, dy, element, amount } = field;
-  const due = clock >= field.next;
-  if (due) {
-    field.next += field.period;
-    if (length) sliceProps(x, y, x + dx * length, y + dy * length, r);
-    else hitProps(x, y, r);
-    if (field.follow) effect('ring', field, 6, r, 0.33);
+function fusionReach(zone) {
+  if (zone.kind === 'mist')
+    return 6 * unitScale + (zone.r - 6 * unitScale) * clamp((clock - zone.starts) / zone.s.duration, 0, 1);
+  return zone.r + (zone.extra || 0);
+}
+function pulseFusion(zone) {
+  const age = clock - zone.starts - (zone.rise || 0);
+  if (age < 0 || age > (zone.window ?? Infinity) || zone.kind === 'hex' || zone.finished) return;
+  if (zone.follow) {
+    zone.x = p.x;
+    zone.y = p.y;
   }
-  if (!due && !length) return;
-  let drained = false;
-  for (const e of en) {
-    if (e.hp <= 0) continue;
-    const along = length ? clamp((e.x - x) * dx + (e.y - y) * dy, 0, length) : 0;
-    const u = e.x - x - (length ? along * dx : 0),
-      v = e.y - y - (length ? along * dy : 0);
-    if (u * u + v * v > (r + e.r) ** 2) continue;
-    const first = !field.entered.has(e.uid);
-    if (first) field.entered.add(e.uid);
-    if (length) {
-      e.chill = Math.max(e.chill || 0, clock + 0.55);
+  const r = fusionReach(zone);
+  if (zone.propAt == null || clock >= zone.propAt) {
+    hitProps(zone.x, zone.y, r);
+    zone.propAt = clock + (zone.kind === 'mist' ? 0.06 : zone.gap || Infinity);
+    if (zone.kind === 'comet') {
+      shake = Math.max(shake, 5);
+      sfx(p.fusion.tag === 8 ? 'thunder' : 'explosion', 65);
+      burst(zone.x, zone.y, paintType[p.fusion.tag], zone.r * 2, 22);
     }
-    if (!due) continue;
-    if (element === 0) {
-      e.chill = Math.max(e.chill || 0, clock + 0.72);
-      drained = true;
-    } else if (element === 8) {
-      stopWild(e, 0.22);
-      if (!e.big) {
-        const dir = angle(p, e);
-        e.x += 12 * Math.cos(dir);
-        e.y += 12 * Math.sin(dir);
-      }
-    } else if (element === 7 && first) stopWild(e, 1);
-    const poisoned = element === 7 && e.poison?.until > clock;
-    fusionHit(e, poisoned ? amount * 2 : amount, element);
-    if (length && first) freezeFoe(e, 0.85);
-    if (element === 7 && e.hp > 0) inflict(e, 0, true);
   }
-  if (drained) heal(1);
+  let bite = null;
+  for (const e of en) {
+    if (e.hp <= 0 || zone.hits.get(e.uid) > clock || dist(zone, e) > r + e.r) continue;
+    if (zone.kind === 'bite') {
+      if (!bite || e === zone.preferred) bite = e;
+      continue;
+    }
+    zone.hits.set(e.uid, clock + (zone.gap || Infinity));
+    fusionHit(e, zone.s, zone, zone.share, zone.force);
+  }
+  if (bite) {
+    fusionHit(bite, zone.s, zone, zone.share);
+    zone.finished = true;
+  }
 }
 function tickFusion(target, dt) {
   const f = p.fusion;
@@ -500,66 +724,112 @@ function tickFusion(target, dt) {
     }
     return;
   }
-  if (target && target.hp > 0 && clock >= f.next) castFusion(target);
-  for (let i = f.fields.length - 1; i >= 0; i--) {
-    const v = f.fields[i];
-    if (v.until <= clock) {
+  if (clock >= f.next && (target?.hp > 0 || en.some((e) => e.hp > 0 && dist(p, e) <= 240 * unitScale)))
+    castFusion();
+  for (let i = 0; i < f.fields.length;) {
+    const z = f.fields[i];
+    if (clock >= z.ends) {
       f.fields.splice(i, 1);
       continue;
     }
-    if (v.follow) {
-      v.x = p.x;
-      v.y = p.y;
-    }
-    pulseFusion(v);
+    if (clock >= z.starts) pulseFusion(z);
+    i++;
   }
 }
+function fusionArc(g, from, to, color) {
+  g.strokeStyle = color;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(from.x, from.y);
+  for (let i = 1; i < 9; i++) {
+    const k = i / 9,
+      shake = Math.sin(clock * 31 + i * 7.9) * 6;
+    g.lineTo(from.x + (to.x - from.x) * k + shake, from.y + (to.y - from.y) * k - shake);
+  }
+  g.lineTo(to.x, to.y);
+  g.stroke();
+}
 function paintFusion(g) {
-  if (!p.fusion) return;
-  for (const f of p.fusion.fields) {
-    const age = clock - f.at;
-    const k = paintType[f.element],
-      palette = tones[k];
+  const fusion = p.fusion;
+  if (!fusion) return;
+  const k = paintType[fusion.tag],
+    colors = tones[k];
+  if (p.rainbowUntil > clock) {
     g.save();
-    g.translate(Math.round(f.x), Math.round(f.y));
-    g.globalAlpha = Math.min(1, (f.until - clock) * 3);
-    const r = f.r * Math.min(1, 0.6 + age * 3);
-    if (f.length) {
-      g.rotate(f.angle);
-      g.lineCap = 'round';
+    g.globalAlpha = 0.48 * Math.min(1, (p.rainbowUntil - clock) * 3);
+    g.lineWidth = 4;
+    ['#ff6d69', '#ffc349', '#fcfa80', '#58f69c', '#78cbff', '#db91ff'].forEach((t, i) => {
+      g.strokeStyle = t;
       g.beginPath();
-      g.moveTo(0, 0);
-      g.lineTo(f.length, 0);
-      g.lineWidth = 2 * r;
-      g.strokeStyle = '#9cffff60';
+      g.arc(p.x, p.y - 18, 49 + i * 4, Math.PI * 1.09, Math.PI * 1.91);
       g.stroke();
-      g.lineWidth = 2 * r - 5;
-      g.strokeStyle = '#4e91df66';
-      g.stroke();
-      for (let j = 0; j < 24; j++) {
-        const x = j * 16,
-          y = r * 0.7 * Math.sin(j * 19);
-        if (j % 4 === 2) stamp(g, 'star', 2, x, y, 15 + Math.sin(j + age * 8) * 4, j);
-        else {
-          rect(g, x - 3, y, 7, 2, '#b3feff');
-          rect(g, x, y - 3, 2, 7, '#ffffff');
-        }
-      }
+    });
+    g.restore();
+  }
+  let previous = null;
+  for (const zone of fusion.fields) {
+    const age = clock - zone.starts;
+    if (age < 0) continue;
+    const r = fusionReach(zone);
+    const phase = age - (zone.rise || 0);
+    const color = colors[3];
+    const { kind } = zone;
+    g.save();
+    g.globalAlpha = clamp((zone.ends - clock) / 0.22, 0, 1);
+    if (kind === 'pool') {
+      if (previous && dist(zone, previous) < 420) fusionArc(g, previous, zone, '#fff283a0');
+      previous = zone;
+    }
+    if (kind === 'hex') fusionArc(g, zone.from, zone, '#df98ff');
+    g.translate(Math.round(zone.x), Math.round(zone.y));
+    if (kind === 'bite') {
+      const y = -Math.round(19 * Math.cos(age * 10));
+      disk(g, 0, y, 15, '#4f327f');
+      disk(g, 0, y, 12, '#eee0ff');
+      rect(g, -8, y - 3, 6, 6, '#49165d');
+      rect(g, 3, y - 3, 6, 6, '#49165d');
+      rect(g, -5, y + 5, 10, 3, '#49165d');
+    } else if (kind === 'hex') {
+      stamp(g, 'orb', k, 0, 0, 18 + age * 34);
     } else {
-      disk(g, 0, 0, r, palette[1] + '37');
+      const mist = kind === 'mist',
+        pool = kind === 'pool';
+      disk(g, 0, 0, r, mist ? '#dbffff33' : pool ? '#448eef87' : color + '40');
+      g.lineWidth = mist ? 5 : 2;
+      g.strokeStyle = mist ? '#b2fcff' : color + 'bc';
       g.beginPath();
       g.arc(0, 0, r, 0, TAU);
-      g.strokeStyle = palette[3] + '99';
-      g.lineWidth = 2;
       g.stroke();
-      const symbol = { 0: 'leaf', 1: 'flame', 7: 'orb', 8: 'star' }[f.element];
-      for (let j = 0; j < 19; j++) {
-        const ang = j * 2.4 + age * (f.follow ? 1.1 : 0.38);
-        const d = r * Math.sqrt((j + 1) / 21);
-        const x = d * Math.cos(ang),
-          y = d * Math.sin(ang);
-        if (j % 3 === 0) stamp(g, symbol, k, x, y, 13 + Math.sin(j + age * 7) * 4, f.element === 1 ? 0 : ang);
-        else rect(g, x, y - 8 * ((age + j * 0.31) % 1), 3, 4, palette[(j % 3) + 2]);
+      if (kind === 'pillar' && phase >= 0) {
+        const h = r * (0.25 + 3 * Math.sin(Math.min(1, phase / 0.42) * Math.PI));
+        oval(g, 0, -h * 0.5, r * 0.55, h * 0.6, color + 'bb');
+        for (let i = 0; i < 4; i++)
+          stamp(
+            g,
+            fusion.symbol,
+            k,
+            Math.sin(i * 4 + age * 16) * r * 0.48,
+            -h * (0.25 + i * 0.24),
+            r * 0.95,
+            i,
+          );
+      } else if (kind === 'comet') {
+        const fall = clamp(-phase / 0.6, 0, 1);
+        if (fall > 0)
+          for (let i = 5; i >= 0; i--) {
+            const x = -112 * fall - 5 * i,
+              y = -236 * fall - 10 * i;
+            stamp(g, fusion.tag === 1 ? 'flame' : 'star', k, x, y, r * (1.27 - i * 0.19), age * 9 + i);
+          }
+        else glow(g, 0, 0, 2 * r, k, 0.75);
+      } else if (kind !== 'pillar') {
+        const n = pool ? 4 : mist ? 18 : 11;
+        const icon = pool || mist ? 'star' : fusion.tag === 1 ? 'flame' : fusion.tag === 0 ? 'leaf' : 'beam';
+        for (let j = 0; j < n; j++) {
+          const a = (TAU * j) / n + age * 0.48,
+            d = r * (mist ? 0.96 : 0.55 + 0.36 * Math.sin(j * 7 + age * 2.8));
+          stamp(g, icon, k, d * Math.cos(a), d * Math.sin(a), 11 + 3 * Math.sin(j + age * 7), a);
+        }
       }
     }
     g.restore();

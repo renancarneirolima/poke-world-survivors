@@ -198,7 +198,8 @@ const pw = require('playwright-core'),
             'confirmação',
           );
           check(journalHasFusion('freezeDry'), 'receita no diário');
-          check(!cardPool().some(([k]) => ['basic', 'ice', 'fusion'].includes(k)), 'exclusão no sorteio');
+          check(!cardPool().some(([k]) => ['basic', 'ice'].includes(k)), 'origens excluídas do sorteio');
+          check(cardPool().some(([k]) => k === 'fusion') && capFor('fusion') === 5, 'cartas da fusão');
           resume();
           check(!en.length && clock === 0, 'escolhas iniciais sem selvagens ou tempo de combate');
           // Um alvo ao alcance torna o teste independente do tempo de entrada da primeira horda.

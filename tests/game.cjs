@@ -1942,3 +1942,4 @@ run(`
   assert(advanceLevel());assert.equal(p.lv,12);assert.equal(p.form,0);
 `);
 console.log('OK · surto diário, peso de Honey e evolução suspensa pela Everstone');
+require('./lateMoves.cjs')(run);

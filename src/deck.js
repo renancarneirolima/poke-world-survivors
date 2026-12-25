@@ -49,7 +49,7 @@ function levelOf(key) {
   return gear.includes(key) ? p[key] || 0 : p.moves[key] || 0;
 }
 function capFor(key) {
-  if (key === 'fusion') return 1;
+  if (key === 'fusion') return 5;
   return ranks[key] || (p.evolved[key] ? 12 : moveLimit);
 }
 function learnableMoves() {

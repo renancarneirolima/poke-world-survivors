@@ -57,7 +57,7 @@ As [missões de campo](src/missions.js) começam a partir de 03:15 e até antes 
 
 ## Quem aparece
 
-Os tempos e taxas seguem os [estágios de ondas](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/waves.ts). A taxa é a quantidade de novos selvagens por segundo antes de modificadores. Eventos, faróis e chefes são contabilizados à parte.
+Os tempos e taxas seguem os [estágios de ondas](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/waves.ts). A taxa é a quantidade de novos selvagens por segundo antes de modificadores. Eventos, faróis e chefes têm geração própria. Assim que aparecem, os selvagens dos cercos ocupam vagas da horda. Os enxames só entram nessa contagem no modo sem fim.
 
 | Desde | Geração por segundo | Limite base | Faixas de força das espécies da etapa |
 | --- | ---: | ---: | --- |
@@ -80,7 +80,7 @@ Os enxames atravessam a tela em 01:15, 02:45, 06:30, 09:00 e 13:30. Os cercos ch
 
 ### Alfas e modo sem fim
 
-A partir de 04:00, o [Alfa](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/alphas.ts) é sorteado entre as espécies comuns de faixa mais alta da etapa. A investida fica sinalizada por 0,6 s. O Alfa tem o dobro do tamanho e ganha velocidade em relação à espécie comum. Os intervalos entre aparições vão de 85 a 100 s no Normal, 75 a 90 s no Difícil e 60 a 75 s no Pesadelo. Há no máximo um Alfa vivo nos dois primeiros modos e dois no Pesadelo. Os últimos 30 s antes de Mewtwo são livres de novos Alfas. A recompensa inclui uma escolha de melhoria e seis cristais. Cada cristal vale um sexto do custo de XP do nível atual, arredondado para cima antes dos bônus.
+A partir de 04:00, o [Alfa](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/alphas.ts) é sorteado entre as espécies comuns de faixa mais alta da etapa. A investida fica sinalizada por 0,6 s. O Alfa tem o dobro do tamanho e ganha velocidade em relação à espécie comum. O intervalo sorteado vai de 85 a 100 s no Normal, 75 a 90 s no Difícil e 60 a 75 s no Pesadelo. No modo sem fim, ele cai para 60% do valor sorteado. Enquanto um chefe estiver em campo, a próxima aparição pode ser adiada até que se completem 45 s de combate no Normal ou 30 s no Difícil. Há no máximo um Alfa vivo nos dois primeiros modos e dois no Pesadelo. Os últimos 30 s antes de Mewtwo são livres de novos Alfas. A recompensa inclui uma escolha de melhoria e seis cristais. Cada cristal vale um sexto do custo de XP do nível atual, arredondado para cima antes dos bônus.
 
 No [modo sem fim](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/endless.ts), cada minuto além dos 15 acrescenta 12% da taxa e 8% do limite da etapa final, de forma linear. Eventos adicionais chegam a cada 40 s. Acima de 1.200 unidades de população, a geração comum concentra parte dos PV, dano e recompensas em menos inimigos. Eventos podem ultrapassar esse limite temporariamente. Arceus chega aos 20:00 ou 60 s depois da entrada no modo sem fim, o que vier por último. Ele volta 120 s após cada derrota com 50% mais PV.
 

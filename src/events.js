@@ -59,13 +59,16 @@ function pickEventSpot(center, near, far, extra = [], room = 17) {
   }
   return null;
 }
-function nextSiteKind() {
+function nextSiteKind(random = runRandom) {
   const pool = [];
   if (clock >= 20) pool.push(['altar', 3]);
   if (clock >= 45) pool.push(['chest', 2.5]);
   if (clock >= 60) pool.push(['fountain', 1 + 3 * (1 - clamp(p.hp / p.max, 0, 1))]);
-  const free = pool.filter(([kind]) => !fieldEvents.some((e) => e.kind === kind));
-  return weightedDraw(free, 1, runRandom)[0];
+  if (clock >= 15) pool.push(['spikes', 2]);
+  const free = pool.filter(
+    ([kind]) => fieldEvents.filter((e) => e.kind === kind).length < (kind === 'spikes' ? 2 : 1),
+  );
+  return weightedDraw(free, 1, random)[0];
 }
 function altarBoost() {
   // Favoreça um bônus diferente do que o parceiro já tem.
@@ -74,14 +77,26 @@ function altarBoost() {
 }
 function newEncounter(kind) {
   if (!kind) return false;
+  if (kind === 'spikes') {
+    const spot = pickEventSpot(p, 90 * unitScale, 200 * unitScale);
+    if (!spot) return false;
+    const o = eventMarker(kind, spot.x, spot.y, 'Espinhos');
+    fieldEvents.push({ ...o, born: clock, phase: 0, until: clock + 45 });
+    return true;
+  }
   const spot = pickEventSpot(p, 155, Math.max(230, Math.min(390, W * 0.43)));
   if (!spot) return false;
   const buff = kind === 'altar' ? altarBoost() : null;
-  const name = buff ? 'Altar · ' + supplies[buff][0] : kind === 'fountain' ? 'Fonte de cura' : 'Arca · defenda por 3 s';
+  const name = buff
+    ? 'Altar · ' + supplies[buff][0]
+    : kind === 'fountain'
+      ? 'Fonte de cura'
+      : 'Arca · defenda por 3 s';
   const e = eventMarker(kind, spot.x, spot.y, name);
   Object.assign(e, { charges: 6, time: 0, until: clock + (buff ? 50 : 60), buff });
   fieldEvents.push(e);
-  if (!boss && !defense && !activeMission) say(kind === 'chest' ? 'Arca no mapa · risco de emboscada' : name + ' no mapa', 1.75);
+  if (!boss && !defense && !activeMission)
+    say(kind === 'chest' ? 'Arca no mapa · risco de emboscada' : name + ' no mapa', 1.75);
   return true;
 }
 function eventAmbush(origin, count, distance) {
@@ -92,8 +107,57 @@ function eventAmbush(origin, count, distance) {
     settleTerrain(foe);
   }
 }
+// Os espinhos só acertam no instante da subida, uma vez por ciclo.
+const spikeReach = 20 * unitScale;
+function spikePhase(o) {
+  const age = (clock - o.born) % 2.7;
+  return age < 1.5 ? 0 : age < 2.2 ? 1 : 2;
+}
+function tickSpikes(o) {
+  const phase = spikePhase(o);
+  const rise = phase === 2 && o.phase !== 2;
+  o.phase = phase;
+  if (!rise) return;
+  if (dist(o, p) <= spikeReach + p.r) damage(p, p.max * 0.08, 4, false, false, 'Espinhos');
+  const minutes = clock / 60;
+  const life =
+    rules().life *
+    (1 +
+      rules().ramp *
+        (minutes * wildGrowth.life + Math.max(0, minutes - wildGrowth.afterMinute) * wildGrowth.extraLife));
+  for (const e of en) {
+    if (e.hp <= 0 || dist(o, e) > spikeReach + e.r) continue;
+    damage(e, e.big ? e.max * 0.01 : 22 * life, 4, false, false, null);
+    knockBack(e, angle(o, e), 160);
+  }
+  burst(o.x, o.y, 4, spikeReach, 8);
+}
+function paintSpikes(g, o) {
+  const phase = spikePhase(o);
+  const ink = ['#d0bfb4', '#ffd752', '#ff6256'][phase];
+  disk(g, o.x, o.y, spikeReach, ['#3423423d', '#ff920055', '#ff282869'][phase]);
+  eventRing(g, o, spikeReach, phase === 1 ? 6 : 4);
+  for (let row = -1; row <= 1; row++) {
+    for (let col = -1; col <= 1; col++) {
+      const x = o.x + 21 * col,
+        y = o.y + 18 * row + 2,
+        h = [3, 8, 21][phase];
+      oval(g, x, y, 8, 4, '#301b35');
+      for (let i = 0; i < 4; i++) {
+        const w = 7 - i * 1.5;
+        rect(g, x - w, y - ((i + 1) * h) / 4, 2 * w, h / 4 + 1, '#351a36');
+        rect(g, x - w + 2, y - ((i + 1) * h) / 4 + 1, 2 * w - 3, h / 4, ink);
+      }
+    }
+  }
+  if (phase === 1) label(g, 'Espinhos!', o.x, o.y - spikeReach - 11, '#ffe17a', 16, 2);
+}
 function tickEncounter(e, dt) {
   if (dist(e, p) > 1100 || clock >= e.until) return false;
+  if (e.kind === 'spikes') {
+    tickSpikes(e);
+    return true;
+  }
   const d = dist(e, p),
     available = !transit && !p.dash;
   if (e.kind === 'altar') {
@@ -241,15 +305,34 @@ function altarArt(g, o) {
 function paintEvents(g) {
   for (const o of fieldEvents) {
     if (!inFieldView(o, 75)) continue;
+    if (o.kind === 'spikes') {
+      paintSpikes(g, o);
+      continue;
+    }
     if (o.kind === 'altar') {
       eventRing(g, o, 12 + p.r, 3);
       altarArt(g, o);
-      if (dist(p, o) < 122) label(g, supplies[o.buff][0] + ' · ' + boostSeconds[o.buff] * 1.5 + ' s', o.x, o.y - 54, '#ffec93', 15, 2);
+      if (dist(p, o) < 122)
+        label(
+          g,
+          supplies[o.buff][0] + ' · ' + boostSeconds[o.buff] * 1.5 + ' s',
+          o.x,
+          o.y - 54,
+          '#ffec93',
+          15,
+          2,
+        );
       continue;
     }
     const d = dist(o, p),
       fountain = o.kind === 'fountain';
-    eventRing(g, o, fountain ? 18 + p.r : 36, fountain ? 2 : 6, fountain ? (o.time ? 1 - o.time / 0.45 : 0) : o.time / 3);
+    eventRing(
+      g,
+      o,
+      fountain ? 18 + p.r : 36,
+      fountain ? 2 : 6,
+      fountain ? (o.time ? 1 - o.time / 0.45 : 0) : o.time / 3,
+    );
     if (fountain) fountainArt(g, o);
     else {
       chestArt(g, o.x, o.y);
@@ -262,7 +345,9 @@ function paintEvents(g) {
           : 'Cura · ' + o.charges + '/6'
         : o.time
           ? 'Fique · ' + (3 - o.time).toFixed(1) + ' s'
-          : o.ambushed ? 'Arca · defenda por 3 s' : 'Arca · emboscada';
+          : o.ambushed
+            ? 'Arca · defenda por 3 s'
+            : 'Arca · emboscada';
       label(g, hint, o.x, o.y - (fountain ? 49 : 37), fountain ? '#c5faff' : '#ffea83', 15, 2);
     }
   }
@@ -270,6 +355,7 @@ function paintEvents(g) {
 }
 function drawEventPins(g, b, large) {
   for (const o of eventSites()) {
+    if (o.kind === 'spikes') continue;
     const task = o.kind !== 'fountain' && o.kind !== 'chest' && o.kind !== 'altar';
     const dest = mapCoord(b, o, !large && task),
       x = Math.round(dest.x),

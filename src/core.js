@@ -509,6 +509,16 @@ function opponents(dt) {
       alphaStep(e, dt);
       continue;
     }
+    if (e.nest && dist(e, p) > 46 * unitScale) {
+      const d = dist(e, e.nest);
+      const step = Math.min(Math.max(0, d - e.r - 6 * unitScale), foeSpeed(e) * dt);
+      e.angle = angle(e, e.nest);
+      e.moving = step > 0;
+      e.x += step * Math.cos(e.angle);
+      e.y += step * Math.sin(e.angle);
+      tickPose(e, dt);
+      continue;
+    }
     if (voltStep(e, dt) || magnetStep(e, dt)) continue;
     if (e.id === 436) bronzorPulse(e, dt);
     if (!e.big && Math.abs(e.x - p.x) + Math.abs(e.y - p.y) > diagonal * 0.85 * 1.3) relocate(e);

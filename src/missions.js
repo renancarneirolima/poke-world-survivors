@@ -47,7 +47,7 @@ function planMission(kind) {
     if (kind === 'defense') {
       const ring = Array.from({ length: 8 }, (_, i) => pointAlong(point, (TAU * i) / 8, 40));
       if (ring.some((o) => !walkableEventSpot(o.x, o.y, 12))) continue;
-      return [eventMarker(kind, x, y, 'Ninho · defenda por 9 s')];
+      return [eventMarker(kind, x, y, 'Ninho · defenda por ' + nestRules[difficulty].hold + ' s')];
     }
     if (kind === 'collect') {
       const sites = [point];
@@ -78,7 +78,8 @@ function startMission(kind) {
     value: 0,
     waves: 0,
     length: kind === 'escort' ? dist(points[0], points[1]) : 0,
-    until: Math.min(clock + 72, end - 6),
+    hp: 100,
+    until: kind === 'defense' ? clock + nestRules[difficulty].reach : Math.min(clock + 72, end - 6),
   };
   if (kind === 'escort') preload(613);
   missionDue = clock + 120 + 50 * runRandom();
@@ -91,13 +92,16 @@ function startMission(kind) {
 }
 function closeMission(m, done) {
   for (const mark of m.points) clearEventPin(mark);
+  if (m.kind === 'defense') for (const e of en) if (e.nest === m.points[0]) e.nest = null;
   activeMission = null;
   if (!done) {
-    if (m.joined && !boss) say('Missão encerrada', 1.1);
+    if (m.joined && !boss) say(m.hp === 0 ? 'O ninho foi destruído' : 'Missão encerrada', 1.1);
     return;
   }
   journalMission(m.kind);
-  const title = { collect: 'Três fragmentos', defense: 'Ninho protegido', escort: 'Cubchoo em segurança' }[m.kind];
+  const title = { collect: 'Três fragmentos', defense: 'Ninho protegido', escort: 'Cubchoo em segurança' }[
+    m.kind
+  ];
   say(title + ' · Missão concluída!', 1.6);
   p.inv = Math.max(p.inv || 0, 1.2);
   burst(p.x, p.y, 6, 63, 24);
@@ -113,18 +117,54 @@ function tickCollect(m) {
   m.value = (3 - m.points.length) / 3;
   if (!m.points.length) closeMission(m, true);
 }
+const nestRadius = 44 * unitScale;
+const nestRules = [
+  { reach: 50, hold: 25, bite: 5, interval: 3.5, count: 4, growth: 0.5, elites: 0, limit: 36 },
+  { reach: 42, hold: 28, bite: 7.5, interval: 2.7, count: 5, growth: 0.7, elites: 2, limit: 50 },
+  { reach: 40, hold: 30, bite: 9, interval: 2.4, count: 6, growth: 1, elites: 3, limit: 56 },
+];
+function nestWave(m, cfg, alive) {
+  const count = Math.min(cfg.limit - alive, cfg.count + Math.floor((clock / 60) * cfg.growth));
+  const nest = m.points[0],
+    start = wildRandom() * TAU;
+  for (let i = 0; i < count; i++) {
+    const pos = pointAlong(nest, start + (TAU * i) / count, 190 * unitScale);
+    const foe = spawnWild(false, angle(p, pos), dist(p, pos), undefined, true);
+    foe.nest = nest;
+    foe.shot = foe.runner = foe.ranger = false;
+    foe.flank = 0;
+    if (i < cfg.elites) {
+      foe.elite = true;
+      foe.hp = foe.max = Math.round(foe.max * 1.6);
+      foe.contact *= 1.25;
+    }
+    settleTerrain(foe);
+  }
+  m.waves++;
+  m.nextRaid = clock + cfg.interval;
+}
 function tickNest(m, dt) {
-  const nest = m.points[0];
-  if (dist(nest, p) > 44) {
-    m.value = Math.max(0, m.value - dt / 18);
-    return;
+  const nest = m.points[0],
+    cfg = nestRules[difficulty];
+  const inside = !p.dash && !transit && dist(nest, p) <= nestRadius;
+  if (!m.joined) {
+    if (!inside) return;
+    m.joined = true;
+    m.until = Infinity;
+    m.nextRaid = clock;
+    say('Proteja o ovo · ' + cfg.hold + ' s');
   }
-  m.joined = true;
-  if (m.waves < 2 && m.value >= m.waves * 0.5) {
-    m.waves++;
-    eventAmbush(nest, 5, 190);
+  let biting = 0,
+    alive = 0;
+  for (const e of en) {
+    if (e.hp <= 0 || e.big) continue;
+    if (e.nest === nest) alive++;
+    if (!heldStill(e) && dist(e, nest) <= e.r + 9 * unitScale) biting++;
   }
-  m.value += dt / 9;
+  if (clock >= m.nextRaid && alive < cfg.limit) nestWave(m, cfg, alive);
+  m.hp = Math.max(0, m.hp - biting * cfg.bite * dt);
+  if (!m.hp) return closeMission(m, false);
+  if (inside) m.value += dt / cfg.hold;
   if (m.value >= 1 - 1e-8) closeMission(m, true);
 }
 function tickEscort(m, dt) {
@@ -149,13 +189,13 @@ function tickMissions(dt) {
   }
   const m = activeMission;
   if (!m) return;
-  if (clock >= m.until || dist(missionGoal(m), p) > 1100) {
+  if (clock >= m.until || (Number.isFinite(m.until) && dist(missionGoal(m), p) > 1100)) {
     closeMission(m, false);
     return;
   }
+  if (m.kind === 'defense') return tickNest(m, dt);
   if (transit || p.dash) return;
   if (m.kind === 'collect') tickCollect(m);
-  else if (m.kind === 'defense') tickNest(m, dt);
   else tickEscort(m, dt);
 }
 function nestArt(g, x, y) {
@@ -204,7 +244,12 @@ function paintMission(g) {
     let hint = '',
       height = 42;
     if (o.kind === 'defense') {
-      eventRing(g, o, 44, 6, m.value);
+      eventRing(g, o, nestRadius, 6, m.value);
+      if (m.joined) {
+        rect(g, x - 26, y - 34, 52, 6, '#201838');
+        rect(g, x - 25, y - 33, m.hp / 2, 4, m.hp > 35 ? '#8eff91' : '#ff6858');
+        height = 48;
+      }
       nestArt(g, x, y);
       hint = 'Defenda o ninho';
     } else if (o.kind === 'collect') {
@@ -240,14 +285,28 @@ function eventHud(g) {
   let caption;
   if (m.kind === 'collect') caption = 'Fragmentos ' + (3 - m.points.length) + '/3';
   else if (m.kind === 'defense')
-    caption = d > 44 ? 'Proteja o ninho' : 'Defenda · ' + Math.ceil((1 - m.value) * 9) + ' s';
+    caption =
+      d > nestRadius
+        ? 'Proteja o ninho'
+        : 'Defenda · ' + Math.ceil((1 - m.value) * nestRules[difficulty].hold) + ' s';
   else caption = link ? 'Ao abrigo' : m.joined ? 'Volte a Cubchoo' : 'Escolte Cubchoo';
-  const color = m.until - clock < 10 ? '#ff9c82' : '#ffde74';
+  const defending = m.kind === 'defense' && m.joined;
+  const danger = defending ? m.hp < 35 : m.until - clock < 10;
+  const color = danger ? '#ff9c82' : '#ffde74';
   hudBox(g, x - 111, y - 17, 222, 34, 5);
   arrowOnMap(g, x - 98, y - 3, angle(p, target), 1.2, color);
   label(g, caption, x - 85, y - 4, '#fffaf1', 15, 1, 'left');
   label(g, Math.round(dist(p, target) / 10) + ' m', x + 49, y - 4, '#95ecff', 14, 1, 'right');
-  label(g, Math.ceil(m.until - clock) + ' s', x + 102, y - 4, color, 15, 1, 'right');
+  label(
+    g,
+    defending ? Math.ceil(m.hp) + ' PV' : Math.ceil(m.until - clock) + ' s',
+    x + 102,
+    y - 4,
+    color,
+    15,
+    1,
+    'right',
+  );
   rect(g, x - 102, y + 8, 204, 4, '#10152e');
   if (m.value > 0) rect(g, x - 102, y + 8, 204 * clamp(m.value, 0, 1), 4, color);
 }

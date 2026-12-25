@@ -180,7 +180,7 @@ function fillHorde(cap, weight = 1) {
     if (!e.flyby || endless) regular++;
     if (e.elite && !e.shiny) elites++;
     if (!ordinary(e.id)) traits++;
-    if (e.shiny || e.flyby || e.dash || e.cast || e.spitter?.charging || e.beam || e.fuse > 0) continue;
+    if (e.nest || e.shiny || e.flyby || e.dash || e.cast || e.spitter?.charging || e.beam || e.fuse > 0) continue;
     if (clock - (e.born ?? 0) < 12) continue;
     if (Math.abs(e.x - p.x) > W / 2 + 32 * unitScale || Math.abs(e.y - p.y) > H / 2 + 32 * unitScale)
       stale.push(e);

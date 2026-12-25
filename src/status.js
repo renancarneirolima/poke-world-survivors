@@ -68,13 +68,14 @@ function updateAilment(e) {
 }
 function ailmentIcon(g, e, size) {
   if (e.mark?.until > clock) {
-    const x = e.x - size * 0.33, y = e.y - size * 0.42;
+    const x = e.x - size * 0.33,
+      y = e.y - size * 0.42;
     stamp(g, 'ring', 1, x, y, 13);
-    for (let i = 0; i < e.mark.stacks; i++)
-      disk(g, x + (i - (e.mark.stacks - 1) / 2) * 4, y, 1.7, '#ffe284');
+    for (let i = 0; i < e.mark.stacks; i++) disk(g, x + (i - (e.mark.stacks - 1) / 2) * 4, y, 1.7, '#ffe284');
   }
   if (e.weaken?.until > clock) {
-    const x = e.x, y = e.y - size * 0.57;
+    const x = e.x,
+      y = e.y - size * 0.57;
     for (let i = 0; i < 4; i++) {
       rect(g, x - 5 + i, y + i, 3, 2, '#292453');
       rect(g, x + 3 - i, y + i, 3, 2, '#292453');
@@ -85,7 +86,13 @@ function ailmentIcon(g, e, size) {
   if (!e.burning && !e.poison && !heldStill(e)) return;
   const x = e.x + size * 0.32;
   let y = e.y - size * 0.4 + Math.sin(clock * 6 + e.uid) * 1.7;
-  if (e.burning?.until > clock) { stamp(g, 'flame', 1, x, y, 15); y -= 12; }
-  if (e.poison?.until > clock) { stamp(g, 'orb', 3, x, y, 14); y -= 12; }
+  if (e.burning?.until > clock) {
+    stamp(g, 'flame', 1, x, y, 15);
+    y -= 12;
+  }
+  if (e.poison?.until > clock) {
+    stamp(g, 'orb', 3, x, y, 14);
+    y -= 12;
+  }
   if (heldStill(e)) stamp(g, 'star', e.frozen > clock ? 2 : 6, x, y, 15);
 }

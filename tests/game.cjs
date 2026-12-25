@@ -1299,12 +1299,12 @@ function burst(){}function journalMission(){}
 let guards=0;function eventAmbush(origin,count){guards+=count}
 clock=22;mapSeed=1928;W=850;H=506;difficulty=0;resetStreams(mapSeed)
 p={x:0,y:0,r:12,hp:42,max:100,lv:1,prizes:0,coins:0}
-resetEvents();resetField();tickEvents(1/90)
+resetEvents();resetField();assert(newEncounter('altar'))
 assert.equal(fieldEvents.length,1)
 const altar=fieldEvents[0];assert.equal(altar.kind,'altar');assert.equal(altar.until,72)
 pinAt(altar);assert.equal(waypoint,altar);assert(mapName(waypoint).includes(supplies[altar.buff][0]))
-clock=44;assert.equal(nextSiteKind(),undefined)
-clock=45;assert.equal(nextSiteKind(),'chest')
+clock=44;assert.equal(nextSiteKind(),'spikes')
+clock=45;assert.equal(nextSiteKind(()=>0),'chest')
 p.x=altar.x;p.y=altar.y;tickEvents(1/90);assert.equal(waypoint,null)
 assert.equal(p.buffs[altar.buff]-clock,altar.buff===4?9:30)
 for(const buff of [1,4,9]){
@@ -1749,3 +1749,36 @@ assert.equal(old-e.hp,100);assert(e.frozen>clock)
 damage(e,100,1);assert.equal(old-e.hp,250)
 `);
 console.log('OK · veneno e queimadura simultâneos, gelo de um impacto e até três marcas');
+
+run(`
+function burst(){}
+function journalMission(){}
+function settleTerrain(){}
+function spawnWild(big,a,r){let e={x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,hp:20,max:20,r:8,contact:2};en.push(e);return e}
+clock=22;resetStreams(177);mapSeed=177;resetEvents()
+p={x:0,y:0,hp:100,max:100,coins:0,inv:0,r:12,buffs:{},prizes:0}
+let altar=0
+for(let n=0;n<10000;n++)if(nextSiteKind(()=>(n+.5)/10000)==='altar')altar++
+assert.equal(altar,6000)
+const o={kind:'spikes',born:clock,until:67,phase:0,x:0,y:0}
+en=[{x:0,y:0,r:6,hp:500,max:500,big:true}]
+clock=23.7;tickEncounter(o,.01);assert.equal(o.phase,1);assert.equal(p.hp,100)
+clock=24.25;tickEncounter(o,.01);assert.equal(p.hp,92);assert.equal(en[0].hp,495)
+p.inv=0;tickEncounter(o,.01);assert.equal(p.hp,92);assert.equal(en[0].hp,495)
+for(difficulty=0;difficulty<3;difficulty++){
+ clock=200;en=[];transit=null
+ const nest={x:0,y:0,kind:'defense'}
+ const m=activeMission={kind:'defense',points:[nest],value:0,until:250,waves:0,hp:100}
+ tickMissions(1)
+ const hold=[25,28,30][difficulty]
+ assert.equal(m.value,1/hold)
+ assert.equal(m.until,Infinity)
+ assert(en.length>0&&en.every(e=>e.nest===nest))
+ p.x=125;en[0].x=en[0].y=0;tickMissions(1)
+ assert(m.hp<100);assert.equal(m.value,1/hold)
+ p.x=0;en=[];tickMissions(hold-1.02);assert(activeMission)
+ tickMissions(.03);assert.equal(activeMission,null)
+}
+assert.equal(p.prizes,3)
+`);
+console.log('OK · 60% de altar, 40% de espinhos, um impacto por ciclo e defesa de 25/28/30 segundos');

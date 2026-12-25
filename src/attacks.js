@@ -1140,6 +1140,9 @@ function knockBack(e, direction, force) {
   const progress = clamp((clock - 300) / 600, 0, 1);
   const resistance = e.big ? 1 : 1 + progress * (finalPushResistance[difficulty] - 1);
   const distance = (Math.min(44, force * 0.22) * weight) / resistance;
+  startPush(e, direction, distance);
+}
+function startPush(e, direction, distance) {
   if (e.push && Math.hypot(e.push.x, e.push.y) * e.push.remaining ** 2 >= distance) return;
   e.push = { x: Math.cos(direction) * distance, y: Math.sin(direction) * distance, remaining: 1 };
 }

@@ -651,10 +651,11 @@ const a=wild(),b=wild(),bossFoe={...wild(),big:true},elite={...wild(),elite:true
 function touch(foe,time){clock=time;foe.x=18;basicHit(foe);assert.equal(foe.x,23)}
 touch(a,0);assert.equal(p.hp,240);assert.equal(p.inv,.3)
 touch(b,.1);assert.equal(p.hp,240)
-p.inv=0;touch(a,.31);assert.equal(p.hp,240);assert.equal(p.inv,0)
-touch(b,.31);assert.equal(p.hp,230);assert.equal(p.inv,.3)
-p.inv=0;touch(a,.719);assert.equal(p.hp,230)
-touch(a,.72);assert.equal(p.hp,220)
+assert(Math.abs(a.push.x - 120/9)<1e-6);assert(!b.push)
+p.inv=0;touch(a,.31);assert.equal(p.hp,230);assert.equal(p.inv,.3)
+touch(b,.31);assert.equal(p.hp,230);assert(!b.push)
+p.inv=0;touch(b,.62);assert.equal(p.hp,220)
+assert(Math.abs(b.push.x - 120/9)<1e-6)
 p.inv=0;p.buffs[4]=1.6;touch(a,1.5);assert.equal(p.hp,220)
 touch(a,1.6);assert.equal(p.hp,210)
 for(const foe of [bossFoe,elite]){
@@ -662,7 +663,7 @@ for(const foe of [bossFoe,elite]){
  p.inv=0;touch(foe,now+.31);p.inv=0;touch(foe,now+.62);assert.equal(p.hp,hp-20)
 }
 `);
-console.log('OK · intervalo de contato por selvagem, primeiro acerto, recusa e exceções de elite e chefe');
+console.log('OK · contato respeita a proteção global e só empurra o agressor em acertos efetivos');
 
 run(`
 starter=0;p={moves:{},evolved:{},mods:{}}

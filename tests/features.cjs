@@ -246,7 +246,7 @@ async function checkCombat(a) {
         [1, 'dragon'],
       ]) {
         starter = i;
-        for (const range of [125, 220])
+        for (const range of key === 'dragon' ? [75, 125, 220] : [125, 220])
           for (let rank = 1; rank <= 8; rank++) {
             begin(56, true);
             p.moves = { [key]: rank };
@@ -263,7 +263,9 @@ async function checkCombat(a) {
               updateFire(1 / 90);
               project(1 / 90);
             }
-            check(e.hp < 1e5 && p.angle === Math.PI, 'Mira ' + [i, key, rank, range]);
+            // O sopro de 0,45 s se dissipa antes do alvo distante, inclusive no nível 8.
+            const short = key === 'dragon' && range === 220;
+            check((short ? e.hp === 1e5 : e.hp < 1e5) && p.angle === Math.PI, 'Mira ' + [i, key, rank, range]);
             count++;
           }
       }

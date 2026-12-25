@@ -1006,3 +1006,34 @@ clock=2.16;updateFire(.45)
 assert.equal(p.fires.length,0)
 `);
 console.log('OK · Flamethrower preserva a retaguarda e o ponto de ignição ao mover ou disparar de novo');
+
+run(`
+function terrainBlocked(){return false}
+function burst(){}
+const marks=[],hits=[]
+function damage(...args){hits.push(args)}
+function disk(g,x,y,r){marks.push(r)}
+clock=220;difficulty=0
+p={x:0,y:100,r:12,hp:100,max:100}
+for(const [type,radius] of [[0,3],[1,4],[2,5],[8,3],[10,4],[4,4]]) {
+ shots=[];resetTension()
+ spitVolley({x:0,y:0,uid:5,types:[type],r:12,contact:10,spitter:{aim:0,range:140,flavor:shotTraits(type)}})
+ assert(shots.every(s=>s.r===radius*unitScale))
+}
+const pool=tension.puddles[0]
+assert.equal(pool.x,140);assert.equal(pool.y,0)
+for(let i=0;i<90;i++) {clock+=1/90;project(1/90)}
+assert(!pool.inFlight);assert.equal(pool.x,140);assert.equal(pool.y,0)
+paintSpitters({})
+assert.equal(marks[0],11*unitScale)
+p.x=pool.x;p.y=marks[0]+0.1;tickPuddles();assert.equal(hits.length,0)
+p.y=marks[0]-0.1;tickPuddles();assert.equal(hits.length,1)
+clock=pool.at+2.31;tickPuddles();assert.equal(hits.length,1)
+clock=pool.at+2.61;tickPuddles();assert(!tension.puddles.length)
+p={x:80,y:0,r:12}
+spitVolley({x:0,y:0,uid:5,types:[4],r:12,contact:10,spitter:{aim:0,range:140,flavor:shotTraits(4)}})
+for(let i=0;i<90;i++) {clock+=1/90;project(1/90)}
+const early=tension.puddles[0]
+assert(!early.inFlight);assert(early.x>59&&early.x<80);assert.equal(hits.length,2)
+`);
+console.log('OK · raio dos disparos e do veneno, pouso no alvo, contato antecipado e expiração');

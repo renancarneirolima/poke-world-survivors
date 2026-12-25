@@ -218,7 +218,9 @@ function countSpitters() {
   for (const e of en) if (e.spitter && e.hp > 0) n++;
   return n;
 }
-// cor, ícone, velocidade, tempo de carga, tiros mínimos, abertura, raio, potência.
+// Velocidades e raios em pixels do mapa. A câmera usa unitScale unidades por pixel.
+const venomRadius = 11 * unitScale;
+// Cor, ícone, velocidade, tempo de carga, tiros mínimos, abertura, raio, potência.
 const spitTypes = {
   0: [0, 'seed', 80, 0.45, 3, 0.32, 3, 0.7],
   1: [1, 'flame', 85, 0.45, 1, 0.2, 4, 1.15],
@@ -245,12 +247,16 @@ function spitVolley(e) {
   const aim = e.spitter.aim ?? angle(e, p);
   for (let i = 0; i < n; i++) {
     const a = aim + (i - (n - 1) * 0.5) * spread;
-    shoot(e, a, k, power, speed, radius, 1);
+    shoot(e, a, k, power, speed, radius * unitScale, 1);
     const b = shots.at(-1);
     b.spit = true;
     b.hostileIcon = icon;
     b.len = duration;
     if (venom) {
+      // O alcance travado na carga começa nos pés do atirador. O deslocamento
+      // visual aplicado por shoot faria a poça cair além do ponto marcado.
+      b.x = e.x;
+      b.y = e.y;
       b.puddle = {
         x: b.x + b.vx * duration,
         y: b.y + b.vy * duration,
@@ -302,15 +308,17 @@ function spitterStep(e, dt) {
   }
   if (d < e.r + p.r) damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.flyby ? 'Debandada' : 'Contato'));
 }
+function activeVenom(pool) {
+  return !pool.inFlight && clock >= pool.at && clock < pool.at + 2.3;
+}
 function tickPuddles() {
   const pools = tension.puddles;
   if (!pools.length) return;
   let n = 0;
   for (const pool of pools) {
     if (pool.inFlight && !shots.includes(pool.inFlight)) continue;
-    const age = clock - pool.at;
-    if (age >= 2.6) continue;
-    if (!pool.inFlight && age >= 0 && age < 2.3 && dist(p, pool) < 21)
+    if (clock >= pool.at + 2.6) continue;
+    if (activeVenom(pool) && dist(p, pool) < venomRadius)
       damage(p, pool.d, 4, false, false, pool.source);
     pools[n++] = pool;
   }
@@ -324,9 +332,9 @@ function paintSpitters(g) {
     stamp(g, f[1], f[0], e.x, e.y - 26, 10 + 8 * (1 - e.spitter.charging / f[3]));
   }
   for (const o of tension.puddles) {
-    const active = clock >= o.at && clock < o.at + 2.3;
-    disk(g, o.x, o.y, 11, active ? '#7b2991d9' : '#b75dd451');
-    disk(g, o.x, o.y, 8, active ? '#c063e4' : '#9848a262');
-    if (active) disk(g, o.x - 3, o.y + Math.sin(clock * 9) * 3, 2, '#fde8ff');
+    const active = activeVenom(o);
+    disk(g, o.x, o.y, venomRadius, active ? '#7b2991d9' : '#b75dd451');
+    disk(g, o.x, o.y, 8 * unitScale, active ? '#c063e4' : '#9848a262');
+    if (active) disk(g, o.x - 3 * unitScale, o.y + Math.sin(clock * 9) * 3 * unitScale, 2 * unitScale, '#fde8ff');
   }
 }

@@ -401,6 +401,12 @@ function project(dt) {
       continue;
     }
     if (b.bad) {
+      // O último passo pode passar do marcador. Pare ali antes de testar a colisão.
+      if (b.puddle && b.age + 1e-9 >= b.len) {
+        b.age = b.len;
+        b.x = b.puddle.x;
+        b.y = b.puddle.y;
+      }
       if (terrainBlocked(b.x, b.y, b.r * 0.4)) {
         if (b.puddle) tension.puddles = tension.puddles.filter((o) => o !== b.puddle);
         b.len = 0;

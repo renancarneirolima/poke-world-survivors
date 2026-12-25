@@ -136,8 +136,6 @@ function tickSpikes(o) {
 function paintSpikes(g, o) {
   const phase = spikePhase(o);
   const ink = ['#d0bfb4', '#ffd752', '#ff6256'][phase];
-  disk(g, o.x, o.y, spikeReach, ['#3423423d', '#ff920055', '#ff282869'][phase]);
-  eventRing(g, o, spikeReach, phase === 1 ? 6 : 4);
   for (let row = -1; row <= 1; row++) {
     for (let col = -1; col <= 1; col++) {
       const x = o.x + 21 * col,
@@ -151,7 +149,6 @@ function paintSpikes(g, o) {
       }
     }
   }
-  if (phase === 1) label(g, 'Espinhos!', o.x, o.y - spikeReach - 11, '#ffe17a', 16, 2);
 }
 function tickEncounter(e, dt) {
   if (dist(e, p) > 1100 || clock >= e.until) return false;

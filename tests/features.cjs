@@ -303,6 +303,24 @@ async function checkCombat(a) {
       playfield(ctx);
       enemy.fuse = remaining;
       check(armed === ctx.canvas.toDataURL(), 'Voltorb sem área de aviso');
+
+      // As pontas sobem nas três fases, sem disco, aro ou texto em volta da armadilha.
+      const spikes = cv(144).getContext('2d', { willReadFrequently: true });
+      let top = 144;
+      for (const age of [0, 1.7, 2.3]) {
+        spikes.clearRect(0, 0, 144, 144);
+        paintSpikes(spikes, { x: 72, y: 72, born: clock - age });
+        const pixels = spikes.getImageData(0, 0, 144, 144).data;
+        let first = 144;
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (!pixels[i + 3]) continue;
+          const x = (i / 4) % 144, y = Math.floor(i / 4 / 144);
+          check(Math.abs(x - 72) <= 30 && y >= 34 && y <= 97, 'Aviso visual nos espinhos');
+          first = Math.min(first, y);
+        }
+        check(first < top, 'Animação dos espinhos');
+        top = first;
+      }
       return { ensaios: count, waterGun: soft, hydroPump: hard };
     }),
   );
@@ -315,5 +333,5 @@ async function checkCombat(a) {
     delete window.voltTest;
   });
   await a.keyboard.up('a');
-  console.log('OK · mira sem girar o parceiro, recuo dos jatos e fuga de Voltorb pelo teclado');
+  console.log('OK · mira sem girar o parceiro, recuo dos jatos e fuga de Voltorb pelo teclado · Voltorb e espinhos sem aviso visual');
 }

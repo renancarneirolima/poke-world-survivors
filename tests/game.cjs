@@ -1835,3 +1835,93 @@ assert.equal(Object.keys(specializations).length,65)
 
 `);
 console.log('OK · efeitos de trajetória, retorno, eco, área, cura e dano condicional');
+
+// Simula todos os pares, inclusive os efeitos herdados depois da evolução.
+run(`
+function damage(e, d) {
+  if (!Number.isFinite(d)) throw Error('invalid damage ' + JSON.stringify(p.moves));
+  e.hp -= d;
+  e.hits++;
+}
+function burst() {}
+function hitProps() {}
+function sliceProps() {}
+function popNumber() {}
+function motion() {
+  return null;
+}
+W = 960;
+H = 450;
+const missing = [];
+let count = 0;
+for (const id of Object.keys(specializations)) {
+  let k = ['leaf', 'ember', 'gun'].includes(id) ? 'basic' : id === 'whirl' ? 'orbit' : id;
+  starter = id === 'leaf' ? 0 : ['gun', 'whirl'].includes(id) ? 2 : 1;
+  for (const up of recipeItems[k] ? [false, true] : [false])
+    for (const m of [0, 1, 2, 3]) {
+      clock = 0;
+      shots = [];
+      effects = [];
+      delayed = [];
+      en = [];
+      links = [];
+      zones = [];
+      wisps = [];
+      resetStreams(1717);
+      const mods = [forkChoices(k, 4)[m % 2][0], forkChoices(k, 7)[m >> 1][0]];
+      p = {
+        x: 0,
+        y: 0,
+        max: 100,
+        hp: 80,
+        form: 2,
+        r: 10,
+        lv: 28,
+        power: 1,
+        angle: 0,
+        pace: 0,
+        walk: 0,
+        moving: k === 'trail',
+        training: true,
+        cd: 0,
+        cooldowns: {},
+        buffs: {},
+        moves: { [k]: 8 },
+        mods: { [k]: mods },
+        evolved: { [k]: up },
+        fires: [],
+        bolt: 0,
+        ice: 0,
+        wisp: 0,
+        dragon: 0,
+        ball: 0,
+        standingSince: 0,
+      };
+      en = Array.from({ length: 12 }, (_, i) => ({
+        x: i < 6 ? 20 * (i + 1) : 76 * Math.cos(i),
+        y: i < 6 ? -2 : 76 * Math.sin(i),
+        hp: 999999,
+        max: 999999,
+        r: 12,
+        uid: i + 1,
+        hits: 0,
+        types: [],
+      }));
+      for (let j = 0; j < 126; j++) {
+        clock += 1 / 45;
+        p.cd -= 1 / 45;
+        tickActions();
+        tickPose(p, 1 / 45);
+        auto(en[0], 1 / 45);
+        project(1 / 45);
+        if (!shots.every((b) => Number.isFinite(b.x + b.y + b.vx + b.vy + b.d)))
+          throw Error(id + ' ' + mods + ' ' + clock);
+      }
+      if (!en.some((e) => e.hits)) missing.push([id, m, up]);
+      count++;
+    }
+}
+assert.equal(count, 444);
+assert.deepEqual(missing, []);
+`);
+console.log('OK · 444 combinações das especializações em combate antes e depois de evoluir');

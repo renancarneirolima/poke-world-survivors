@@ -1364,3 +1364,35 @@ for(difficulty=0;difficulty<3;difficulty++)for(const [i,spec] of threats.entries
 }
 `);
 console.log('OK · PV, contato, XP e massa dos sete chefes nas três dificuldades');
+
+run(`
+for (const id of Object.keys(wildProfiles)) {
+ const base=statsAt(id,0,false,difficultySettings[0],.5)
+ assert(base.mass>=.5&&base.mass<=3)
+ for (const mode of difficultySettings) for(const t of [0,480,900,1800,3600,9600]) {
+  const e=statsAt(id,t,false,mode,.5)
+  assert.equal(e.mass,base.mass)
+  assert.equal(e.xp,base.xp)
+  assert(e.max>=base.max&&e.contact>=base.contact)
+ }
+}
+assert.equal(statsAt(50,0,false,rules(),.5).mass,.5)
+assert.equal(statsAt(114,0,false,rules(),.5).mass,2.8)
+assert.equal(statsAt(100,0,false,rules(),.5).mass,.9)
+for(const chief of threats) {
+ const enemy={...chief,...statsAt(chief.id,900,true,rules(),.5)}
+ assert.equal(enemy.mass,chief.mass)
+}
+`);
+console.log('OK · massa por espécie, estabilidade de XP e chefes com massa própria');
+
+run(`
+clock=0;difficulty=0;p={training:false}
+function recoil(id,extra){
+ const foe={...statsAt(id,clock,false,rules(),.5),...extra}
+ knockBack(foe,0,50);return foe.push.x
+}
+assert.equal(recoil(50),22);assert.equal(recoil(50,{elite:true}),22)
+assert(Math.abs(recoil(114)-11/2.8)<1e-7);assert.equal(recoil(50,{big:true,mass:400}),11/400)
+`);
+console.log('OK · o recuo usa a massa da espécie mesmo quando o selvagem é elite');

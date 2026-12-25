@@ -20,6 +20,7 @@ function scheduleAlpha() {
   if (id == null) return;
   const e = spawnWild(false, wildRandom() * TAU, Math.hypot(W, H) / 2 + 24 * unitScale, id, true);
   e.big = true;
+  e.mass = 400;
   e.alpha = { wait: 2 + wildRandom() * 0.5, rest: 0 };
   e.r *= 2;
   const multiplier = 12 + 20 * clamp((clock - firstAlphaTime) / 360, 0, 1);

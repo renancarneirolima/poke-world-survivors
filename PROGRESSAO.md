@@ -8,7 +8,7 @@ A cada nível, compare o ganho imediato da carta com o item necessário à evolu
 
 | Situação | Efeito nesta beta |
 | --- | --- |
-| Carta rara | Concede dois níveis quando há espaço. Não pula especializações. |
+| Carta rara | Concede dois níveis se houver espaço e nenhum deles exigir especialização. |
 | Carta shiny | Permite outra escolha entre as cartas restantes. O limite de seis golpes continua valendo. |
 | Trocar cartas | R ou o botão de troca. Duas trocas iniciais e bônus por faróis e moedas. Indisponível na abertura e em prêmios. |
 | Derrotar chefe intermediário | Concede uma rodada de cartas que prioriza melhorias duplas quando são possíveis. |
@@ -106,7 +106,7 @@ Os seguintes golpes chegam ao nível 8 com especializações e sem receita de it
 
 Ao escolher **Dragon Pulse** na especialização de nível 4 de Dragon Breath, o pulso fica 50% mais largo. A receita de Outrage continua disponível.
 
-Flamethrower cria um jato contínuo e uma área de fogo na ponta. A mira guiada acompanha o alvo enquanto o jato estiver ativo. Inferno deixa uma fogueira que queima alvos próximos e dispara contra até três oponentes de cada vez. Os dois golpes podem coexistir com um único Charcoal.
+Flamethrower incendeia o chão na ponta do jato inicial após 0,3 s. A mira guiada acompanha o alvo enquanto o ponto de ignição fica fixo. A especialização Retaguarda mantém um disparo para trás. Inferno deixa uma fogueira que queima alvos próximos e dispara contra até três oponentes de cada vez. Os dois golpes podem coexistir com um único Charcoal.
 
 Os golpes de fogo podem queimar. Folhas podem envenenar e jatos de água podem empurrar alvos comuns e desacelerá-los. Os cristais de Ice Shard reduzem a velocidade. Blizzard adiciona uma segunda onda capaz de congelar alvos comuns.
 
@@ -116,26 +116,30 @@ Os golpes de fogo podem queimar. Folhas podem envenenar e jatos de água podem e
 - **Golpes.** As [definições de ataques](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/game/moves.ts) mostram como as decisões intermediárias alteram a trajetória e o efeito dos disparos. Aqui, cada família de golpe tem duas decisões. Por exemplo, Ember pode seguir o alvo ou cobrir a retaguarda no nível 4 e pode se fragmentar ou disparar mais rápido no 7.
 - **Formas.** As [linhas de evolução dos parceiros](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/data/starters.ts) e os [golpes por forma](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/game/learnsets.ts) associam a evolução a atributos e opções de ataque. Nesta beta, as 27 famílias evoluem nos níveis 12 e 28. Os dez golpes disponíveis em cada família incluem opções compartilhadas e uma assinatura diferente para cada inicial.
 - **Receitas.** A [tabela pública de evoluções](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/data/evolutions.ts) combina golpe no máximo e item. Seguimos as combinações de Charcoal com Ember e Will-O-Wisp e estudamos o [comportamento dos ataques evoluídos](https://github.com/pedrobarretto/pokemon-survivors/blob/main/src/game/evolvedMoves.ts). A nossa beta exige a forma final para evoluir Ember, Water Gun e Razor Leaf. Os valores de dano, recarga e melhorias usam os parâmetros de cada golpe correspondente. Bifurcações, trajetórias e áreas de acerto da beta podem alterar o dano efetivo.
+- **Combate.** Usamos os [padrões de inverno](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/winterBossPatterns.ts#L12-L19) e a [reação aos acertos](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/combat.ts#L79-L95) para comparar a luta. Na beta, Beartic escolhe o salto, a Nevasca ou o impacto conforme a distância e intercala estilhaços quando chega à metade dos PV. O recuo dos disparos depende do peso do alvo e respeita os obstáculos.
+- **Coleta.** A comparação com a [atração de cristais](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/pickups.ts#L225-L275) e a [troca de itens](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/itemDrop.ts#L23-L32) levou a dois ajustes. A coleta considera a distância até o centro do parceiro. A mochila cheia só oferece a troca por um item de receita quando o golpe chegou ao nível 8 e ainda não evoluiu.
 
 ## Tempos de controle
 
 ### Charmander pelo teclado
 
-O vídeo enviado mostra Charmander no Normal. Para comparar as duas versões da beta, o roteiro repetiu a mesma sequência de teclas e as mesmas prioridades de cartas, na semente 41110509. Os tempos de chegada foram arredondados para o segundo mais próximo. A câmera e a seleção de espécies mudaram as lutas e as oportunidades de cura.
+Repetimos a semente 41110509 no Normal com as mesmas teclas e prioridades de cartas na base jogável e na beta. A coluna do vídeo usa o relógio da partida gravada pelo jogador. Os percursos e as escolhas do vídeo podem ser diferentes. Tempos arredondados ao segundo.
 
-| Marco | Vídeo enviado | Beta anterior (`2479c94`) | Beta com os ajustes (`ca82bc9`) |
+| Marco | Vídeo enviado | Base (`4dac1ad`) | Beta (`f338c33`) |
 | --- | ---: | ---: | ---: |
-| Nível 4 | 00:49 | 00:46 | 00:47 |
-| Nível 5 | 01:09 | 01:02 | 01:04 |
-| Nível 6 | 01:26 | 01:29 | 01:31 |
-| Nível 7 | 01:54 | 01:55 | 01:56 |
-| Nível 8 | 02:28 | 02:14 | 02:13 |
-| Nível aos 02:52 | 9 | 9 | 10 |
-| Abates aos 02:52 | 358 | 351 | 333 |
-| PV aos 02:52 | 2 | 60 | 7 |
-| Vitória sobre Beartic | ≈02:52 | 03:01 | Derrota aos 02:54 |
+| Nível 4 | 00:49 | 00:47 | 00:47 |
+| Nível 5 | 01:09 | 01:04 | 01:04 |
+| Nível 6 | 01:26 | 01:31 | 01:30 |
+| Nível 7 | 01:54 | 01:56 | 01:54 |
+| Nível 8 | 02:28 | 02:13 | 02:18 |
+| Nível aos 02:52 | 9 | 10 | 9 |
+| Abates aos 02:52 | 358 | 333 | 319 |
+| Vitória sobre Beartic | 02:51 | Sem vitória | 03:08 |
+| Fim da tentativa | Derrota aos 02:52 | Derrota aos 02:54 | Vivo no limite de 03:10 |
 
-A geração começa pelas bordas. O primeiro nível novo veio aos 21,5 s nesse percurso. A chegada ao nível 8 ainda foi 15 s mais rápida que na gravação. Mantivemos o custo de XP e o alcance de coleta. Em uma partida separada no navegador com tela horizontal de 844 × 390, a semente 1928 chegou aos 02:40 com 327 abates, nível 8 e 70 PV.
+No vídeo, Charmander vence Beartic com 2 PV. Um projétil de 12 de dano encerra a partida logo depois. Na beta, os estilhaços já disparados continuam em movimento após a escolha da recompensa. Ao retomar o controle, ainda é preciso desviar.
+
+O nível 8 chegou 10 s antes da gravação. Aos 02:52 a beta tinha 39 abates a menos e 54 PV. A coleta depende da rota e da distância aos cristais. Mantivemos a curva de XP para poder observar esse efeito nas outras sementes.
 
 ### Geração e velocidade
 
@@ -145,19 +149,19 @@ As medições de movimento usam 90 passos por segundo. A câmera usa a mesma pro
 
 ### 14 partidas em círculos
 
-Charmander corre em círculos no Normal. Cada linha usa a mediana das tentativas que chegaram àquele nível. As medições individuais são truncadas para segundos inteiros.
+Charmander corre em círculos no Normal nas sementes 1921 a 1934, até 04:20. Cada mediana usa apenas as partidas que chegaram àquele nível. Os tempos individuais são truncados em segundos inteiros.
 
-| Nível | Mediana anterior | Chegaram | Mediana atual | Chegaram |
+| Nível | Mediana da base | Chegaram | Mediana da beta | Chegaram |
 | --- | ---: | ---: | ---: | ---: |
-| 4 | 51,5 s | 14 | 62 s | 14 |
-| 5 | 78 s | 14 | 81 s | 14 |
-| 6 | 92 s | 13 | 100 s | 14 |
-| 7 | 115 s | 11 | 117,5 s | 12 |
-| 8 | 137,5 s | 4 | 128,5 s | 10 |
-| 9 | 142 s | 3 | 146 s | 7 |
-| 12 | 181 s | 1 | 203,5 s | 2 |
+| 4 | 62 s | 14 | 63,5 s | 14 |
+| 5 | 81 s | 14 | 84 s | 13 |
+| 6 | 100 s | 14 | 97 s | 13 |
+| 7 | 117,5 s | 12 | 118 s | 13 |
+| 8 | 128,5 s | 10 | 137 s | 9 |
+| 9 | 146 s | 7 | 157 s | 7 |
+| 12 | 203,5 s | 2 | 212 s | 3 |
 
-O tempo mediano da partida passou de 133,5 para 159 s. Antes, quatro tentativas chegaram ao primeiro chefe e duas o derrotaram. Agora nove chegaram e quatro o derrotaram. Essa amostra mede a estratégia de andar em círculos. As diferenças em relação ao percurso de teclado mostram como a rota afeta o resultado.
+A duração mediana caiu de 159 para 154 s. Nove partidas de cada versão chegaram a Beartic. A mediana da fração da luta com o chefe visível subiu de 78% para 89%. Houve quatro vitórias na base e cinco na beta. Entre as vitórias, a duração mediana da luta foi de 20,25 s e 21,82 s, respectivamente.
 
 ### As três rotas de Kanto
 
@@ -166,13 +170,13 @@ Cada parceiro explorou, defendeu e fugiu na semente 1934. A exploração muda de
 | Dificuldade | Parceiro | Exploração | Defesa | Fuga |
 | --- | --- | --- | --- | --- |
 | Normal | Bulbasaur | 04:20 | 02:45 | 04:20 |
-| Normal | Charmander | 04:20 | 03:19 | 04:20 |
-| Normal | Squirtle | 04:20 | 02:39 | 04:20 |
-| Pesadelo | Bulbasaur | 01:06 | 00:18 | 01:04 |
-| Pesadelo | Charmander | 01:13 | 00:09 | 00:48 |
-| Pesadelo | Squirtle | 03:34 | 00:22 | 01:24 |
+| Normal | Charmander | 04:20 | 03:24 | 02:16 |
+| Normal | Squirtle | 04:20 | 02:47 | 04:20 |
+| Pesadelo | Bulbasaur | 01:07 | 00:18 | 01:04 |
+| Pesadelo | Charmander | 01:25 | 00:08 | 01:09 |
+| Pesadelo | Squirtle | 02:32 | 00:22 | 01:53 |
 
-No Normal os três parceiros venceram Beartic no percurso de fuga. No Pesadelo, só a exploração com Squirtle passou dos 02:30 nessa amostra. A defesa quase parada ainda teve o menor tempo de sobrevivência nos três casos. Uma única semente por parceiro e dificuldade não estima a taxa de vitória de jogadores.
+No Normal, os três parceiros venceram Beartic ao explorar. Na fuga, Charmander caiu antes da chegada do chefe. No Pesadelo, só a exploração com Squirtle passou dos 02:30 nessa amostra. Uma única semente por parceiro e dificuldade não estima a taxa de vitória de jogadores.
 
 ### Como repetir
 

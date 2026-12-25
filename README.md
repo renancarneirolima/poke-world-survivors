@@ -39,7 +39,9 @@ Cada um dos 27 parceiros tem um golpe de assinatura. Use **G** na seleção para
 
 As hordas mudam com o relógio, a dificuldade e o desempenho da partida. Corredores antecipam seu trajeto a partir de 01:00. Desvie da faixa vermelha dos Alfas a partir de 04:00. A experiência que eles deixam acompanha o nível do parceiro. Os golpes automáticos podem quebrar bolas de item, árvores de frutas e moitas. Explore o mapa em busca de um baú, entre em túneis, defenda faróis e confira na pausa o efeito do clima. Depois de vencer um chefe, use **F** para retirar uma opção dos sorteios daquela partida.
 
-Golpes curtos como Rapid Spin esperam um alvo ao alcance. Os jatos de água empurram os selvagens e os disparos automáticos preservam a direção de caminhada. Ao ver o círculo vermelho de Voltorb, saia da área ou derrote-o antes da explosão.
+Golpes curtos como Rapid Spin esperam um alvo ao alcance. Ember, Razor Leaf e Water Gun empurram os selvagens na direção do tiro sem virar o parceiro. Um mesmo disparo desloca menos um adversário pesado, de elite ou chefe. Ao ver o círculo vermelho de Voltorb, saia da área ou derrote-o antes da explosão.
+
+Beartic aparece aos **02:30**. Guarde o especial para escapar do salto ou sair da trajetória da Nevasca. Na segunda metade da luta, os estilhaços continuam perigosos mesmo depois da vitória. Veja os [resultados das partidas de teste](PROGRESSAO.md#tempos-de-controle).
 
 Use **T** para testar um golpe por 10 segundos e **J** para consultar a Pokédex de 159 formas, medalhas e títulos. O diário pode ser exportado e importado em JSON. O treino deixa os recordes intactos.
 

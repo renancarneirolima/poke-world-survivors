@@ -48,7 +48,7 @@ Deixe os inimigos entrarem no alcance de golpes curtos como Rapid Spin. Water Gu
 
 A partir de 01:00, um corredor pode tentar interceptar seu caminho. Mude de direção para escapar. Aos 04:00, procure o primeiro Alfa. A faixa no chão mostra a direção da investida. Vença e recolha os seis cristais e o Prêmio Alfa para ganhar XP e escolher uma melhoria.
 
-Todos os parceiros evoluem nos níveis 12 e 28. Cada evolução recupera os PV, aumenta os atributos e acrescenta dois golpes ao sorteio. Com os seis espaços de golpes ocupados, o sorteio passa a oferecer melhorias, evoluções e itens. Há seis espaços de equipamento. Um item exigido por uma receita pode aparecer para troca mesmo quando a mochila está cheia.
+Todos os parceiros evoluem nos níveis 12 e 28. Cada evolução recupera os PV, aumenta os atributos e acrescenta dois golpes ao sorteio. Com os seis espaços de golpes ocupados, o sorteio passa a oferecer melhorias, evoluções e itens. Há seis espaços de equipamento. Com a mochila cheia, você pode melhorar os itens equipados. A troca por um item de receita só aparece se o golpe correspondente já chegou ao nível 8 e ainda pode evoluir.
 
 No nível 12, escolha uma das três habilidades da família. Ela se mantém após a segunda evolução. Por exemplo, Blaze aumenta em 50% o dano de Fogo abaixo de um terço dos PV. Essa habilidade deixa de dar o bônus ao se curar até o limite ou acima dele.
 
@@ -60,11 +60,13 @@ Ao terminar, consulte os últimos acertos, repita a semente ou assista ao replay
 
 Veja as [receitas e os tempos de progressão](PROGRESSAO.md).
 
+Aos **02:30**, fique de olho no chão. À distância, Beartic salta para o círculo marcado. Perto dele, saia da área de impacto. Se três círculos aparecerem na sua rota, desvie para o lado. Quando os PV dele chegarem à metade, passe entre os estilhaços. Continue desviando ao voltar da tela de recompensa, pois os disparos que já saíram ainda podem acertar você.
+
 O relógio para durante as escolhas de cartas e as evoluções. Quando o próximo chefe chega, o anterior foge se ainda estiver em campo.
 
 | Tempo de combate | Chefe | Golpe |
 | --- | --- | --- |
-| 02:30 | Beartic | Blizzard |
+| 02:30 | Beartic | Salto de gelo, Impacto, Nevasca e Estilhaços |
 | 05:00 | Snorlax | Body Slam |
 | 07:00 | Articuno | Ice Beam |
 | 09:30 | Zapdos | Thunder |

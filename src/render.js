@@ -333,6 +333,7 @@ function playfield(g) {
   paintFire(g);
   paintEarlyMoves(g);
   paintActions(g);
+  paintSpecialMoves(g);
   paintFusion(g);
   for (const e of en) if (e.legend) paintLegendZones(g, e);
   let actors = [...en, p, ...(p.buddy ? [p.buddy] : []), ...trees].sort(

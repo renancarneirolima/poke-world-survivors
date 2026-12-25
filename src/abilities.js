@@ -72,7 +72,7 @@ function stepMotion(dt) {
   } else {
     const x = p.x,
       y = p.y;
-    walkTerrain(heading(), dt, movementStrength());
+    walkTerrain(heading(), dt, movementStrength() * specialSpeed());
     if (p.expedition && p.moving)
       p.expedition.distance += Math.min(Math.hypot(p.x - x, p.y - y), dt * 240 * unitScale);
   }

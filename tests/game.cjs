@@ -284,9 +284,9 @@ for(let i=0;i<30;i++){clock+=.01;stepMotion(.01)}
 assert.equal(p.x,DASH_LENGTH); assert.equal(p.y,0);assert.equal(p.fires.length,1)
 assert.equal(p.fires[0].x,p.x);updateFire(.01)
 starter=2;p.x=0;p.ult=0;shots=[{x:0,y:50,bad:true},{x:0,y:-105,bad:true}]
-p.angle=Math.PI/2;superMove();clock+=.12;tickActions()
+p.angle=Math.PI/2;superMove();clock+=.55;tickActions();clock+=.07;tickActions()
 assert.equal(shots.length,1);assert.equal(shots[0].y,-105)
-assert.equal(effects.filter(v=>v.style==='beam').length,2)
+assert.equal(p.specialField?.kind,2)
 starter=6;p.ult=0;superMove();assert.equal(p.ult,0)
 grantPrizeTest()
 function grantPrizeTest(){p.prizes=0;grantPrize('Baú');gift(6);assert.equal(p.prizes,1);assert.equal(p.balls,1);assert.equal(p.prizeTitles[0],'Baú')}
@@ -915,7 +915,7 @@ starter=6;mapSeed=1928;clock=1;mode='play'
 p={x:1178,y:144,inv:0,lv:1,form:0,moves:{},fires:[],angle:Math.PI/2,ult:0}
 en=[{x:1263,y:144,hp:100,r:8}]
 assert(terrainBlocked(1281,144,8))
-superMove();tickActions()
+superMove();for(let n=0;n<11;n++){clock+=1/90;tickActions(1/90)}
 const cut=effects.find(o=>o.style==='cut')
 assert(!terrainBlocked(p.x,p.y,8));assert.equal(cut.x,p.x);assert.equal(cut.y,p.y)
 assert.equal(p.angle,Math.PI/2)
@@ -1709,7 +1709,7 @@ for(let speed=0;speed<=5;speed++){
  assert.equal(p.ult,[10,9.4,8.8,8.2,7.6,7][speed])
  assert.equal(p.ultDuration,p.ult)
 }
-starter=2;assert.equal(rechargeTime(),12)
+p.speed=0;starter=2;assert.equal(rechargeTime(),12)
 starter=0;assert.equal(rechargeTime(),11)
 resetStreams(91)
 const counts=threats.map(()=>0)
@@ -1947,3 +1947,4 @@ require('./lateMoves.cjs')(run);
 require('./middleMoves.cjs')(run);
 require('./upgradeMoves.cjs')(run);
 require('./earlyMoves.cjs')(run);
+require('./specialMoves.cjs')(run);

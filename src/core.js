@@ -315,7 +315,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       camp.rollEgg(
         o.id === 493 ? 'endless' : o.id === 150 || o.mythical ? 'final' : o.legend ? 'legend' : 'boss',
       );
-    if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
+    if ((special || p.bladeChain) && p.herb) reduceSpecialTime();
     burst(o.x, o.y, k, 15, 6);
     if (o.alpha) {
       alphaPrize(o);

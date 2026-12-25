@@ -9,6 +9,7 @@ function effect(style, o, k, r, time = 0.36, a = 0, width = 6) {
 }
 // Investidas dos golpes automáticos usam o relógio da simulação e preservam a direção do jogador.
 function moveLunge(dir, distance, options = {}) {
+  if (activeMove && !options.key) options = { ...options, key: activeMove };
   const lunge = { dir, distance, options, age: 0, touched: new Set() };
   if (p.lunge || p.dash) (p.nextLunges ??= []).push(lunge);
   else p.lunge = lunge;
@@ -44,11 +45,12 @@ function advanceLunge(dt) {
   }
   if (end >= time) {
     p.lunge = null;
-    done?.();
+    if (done) castAs(key, done);
   }
 }
 function tickActions(dt = 1 / 90) {
   advanceLunge(dt);
+  tickSpecialMoves(dt);
   const pending = delayed;
   delayed = [];
   for (const task of pending)
@@ -133,126 +135,379 @@ function specialName(stage = 0, i = starter) {
   ][specialKind(i)][stage === 2 ? 1 : 0];
 }
 function rechargeTime() {
-  const claw = mode === 'guide' ? 0 : clamp(p?.speed || 0, 0, ranks.speed);
-  return [11, DASH_CD - DASH_CLAW_STEP * claw, 12, 10][specialKind()];
+  const kind = specialKind();
+  const preview = mode === 'guide' || !p;
+  if (kind === 1) {
+    const claw = preview ? 0 : clamp(p.speed || 0, 0, ranks.speed);
+    return DASH_CD - DASH_CLAW_STEP * claw;
+  }
+  return Math.max(4, [11, 0, 12, 8][kind] * (preview ? 1 : paceOf()));
 }
+
+// Power Herb encurta a duração total, sem reiniciar o tempo já transcorrido.
+function reduceSpecialTime() {
+  const cut = (p.herb || 0) * 0.25;
+  if (p.bladeChain) {
+    p.bladeChain.cut += cut;
+    return;
+  }
+  if (!(p.ult > 0)) return;
+  const total = p.ultDuration ?? rechargeTime();
+  const saved = Math.min(cut, p.ult, Math.max(0, total - 4));
+  p.ult -= saved;
+  p.ultDuration = total - saved;
+}
+
+function specialSpeed() {
+  if (p.specialCharge) return 0.45;
+  const f = p.specialField;
+  return f?.kind === 2 && clock - f.at < 0.75 ? 0.3 : 1;
+}
+
 function specialPose() {
+  const prep = p.specialCharge;
+  if (prep) {
+    const m = motion(p.id);
+    return { clip: m.clips.Charge || m.attack, age: clock - prep.at, len: prep.time };
+  }
   if (!p.skillPose) return;
-  let { at, kind } = p.skillPose,
+  const { kind, at } = p.skillPose,
     age = clock - at;
-  const m = motion(p.id);
-  if (kind === 3 && age < 0.76) return { clip: m.clips.Swing || m.melee, age: age % 0.19, len: 0.19 };
-  if (kind === 2 && age < 0.57) return { clip: m.attack, age, len: 0.57 };
-  if (kind === 0 && age < 0.54) return { clip: m.clips.Charge || m.attack, age, len: 0.54 };
+  const len = kind === 3 ? 0.19 : kind === 2 ? 0.75 : 0.33;
+  if (age < len) {
+    const m = motion(p.id);
+    return { clip: kind === 3 ? m.clips.Swing || m.melee : m.attack, age, len };
+  }
 }
 function specialHint() {
   const stage = mode === 'guide' ? 0 : p?.form || 0;
-  return (
-    specialName(stage) +
-    ' · ' +
-    [
-      stage === 2
-        ? 'Raízes prendem e semeiam os sobreviventes.'
-        : 'Raízes prendem grupos ao redor dos alvos.',
-      stage === 2
-        ? 'Avance, exploda e incendeie o chão na chegada.'
-        : 'Avance na direção do movimento e exploda na chegada.',
-      stage === 2
-        ? 'Uma rajada em leque atravessa a horda e dissipa disparos.'
-        : 'Um jato de água atravessa a horda e dissipa disparos.',
-      stage === 2
-        ? 'Quatro cortes com um impacto maior no fim.'
-        : 'Corte vários inimigos com uma sequência de avanços.',
-    ][specialKind()] +
-    ' Recarga de ' +
-    prettyStat(rechargeTime()) +
-    ' s.'
-  );
+  const final = stage === 2;
+  const text = [
+    'Carregue por 0,4 s e erga ' +
+      (final ? 'três' : 'dois') +
+      ' anéis de raízes que desaceleram os inimigos.',
+    final
+      ? 'Avance, exploda e incendeie o chão na chegada.'
+      : 'Avance na direção do movimento e exploda na chegada.',
+    'Mire enquanto carrega por 0,55 s. O jato contínuo empurra inimigos e dissipa disparos.',
+    'Salte até o alvo mais próximo. Aperte de novo em até 0,5 s para encadear até ' +
+      (final ? 'quatro' : 'três') +
+      ' cortes.',
+  ][specialKind()];
+  return specialName(stage) + ' · ' + text + ' Recarga de ' + prettyStat(rechargeTime()) + ' s.';
 }
+
 function superMove() {
-  if (mode !== 'play' || p.ult > 0 || p.dash) return;
-  const kind = specialKind(),
-    final = p.form === 2;
+  if (mode !== 'play' || p.dash) return;
+  if (p.ult > 0.25 || p.specialCharge) return;
   recordAction('special', heading());
+  if (p.ult > 0 || p.bladeChain?.jumping || (specialKind() === 3 && p.lunge)) {
+    p.specialBuffered = clock + 0.25;
+    return;
+  }
+  beginSpecial();
+}
+function beginSpecial() {
+  const kind = specialKind();
+  p.specialBuffered = null;
   if (kind === 1) {
     journalMission('dash');
     journalMission('special');
     launchDash();
     return comboMove(DASH_TIME);
   }
-  if (kind === 3 && (!nearest(p) || dist(p, nearest(p)) > 280)) {
-    sfx('denied');
-    say('Aproxime-se de um alvo', 0.8);
+  if (!p.bladeChain) {
+    journalMission('special');
+    say(specialName(p.form), 1.05);
+  }
+  if (kind === 3) return startBladeJump();
+  p.ult = p.ultDuration = rechargeTime();
+  p.specialCharge = { kind, at: clock, time: kind === 2 ? 0.55 : 0.4 };
+  sfx('specialCharge');
+}
+function specialPower(base, final) {
+  return (p.form === 2 ? final : base) * (1 + 0.04 * (p.lv - 1));
+}
+function specialScale(last) {
+  return unitScale * areaScale() * (p.form === 2 ? last : 1);
+}
+
+// Cada trecho do jato e cada raiz têm sua própria janela de colisão.
+// O ponto de lançamento e a direção só são fixados no fim do preparo.
+function releaseSpecial(kind) {
+  p.specialCharge = null;
+  p.skillPose = { kind, at: clock };
+  comboMove(0);
+  const water = kind === 2,
+    scale = specialScale(water ? 1.35 : 1.3);
+  const f = (p.specialField = {
+    kind,
+    at: clock,
+    x: p.x,
+    y: p.y,
+    dir: p.angle,
+    r: 9 * scale,
+    time: water ? 0.75 : 0.8,
+    power: water ? specialPower(30, 52) * 0.22 : specialPower(30, 54),
+    points: [],
+  });
+  const add = (a, d, delay) =>
+    f.points.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, a, delay, hits: new Map() });
+  if (water) {
+    sfx('splash');
+    f.len = 210 * scale;
+    f.speed = 900 * unitScale;
+    for (let d = 12 * unitScale; d < f.len; d += 9 * unitScale) add(f.dir, d, d / f.speed);
+  } else {
+    sfx('specialBlast');
+    for (let ring = 0; ring < (p.form === 2 ? 3 : 2); ring++) {
+      const radius = (26 + 24 * ring) * scale,
+        count = Math.round((TAU * radius) / (16 * unitScale));
+      for (let i = 0; i < count; i++) add(ring * 0.4 + (TAU * i) / count, radius, 0.13 * ring);
+    }
+  }
+  burst(p.x, p.y, kind, 40, 15);
+}
+
+function tickSpecialField(f) {
+  const age = clock - f.at;
+  if (age >= f.time + f.points[f.points.length - 1].delay) {
+    p.specialField = null;
     return;
   }
-  journalMission('special');
-  sfx(kind === 2 ? 'splash' : kind === 3 ? 'charge' : 'specialBlast');
-  p.skillPose = { kind, at: clock };
-  say(specialName(p.form), 1.05);
-  p.inv = Math.max(p.inv, 1.05);
-  p.ult = rechargeTime();
-  comboMove(0);
-  const power = (final ? (kind === 2 ? 52 : 54) : 30) * (1 + 0.04 * (p.lv - 1)),
-    target = nearest(p),
-    a = target ? angle(p, target) : p.angle;
-  if (kind === 2) {
-    for (let j = 0; j < (final ? 5 : 3); j++)
-      later(j * 0.12, () => {
-        const dir = a + (final ? [0, 0.24, -0.24, 0.12, -0.12][j] : 0);
-        shots = shots.filter((b) => !b.bad || dist(p, b) > 410 || Math.cos(angle(p, b) - dir) < 0.95);
-        lineAttack(p, dir, 410, final ? 32 : 21, 2, (e) => {
-          damage(e, power * 0.62, 2, false, true);
-          inflict(e, 2, true);
-          if (!e.big) e.chill = clock + 1.6;
-        });
-      });
-  } else if (kind === 0) {
-    const centers = [{ x: p.x, y: p.y }];
-    const sorted = en.filter((e) => e.hp > 0).sort((l, r) => dist(p, l) - dist(p, r));
-    for (let e of sorted)
-      if (centers.length < (final ? 4 : 3) && centers.every((o) => dist(o, e) > 82))
-        centers.push({ x: e.x, y: e.y });
-    centers.forEach((o, i) =>
-      later(0.07 * i, () => {
-        const r = final ? 112 : 94;
-        effect('root', o, 0, r, 0.81);
-        effect('ring', o, 0, r, 0.52);
-        for (let e of en)
-          if (dist(e, o) < r + e.r) {
-            damage(e, power, 0, false, true);
-            if (final) seedFoe(e, true);
-            e.chill = clock + 3;
-            immobilize(e, 1.05);
-          }
-      }),
-    );
-  } else {
-    const hit = new Set();
-    for (let i = 0; i < (final ? 4 : 3); i++)
-      later(i * 0.19, () => {
-        let e =
-          en.filter((e) => e.hp > 0 && !hit.has(e)).sort((l, r) => dist(p, l) - dist(p, r))[0] || nearest(p);
-        if (!e || dist(p, e) > 280) return;
-        hit.add(e);
-        const dir = angle(p, e),
-          len = Math.min(142, dist(p, e) + 18);
-        lineAttack(p, dir, len, 14, 0, (foe) => damage(foe, power * 0.65, 0, false, true));
-        p.x += len * Math.cos(dir);
-        p.y += len * Math.sin(dir);
-        // O impacto de cada corte sai do ponto de chegada livre, como no dash de fogo.
-        settleTerrain(p);
-        effect('cut', p, 0, 62, 0.32, dir, 17);
-        if (final && i === 3) effect('ring', p, 6, 97, 0.48);
-        explode(p.x, p.y, final && i === 3 ? 97 : 69, power * 0.64, 0);
-      });
+  const water = f.kind === 2;
+  for (const point of f.points) {
+    if (age < point.delay || age >= point.delay + f.time) continue;
+    if (!point.open) {
+      point.open = true;
+      hitProps(point.x, point.y, f.r);
+    }
+    for (const e of en) {
+      if (
+        e.hp <= 0 ||
+        Math.abs(point.x - e.x) > f.r + e.r ||
+        dist(e, point) > f.r + e.r ||
+        point.hits.get(e) > clock
+      )
+        continue;
+      point.hits.set(e, water ? clock + 0.14 : Infinity);
+      damage(e, f.power, f.kind, false, true);
+      knockBack(e, point.a, water ? 70 : 30);
+      if (!water && e.hp > 0) slowFoe(e, 0.6, 0.75);
+    }
+  }
+  if (!water || !shots.length) return;
+  const dx = Math.cos(f.dir),
+    dy = Math.sin(f.dir);
+  const head = Math.min(f.len, age * f.speed),
+    tail = Math.max(0, (age - f.time) * f.speed);
+  shots = shots.filter((b) => {
+    if (!b.bad) return true;
+    const x = b.x - f.x,
+      y = b.y - f.y,
+      along = x * dx + y * dy;
+    return along < tail || along > head || Math.abs(x * dy - y * dx) > f.r + (b.r || 0);
+  });
+}
+function endBladeChain() {
+  p.ult = p.ultDuration = Math.max(4, rechargeTime() - p.bladeChain.cut);
+  p.bladeChain = null;
+}
+function startBladeJump() {
+  const chain = (p.bladeChain ??= { left: p.form === 2 ? 4 : 3, cut: 0 });
+  let target = null,
+    reach = 170 * unitScale;
+  for (const e of en) {
+    if (e.hp <= 0 || e === chain.last || (W && H && !inFieldView(e, -8 * unitScale))) continue;
+    const d = dist(e, p);
+    if (d < reach) {
+      target = e;
+      reach = d;
+    }
+  }
+  chain.last = target;
+  chain.left--;
+  chain.jumping = true;
+  const dir = target ? angle(p, target) : p.angle;
+  const distance = target ? reach + 10 * unitScale : 70 * unitScale;
+  const scale = specialScale(1.2),
+    power = specialPower(24, 40);
+  const start = { x: p.x, y: p.y };
+  p.skillPose = { kind: 3, at: clock, start, dir };
+  sfx('specialCharge');
+  moveLunge(dir, distance, {
+    time: 0.1,
+    inv: 0.3,
+    radius: 11 * scale,
+    hit(e) {
+      damage(e, power * 0.6, 0, false, true);
+      knockBack(e, dir, 90);
+    },
+    done() {
+      chain.jumping = false;
+      sliceProps(start.x, start.y, p.x, p.y, 11 * scale);
+      const r = 22 * scale;
+      p.bladeSlash = { x: p.x, y: p.y, dir, r, power, until: clock + 0.07, hits: new Set() };
+      hitProps(p.x, p.y, r);
+      effect('cut', p, 0, r, 0.3, dir, 17);
+      burst(p.x, p.y, 0, r, target ? 18 : 8);
+      sfx('specialBlast');
+      if (!target || !chain.left) endBladeChain();
+      else chain.until = clock + 0.5;
+      comboMove(0, p.bladeChain ? 1 : Infinity);
+    },
+  });
+}
+function tickSpecialMoves() {
+  if (!p) return;
+  const chain = p.bladeChain;
+  if (chain && !chain.jumping && clock >= chain.until) endBladeChain();
+  if (p.specialBuffered != null) {
+    if (clock > p.specialBuffered) p.specialBuffered = null;
+    else if (mode === 'play' && p.ult <= 0 && !p.lunge && !p.dash && !p.specialCharge) beginSpecial();
+  }
+  const c = p.specialCharge;
+  if (c && clock >= c.at + c.time) releaseSpecial(c.kind);
+  if (p.specialField) tickSpecialField(p.specialField);
+  const slash = p.bladeSlash;
+  if (!slash) return;
+  if (clock >= slash.until) {
+    p.bladeSlash = null;
+    return;
+  }
+  for (const e of en) {
+    if (e.hp <= 0 || slash.hits.has(e) || dist(slash, e) > slash.r + e.r) continue;
+    slash.hits.add(e);
+    damage(e, slash.power, 0, false, true);
+    knockBack(e, slash.dir, 220);
   }
 }
 
-function comboMove(delay) {
+function paintSpecialMoves(g) {
+  const charge = p.specialCharge;
+  if (charge) {
+    const t = clamp((clock - charge.at) / charge.time, 0, 1),
+      k = charge.kind;
+    const range = 28 + 22 * (1 - t);
+    glow(g, p.x, p.y, range + 15, k, 0.35 + t * 0.52);
+    for (let i = 0; i < 14; i++) {
+      const a = (i * TAU) / 14 + t * 2;
+      const u = (t * 1.6 + i * 0.37) % 1;
+      const r = range * (1.5 - u);
+      stamp(
+        g,
+        k === 2 ? 'drop' : 'leaf',
+        k,
+        p.x + r * Math.cos(a),
+        p.y + r * Math.sin(a),
+        6 + u * 10,
+        a + 1.57,
+      );
+    }
+    if (k === 2) {
+      // O indicador acompanha a última direção até o disparo.
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.angle);
+      const reach = 210 * specialScale(1.35);
+      for (let d = 40; d < reach; d += 18) {
+        g.globalAlpha = 0.25 + 0.6 * t;
+        rect(g, d, -1, 8, 3, tones[2][3]);
+      }
+      stamp(g, 'star', 2, reach, 0, 16 + t * 8, clock * 4);
+      g.restore();
+    }
+  }
+  const f = p.specialField;
+  if (f?.kind === 2) paintWaterJet(g, f);
+  if (f?.kind === 0) paintRootRings(g, f);
+  const chain = p.bladeChain,
+    pose = p.skillPose;
+  if (pose?.kind === 3 && clock - pose.at < 0.18) {
+    const { start, dir } = pose;
+    const reach = dist(p, start);
+    g.save();
+    g.globalAlpha = 0.85 * (1 - (clock - pose.at) / 0.18);
+    g.translate(start.x, start.y);
+    g.rotate(dir);
+    for (let d = 0; d < reach; d += 8) {
+      const w = 4 + 8 * Math.sin((Math.PI * d) / reach);
+      rect(g, d, -w, 8, w * 2, tones[0][2]);
+      rect(g, d, -w * 0.4, 8, w * 0.8, tones[0][4]);
+      if (d % 32 === 0) stamp(g, 'leaf', 0, d, Math.sin(d) * 18, 18, clock * 12 + d);
+    }
+    g.restore();
+  }
+  if (chain && !chain.jumping) {
+    const fraction = clamp((chain.until - clock) / 0.5, 0, 1);
+    for (let i = 0; i < chain.left; i++)
+      stamp(g, 'leaf', 0, p.x + (i - (chain.left - 1) / 2) * 16, p.y - 39, 17, -0.4);
+    rect(g, p.x - 21, p.y - 30, 42, 5, tones[0][0]);
+    rect(g, p.x - 20, p.y - 29, 40 * fraction, 3, tones[0][3]);
+  }
+}
+function paintWaterJet(g, f) {
+  const age = clock - f.at,
+    front = Math.min(f.len, age * f.speed),
+    back = Math.max(0, (age - f.time) * f.speed);
+  if (front <= back) return;
+  const color = tones[2];
+  g.save();
+  g.translate(f.x, f.y);
+  g.rotate(f.dir);
+  for (let d = back; d < front; d += 5) {
+    const a = d * 0.09 - age * 31;
+    const h = f.r * (1 + 0.12 * Math.sin(a));
+    rect(g, d, -h, 6, h * 2, color[0]);
+    rect(g, d, -h * 0.89, 6, h * 1.78, color[1]);
+    rect(g, d, -h * 0.66, 6, h * 1.32, color[2]);
+    rect(g, d, h * (Math.sin(a) * 0.19 - 0.36), 6, h * 0.72, color[3]);
+    rect(g, d, h * (Math.sin(a) * 0.19 - 0.13), 6, h * 0.26, color[4]);
+  }
+  for (let i = 0; i < f.len / 30; i++) {
+    const d = (i * 31 + age * 580) % f.len;
+    if (d < back || d > front) continue;
+    stamp(
+      g,
+      'drop',
+      2,
+      d,
+      (i % 2 ? 1 : -1) * f.r * (1 + 0.3 * Math.sin(i + age * 25)),
+      11 + (i % 5),
+      Math.PI / 2,
+    );
+  }
+  glow(g, front, 0, f.r * 2.6, 2, 0.95);
+  stamp(g, 'star', 2, front, 0, 2 * f.r, age * 8);
+  g.restore();
+}
+function paintRootRings(g, f) {
+  const color = tones[0];
+  for (const point of f.points) {
+    const age = clock - f.at - point.delay;
+    if (age < 0 || age >= f.time) continue;
+    const { x, y, a } = point;
+    const h = Math.min(1, age * 8, (f.time - age) * 5) * f.r;
+    const curve = Math.sin(age * 8 + 3 * a) * h * 0.44;
+    disk(g, x, y, h * 0.7, '#12332966');
+    for (let j = 0; j < 5; j++) {
+      const u = j / 5,
+        w = h * (0.42 - 0.29 * u);
+      const xx = x + curve * u,
+        yy = y - h * 1.65 * u;
+      rect(g, xx - w, yy - h * 0.36, w * 2, h * 0.42, color[0]);
+      rect(g, xx - w * 0.63, yy - h * 0.36, w * 1.26, h * 0.42, color[2]);
+      rect(g, xx, yy - h * 0.36, w * 0.33, h * 0.42, color[3]);
+    }
+    stamp(g, 'leaf', 0, x + curve, y - h * 1.68, h * 1.45, 0.6 * Math.sin(a * 3 + age * 5));
+    if (age < 0.22) stamp(g, 'star', 6, x + curve, y - h * 2, 16 * (1 - age / 0.22), a);
+  }
+}
+function comboMove(delay, limit = Infinity) {
   if (!p.metro) return;
   later(delay, () => {
     const pool = Object.keys(p.moves).filter((k) => k !== 'trail' && k !== 'fusion');
-    for (let i = 0; i < p.metro && pool.length; i++) {
+    for (let i = 0; i < Math.min(limit, p.metro) && pool.length; i++) {
       const [key] = pool.splice(Math.floor(runRandom() * pool.length), 1);
       if (key === 'orbit') p.orbitState = null;
       else if (techniques[key]) p.cooldowns[key] = 0;

@@ -256,6 +256,13 @@ function damage(o, d, k, crit = false, special = false, element = k) {
     const multiplier = hitMultiplier(element, o);
     d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * runRandom())));
   }
+  if (o.ward > 0 && o.wardUntil > clock) {
+    d = wardHit(o, d);
+    if (!d) {
+      o.flash = 0.16;
+      return;
+    }
+  }
   if (p.training && o !== p) trainingHit(o, d, element === null || o.draining);
   if (tape) tape[o === p ? 'hpLost' : 'damage'] += Math.min(o.hp, d);
   o.hp -= d;
@@ -482,7 +489,8 @@ function opponents(dt) {
       alphaStep(e, dt);
       continue;
     }
-    if (voltStep(e, dt)) continue;
+    if (voltStep(e, dt) || magnetStep(e, dt)) continue;
+    if (e.id === 436) bronzorPulse(e, dt);
     if (!e.big && Math.abs(e.x - p.x) + Math.abs(e.y - p.y) > diagonal * 0.85 * 1.3) relocate(e);
     if (e.spitter) {
       spitterStep(e, dt);

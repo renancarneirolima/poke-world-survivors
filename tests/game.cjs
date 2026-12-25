@@ -769,14 +769,14 @@ obstacle=25;assert(push(false,true,1/90)<17)
 console.log('OK · recuo dos jatos, limite de uma vez por rajada e colisão com terreno');
 
 run(`
-function burst(){};function voltorb(){return {x:60,y:0,id:100,contact:12,hp:25,r:11,flash:0}}
-p={x:0,y:0,inv:0,hp:90,max:90,buffs:{}};difficulty=0;clock=72;resetFeedback()
+function burst(){};function voltorb(){return {x:50,y:0,id:100,contact:12,hp:25,r:11,flash:0}}
+p={x:0,y:0,r:12,inv:0,hp:90,max:90,buffs:{}};difficulty=0;clock=72;resetFeedback()
 let v=voltorb();assert(voltStep(v,.2));assert(urgent.text.includes('Voltorb'));assert.equal(p.hp,90)
-p.x=-23;voltStep(v,.9);assert.equal(v.hp,0);assert.equal(p.hp,90);assert.equal(loot.length,0)
+p.x=-24;voltStep(v,.9);assert.equal(v.hp,0);assert.equal(p.hp,90);assert.equal(loot.length,0)
 p.x=0;v=voltorb();voltStep(v,.55);v.hp=0;assert(!voltStep(v,.56));assert.equal(p.hp,90)
 v=voltorb();for(let i=1;i<99;i++)voltStep(v,1/90)
-assert.equal(p.hp,90);voltStep(v,1/90);assert.equal(p.hp,74);assert(p.recentHits[0].source.includes('Self-Destruct'))
-assert(!voltStep({...voltorb(),elite:true},.2))
+assert.equal(p.hp,90);voltStep(v,1/90);assert.equal(p.hp,60);assert(p.recentHits[0].source.includes('Self-Destruct'))
+assert(voltStep({...voltorb(),elite:true},.2))
 `);
 console.log('OK · Voltorb selvagem, tempo para fugir, interrupção e explosão sem XP gratuito');
 
@@ -1224,3 +1224,46 @@ p.passive='current';close(walkSpeed()/unitScale,baseWalk+18);close(paceOf('basic
 resetClimate();close(walkSpeed()/unitScale,baseWalk);close(paceOf('basic'),1)
 `);
 console.log('OK · passivas de Kanto, clima, recarga, potência, resistência e armadura');
+
+run(`
+function burst(){}function motion(){return null}
+function clearTerrainDrop(o){return o}function wildDrop(){}function journalKO(){}
+W=800;H=460;clock=120;difficulty=0;mapSeed=99;kills=0;resetFeedback()
+p={x:0,y:0,r:12,inv:0,hp:90,max:90,buffs:{},power:42}
+const ball={id:100,r:10,x:51,y:0,contact:10,hp:20}
+assert(!voltStep(ball,.1))
+ball.x=50;assert(voltStep(ball,.1));assert.equal(blastReach(ball),62)
+const target={x:121,y:0,r:10,hp:21,max:21,xp:2}
+const survivor={...target},gone={...target,hp:12},out={...target,x:122},big={...target,big:true,hp:300,max:300}
+en=[ball,survivor,gone,out,big];voltStep(ball,1)
+assert.equal(ball.hp,0);assert.equal(gone.hp,-1);assert.equal(kills,1)
+assert.equal(loot.length,1);assert.equal(loot[0].value,2)
+assert.equal(survivor.hp,8);assert(survivor.push.x>0);assert.equal(out.hp,21)
+assert.equal(big.hp,275);assert.equal(p.hp,65)
+resetFeedback();p.hp=90;p.inv=0
+const m={id:81,uid:40,r:12,x:-220,y:0,hp:26,contact:10,flash:0}
+roleFor(m);assert(m.traitWait>=2&&m.traitWait<=5)
+assert(!magnetStep(m,.5));m.traitWait=0;W=440;assert(!magnetStep(m,.1))
+W=800;assert(magnetStep(m,.01));assert(!m.moving);assert(urgent.text.includes('Magnemite'))
+for(let i=0;i<71;i++)magnetStep(m,1/90)
+assert(!m.beam.firing);assert.equal(p.hp,90)
+p.y=16;m.y=18;magnetStep(m,1/90)
+assert(m.beam.firing);assert.equal(p.hp,90);assert.equal(m.beam.y,-12)
+p.y=15;magnetStep(m,1/90);assert.equal(p.hp,74);assert(p.recentHits.at(-1).source.includes('Raio'))
+for(let i=0;i<26;i++)magnetStep(m,1/90)
+assert.equal(m.beam,null);assert.equal(m.traitWait,5);assert.equal(p.hp,74)
+assert(!magnetStep(m,4.99));assert(magnetStep(m,.02));m.hp=0;assert(!magnetStep(m,.8))
+const bronze={x:0,y:0,id:436,uid:10,r:12,hp:30,max:30}
+roleFor(bronze);assert(bronze.traitWait>=2&&bronze.traitWait<=5)
+const friend={x:111,y:0,hp:50,max:50,r:12},far={...friend,x:112},ko={...friend,hp:0}
+en=[bronze,far,ko,big];bronzorPulse(bronze,6)
+assert.equal(bronze.traitWait,.5);assert(en.every(o=>!o.ward))
+en.push(friend);bronzorPulse(bronze,.5)
+assert.equal(friend.ward,20);assert.equal(friend.wardUntil,clock+6);assert.equal(bronze.traitWait,5)
+damage(friend,12,1,false,false,null);assert.equal(friend.hp,50);assert.equal(friend.ward,8)
+clock+=5;bronzorPulse(bronze,5);assert.equal(friend.ward,20)
+damage(friend,25,1,false,false,null);assert.equal(friend.hp,45);assert.equal(friend.ward,0)
+clock+=5;bronzorPulse(bronze,5);assert.equal(friend.ward,20)
+clock+=6;damage(friend,10,1,false,false,null);assert.equal(friend.hp,35)
+`);
+console.log('OK · explosão de Voltorb na horda, raio de Magnemite e escudo de Bronzor');

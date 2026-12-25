@@ -18,6 +18,7 @@ function activeGrades() {
 
 function roleFor(e) {
   if (e.big) return;
+  if (e.id === 81 || e.id === 436) e.traitWait = 2 + 3 * seed(e.uid, mapSeed);
   if (e.grade >= 3 && e.max >= 65) {
     e.heavy = true;
   }
@@ -78,12 +79,12 @@ function scheduledWaves() {
 
 // O Voltorb selvagem dá tempo de sair da área ou interromper a explosão.
 // O Voltorb coletável (field.js) continua sendo um bônus para o parceiro.
-const fuseTime = 1.1,
-  fuseRadius = 82;
+const fuseTime = 1.1;
+const blastReach = (e) => e.r + 26 * unitScale;
 function voltStep(e, dt) {
-  if (e.id !== 100 || e.elite || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
+  if (e.id !== 100 || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
   if (e.fuse == null) {
-    if (dist(e, p) > 62 || p.buffs?.[4] > clock) return false;
+    if (dist(e, p) > e.r + p.r + 14 * unitScale || p.buffs?.[4] > clock) return false;
     e.fuse = fuseTime;
     e.moving = false;
     e.angle = angle(e, p);
@@ -95,13 +96,23 @@ function voltStep(e, dt) {
   tickPose(e, dt);
   e.fuse -= dt;
   if (e.fuse > 1e-9) return true;
+  const fuseRadius = blastReach(e);
+  const power = bodyDamage(e) * 2.5;
   burst(e.x, e.y, 1, fuseRadius, 24);
   burst(e.x, e.y, 6, fuseRadius * 0.65, 12);
-  if (dist(e, p) < fuseRadius) damage(p, bodyDamage(e) * 1.35, 1, false, false, hitSource(e, 'Self-Destruct'));
+  // A própria explosão não concede XP. Um vizinho derrotado deixa os itens
+  // habituais, sem bônus de tipo, equipamentos ou ataque do parceiro.
   e.hp = 0;
+  if (dist(e, p) < fuseRadius + 0.7 * p.r) damage(p, power, 1, false, false, hitSource(e, 'Self-Destruct'));
+  for (const other of en) {
+    if (other.hp <= 0 || dist(e, other) >= fuseRadius + other.r) continue;
+    damage(other, other.big ? power : Math.ceil(other.max * 0.6), 1, false, false, null);
+    knockBack(other, angle(e, other), 140);
+  }
   return true;
 }
 function paintFuse(g, e) {
+  const fuseRadius = blastReach(e);
   const f = clamp(1 - e.fuse / fuseTime, 0, 1);
   const pulse = Math.sin(f * 33 + f * f * 12) > 0;
   const ice = e.frozen > clock;
@@ -116,6 +127,114 @@ function paintFuse(g, e) {
   g.restore();
   glow(g, e.x, e.y, pulse ? 36 : 19, ice ? 2 : 1, pulse ? 0.92 : 0.55);
   label(g, '!', e.x, e.y - 24, pulse ? 'white' : '#ffdd64', 24, 2);
+}
+// O traçado do Magnemite fica no mundo. O aviso, a luz e a colisão usam
+// o mesmo segmento, mesmo que a horda empurre o atirador após a mira.
+const beamReach = 240 * unitScale,
+  beamWidth = 7 * unitScale;
+function magnetStep(e, dt) {
+  if (e.id !== 81 || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
+  if (!e.beam) {
+    e.traitWait -= dt;
+    if (e.traitWait > 0 || dist(e, p) > 150 * unitScale || !inFieldView(e, -8 * unitScale)) return false;
+    const y = e.y - e.r;
+    e.angle = Math.atan2(p.y - p.r - y, p.x - e.x);
+    e.beam = { x: e.x, y, a: e.angle, delay: 0.8 };
+    e.moving = false;
+    if (!urgent && !p.beamTip) {
+      p.beamTip = true;
+      warn('Magnemite · Saia da linha do raio!', 1.1);
+    }
+    return true;
+  }
+  tickPose(e, dt);
+  const beam = e.beam;
+  beam.delay -= dt;
+  if (beam.delay > 1e-9) return true;
+  if (beam.delay <= -0.3 + 1e-9) {
+    e.beam = null;
+    e.traitWait = 5;
+    return true;
+  }
+  if (!beam.firing) {
+    beam.firing = true;
+    attack(e, beam.a, 0.5, null);
+  }
+  const dx = p.x - beam.x,
+    dy = p.y - p.r - beam.y,
+    c = Math.cos(beam.a),
+    s = Math.sin(beam.a);
+  const along = clamp(dx * c + dy * s, 0, beamReach);
+  if (Math.hypot(dx - along * c, dy - along * s) < beamWidth / 2 + 0.7 * p.r)
+    damage(p, bodyDamage(e) * 1.6, 4, false, false, hitSource(e, 'Raio'));
+  return true;
+}
+function paintMagnetBeam(g, e) {
+  const b = e.beam;
+  const ice = e.frozen > clock;
+  g.save();
+  g.translate(b.x, b.y);
+  g.rotate(b.a);
+  const line = (width, color) => {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(beamReach, 0);
+    g.stroke();
+  };
+  g.lineCap = 'round';
+  line(beamWidth, ice ? '#5199d799' : b.firing ? '#ff6824' : '#d722445e');
+  if (!b.firing) {
+    g.setLineDash([8, 6]);
+    g.lineDashOffset = b.delay * 70;
+  }
+  line(b.firing ? 7 : 3, ice ? '#e9ffff' : b.firing ? '#fff57b' : '#ffedac');
+  if (b.firing) line(3, 'white');
+  glow(g, 0, 0, b.firing ? 31 : 22 - 14 * b.delay, ice ? 2 : 6, 0.9);
+  g.restore();
+}
+// Bronzor renova a proteção em vez de somar escudos. A duração segue o
+// relógio da partida, mesmo se o aliado congelar ou o Bronzor cair.
+const wardRadius = 56 * unitScale;
+function bronzorPulse(e, dt) {
+  if (e.big || e.spitter || e.flyby || e.hp <= 0) return;
+  e.traitWait -= dt;
+  if (e.traitWait > 0 || !inFieldView(e, -8 * unitScale)) return;
+  let protectedAny = false;
+  for (const ally of en) {
+    if (ally === e || ally.big || ally.hp <= 0 || dist(e, ally) >= wardRadius) continue;
+    ally.ward = Math.round(ally.max * 0.4);
+    ally.wardUntil = clock + 6;
+    protectedAny = true;
+  }
+  e.traitWait = protectedAny ? 5 : 0.5;
+  if (protectedAny) {
+    attack(e, angle(e, p), 0.5, null);
+    burst(e.x, e.y, 2, wardRadius, 12);
+    if (!p.wardTip && !urgent) {
+      p.wardTip = true;
+      warn('Bronzor · Escudos nos selvagens próximos!', 1.8);
+    }
+  }
+}
+function wardHit(e, hit) {
+  const absorbed = Math.min(e.ward, hit);
+  e.ward -= absorbed;
+  popNumber(e, 'ward', absorbed, '#80deff');
+  return hit - absorbed;
+}
+function paintWard(g, e, center, w, h) {
+  g.save();
+  g.beginPath();
+  g.ellipse(e.x, center, w / 2 + 4, h / 2 + 4, 0, 0, TAU);
+  g.fillStyle = '#68caff28';
+  g.fill();
+  g.globalAlpha = Math.min(1, 2 * (e.wardUntil - clock));
+  g.lineWidth = 2;
+  g.strokeStyle = '#85e7ff';
+  g.stroke();
+  g.restore();
 }
 function windUpRush(e, d) {
   if (e.id === 100 && !e.elite) return;

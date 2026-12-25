@@ -92,18 +92,23 @@ function scheduledWaves() {
 // O Voltorb selvagem dá tempo de sair da área ou interromper a explosão.
 // O Voltorb coletável (field.js) continua sendo um bônus para o parceiro.
 const fuseTime = 1.1;
+const fuseCues = [0, 0.32, 0.58, 0.78, 0.92, 1.02];
 const blastReach = (e) => e.r + 26 * unitScale;
 function voltStep(e, dt) {
   if (e.id !== 100 || e.spitter || e.flyby || e.big || e.hp <= 0) return false;
   if (e.fuse == null) {
     if (dist(e, p) > e.r + p.r + 14 * unitScale || p.buffs?.[4] > clock) return false;
     e.fuse = fuseTime;
+    e.beep = 0;
     e.moving = false;
     e.angle = angle(e, p);
   }
   tickPose(e, dt);
   e.fuse -= dt;
-  if (e.fuse > 1e-9) return true;
+  if (e.fuse > 1e-9) {
+    if (fuseTime - e.fuse >= fuseCues[e.beep]) sfx('fuse', 45, e.beep++);
+    return true;
+  }
   sfx('blast', 140);
   const fuseRadius = blastReach(e);
   const power = bodyDamage(e) * 2.5;

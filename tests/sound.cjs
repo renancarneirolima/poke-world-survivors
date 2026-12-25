@@ -55,8 +55,20 @@ const { chromium } = require('playwright-core'),
       const dash = tones.slice(launch);
       tones.length = 0;
       const volt = { id: 100, hp: 25, x: p.x + 35, y: p.y, r: 11, contact: 12, flash: 0 };
-      for (let i = 0; i < 98; i++) voltStep(volt, 1 / 90);
-      if (tones.length || !volt.hp) throw Error('Aviso sonoro antes da explosão');
+      // A simulação avança sem esperar pelo relógio real do navegador.
+      const audio = window.bus.context;
+      let now = audio.currentTime;
+      Object.defineProperty(audio, 'currentTime', { configurable: true, get: () => now });
+      try {
+        for (let i = 0; i < 98; i++) {
+          voltStep(volt, 1 / 90);
+          now += 1 / 90;
+        }
+      } finally {
+        delete audio.currentTime;
+      }
+      if (tones.length !== 6 || !volt.hp) throw Error('Faltaram bipes antes da explosão');
+      tones.length = 0;
       voltStep(volt, 1 / 90);
       if (!tones.length || volt.hp) throw Error('Explosão sem som');
       const cues = ['coin', 'beamCharge', 'enemyPulse', 'spit', 'open'];
@@ -94,7 +106,7 @@ const { chromium } = require('playwright-core'),
     await page.waitForTimeout(150);
     assert(await page.evaluate(() => Math.abs(bus.gain.value - 0.35 * 0.45 ** 2) < 0.001));
     assert.deepEqual(errors, []);
-    console.log('OK · Web Audio no toque, impactos, golpes, dash e explosão, volume e silêncio persistentes');
+    console.log('OK · Web Audio no toque, impactos, golpes, dash, seis bipes do Voltorb e explosão, volume e silêncio persistentes');
   } finally {
     await browser.close();
   }

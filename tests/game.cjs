@@ -781,10 +781,10 @@ let v=voltorb();assert(voltStep(v,.2));assert.equal(urgent,null);assert.equal(p.
 p.x=-24;voltStep(v,.9);assert.equal(v.hp,0);assert.equal(p.hp,90);assert.equal(loot.length,0)
 p.x=0;v=voltorb();voltStep(v,.55);v.hp=0;assert(!voltStep(v,.56));assert.equal(p.hp,90)
 v=voltorb();for(let i=1;i<99;i++)voltStep(v,1/90)
-assert.equal(p.hp,90);voltStep(v,1/90);assert.equal(p.hp,60);assert(p.recentHits[0].source.includes('Self-Destruct'))
+assert.equal(v.beep,6);assert.equal(urgent,null);assert.equal(p.hp,90);voltStep(v,1/90);assert.equal(p.hp,60);assert(p.recentHits[0].source.includes('Self-Destruct'))
 assert(voltStep({...voltorb(),elite:true},.2))
 `);
-console.log('OK · Voltorb selvagem sem aviso, tempo para fugir, interrupção e explosão sem XP gratuito');
+console.log('OK · Voltorb com seis bipes sem aviso visual, tempo para fugir, interrupção e explosão sem XP gratuito');
 
 run(`
 mapSeed=5;resetStreams(mapSeed);p={x:0,y:0,hp:90,max:90,lv:1,glideX:125,glideY:0};clock=0;

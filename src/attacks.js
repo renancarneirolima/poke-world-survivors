@@ -1103,7 +1103,10 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
     }
     stats[field] = n;
   }
-  stats.damage = Math.max(0, stats.damage) * moveAffinity(id, row, up);
+  // O impacto já inclui o bônus de tipo. Some a afinidade sem multiplicar um bônus pelo outro.
+  const affinity = moveAffinity(id, row, up) - 1;
+  const base = Math.max(0, stats.damage);
+  stats.damage = affinity ? base * (1 + affinity / (1 + damageBonus(moveType(key)))) : base;
   stats.amount = Math.max(1, stats.amount) + (p.amount || 0);
   stats.area = Math.max(0.35, stats.area) * areaScale();
   const minimum = ['quick', 'turn', 'self'].includes(key) ? 1.5 : 0.1;
@@ -1263,10 +1266,7 @@ function basicVolley(k, target, s, up, echo = false) {
     b.len = k === 0 ? 2.2 * s.duration : k === 1 ? 1.6 : 0.9;
     if (b.seeking && !back) b.target = foe;
   }
-  if (up && k === 1) {
-    if (rear) fire(0, true);
-    return igniteJet(a, foe, s);
-  }
+  if (up && k === 1) return igniteJet(a, foe, s);
   castAs('basic', () =>
     multiple(n, k === 2 ? 0.08 : 0, (i) => {
       fire(i);

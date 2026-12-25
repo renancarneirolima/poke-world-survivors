@@ -41,6 +41,12 @@ assert(!passiveImmune(hitSource({types:[8]},'Disparo')))
 assert.equal(recipeItems.bolt,'magnet')
 p.pull=5;close(damageBonus(8),0)
 p.magnet=3;close(damageBonus(8),.3)
+starter=20;p.passive='liquidVoice';p.item=2
+// Sparkling Aria é de água e sonora. 20% do item, 10% de água e 30% de som.
+close(attackStats('aria',1).damage*(1+damageBonus(2)),moveTuning.aria.damage[0]*1.6)
+starter=6;p.passive='sharpness';p.item=3
+close(attackStats('basic',1).damage*(1+damageBonus(0)),moveTuning.leaf.damage[0]*1.65)
+close(attackStats('basic',8,true).damage*(1+damageBonus(0)),moveTuning.superleaf.damage[0]*1.65)
 `);
   run(`
 clock=0;starter=0;p={x:0,y:0,mods:{ice:['halo']}}

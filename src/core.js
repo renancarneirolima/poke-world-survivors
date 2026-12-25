@@ -231,8 +231,11 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     const weather = element === 'Neve' || element === 'Areia';
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
     if (!weather) {
+      if (p.thornsUntil > clock) {
+        if (attacker) p.retaliate?.(attacker);
+        return;
+      }
       p.songStreak = p.chargeFist = 0;
-      if (attacker && p.thornsUntil > clock) p.retaliate?.(attacker);
       if (p.guardUntil > clock) d *= 0.6;
       p.inv = rules().inv;
       const types = element?.types || [];

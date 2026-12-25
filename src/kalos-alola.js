@@ -12,7 +12,7 @@ defineMove(
   'GRASS',
   'seed',
   4.5,
-  'Cada espinho atinge até dois inimigos. A carapaça revida ataques de contato.',
+  'Cada espinho atinge até dois inimigos. A carapaça protege contra ataques e revida o contato.',
   '',
   ({ amount, fire, hit, stats }) => {
     for (let i = 0; i < amount; i++) {
@@ -20,7 +20,7 @@ defineMove(
       const needle = fire(dir, 0.8, 220 * shotScale, 2, 3 * shotScale, (e) => knockBack(e, dir, 40));
       needle.len = 0.4;
     }
-    p.thornsUntil = clock + Math.min(stats.duration, stats.cooldown / 2);
+    p.thornsUntil = clock + Math.min(stats.duration, stats.cooldown * 0.6);
     p.retaliate = (attacker) => {
       if (!attacker || attacker.hp <= 0) return;
       hit(attacker, 1.6);

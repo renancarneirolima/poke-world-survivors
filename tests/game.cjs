@@ -1542,7 +1542,7 @@ p.retaliate();p.retaliate(en[4]);assert.equal(shots.length,0)
 assert.deepEqual(en.map(e=>e.n),[1,1,0,0,1,0])
 assert.equal(en[4].d,2*en[0].d);assert(en[4].push)
 row('needles',8);en=en.slice(4);p.duration=1
-act('needles',en[0]);assert.equal(p.thornsUntil,attackStats('needles').cooldown/2);advance(90)
+act('needles',en[0]);assert.equal(p.thornsUntil,attackStats('needles').cooldown*0.6);advance(90)
 assert(en.every(e=>!e.n))
 for(let r of [1,3]){
  row('electro',r);en[5].x=53;en[5].y=56
@@ -1569,6 +1569,8 @@ const e={x:18,y:0,r:10,hp:100,contact:6},hits=[]
 p={x:0,y:0,r:12,hp:90,max:90,inv:0,buffs:{},thornsUntil:3,retaliate:who=>hits.push(who)}
 damage(p,5,1,false,false,'Disparo');assert.equal(hits.length,0)
 p.inv=0;basicHit(e);assert.equal(hits.length,1);assert.equal(hits[0],e)
-e.x=17;basicHit(e);assert.equal(hits.length,1)
+assert.equal(p.hp,90);assert.equal(p.inv,0)
+p.inv=.2;e.x=17;basicHit(e);assert.equal(hits.length,1)
+p.inv=0;clock=3;e.x=17;basicHit(e);assert.equal(hits.length,1);assert.equal(p.hp,84)
 `);
-console.log('OK · a carapaça só revida contato com dano');
+console.log('OK · a carapaça bloqueia impactos e só revida ataques de contato');

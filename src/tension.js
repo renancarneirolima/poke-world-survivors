@@ -254,8 +254,7 @@ function spitVolley(e) {
     b.hostileIcon = icon;
     b.len = duration;
     if (venom) {
-      // O alcance travado na carga começa nos pés do atirador. O deslocamento
-      // visual aplicado por shoot faria a poça cair além do ponto marcado.
+      // O alcance travado na carga começa nos pés do atirador, sem o recuo visual do tiro.
       b.x = e.x;
       b.y = e.y;
       b.puddle = {
@@ -325,14 +324,9 @@ function tickPuddles() {
   }
   pools.length = n;
 }
-function paintSpitters(g) {
-  for (const e of en) {
-    if (!e.spitter?.charging) continue;
-    const f = e.spitter.flavor;
-    glow(g, e.x, e.y - 7, 27, f[0], 0.7);
-    stamp(g, f[1], f[0], e.x, e.y - 26, 10 + 8 * (1 - e.spitter.charging / f[3]));
-  }
+function paintVenom(g) {
   for (const o of tension.puddles) {
+    if (o.inFlight || clock < o.at) continue;
     const active = activeVenom(o);
     disk(g, o.x, o.y, venomRadius, active ? '#7b2991d9' : '#b75dd451');
     disk(g, o.x, o.y, 8 * unitScale, active ? '#c063e4' : '#9848a262');

@@ -85,7 +85,6 @@ function scheduledWaves() {
   while (waveIndex < waveEvents.length && clock >= waveEvents[waveIndex][0]) {
     const [, kind, count] = waveEvents[waveIndex];
     tensionWave(kind, count, encounterPlan().events[waveIndex++]);
-    if (!boss) warn(kind === 'ring' ? 'Cerco · procure uma saída!' : 'Debandada!', 1.24);
   }
 }
 
@@ -126,8 +125,7 @@ function voltStep(e, dt) {
   return true;
 }
 
-// O traçado do Magnemite fica no mundo. O aviso, a luz e a colisão usam
-// o mesmo segmento, mesmo que a horda empurre o atirador após a mira.
+// A luz e a colisão usam o mesmo segmento, mesmo se a horda empurrar o Magnemite.
 const beamReach = 240 * unitScale,
   beamWidth = 7 * unitScale;
 function magnetStep(e, dt) {
@@ -140,10 +138,6 @@ function magnetStep(e, dt) {
     e.beam = { x: e.x, y, a: e.angle, delay: 0.8 };
     sfx('beamCharge', 300);
     e.moving = false;
-    if (!urgent && !p.beamTip) {
-      p.beamTip = true;
-      warn('Magnemite · Saia da linha do raio!', 1.1);
-    }
     return true;
   }
   tickPose(e, dt);
@@ -171,6 +165,7 @@ function magnetStep(e, dt) {
 }
 function paintMagnetBeam(g, e) {
   const b = e.beam;
+  if (!b?.firing) return;
   const ice = e.frozen > clock;
   g.save();
   g.translate(b.x, b.y);
@@ -184,14 +179,10 @@ function paintMagnetBeam(g, e) {
     g.stroke();
   };
   g.lineCap = 'round';
-  line(beamWidth, ice ? '#5199d799' : b.firing ? '#ff6824' : '#d722445e');
-  if (!b.firing) {
-    g.setLineDash([8, 6]);
-    g.lineDashOffset = b.delay * 70;
-  }
-  line(b.firing ? 7 : 3, ice ? '#e9ffff' : b.firing ? '#fff57b' : '#ffedac');
-  if (b.firing) line(3, 'white');
-  glow(g, 0, 0, b.firing ? 31 : 22 - 14 * b.delay, ice ? 2 : 6, 0.9);
+  line(beamWidth, ice ? '#5199d799' : '#ff6824');
+  line(7, ice ? '#e9ffff' : '#fff57b');
+  line(3, 'white');
+  glow(g, 0, 0, 31, ice ? 2 : 6, 0.9);
   g.restore();
 }
 // Bronzor renova a proteção em vez de somar escudos. A duração segue o
@@ -213,10 +204,6 @@ function bronzorPulse(e, dt) {
     sfx('enemyPulse', 140);
     attack(e, angle(e, p), 0.5, null);
     burst(e.x, e.y, 2, wardRadius, 12);
-    if (!p.wardTip && !urgent) {
-      p.wardTip = true;
-      warn('Bronzor · Escudos nos selvagens próximos!', 1.8);
-    }
   }
 }
 function wardHit(e, hit) {
@@ -249,24 +236,6 @@ function windUpRush(e, d) {
     delay: [0.76, 0.65, 0.55][difficulty],
     life: Math.min(0.45, (Math.hypot(dx, dy) + 43) / 610),
   };
-}
-function paintRush(g, e) {
-  const z = e.dash;
-  if (!z || z.delay <= 0) return;
-  g.save();
-  g.translate(e.x, e.y);
-  g.rotate(z.a);
-  const length = z.length ?? z.life * 610;
-  rect(g, 0, -8, length, 16, '#ca143731');
-  for (let side of [-1, 1]) rect(g, 0, side * 8, length, 1, '#e93a54b2');
-  for (let j = 0; j < length - 20; j += 32) {
-    const x = j + ((clock * 65) % 27);
-    for (let t = 0; t < 5; t++) {
-      rect(g, x - t, -t, 3, 2, '#ffe298');
-      rect(g, x - t, t, 3, 2, '#ffe298');
-    }
-  }
-  g.restore();
 }
 function pursuit(e, d, a) {
   if (e.rush && clock < e.rush.until && d > 53) return e.rush.angle;

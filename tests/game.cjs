@@ -1028,9 +1028,10 @@ for(const [type,radius] of [[0,3],[1,4],[2,5],[8,3],[10,4],[4,4]]) {
 }
 const pool=tension.puddles[0]
 assert.equal(pool.x,140);assert.equal(pool.y,0)
+paintVenom({});assert.equal(marks.length,0)
 for(let i=0;i<90;i++) {clock+=1/90;project(1/90)}
 assert(!pool.inFlight);assert.equal(pool.x,140);assert.equal(pool.y,0)
-paintSpitters({})
+paintVenom({})
 assert.equal(marks[0],11*unitScale)
 p.x=pool.x;p.y=marks[0]+0.1;tickPuddles();assert.equal(hits.length,0)
 p.y=marks[0]-0.1;tickPuddles();assert.equal(hits.length,1)
@@ -1250,7 +1251,7 @@ resetFeedback();p.hp=90;p.inv=0
 const m={id:81,uid:40,r:12,x:-220,y:0,hp:26,contact:10,flash:0}
 roleFor(m);assert(m.traitWait>=2&&m.traitWait<=5)
 assert(!magnetStep(m,.5));m.traitWait=0;W=440;assert(!magnetStep(m,.1))
-W=800;assert(magnetStep(m,.01));assert(!m.moving);assert(urgent.text.includes('Magnemite'))
+W=800;assert(magnetStep(m,.01));assert(!m.moving);assert.equal(urgent,null)
 for(let i=0;i<71;i++)magnetStep(m,1/90)
 assert(!m.beam.firing);assert.equal(p.hp,90)
 p.y=16;m.y=18;magnetStep(m,1/90)
@@ -1264,7 +1265,7 @@ roleFor(bronze);assert(bronze.traitWait>=2&&bronze.traitWait<=5)
 const friend={x:111,y:0,hp:50,max:50,r:12},far={...friend,x:112},ko={...friend,hp:0}
 en=[bronze,far,ko,big];bronzorPulse(bronze,6)
 assert.equal(bronze.traitWait,.5);assert(en.every(o=>!o.ward))
-en.push(friend);bronzorPulse(bronze,.5)
+en.push(friend);bronzorPulse(bronze,.5);assert.equal(urgent,null)
 assert.equal(friend.ward,20);assert.equal(friend.wardUntil,clock+6);assert.equal(bronze.traitWait,5)
 damage(friend,12,1,false,false,null);assert.equal(friend.hp,50);assert.equal(friend.ward,8)
 clock+=5;bronzorPulse(bronze,5);assert.equal(friend.ward,20)

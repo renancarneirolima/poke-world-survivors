@@ -112,7 +112,7 @@ function paintBeacon(g, o) {
   const behind = (a) => Math.abs(a.x - x) < 35 && a.y < y && a.y > y - 132;
   g.save();
   oval(g, x, y + 3, 35, 9, '#121d4c5a');
-  g.globalAlpha = behind(p) ? 0.29 : en.some(behind) || traps.some(behind) ? 0.49 : 1;
+  g.globalAlpha = behind(p) ? 0.29 : en.some(behind) || traps.some((z) => z.fromBoss && behind(z)) ? 0.49 : 1;
   g.drawImage(towerImage(lit), x - 48, y - 126);
   g.restore();
   glow(g, x, y - 92, lit ? 52 : 22, lit ? 6 : 2, 0.72);

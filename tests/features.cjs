@@ -304,6 +304,30 @@ async function checkCombat(a) {
       enemy.fuse = remaining;
       check(armed === ctx.canvas.toDataURL(), 'Voltorb sem área de aviso');
 
+      // Compare o mesmo quadro antes e depois de armar os golpes dos selvagens.
+      const frame = () => {
+        playfield(ctx);
+        return ctx.canvas.toDataURL();
+      };
+      const clean = frame();
+      enemy.beam = { x: p.x - 80, y: p.y, a: 0, delay: 0.5 };
+      check(frame() === clean, 'Linha de aviso do Magnemite');
+      enemy.beam.firing = true;
+      check(frame() !== clean, 'Raio ativo invisível');
+      delete enemy.beam;
+      enemy.dash = { a: 0, life: 0.4, delay: 0.6 };
+      check(frame() === clean, 'Prévia da investida');
+      delete enemy.dash;
+      enemy.spitter = { charging: 0.2, flavor: shotTraits(4) };
+      check(frame() === clean, 'Aviso do atirador');
+      delete enemy.spitter;
+      danger(p.x + 80, p.y, 45, 1);
+      check(frame() === clean, 'Aviso da explosão de selvagem');
+      traps.pop();
+      bossStrike(p.x + 80, p.y, 45, 1, 4, 'Chefe', 10);
+      check(frame() !== clean, 'Aviso do chefe ausente');
+      traps.pop();
+
       // As pontas sobem nas três fases, sem disco, aro ou texto em volta da armadilha.
       const spikes = cv(144).getContext('2d', { willReadFrequently: true });
       let top = 144;

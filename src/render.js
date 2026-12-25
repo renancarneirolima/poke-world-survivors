@@ -247,13 +247,11 @@ function playfield(g) {
   if (!p.training) {
     paintField(g);
     paintEvents(g);
-    paintSpitters(g);
+    paintVenom(g);
   }
-  for (let e of en) {
-    if (e.beam) paintMagnetBeam(g, e);
-    else paintRush(g, e);
-  }
-  for (let z of traps) {
+  for (const e of en) if (e.beam) paintMagnetBeam(g, e);
+  for (const z of traps) {
+    if (!z.fromBoss) continue;
     if (z.landed) {
       const fade = Math.max(0, 1 + z.life / z.window);
       g.save();

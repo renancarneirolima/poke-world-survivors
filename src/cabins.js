@@ -250,7 +250,7 @@ function paintCabin(g, h) {
     inside = insideCabin(h);
   if (!inside) {
     const behind = (o) => Math.abs(o.x - h.x) < 71 && o.y < h.y && o.y > h.y - 121;
-    g.globalAlpha = behind(p) ? 0.29 : traps.some(behind) ? 0.38 : en.some(behind) ? 0.54 : 1;
+    g.globalAlpha = behind(p) ? 0.29 : traps.some((z) => z.fromBoss && behind(z)) ? 0.38 : en.some(behind) ? 0.54 : 1;
     g.drawImage(roofImage(m.id === 0 || m.id === 5), -78, -112);
     g.globalAlpha = 1;
     for (let i = 0; i < 3; i++) {

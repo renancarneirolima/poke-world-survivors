@@ -29,7 +29,6 @@ function scheduleAlpha() {
   e.contact *= rule.damage;
   e.xp = 0;
   e.name = journalName(e.id) + ' Alfa';
-  if (!boss) warn(e.name + ' · desvie da investida!', 2);
 }
 function alphaStep(e, dt) {
   const state = e.alpha;

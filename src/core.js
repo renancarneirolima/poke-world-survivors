@@ -437,7 +437,7 @@ function project(dt) {
       continue;
     }
     if (b.bad) {
-      // O último passo pode passar do marcador. Pare ali antes de testar a colisão.
+      // Limite o último passo ao destino da poça antes de testar a colisão.
       if (b.puddle && b.age + 1e-9 >= b.len) {
         b.age = b.len;
         b.x = b.puddle.x;

@@ -240,6 +240,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     if (!weather && passiveImmune(element, attacker)) return;
     if (!weather) {
       if (p.ironGuard?.until > clock && p.moves?.ironHead && p.ironGuard.block()) return;
+      if (p.legendShield?.until > clock && p.moves?.[p.legendShield.key] && p.legendShield.block(attacker)) return;
       if (p.thornsUntil > clock) {
         p.inv = 0.4;
         burst(p.x, p.y - p.r, 0, 20, 5);

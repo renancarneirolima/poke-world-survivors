@@ -148,10 +148,19 @@ function passBall() {
     const key = offer.cards[0].key;
     if (gear.includes(key) && canReplace(key)) restItem(key);
     if (offer.lesson) {
+      const search = offer.search;
       mode = 'play';
       hold();
       const list = ui.querySelector('.lessons');
-      if (list) list.open = true;
+      if (list) {
+        list.open = true;
+        if (search) {
+          list.querySelector('input').value = search[0];
+          list.querySelector('select').value = search[1];
+          filterMoves(list);
+        }
+        list.scrollIntoView({ block: 'nearest' });
+      }
       return;
     }
     resume();
@@ -619,7 +628,7 @@ function learnGuide() {
     .map((set, i) => {
       const id = ids[starter] + i;
       return (
-        '<section class="form-block"><h3><canvas width="48" height="48" data-dex="' +
+        '<section class="form-block" data-group="natural"><h3><canvas width="48" height="48" data-dex="' +
         id +
         '"></canvas>' +
         [names, second, third][i][starter] +
@@ -634,7 +643,8 @@ function learnGuide() {
               ? info(held).name + (key === 'basic' ? ' + forma final' : '') + ' → ' + resultName(key)
               : 'Especializações nos níveis 4 e 7';
             return (
-              '<details><summary>' +
+              '<details data-move="' + a.name + ' ' + tags[moveType(key)] + ' ' +
+              (held ? resultName(key) : '') + '"><summary>' +
               icon(a.symbol, a.type) +
               '<span>' +
               (key === opening() ? '★ ' : '') +
@@ -660,8 +670,8 @@ function learnGuide() {
       '% · Velocidade ' +
       (68 + families[starter].speed) +
       '<br>★ Golpe inicial · Abra um golpe para ver sua receita.</div>' +
-      rows +
-      extraGuide() +
+      '<div class="move-list">' + moveFilters(groupedMoves(extraKeys()), extraKeys().length + families[starter].sets.flat().length, true) +
+      rows + extraGuide() + '</div>' +
       '<p>Especial · ' +
       specialName(0) +
       ' → ' +
@@ -710,6 +720,10 @@ function credits() {
   $('.creditList').textContent = artistText;
 }
 function keydown(e) {
+  if (e.target.type === 'search' || e.target.closest?.('.move-filters')) {
+    if (e.key === 'Escape') e.target.blur();
+    return;
+  }
   if (e.target.type === 'range' && e.key !== 'Escape') return;
   if (mode === 'training') {
     if (e.key === 'Escape') menu();

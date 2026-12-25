@@ -47,12 +47,16 @@ files.push(
   'shop-moves',
   'climate-moves',
   'pulses',
+  'catalog',
+  'catalog-family',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
 files.push('events', 'missions', 'secret', 'journal', 'mobile');
+const catalog = require('./catalog.json');
+const catalogSize = Object.values(catalog).flat().length;
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
 const run = (code) =>
-  vm.runInNewContext(source + '\n' + code, { assert, world: { getContext: () => null }, console });
+  vm.runInNewContext(source + '\n' + code, { assert, catalog, catalogSize, world: { getContext: () => null }, console });
 run(`
 for(let d=0;d<3;d++)for(let level=1;level<100;level++)
   assert(costFor(level+1,d)>costFor(level,d))
@@ -554,7 +558,14 @@ for(starter=0;starter<27;starter++){
   }
  }
 }
-assert.equal(Object.keys(moveTuning).length,159)
+assert.equal(Object.keys(moveTuning).length,159 + catalogSize)
+const registered = extraKeys().filter(k => extraMoves[k].group);
+assert.equal(registered.length, catalogSize);
+for (const [group, ids] of Object.entries(catalog)) for (const id of ids) {
+ const key = 'dex_' + id;
+ assert.equal(extraMoves[key]?.group,group,key);
+ assert(techniques[key].text.length > 10 && extraIcons[techniques[key].icon] && castCues[key],key)
+}
 for(let k in moveTuning)assert(seen.has(k),'Sem teste '+k)
 starter=1;p.mods={}
 assert.equal(attackStats('basic',1,false).damage,10)
@@ -562,7 +573,7 @@ assert.equal(attackStats('basic',8,false).amount,4)
 assert.equal(attackStats('basic',8,true).damage,18)
 assert.equal(attackStats('basic',12,true).damage,23)
 `);
-console.log('OK · níveis e bifurcações dos 159 perfis de golpe');
+console.log('OK · níveis e bifurcações em',159 + catalogSize,'perfis de golpe');
 
 run(`
 function sequence(extra){
@@ -1842,7 +1853,7 @@ assert.equal(en[0].hp,73);assert(en[0].push.x<0)
 row('sniper',['hunter','execute']);en[0].big=true
 pathHit('sniper',en[0],60,2);assert.equal(en[0].hp,10)
 pathHit('sniper',en[1],88,2);assert.equal(en[1].hp,0)
-assert.equal(Object.keys(specializations).length,106)
+assert.equal(Object.keys(specializations).length,106 + catalogSize)
 
 `);
 console.log('OK · efeitos de trajetória, retorno, eco, área, cura e dano condicional');
@@ -1933,10 +1944,10 @@ for (const id of Object.keys(specializations)) {
       count++;
     }
 }
-assert.equal(count, 636);
+assert.equal(count, 636 + 4 * catalogSize);
 assert.deepEqual(missing, []);
 `);
-console.log('OK · 636 combinações das especializações em combate antes e depois de evoluir');
+console.log('OK ·',636 + 4 * catalogSize,'combinações das especializações em combate antes e depois de evoluir');
 require('./combat.cjs')(run);
 require('./secret.cjs')(run);
 run(`

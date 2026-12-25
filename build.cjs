@@ -32,7 +32,7 @@ function spriteSource() {
   console.log('Imagens externas', images.size)
   return JSON.stringify(atlas)
 }
-const files = ['import','tuning','sound','core','streams','camp','replay','feedback','balance','progression','deck','recipes','paths','status','attacks','fire','survival','legends','hordes','encounters','tension','alphas','climate','events','missions','secret','abilities','specials','families','passives','fusions','techniques','kanto','johto-hoenn','sinnoh-unova','kalos-alola','galar-paldea','lessons','tempest','gallop','quakes','machines','shop-moves','climate-moves','pulses','world','props','field','cabins','beacons','map','art','sprites','ui','journal','training','base','mobile','render']
+const files = ['import','tuning','sound','core','streams','camp','replay','feedback','balance','progression','deck','recipes','paths','status','attacks','fire','survival','legends','hordes','encounters','tension','alphas','climate','events','missions','secret','abilities','specials','families','passives','fusions','techniques','kanto','johto-hoenn','sinnoh-unova','kalos-alola','galar-paldea','lessons','tempest','gallop','quakes','machines','shop-moves','climate-moves','pulses','catalog','catalog-family','world','props','field','cabins','beacons','map','art','sprites','ui','journal','training','base','mobile','render']
 const scripts = files.map(n=>read('src/'+n+'.js')).join('\n')
   .replace('PWS_ATLAS',spriteSource)
   .replace('PWS_CREDITS',()=>JSON.stringify(read('assets/credits.txt')).replaceAll('<','\\u003c'))

@@ -155,13 +155,14 @@ function resetTraining(field = '', favorite = null) {
     if (recipeItems[key] && (key !== 'basic' || form === 2))
       choices.push([key + '*', '★ ' + resultName(key)]);
   }
-  const extra = [];
-  for (const key of extraKeys()) {
-    extra.push([key, info(key).name]);
-    if (recipeItems[key]) extra.push([key + '*', '★ ' + resultName(key)]);
-  }
-  $('#labMove').innerHTML = labOptions(choices, wanted) +
-    '<optgroup label="Golpes extras">' + labOptions(extra, wanted) + '</optgroup>';
+  $('#labMove').innerHTML = labOptions(choices, wanted) + groupedMoves(extraKeys()).map(([id, rows]) => {
+    const list = [];
+    for (const key of rows) {
+      list.push([key, info(key).name]);
+      if (recipeItems[key]) list.push([key + '*', '★ ' + resultName(key)]);
+    }
+    return '<optgroup label="' + moveGroups[id] + '">' + labOptions(list, wanted) + '</optgroup>';
+  }).join('');
   const selected = $('#labMove').value;
   const key = selected.replace('*', ''),
     evolved = selected.endsWith('*');

@@ -115,7 +115,10 @@ function canReplace(key) {
   return gear.includes(key) ? held().length >= 6 : Object.keys(p.moves).length >= 6;
 }
 function endMove(key) {
-  clearClimateMove(key);
+  if (p.legendShield?.key === key) p.legendShield = null;
+  if (p.legendCounts) delete p.legendCounts[key];
+  if (key === 'dex_dig' && p.flight?.dig) clearClimateMove('fly');
+  else if (key !== 'fly' || !p.flight?.dig) clearClimateMove(key);
   if (key === 'protect') p.protectUntil = 0;
   if (key === 'hyperBeam') p.beamRootUntil = 0;
   if (key === 'discharge') p.dischargeWalk = 0;

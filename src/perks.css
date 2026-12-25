@@ -203,7 +203,39 @@
   font-size: 22px;
   padding: 5px 0;
 }
-.lessons > div {
+.move-list [hidden] { display: none !important; }
+.move-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 6px;
+  color: #8ae6ce;
+  font-size: 18px;
+  background: #18243f;
+  border-radius: 7px;
+  padding: 6px;
+  margin-top: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.move-filters input, .move-filters select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: white;
+  background: #263657;
+  border: 1px solid #698fbe;
+  border-radius: 5px;
+  padding: 5px;
+}
+.move-filters input::placeholder { color: #cfddff; }
+.lessons h4 { color: #ffda7a; text-align: left; margin: 10px 0 5px; font-size: 20px; }
+@media(max-width: 520px) {
+  .move-filters { grid-template-columns: 1fr 1fr; }
+  .move-filters output { grid-column: 1 / -1; }
+}
+.lesson-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(184px, 1fr));
   gap: 6px;

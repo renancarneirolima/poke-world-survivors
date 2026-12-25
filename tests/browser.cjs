@@ -153,7 +153,8 @@ const pw = require('playwright-core'),
         learnGuide();
         const sections = [...ui.querySelectorAll('.form-block')];
         const entries = sections.map((node) => node.querySelectorAll('details').length);
-        if (ui.textContent.includes('undefined') || entries.join(',') !== '6,2,2,29,12')
+        const expected = [6,2,2,29,12,...groupedMoves(extraKeys()).slice(2).map(([, keys]) => keys.length)];
+        if (ui.textContent.includes('undefined') || entries.join(',') !== expected.join(','))
           throw Error(names[starter] + ' · golpes por forma, tutor e chefes ' + entries);
       }
       menu();

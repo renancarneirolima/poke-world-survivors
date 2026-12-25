@@ -40,8 +40,9 @@ function performTechnique(key, target, echo) {
   function hit(e, mul = 1, crit = false, center = p, projectile = false, options = {}) {
     if (!e || e.hp <= 0) return;
     const d = force * mul;
-    if (!projectile && hasPath(key, 'trail')) pathPatch(key, e, d, k, skill.tag, stats);
-    pathHit(key, e, d, k, skill.tag, crit, center, stats);
+    const color = options.k ?? k, tag = options.tag ?? skill.tag;
+    if (!projectile && hasPath(key, 'trail')) pathPatch(key, e, d, color, tag, stats);
+    pathHit(key, e, d, color, tag, crit, center, stats);
     if (options.status !== false) attackStatus(e, stats, d);
     const direction = projectile && Number.isFinite(center.angle) ? center.angle : angle(center, e);
     knockBack(e, direction, options.knockback ?? stats.knockback);

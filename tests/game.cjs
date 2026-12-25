@@ -54,7 +54,7 @@ for(starter=0;starter<27;starter++){
  p.xp=needXP()+costFor(at,difficulty)+2
  p.dash={};assert(!advanceLevel());p.dash=null
  assert(advanceLevel());assert.equal(p.id,ids[starter]+1);assert.equal(screen,'evolution')
- assert(p.hp>100&&p.hp===p.max&&p.power>=1);assert.equal(p.types,partnerStats[ids[starter]][0][1])
+ assert.equal(p.hp,Math.min(p.max,6+p.max-100+Math.floor(p.max*.5)));assert(p.power>=1);assert.equal(p.types,partnerStats[ids[starter]][0][1])
  assert(advanceLevel());assert.equal(p.lv,at+1);assert.equal(p.xp,2);assert.equal(screen,'card')
  if(starter===1){p.xp=needXP();assert(advanceLevel());assert.equal(p.lv,14);assert.equal(p.form,1);assert.equal(screen,"card")}
  p.lv=27;p.xp=needXP();assert(advanceLevel());assert.equal(p.id,ids[starter]+2)
@@ -1460,3 +1460,23 @@ for(difficulty=0;difficulty<3;difficulty++){
 }
 `);
 console.log('OK · horda na entrada de Mewtwo e Arceus, shinies, ondas e teto do modo sem fim');
+
+run(`
+function evolution(){}function burst(){}
+for(difficulty=0;difficulty<3;difficulty++)for(starter=0;starter<27;starter++){
+ for(const full of [false,true]){
+  p={lv:11,form:0,pace:0,power:1,hp:1,max:100,banishes:3,inv:.14,x:0,y:0}
+  addFormStats()
+  for(const level of [12,28]){
+   p.lv=level-1;p.xp=needXP()+.375;p.hp=full?p.max:1
+   const before=p.max,rest=p.pendingHeal||0
+   assert(advanceLevel());assert.equal(p.xp,.375)
+   const recovery=p.max*(difficulty===2?.25:.5)
+   assert.equal(p.hp,full?p.max:1+p.max-before+Math.floor(recovery+rest))
+   assert.equal(p.banishes,3+p.form);assert.equal(p.inv,.14)
+   assert(formSummary().includes(difficulty===2?'25%':'50%'))
+  }
+ }
+}
+`);
+console.log('OK · cura de evolução dos 27 parceiros, carga de Esquecer e proteção residual');

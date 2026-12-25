@@ -57,12 +57,15 @@ function advanceLevel() {
   p.lv++;
 
   if (p.lv === formLevels[p.form + 1]) {
+    const previousMax = p.max;
     p.form++;
     addFormStats();
-    p.hp = p.max;
+    // Ganhar PV máximos mantém os PV perdidos. Só a cura recebe o ajuste de dificuldade.
+    p.hp += p.max - previousMax;
+    heal(p.max / 2);
+    p.banishes = (p.banishes || 0) + 1;
     p.id = aid();
     p.cast = null;
-    p.inv = 2;
     burst(p.x, p.y, 6, 107, 42);
     evolution();
   } else draft(false);
@@ -84,7 +87,8 @@ function formSummary() {
     magnet: 'de alcance',
   };
   return [
-    'Vida restaurada',
+    'Cura de ' + Math.round(50 * rules().heal) + '% dos PV máximos',
+    '+1 Esquecer',
     ...Object.entries(formBonus()).map(([key, value]) => {
       const pct = ['might', 'duration', 'area', 'projectileSpeed', 'cooldown', 'growth'].includes(key);
       return (

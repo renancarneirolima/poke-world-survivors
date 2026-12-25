@@ -147,10 +147,13 @@ function durationScale() {
 }
 
 function remainingChoices(cards, chosenIndex) {
-  let available = cards.filter((c, i) => i !== chosenIndex);
-  // A escolha grátis pode ter acabado de preencher o sexto espaço.
-  if (Object.keys(p.moves).length >= 6)
-    available = available.filter((c) => c.key === 'hp' || p.moves[c.key] || gear.includes(c.key));
+  // Uma troca shiny pode remover o item exigido por outra carta da mesma rodada.
+  const full = Object.keys(p.moves).length >= 6;
+  const available = cards.filter((c, i) => {
+    if (i === chosenIndex || p.resting?.[c.key] > p.lv) return false;
+    if (c.evolve) return readyFor(c.key);
+    return !full || c.key === 'hp' || p.moves[c.key] || gear.includes(c.key);
+  });
   if (!available.length) available.push({ key: 'hp', gain: 1 });
   return available;
 }

@@ -906,3 +906,17 @@ assert(!terrainBlocked(p.x,p.y,8));assert.equal(cut.x,p.x);assert.equal(cut.y,p.
 assert.equal(p.angle,Math.PI/2)
 `);
 console.log('OK · impacto de Leaf Blade fora da pedra, sem virar o parceiro');
+
+run(`
+starter=1
+p={form:2,hp:155,lv:30,moves:{basic:8,dragon:3},evolved:{},mods:{}}
+familyBonus()
+for(const k of ['item','band','speed','egg','clay','pull'])equipmentRank(k,1)
+const cards=[{key:'basic',evolve:true,gain:0},{key:'item',gain:2},{key:'fang',gain:1,free:true}]
+assert(readyFor('basic'))
+forget('item');applyCard(cards[2]);assert(!readyFor('basic'))
+assert.equal(remainingChoices(cards,2).map(c=>c.key).join(','),'hp')
+assert.equal(remainingChoices([...cards,{key:'dragon',gain:1}],2)[0].key,'dragon')
+assert.equal(p.resting.item,35)
+`);
+console.log('OK · troca shiny revalida receitas e respeita o descanso do item descartado');

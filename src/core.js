@@ -225,14 +225,14 @@ function hitMultiplier(element, o) {
     strength
   );
 }
-function damage(o, d, k, crit = false, special = false, element = k) {
+function damage(o, d, k, crit = false, special = false, element = k, attacker = null) {
   if (o.hp <= 0) return;
   if (o === p) {
     const weather = element === 'Neve' || element === 'Areia';
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
     if (!weather) {
       p.songStreak = p.chargeFist = 0;
-      if (p.thornsUntil > clock) p.retaliate?.();
+      if (attacker && p.thornsUntil > clock) p.retaliate?.(attacker);
       if (p.guardUntil > clock) d *= 0.6;
       p.inv = rules().inv;
       const types = element?.types || [];
@@ -517,7 +517,7 @@ function opponents(dt) {
         e.x += Math.cos(z.a) * 610 * dt;
         e.y += Math.sin(z.a) * 610 * dt;
         z.life -= dt;
-        if (d < e.r + p.r) damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Investida'));
+        if (d < e.r + p.r) damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Investida'), e);
         if (z.life <= 0) e.dash = null;
       }
       continue;

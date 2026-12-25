@@ -336,7 +336,7 @@ function basicHit(e) {
   // A proteção do parceiro vale para a horda inteira. Um contato que
   // tirou PV afasta o agressor, sem aplicar a massa de um ataque comum.
   const before = p.hp;
-  damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.elite ? 'Elite' : 'Contato'));
+  damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.elite ? 'Elite' : 'Contato'), e);
   if (p.hp < before) startPush(e, away, (60 * unitScale) / 9);
   if (e.cast || e.bite > clock) return;
   const sheet = motion(e.id);

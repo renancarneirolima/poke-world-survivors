@@ -164,7 +164,7 @@ function flybyStep(e, dt) {
   e.y += f.vy * dt;
   tickPose(e, dt);
   if (dist(e, p) < e.r + p.r)
-    damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.flyby ? 'Debandada' : 'Contato'));
+    damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.flyby ? 'Debandada' : 'Contato'), e);
 }
 
 // Antes de renovar remove só os selvagens fora da câmera, preservando shinies.
@@ -306,7 +306,7 @@ function spitterStep(e, dt) {
       }
     }
   }
-  if (d < e.r + p.r) damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.flyby ? 'Debandada' : 'Contato'));
+  if (d < e.r + p.r) damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.flyby ? 'Debandada' : 'Contato'), e);
 }
 function activeVenom(pool) {
   return !pool.inFlight && clock >= pool.at && clock < pool.at + 2.3;

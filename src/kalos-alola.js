@@ -12,13 +12,19 @@ defineMove(
   'GRASS',
   'seed',
   4.5,
-  'Lança espinhos em círculo. A carapaça revida ao sofrer dano.',
+  'Cada espinho atinge até dois inimigos. A carapaça revida ataques de contato.',
   '',
-  ({ amount, fire, a, duration }) => {
-    for (let i = 0; i < amount; i++) fire(a + (TAU * i) / amount, 1, 222, 3);
-    p.thornsUntil = clock + duration;
-    p.retaliate = () => {
-      for (let i = 0; i < amount; i++) fire((i * TAU) / amount, 1, 295, 2);
+  ({ amount, fire, hit, stats }) => {
+    for (let i = 0; i < amount; i++) {
+      const dir = clock * 1.3 + (TAU * i) / amount;
+      const needle = fire(dir, 0.8, 220 * shotScale, 2, 3 * shotScale, (e) => knockBack(e, dir, 40));
+      needle.len = 0.4;
+    }
+    p.thornsUntil = clock + Math.min(stats.duration, stats.cooldown / 2);
+    p.retaliate = (attacker) => {
+      if (!attacker || attacker.hp <= 0) return;
+      hit(attacker, 1.6);
+      knockBack(attacker, angle(p, attacker), stats.knockback);
     };
   },
 );

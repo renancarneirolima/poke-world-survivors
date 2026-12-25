@@ -58,7 +58,7 @@ function act(key, target, echo = false) {
     hitProps(o.x, o.y, r);
     effect(style, o, k, r, 0.37);
     for (let e of nearby(Infinity, o, r)) {
-      hit(e, mul);
+      hit(e, typeof mul === 'function' ? mul(e) : mul);
       if (after) after(e);
     }
   }

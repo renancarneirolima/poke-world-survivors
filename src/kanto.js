@@ -281,14 +281,18 @@ defineMove(
   'WATER',
   'drop',
   1.5,
-  'Jatos de salmoura finalizam alvos com menos da metade da vida.',
+  'A salmoura cai sobre os mais feridos. Causa dano dobrado em quem tiver menos da metade da vida.',
   'dice|Water Spout|Lança colunas de água sob os alvos.',
-  ({ fire, up, mine, amount }) => {
-    for (let t of nearby(amount)) {
-      const m = t.hp < t.max / 2 ? 2 : 1;
-      if (up) mine(t, 39, 0.17, m);
-      else fire(angle(p, t), m, 357, 2);
+  ({ up, mine, amount }) => {
+    const bonus = (e) => (e.hp < e.max / 2 ? 2 : 1);
+    if (up) {
+      for (const t of nearby(amount)) mine(t, 39, 0.17, bonus(t));
+      return;
     }
+    en.filter((e) => e.hp > 0 && inFieldView(e, 0) && dist(p, e) <= 220 * shotScale)
+      .sort((l, r) => l.hp / l.max - r.hp / r.max || dist(p, l) - dist(p, r) || l.uid - r.uid)
+      .slice(0, amount)
+      .forEach((t, i) => mine(t, 15 * shotScale, 0.28 + i * 0.08, bonus));
   },
 );
 defineMove(

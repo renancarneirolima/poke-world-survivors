@@ -53,7 +53,7 @@ function alphaStep(e, dt) {
       z.remaining -= step;
       if (!z.hit && dist(e, p) < e.r + p.r) {
         z.hit = true;
-        damage(p, bodyDamage(e) * alphaRules[difficulty].charge, 4, false, false, hitSource(e, 'Investida'));
+        damage(p, bodyDamage(e) * alphaRules[difficulty].charge, 4, false, false, hitSource(e, 'Investida'), e);
       }
       if (z.remaining <= 0.001) {
         e.dash = null;
@@ -85,7 +85,7 @@ function alphaStep(e, dt) {
       e.x += move * Math.cos(e.angle);
       e.y += move * Math.sin(e.angle);
       if (distance <= e.r + p.r + 0.01) {
-        damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Contato'));
+        damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Contato'), e);
       }
     }
   }

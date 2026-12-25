@@ -11,15 +11,23 @@ defineMove(
   'ELECTRIC',
   'orb',
   1.6,
-  'Uma esfera elétrica salta para mais um inimigo.',
+  'A esfera elétrica atravessa até três alvos em linha reta. Sua velocidade aumenta o dano e o tamanho.',
   'scarf|Electro Drift|A descarga encadeia até cinco alvos.',
   ({ up, fire, a, hit, amount }) => {
     const power = clamp(1 + 2.5 * (walkSpeed() / (baseWalk * unitScale) - 1), 0.7, 2.2);
+    if (!up) {
+      multiple(amount, 0.07, (i) => {
+        const dir = a + (i - (amount - 1) / 2) * 0.28;
+        const orb = fire(dir, power, 360, 1, (3 + 3 * power) * shotScale);
+        orb.len = 1.6;
+      });
+      return;
+    }
     for (let j = 0; j < amount; j++)
       fire(shotAngle(a, j, amount, 0.3), power, 278, 1, 10, (t) => {
         let from = t,
           visited = new Set([t]);
-        for (let i = 0; i < (up ? 4 : 1); i++) {
+        for (let i = 0; i < 4; i++) {
           const next = nearby(8, from, 161).find((x) => !visited.has(x));
           if (!next) break;
           visited.add(next);

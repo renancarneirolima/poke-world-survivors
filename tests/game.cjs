@@ -1522,3 +1522,53 @@ assert(Math.abs(paceOf('basic')-.655)<1e-6)
 clock=20;assert.equal(hitMultiplier(1),2);assert.equal(paceOf('basic'),.76)
 `);
 console.log('OK · bônus de ataque e rapidez somados antes do cálculo final');
+
+run(`
+function damage(e,d){e.n++;e.d=d}
+function burst(){}function hitProps(){}function sliceProps(){}
+starter=15;difficulty=0;W=900;H=550;resetStreams(15)
+function row(key,rank=1,up=false){
+ clock=0;shots=[];links=[];effects=[];delayed=[]
+ p={x:0,y:0,r:12,hp:90,max:90,angle:Math.PI,pace:0,moves:{[key]:rank},mods:{},evolved:{[key]:up},power:1}
+ en=[50,100,150,200,250,300].map((x,i)=>({x,y:0,uid:i+1,r:10,hp:100,max:100,n:0,types:[]}))
+}
+function advance(n){for(let j=0;j<n;j++){clock+=1/90;tickActions();project(1/90)}assert.equal(p.angle,Math.PI)}
+row('needles')
+act('needles',en[0]);assert.equal(shots.length,8)
+advance(54)
+assert.deepEqual(en.map(e=>e.n),[1,1,0,0,0,0])
+assert.equal(shots.length,0)
+p.retaliate();p.retaliate(en[4]);assert.equal(shots.length,0)
+assert.deepEqual(en.map(e=>e.n),[1,1,0,0,1,0])
+assert.equal(en[4].d,2*en[0].d);assert(en[4].push)
+row('needles',8);en=en.slice(4);p.duration=1
+act('needles',en[0]);assert.equal(p.thornsUntil,attackStats('needles').cooldown/2);advance(90)
+assert(en.every(e=>!e.n))
+for(let r of [1,3]){
+ row('electro',r);en[5].x=53;en[5].y=56
+ act('electro',en[0]);advance(90)
+ assert.deepEqual(en.map(e=>e.n),[1,1,+(r===3),0,0,0]);assert.equal(links.length,0)
+}
+row('brine');en[3].hp=20;en[4].x=220;en[5].hp=1;en[5].y=280
+act('brine',en[0]);assert.equal(shots.length,0)
+advance(24);assert(en.every(e=>!e.n))
+advance(3);assert.deepEqual(en.map(e=>e.n),[0,0,0,1,1,0]);assert.equal(en[3].d,2*en[4].d)
+row('brine',2);en[1].hp=50;en[3].hp=25;en[3].max=50
+act('brine',en[0]);en[1].hp=49;advance(27)
+assert.deepEqual(en.map(e=>e.n),[0,1,0,0,0,0])
+advance(8);assert.deepEqual(en.map(e=>e.n),[0,1,0,1,0,0]);assert.equal(en[1].d,2*en[3].d)
+row('brine',8,true);act('brine',en[0]);advance(18);assert(en.every(e=>e.n))
+row('electro',8,true);act('electro',en[0]);advance(90);assert(links.length>0)
+`);
+console.log('OK · alvos em fila de Needle Arm e Electro Ball, área de Brine e versões evoluídas');
+
+run(`
+function motion(){return null}
+difficulty=0;clock=1;resetTension()
+const e={x:18,y:0,r:10,hp:100,contact:6},hits=[]
+p={x:0,y:0,r:12,hp:90,max:90,inv:0,buffs:{},thornsUntil:3,retaliate:who=>hits.push(who)}
+damage(p,5,1,false,false,'Disparo');assert.equal(hits.length,0)
+p.inv=0;basicHit(e);assert.equal(hits.length,1);assert.equal(hits[0],e)
+e.x=17;basicHit(e);assert.equal(hits.length,1)
+`);
+console.log('OK · a carapaça só revida contato com dano');

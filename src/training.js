@@ -25,10 +25,7 @@ function setupTrainingFavorites() {
     const move = choice.move.replace(/\*$/, ''),
       evolved = choice.move.endsWith('*');
     if (
-      !families[starter].sets
-        .slice(0, choice.form + 1)
-        .flat()
-        .includes(move) ||
+      !(extraMoves[move] || families[starter].sets.slice(0, choice.form + 1).flat().includes(move)) ||
       (evolved && (!recipeItems[move] || (move === 'basic' && choice.form !== 2))) ||
       !Number.isInteger(choice.rank) ||
       choice.rank < 1 ||
@@ -158,7 +155,13 @@ function resetTraining(field = '', favorite = null) {
     if (recipeItems[key] && (key !== 'basic' || form === 2))
       choices.push([key + '*', '★ ' + resultName(key)]);
   }
-  $('#labMove').innerHTML = labOptions(choices, wanted);
+  const extra = [];
+  for (const key of extraKeys()) {
+    extra.push([key, info(key).name]);
+    if (recipeItems[key]) extra.push([key + '*', '★ ' + resultName(key)]);
+  }
+  $('#labMove').innerHTML = labOptions(choices, wanted) +
+    '<optgroup label="Golpes extras">' + labOptions(extra, wanted) + '</optgroup>';
   const selected = $('#labMove').value;
   const key = selected.replace('*', ''),
     evolved = selected.endsWith('*');

@@ -88,11 +88,12 @@ const specializations = {
   flower: 'split trail burst execute',
   step: 'trail drain arc burst',
 };
+function movePaths(spec) {
+  const choices = spec.split(' ').map((id) => [id, ...pathEffects[id]]);
+  return [choices.slice(0, 2), choices.slice(2)];
+}
 const pathsByMove = Object.fromEntries(
-  Object.entries(specializations).map(([key, spec]) => {
-    const choices = spec.split(' ').map((id) => [id, ...pathEffects[id]]);
-    return [key, [choices.slice(0, 2), choices.slice(2)]];
-  }),
+  Object.entries(specializations).map(([key, spec]) => [key, movePaths(spec)]),
 );
 function moveVariant(key) {
   return key === 'basic'

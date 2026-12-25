@@ -117,7 +117,11 @@ const fieldJournal = (() => {
     const list = [];
     for (const key of Object.keys(recipeItems)) {
       const held = recipeItems[key];
-      for (let k of baseMoves[key] ? [0, 1, 2] : [1]) {
+      // Só aparecem receitas realmente alcançáveis por alguma família ou pelo tutor.
+      const kinds = baseMoves[key]
+        ? new Set(Object.keys(families).filter((i) => families[i].sets.flat().includes(key)).map((i) => i % 3))
+        : [techniques[key]?.tag ?? 1];
+      for (const k of kinds) {
         const id = recipeKey(key, k);
         const name = baseMoves[key]?.[k] || shared[key]?.[0] || techniques[key]?.name;
         const result = results[key]?.[k] || shared[key]?.[1] || techniques[key]?.result;

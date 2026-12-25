@@ -636,7 +636,7 @@ function tickEarlyMoves() {
     live[n++] = z;
     if (t < 0) continue;
     z.motion?.(z, t);
-    if (z.dead) continue;
+    if (z.dead || z.startHit > clock || z.endHit <= clock) continue;
     if (z.pull) {
       for (const e of en)
         if (e.hp > 0 && !e.big && dist(e, z) < z.pull && dist(e, z) > z.r) knockBack(e, angle(e, z), 35);
@@ -662,6 +662,12 @@ function paintEarlyMoves(g) {
   for (const z of p.moveFields) {
     if (z.dead || clock < z.born || clock >= z.until || !inFieldView(z, z.r + 10)) continue;
     g.globalAlpha = Math.min(1, (z.until - clock) / 0.08);
+    if (z.paint) {
+      g.save();
+      z.paint(g, z);
+      g.restore();
+      continue;
+    }
     const tint = tones[z.k][3];
     if (z.ring || z.pool) {
       disk(g, z.x, z.y, z.r, tint + '25');

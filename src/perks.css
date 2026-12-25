@@ -190,3 +190,38 @@
 .stat-summary b {
   color: #ffda7a;
 }
+.lessons {
+  margin: 9px auto;
+  padding: 6px 10px;
+  border: 2px solid #6aa9bd;
+  border-radius: 10px;
+  background: #18243f;
+}
+.lessons summary {
+  color: #8ae6ce;
+  cursor: pointer;
+  font-size: 22px;
+  padding: 5px 0;
+}
+.lessons > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(184px, 1fr));
+  gap: 6px;
+}
+.lessons button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 9px;
+  font-size: 20px;
+  line-height: 1;
+  text-align: left;
+}
+.lessons button small {
+  display: block;
+  color: #bbe1fb;
+  margin-top: 3px;
+  font-size: 16px;
+}
+.lessons .ico { width: 30px; height: 30px; }

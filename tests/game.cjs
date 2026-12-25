@@ -39,6 +39,8 @@ files.push(
   'sinnoh-unova',
   'kalos-alola',
   'galar-paldea',
+  'lessons',
+  'tempest',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
 files.push('events', 'missions', 'secret', 'journal', 'mobile');
@@ -530,7 +532,7 @@ run(`
 const seen=new Set()
 for(starter=0;starter<27;starter++){
  p={form:2,lv:30,moves:{},evolved:{},mods:{},buffs:{}}
- for(const key of learnableMoves()){
+ for(const key of [...learnableMoves(),...(starter ? [] : extraKeys())]){
   for(const up of [false,true]){
    if(up&&!recipeItems[key])continue
    for(let rank=up?8:1;rank<=(up?12:8);rank++){
@@ -546,7 +548,7 @@ for(starter=0;starter<27;starter++){
   }
  }
 }
-assert.equal(Object.keys(moveTuning).length,111)
+assert.equal(Object.keys(moveTuning).length,115)
 for(let k in moveTuning)assert(seen.has(k),'Sem teste '+k)
 starter=1;p.mods={}
 assert.equal(attackStats('basic',1,false).damage,10)
@@ -554,7 +556,7 @@ assert.equal(attackStats('basic',8,false).amount,4)
 assert.equal(attackStats('basic',8,true).damage,18)
 assert.equal(attackStats('basic',12,true).damage,23)
 `);
-console.log('OK · níveis e bifurcações dos 111 perfis de golpe');
+console.log('OK · níveis e bifurcações dos 115 perfis de golpe');
 
 run(`
 function sequence(extra){
@@ -631,7 +633,7 @@ console.log('OK · limiar das habilidades das 27 famílias e receitas de fusão'
 
 run(`
 for(starter=0;starter<27;starter++){
- for(const key of families[starter].sets.flat())for(const rank of [4,7])for(const gain of [1,2])for(const [path] of forkChoices(key,rank)){
+ for(const key of [...families[starter].sets.flat(),...(starter ? [] : extraKeys())])for(const rank of [4,7])for(const gain of [1,2])for(const [path] of forkChoices(key,rank)){
  p={moves:{[key]:rank-1},mods:{[key]:rank===7?[forkChoices(key,4)[0][0]]:[]},evolved:{},hp:90,max:90,form:2,power:1}
  const card={key,gain};const snapshot=JSON.stringify(p);const stats=projectedStats(card,path);cardChange(card,path)
  assert.equal(JSON.stringify(p),snapshot);applyCard(card,path);assert.deepEqual(attackStats(key),stats)
@@ -1833,7 +1835,7 @@ assert.equal(en[0].hp,73);assert(en[0].push.x<0)
 row('sniper',['hunter','execute']);en[0].big=true
 pathHit('sniper',en[0],60,2);assert.equal(en[0].hp,10)
 pathHit('sniper',en[1],88,2);assert.equal(en[1].hp,0)
-assert.equal(Object.keys(specializations).length,65)
+assert.equal(Object.keys(specializations).length,67)
 
 `);
 console.log('OK · efeitos de trajetória, retorno, eco, área, cura e dano condicional');
@@ -1924,10 +1926,10 @@ for (const id of Object.keys(specializations)) {
       count++;
     }
 }
-assert.equal(count, 444);
+assert.equal(count, 460);
 assert.deepEqual(missing, []);
 `);
-console.log('OK · 444 combinações das especializações em combate antes e depois de evoluir');
+console.log('OK · 460 combinações das especializações em combate antes e depois de evoluir');
 require('./combat.cjs')(run);
 require('./secret.cjs')(run);
 run(`
@@ -1948,3 +1950,5 @@ require('./middleMoves.cjs')(run);
 require('./upgradeMoves.cjs')(run);
 require('./earlyMoves.cjs')(run);
 require('./specialMoves.cjs')(run);
+require('./tempest.cjs')(run);
+require('./lessons.cjs')(run);

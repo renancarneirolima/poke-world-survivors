@@ -186,6 +186,8 @@ const meleeReach = {
 };
 const fixedReach = { quick: 218, crunch: 186, mach: 212, charge: 300, liquidation: 285 };
 function moveReach(key, stats) {
+  const custom = extraMoves[key]?.reach;
+  if (custom != null) return typeof custom === 'function' ? custom(stats, !!p.evolved[key]) : custom;
   if (key === 'sniper') return 280 * unitScale;
   if (key === 'sucker') return ((p.evolved.sucker ? 36 : 22) * unitScale + (p.r || 0)) * stats.area;
   if (key === 'self') return (p.evolved.self ? 164 : 128) * stats.area;
@@ -221,7 +223,7 @@ function runTechniques(target) {
   for (let key of Object.keys(p.moves)) {
     const move = techniques[key];
     if (!move || p.cooldowns[key] > clock) continue;
-    if (!target && key !== 'sniper') {
+    if (!target && key !== 'sniper' && extraMoves[key]?.reach == null) {
       if (key === 'roost' && !p.evolved[key] && !p.moving) {
         p.cooldowns[key] = clock + attackStats(key).cooldown;
         act(key, p);

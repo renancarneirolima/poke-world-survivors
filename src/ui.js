@@ -147,6 +147,13 @@ function passBall() {
     recordAction('passBall');
     const key = offer.cards[0].key;
     if (gear.includes(key) && canReplace(key)) restItem(key);
+    if (offer.lesson) {
+      mode = 'play';
+      hold();
+      const list = ui.querySelector('.lessons');
+      if (list) list.open = true;
+      return;
+    }
     resume();
   }
 }
@@ -254,7 +261,7 @@ function renderOffer() {
       Object.keys(m).map(slot).join('') +
       '</div>' +
       fusionButton() +
-      (offer.ball ? '<button onclick="passBall()">Esc · Deixar passar</button>' : '') +
+      (offer.ball ? '<button onclick="passBall()">Esc · ' + (offer.lesson ? 'Voltar ao tutor' : 'Deixar passar') + '</button>' : '') +
       (p.banishes && !offer.initial && !offer.prize
         ? '<button class="redraw" id="banish" onclick="banishCard()"></button>'
         : '') +
@@ -300,6 +307,7 @@ function take(i, fromTrade = false) {
   if (!card.free)
     for (const c of offer.cards) if (c !== card && gear.includes(c.key) && canReplace(c.key)) restItem(c.key);
   applyCard(card, choice);
+  if (offer.lesson) p.lessons = (p.lessons || 0) + 1;
   if (card.free) {
     offer.cards = remainingChoices(offer.cards, i);
     renderOffer();
@@ -330,6 +338,7 @@ function evolution() {
       formSummary() +
       '<br>' +
       newlyLearned() +
+      '<br>Tutor de golpes · +1 aula na pausa' +
       (p.form === 2 ? '<br>Especial · ' + specialName(2) : '') +
       '</p><button class="go" onclick="afterEvolution()">Continuar ▶</button>',
   );
@@ -452,6 +461,7 @@ function hold() {
           Math.floor(p.expedition.distance / (16 * unitScale)) +
           '</div>'
         : '') +
+      lessonMenu() +
       gameSound.controls() +
       activeStats() +
       passiveRow() +
@@ -651,6 +661,7 @@ function learnGuide() {
       (68 + families[starter].speed) +
       '<br>★ Golpe inicial · Abra um golpe para ver sua receita.</div>' +
       rows +
+      extraGuide() +
       '<p>Especial · ' +
       specialName(0) +
       ' → ' +

@@ -102,6 +102,7 @@ const { pathToFileURL } = require('node:url');
           if (key === 'basic') return ['leaf', 'ember', 'gun'][i % 3] === id;
           return key !== 'orbit' || (i % 3 === 2) === (id === 'whirl');
         });
+        if (starter < 0 && extraMoves[key]) starter = 1;
         if (starter < 0) throw Error('Sem parceiro para ' + id);
         await play(key, false);
         if (recipeItems[key]) await play(key, true);
@@ -112,8 +113,8 @@ const { pathToFileURL } = require('node:url');
       return count;
     });
     if (errors.length) throw Error(errors.join('\n'));
-    require('node:assert/strict').deepEqual(counts, { base: 65, evolutions: 46, fusions: 8 });
-    console.log('OK · 65 golpes, 46 evoluções e 8 fusões com impacto e renderização em 844 × 390');
+    require('node:assert/strict').deepEqual(counts, { base: 67, evolutions: 48, fusions: 8 });
+    console.log('OK · 67 golpes, 48 evoluções e 8 fusões com impacto e renderização em 844 × 390');
   } finally {
     await browser.close();
   }

@@ -47,6 +47,7 @@ function validRecording(run) {
     banish: 'pick',
     skipChoice: 'pick',
     removeMove: 'pause',
+    chooseLesson: 'pause',
     trade: 'swap',
     cancelSwap: 'swap',
     continueEndless: 'win',
@@ -92,6 +93,8 @@ function validRecording(run) {
         return args.length === 1 && int(a, 5);
       case 'previewFusion':
         return args.length === 1 && int(a, 63);
+      case 'chooseLesson':
+        return args.length === 1 && typeof a === 'string' && Object.hasOwn(extraMoves,a) && !extraMoves[a].boss;
       case 'removeMove':
         return args.length === 1 && typeof a === 'string' && /^[a-z][a-z0-9]{0,48}$/i.test(a);
       default:
@@ -300,6 +303,7 @@ function filmCommand([, action, args, view]) {
     reroll,
     skipChoice: () => skipChoice(),
     removeMove: (key) => removeMove(key),
+    chooseLesson: (key) => chooseLesson(key),
     trade,
     cancelSwap,
     passBall,

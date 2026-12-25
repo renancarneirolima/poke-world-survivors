@@ -10,6 +10,7 @@ const tones = [
 ].map(ramp);
 const mudPalette = ['#432432', '#744031', '#ad633b', '#e49b57', '#ffe4a1'];
 const drawings = {
+  ...extraIcons,
   mud: [
     '         aa',
     '   aa   adea',

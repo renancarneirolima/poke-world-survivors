@@ -300,22 +300,24 @@ function passiveStat(key) {
   return trait[key] * (trait.stacked ? p.perkStacks || 0 : 1);
 }
 function moveAffinity(id, row, up) {
+  const extra = extraMoves[id];
+  const affinity = extra && (up ? extra.upTags : extra.tags);
   switch (p.passive) {
     case 'technician':
       return (row.damage[0] ?? row.damage) <= 10 ? 1.4 : 1;
     case 'sheerForce':
       return row.status ? 1.25 : 1;
     case 'ironFist':
-      return id === 'mach' || id === 'focus' ? 1.35 : 1;
+      return affinity?.includes('punch') || id === 'mach' || id === 'focus' ? 1.35 : 1;
     case 'strongJaw':
-      return id === 'crunch' ? 1.4 : 1;
+      return affinity?.includes('bite') || id === 'crunch' ? 1.4 : 1;
     case 'sharpness':
-      return ['shuriken', 'leaf', 'blade', 'shell'].includes(id) ||
+      return affinity?.includes('slice') || ['shuriken', 'leaf', 'blade', 'shell'].includes(id) ||
         (up && (id === 'sucker' || id === 'stones'))
         ? 1.35
         : 1;
     case 'liquidVoice':
-      return ['drum', 'voice', 'song', 'echoed', 'aria'].includes(id) ? 1.3 : 1;
+      return affinity?.includes('sound') || ['drum', 'voice', 'song', 'echoed', 'aria'].includes(id) ? 1.3 : 1;
     default:
       return 1;
   }

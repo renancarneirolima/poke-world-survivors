@@ -72,7 +72,8 @@ function tickEquipment(dt) {
 }
 function walkSpeed() {
   const speed = baseWalk + p.pace + 5.5 * (p.scarf || 0) + passiveStat('speed');
-  return unitScale * (speed + (p.buffs?.[9] > clock ? 30 : 0));
+  const tempo = (p.guardUntil > clock ? 1.15 : 1) * (p.thrashUntil > clock || p.dizzyUntil > clock ? 0.6 : 1);
+  return unitScale * (speed + (p.buffs?.[9] > clock ? 30 : 0)) * tempo;
 }
 function afterDefense(d) {
   const defense = (p.armor || 0) + (p.vest || 0) + passiveStat('armor');
@@ -113,24 +114,49 @@ function canReplace(key) {
   if (!p || key === 'hp' || levelOf(key)) return false;
   return gear.includes(key) ? held().length >= 6 : Object.keys(p.moves).length >= 6;
 }
+function endMove(key) {
+  if (p.cast?.key === key) p.cast = null;
+  if (p.lunge?.options.key === key) p.lunge = null;
+  if (p.nextLunges) p.nextLunges = p.nextLunges.filter((l) => l.options.key !== key);
+  if (shots)
+    shots = shots.filter((b) => b.moveKey !== key && b.pathKey !== key && !(key === 'ball' && b.ballStats));
+  delayed = delayed.filter((t) => t.key !== key);
+  for (const fields of ['patches', 'moveFields', 'ongoingMoves'])
+    if (p[fields]) p[fields] = p[fields].filter((z) => z.key !== key);
+  if (p.siphons) delete p.siphons[key];
+  if (key === 'orbit') p.orbitState = null;
+  if (key === 'wisp') wisps = [];
+  if (key === 'trail') zones = [];
+  if (key === 'basic') {
+    p.jet = null;
+    p.fires = [];
+  }
+  if (key === 'ice') p.blizzard = 0;
+  if (key === 'dragon') p.roar = null;
+}
+function evolveTechnique(key) {
+  const share = moveDrain(key);
+  endMove(key);
+  if (p.mods) delete p.mods[key];
+  if (share) (p.inherited ??= {})[key] = share;
+  p.evolved[key] = true;
+  if (key === 'basic') p.cd = 0.3;
+  else if (['dragon', 'ball', 'trail'].includes(key)) p[key] = 0.3;
+  else if (['wisp', 'ice', 'bolt'].includes(key)) p[key] = clock + 0.3;
+  else (p.cooldowns ??= {})[key] = clock + 0.3;
+}
 function forget(key) {
   if (gear.includes(key)) {
     restItem(key);
     equipmentRank(key, 0);
     return;
   }
+  endMove(key);
+  if (p.inherited) delete p.inherited[key];
   delete p.moves[key];
   delete p.evolved[key];
   delete p.mods[key];
   delete p.cooldowns[key];
-  if (key === 'wisp') wisps = [];
-  if (key === 'trail') zones = [];
-  if (key === 'basic') {
-    p.jet = null;
-    p.fires = p.fires.filter((f) => f.blast);
-    p.cast = null;
-  }
-  if (key === 'ice') p.blizzard = 0;
 }
 function swapPrompt(index) {
   const card = offer.cards[index],

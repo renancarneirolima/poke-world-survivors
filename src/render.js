@@ -331,6 +331,7 @@ function playfield(g) {
   paintDash(g);
   paintExtras(g);
   paintFire(g);
+  paintEarlyMoves(g);
   paintActions(g);
   paintFusion(g);
   for (const e of en) if (e.legend) paintLegendZones(g, e);

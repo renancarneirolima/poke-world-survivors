@@ -23,13 +23,13 @@ defineMove(
   'Espalha sementes que drenam vida por 4 segundos e germinam em outros alvos.',
   '',
   ({ mine, amount }) => {
-    const targets = nearby(amount, p, 200 * shotScale);
-    for (const t of targets) {
-      const lead = Math.min((t.s || 0) * 0.38, dist(p, t) * 0.4),
-        dir = angle(t, p);
-      mine({ x: t.x + lead * Math.cos(dir), y: t.y + lead * Math.sin(dir) }, 32, 0.38, 1, 'root', (e) =>
-        seedFoe(e, true),
-      );
+    const targets = earlyTargets(amount, 400);
+    for (let i = 0; i < amount; i++) {
+      const t = targets[i];
+      const where = t
+        ? offsetAt(t, angle(t, p), Math.min((t.s || 0) * 0.38, dist(p, t) * 0.4))
+        : offsetAt(p, clock * 3 + i * 2.4, 100);
+      mine(where, 20, 0.38 + i * 0.08, 1, 'root', (e) => seedFoe(e, true));
     }
   },
 );
@@ -39,18 +39,36 @@ defineMove(
   'GRASS',
   'leaf',
   1.3,
-  'Golpeia em leque e puxa as presas.',
-  'item|Power Whip|Duas chicotadas longas atingem os dois lados.',
-  ({ cut, a, amount }) => {
-    multiple(amount, 0.1, (i) =>
-      cut(a + Math.PI * (i % 2), meleeReach.vine, 0.72, 1, (e) => {
-        if (!e.big) {
-          const dir = angle(e, p);
-          e.x += Math.cos(dir) * 16;
-          e.y += Math.sin(dir) * 16;
-        }
-      }),
-    );
+  'Estala o chicote na horizontal. Chicotes extras alternam os lados.',
+  'item|Power Whip|Varre meios círculos ao redor do parceiro.',
+  ({ key, hit, size, a, amount, up, k }) => {
+    const side = Math.cos(p.angle || 0) < 0 ? -1 : 1;
+    for (let i = 0; i < amount; i++) {
+      if (up) {
+        const dir = a + (i * TAU) / amount - (side * Math.PI) / 2;
+        earlyBeam(key, k, 'leaf', p, dir, 144 * size, 18 * size, 0.24, (e, z) => hit(e, 1, false, z), {
+          follow: true,
+          spin: (side * Math.PI) / 0.24,
+          delay: i * 0.06,
+        });
+      } else {
+        const dir = side * (i % 2 ? -1 : 1);
+        earlyField(key, k, 'leaf', p, 14 * size, 0.24, (e) => hit(e), {
+          span: 144 * size,
+          angle: dir > 0 ? 0 : Math.PI,
+          delay: i * 0.1,
+          motion: (z) => {
+            z.x = p.x + dir * 8;
+            z.y = p.y - 24 * Math.floor(i / 2);
+            sliceProps(z.x, z.y, z.x + dir * z.span, z.y, z.r);
+          },
+          touch: (e, z) =>
+            dir * (e.x - z.x) >= -e.r &&
+            dir * (e.x - z.x) <= z.span + e.r &&
+            Math.abs(e.y - z.y) <= z.r + e.r,
+        });
+      }
+    }
   },
 );
 defineMove(
@@ -59,12 +77,38 @@ defineMove(
   'POISON',
   'orb',
   3.6,
-  'Lança uma bomba tóxica na direção do grupo.',
-  'barb|Gunk Shot|Espalha três explosões venenosas.',
-  ({ mine, amount, duration }) => {
-    for (const t of nearby(amount)) {
-      const o = { x: t.x, y: t.y };
-      multiple(Math.ceil(duration / 0.5), 0.5, () => mine(o, 49, 0.28, 1));
+  'Lança uma bomba que deixa uma poça de veneno.',
+  'barb|Gunk Shot|O impacto espalha três poças venenosas.',
+  ({ key, k, hit, amount, size, duration, up }) => {
+    const choices = earlyTargets(Infinity, up ? 340 : 260).filter((e) => inFieldView(e, 0));
+    for (let i = 0; i < amount; i++) {
+      const at = earlyAim(choices) || {
+        x: p.x + (runRandom() - 0.5) * (up ? 400 : 320),
+        y: p.y + (runRandom() - 0.5) * (up ? 280 : 240),
+      };
+      const delay = (up ? 0.5 : 0.4) + 0.15 * i;
+      const splash = (o, r, t) =>
+        earlyDrop(key, k, 'orb', o, r * size, t, (e, z) => hit(e, 1, false, z), {
+          life: duration,
+          interval: 0.45,
+        });
+      if (!up) {
+        splash(at, 44, delay);
+        continue;
+      }
+      earlyDrop(key, k, 'orb', at, 40 * size, delay, (e, z) =>
+        hit(e, 2.5, false, z, false, { knockback: 90 }),
+      );
+      const spin = runRandom() * TAU;
+      for (let j = 0; j < 3; j++) {
+        const o = offsetAt(
+          at,
+          spin + (j * TAU) / 3 + (runRandom() - 0.5) * 0.8,
+          (52 + 48 * runRandom()) * size,
+        );
+        o.y = at.y + (o.y - at.y) * 0.7;
+        splash(o, 24, delay + 0.26);
+      }
     }
   },
 );
@@ -75,11 +119,24 @@ defineMove(
   'beam',
   4.2,
   'Carrega um raio solar que perfura uma fileira inteira.',
-  'herb|Seed Flare|O raio carregado se abre em três direções.',
-  ({ a, line, amount }) => {
-    const wait = sky?.k === 1 ? 0 : 1;
+  'herb|Seed Flare|Feixes radiais criam explosões de sementes.',
+  ({ key, k, a, hit, amount, size, up, duration }) => {
+    const wait = sky?.k === 1 ? 0 : up ? 0.4 : 1;
     if (wait) effect('mark', p, 0, 21, wait);
-    later(wait, () => multiple(amount, 0, (i) => line(shotAngle(a, i, amount, 0.24), 415, 17)));
+    const len = (up ? 208 : 240) * size;
+    for (let i = 0; i < amount; i++) {
+      const dir = a + (i * TAU) / amount;
+      earlyBeam(key, k, 'leaf', p, dir - (up ? 0 : Math.PI / 4), len, 14 * size, duration, (e) => hit(e), {
+        follow: true,
+        delay: wait,
+        spin: up ? 0 : Math.PI / 2 / duration,
+      });
+      if (up)
+        for (let j = 1; j <= 2; j++) {
+          const at = offsetAt(p, dir, (len * j) / 2);
+          earlyDrop(key, k, 'leaf', at, 32 * size, wait + 0.08 * j, (e, z) => hit(e, 0.6, false, z));
+        }
+    }
   },
 );
 defineMove(
@@ -89,17 +146,34 @@ defineMove(
   'ring',
   1.9,
   'Ondas de raízes desaceleram o grupo. A terceira batida é maior e 60% mais forte.',
-  'left|Giga Drain|Uma terceira onda drena vida.',
-  ({ circle, amount, up, echo }) => {
+  'left|Giga Drain|Drena 35% do dano dos brotos presos aos alvos.',
+  ({ key, k, hit, amount, size, duration, up, echo }) => {
+    if (up) {
+      for (const [i, foe] of earlyTargets(amount, 320).entries()) {
+        earlyField(key, k, 'seed', foe, 18 * size, duration, earlyDrain(hit, key, 0.35), {
+          delay: 0.05 * i,
+          interval: 0.3,
+          motion: (z) => {
+            z.x = foe.x;
+            z.y = foe.y;
+            z.dead = foe.hp <= 0;
+          },
+        });
+      }
+      return;
+    }
     if (!echo) p.drumBeat = ((p.drumBeat || 0) + 1) % 3;
-    const strong = !up && p.drumBeat === 0;
-    multiple(amount, 0.25, () => {
-      let caught = false;
-      circle(p, meleeReach.drum * (strong ? 1.35 : 1), strong ? 1.6 : 1, 'root', () => {
-        caught = true;
-      });
-      if (caught && up && !echo) heal(1);
-    });
+    const strong = p.drumBeat === 0;
+    for (let i = 0; i < amount; i++)
+      earlyRing(
+        key,
+        k,
+        12,
+        12 + 124 * size * (strong ? 1.35 : 1),
+        duration,
+        (e) => hit(e, strong ? 1.6 : 1),
+        { delay: i * 0.25 },
+      );
   },
 );
 defineMove(
@@ -108,13 +182,39 @@ defineMove(
   'POISON',
   'beam',
   1.2,
-  'Dispara toxinas que causam mais dano em inimigos envenenados.',
+  'Persegue alvos envenenados e causa o dobro do dano neles.',
   'toxin|Sludge Wave|Uma onda de veneno atinge todos os lados.',
-  ({ up, fire, hit, amount, a }) => {
-    for (let i = 0; i < amount; i++)
-      fire(up ? (TAU * i) / amount : shotAngle(a, i, amount, 0.2), 1, 276, 3, 6, (e) => {
-        if (e.poison?.until > clock) hit(e, 0.6);
-      });
+  ({ key, k, hit, fire, a, amount, size, up }) => {
+    if (up) {
+      for (let i = 0; i < amount; i++) {
+        let n = 0;
+        earlyRing(
+          key,
+          k,
+          12,
+          184 * size,
+          0.7,
+          (e) => {
+            const poisoned = e.poison?.until > clock;
+            hit(e, poisoned ? 2 : 1);
+            if (poisoned && n++ < 12)
+              earlyDrop(key, k, 'orb', e, 40 * size, 0.04, (t, z) => hit(t, 0.5, false, z));
+          },
+          { delay: i * 0.32 },
+        );
+      }
+      return;
+    }
+    const targets = earlyTargets(Infinity, 520).sort(
+      (x, y) => Number(y.poison?.until > clock) - Number(x.poison?.until > clock),
+    );
+    multiple(amount, 0.08, (i) => {
+      const shot = fire(a + (i % 2 ? -1 : 1) * (0.5 + 0.2 * Math.floor(i / 2)), 1, 276, 1, 10);
+      shot.target = targets[i];
+      shot.turnRate = 7;
+      shot.len = 2;
+      shot.impact = (e) => hit(e, e.poison?.until > clock ? 2 : 1, false, shot, true);
+    });
   },
 );
 defineMove(
@@ -123,12 +223,38 @@ defineMove(
   'POISON',
   'star',
   1.4,
-  'Espalha espinhos tóxicos à sua volta.',
-  'barb|Barb Barrage|Cria espinhos também sob três alvos.',
-  ({ mine, amount }) => {
+  'Solta espinhos que explodem quando alguém pisa neles.',
+  'barb|Barb Barrage|Lança espinhos que deslizam e explodem ao toque.',
+  ({ key, k, hit, amount, size, duration, up }) => {
+    const old = (p.moveFields || []).filter((z) => z.key === key && !z.dead);
+    for (let i = 0; i < old.length - amount - 2; i++) old[i].dead = true;
     for (let i = 0; i < amount; i++) {
-      const a = clock + (i * TAU) / amount;
-      mine({ x: p.x + 38 * Math.cos(a), y: p.y + 38 * Math.sin(a) }, 64, 0.35, 1, 'root');
+      const start = !up && i ? offsetAt(p, runRandom() * TAU, 20 + runRandom() * 20) : { x: p.x, y: p.y };
+      const dir = clock * 1.3 + (TAU * i) / amount;
+      const v = up ? 260 + runRandom() * 90 : 0;
+      earlyField(
+        key,
+        k,
+        'star',
+        start,
+        18 * size,
+        duration,
+        (foe, z) => {
+          z.dead = true;
+          const r = 60 * size;
+          effect('ring', z, k, r, 0.25);
+          for (const e of nearby(Infinity, z, r)) hit(e, 1, false, z);
+        },
+        up
+          ? {
+              motion: (z, t) => {
+                const d = (v * (1 - Math.exp(-3.2 * t))) / 3.2;
+                z.x = start.x + d * Math.cos(dir);
+                z.y = start.y + 0.75 * d * Math.sin(dir);
+              },
+            }
+          : {},
+      );
     }
   },
 );
@@ -138,11 +264,21 @@ defineMove(
   'BUG',
   'beam',
   1.2,
-  'Atira uma série de agulhas perfurantes.',
-  'powder|Megahorn|Uma investida de energia abre caminho pela horda.',
-  ({ fire, line, amount, up, a }) => {
-    multiple(amount, 0.07, (i) => fire(a + 0.08 * Math.sin(i * 2), 1, 382, 2, 4));
-    if (up) line(a, 306, 23);
+  'Agulhas disparam pelos lados e perseguem o alvo mais próximo.',
+  'powder|Megahorn|Projéteis largos voltam e podem acertar outra vez.',
+  ({ fire, amount, up, a, target }) => {
+    multiple(amount, up ? 0.08 : 0.06, (i) => {
+      const dir = up
+        ? a + (i - (amount - 1) / 2) * 0.38
+        : a + (i % 2 ? -1 : 1) * (0.9 + 0.15 * Math.floor(i / 2));
+      const b = fire(dir, 1, 382, up ? Infinity : 1, up ? 16 : 6);
+      b.len = up ? 1.5 : 1;
+      if (up) b.returnAt = 2 / 3;
+      else {
+        b.target = target;
+        b.turnRate = 9;
+      }
+    });
   },
 );
 defineMove(
@@ -153,24 +289,32 @@ defineMove(
   0.25,
   'Engrenagens giram à sua volta e causam mais dano se você ficar parado.',
   'coat|Gear Grind|Duas engrenagens cruzam o caminho de volta.',
-  ({ a, fire, up, amount, stats, hit }) => {
+  ({ key, k, a, amount, size, up, stats, hit }) => {
+    const power = () =>
+      clamp(1 + 2.5 * (1 - Math.hypot(p.glideX || 0, p.glideY || 0) / (baseWalk * unitScale)), 0.7, 2.2);
     if (up) {
-      multiple(amount, 0, (i) => {
-        fire(shotAngle(a, i, amount, 0.48), 1, 320, 30, 13).returnAt = 0.67;
-      });
+      for (let i = 0; i < amount; i++) {
+        const v = stats.speed * shotScale,
+          reach = 240 * size,
+          half = reach / v;
+        const dir = a + (i * TAU) / amount;
+        earlyField(key, k, 'ring', p, 24 * size, half * 2, (e, z) => hit(e, power(), false, z), {
+          interval: 0.18,
+          motion: (z, t) => Object.assign(z, offsetAt(p, dir, (half - Math.abs(t - half)) * v)),
+        });
+      }
       return;
     }
-    const power = clamp(1 + 2.5 * (1 - (p.moving ? walkSpeed() : 0) / (baseWalk * unitScale)), 0.7, 2.2);
+    const current = (p.moveFields || []).filter((z) => z.key === key && !z.dead);
     for (let i = 0; i < amount; i++) {
-      const dir = clock * stats.speed + (i * TAU) / amount;
-      const o = { x: p.x + 71 * stats.area * Math.cos(dir), y: p.y + 71 * stats.area * Math.sin(dir) };
-      effect('ring', o, 5, 19 * stats.area, 0.27);
-      hitProps(o.x, o.y, 19 * stats.area);
-      for (const t of nearby(Infinity, o, 19 * stats.area))
-        if (!(t.gearHit > clock)) {
-          hit(t, power);
-          t.gearHit = clock + 0.45;
-        }
+      const at = clock * stats.speed + (TAU * i) / amount;
+      earlyOrb(key, k, 'ring', at, 68 * size, stats.speed, 18 * size, stats.cooldown + 0.05, 0.45, (e, z) =>
+        hit(e, power(), false, z),
+      );
+      if (current[i]) {
+        p.moveFields.at(-1).hits = current[i].hits;
+        current[i].dead = true;
+      }
     }
   },
 );
@@ -180,19 +324,18 @@ defineMove(
   'DRAGON',
   'wing',
   1.8,
-  'Varre um arco amplo e afasta o grupo.',
-  'fang|Breaking Swipe|Enfraquece os inimigos por 3 s (−30% no contato e nos tiros). A segunda varrida atordoa.',
-  ({ cut, a, up, amount }) =>
-    multiple(up ? Math.max(2, amount) : amount, 0.23, (i) =>
-      cut(a, meleeReach.tail, 1.93, 1, (e) => {
-        if (!e.big) {
-          const d = angle(p, e);
-          e.x += Math.cos(d) * 28;
-          e.y += Math.sin(d) * 28;
-          if (i) immobilize(e, 0.47);
-        }
-      }),
-    ),
+  'Varre as costas do parceiro e arremessa os perseguidores.',
+  'fang|Breaking Swipe|Arremessa e enfraquece inimigos em todas as direções por 3 s.',
+  ({ key, k, hit, up, size, a }) => {
+    const back = (p.angle ?? a) + Math.PI;
+    const r = (up ? 108 : 96) * size;
+    effect('cut', p, k, r, 0.26, back, 18);
+    for (const e of nearby(Infinity, p, r)) {
+      if (!up && dist(p, e) > 25 && Math.cos(angle(p, e) - back) < Math.cos(1.3)) continue;
+      hit(e);
+      earlyToss(key, e, k, up ? 560 : 620, hit);
+    }
+  },
 );
 defineMove(
   'gust',
@@ -200,13 +343,27 @@ defineMove(
   'FLYING',
   'wing',
   3,
-  'Cria um vendaval no alvo mais próximo.',
-  'feather|Hurricane|Três ciclones seguem o grupo de inimigos.',
-  ({ mine, amount }) =>
-    multiple(amount, 0.22, () => {
-      let e = nearest(p);
-      if (e) mine(e, 72, 0.13, 1, 'ring', (t) => (t.chill = clock + 0.91));
-    }),
+  'Uma rajada se expande ao seu redor e empurra os inimigos.',
+  'feather|Hurricane|Ciclones em órbita puxam os inimigos próximos.',
+  ({ key, k, stats, size, duration, hit, up, amount }) => {
+    for (let i = 0; i < amount; i++) {
+      if (up)
+        earlyOrb(
+          key,
+          k,
+          'wing',
+          (i * TAU) / amount,
+          128 * size,
+          stats.speed,
+          32 * size,
+          duration,
+          0.25,
+          (e, z) => hit(e, 1, false, z),
+          { pull: 92 * size },
+        );
+      else earlyRing(key, k, 12, 12 + 148 * size, duration, (e) => hit(e), { delay: i * 0.22 });
+    }
+  },
 );
 defineMove(
   'roost',
@@ -215,18 +372,24 @@ defineMove(
   'heart',
   0.25,
   'Fique parado para recuperar vida. Uma rajada de vento protege o pouso.',
-  'left|Oblivion Wing|Drena também os inimigos atingidos por um raio.',
-  ({ rank, line, up, a, echo, stats, circle }) => {
+  'left|Oblivion Wing|Drena vida dos inimigos. Parar por 0,6 s dobra os alvos.',
+  ({ key, k, rank, up, echo, stats, hit, circle, amount, size }) => {
+    const time = p.moving ? 0 : clock - (p.standingSince ?? clock);
     if (up) {
-      line(a, 315, 15, 1, () => heal(1));
+      const targets = earlyTargets(Infinity, 420)
+        .filter((e) => inFieldView(e, 0))
+        .slice(0, amount * (time >= 0.6 ? 2 : 1));
+      for (const [i, t] of targets.entries()) {
+        earlyDrop(key, k, 'wing', t, 30 * size, 0.1 + i * 0.04, earlyDrain(hit, key, 0.5));
+        links.push({ x: p.x, y: p.y, bx: t.x, by: t.y, t: clock });
+      }
       return;
     }
-    const time = clock - (p.standingSince ?? clock),
-      quick = hasPath('roost', 'quickRest'),
+    const quick = hasPath('roost', 'quickRest'),
       deep = hasPath('roost', 'deepRest');
     const wait = (rank < 4 ? 1 : rank < 7 ? 0.8 : 0.6) * (quick ? 0.5 : 1) * (deep ? 1.4 : 1);
     if (time < wait) return;
-    if (time - wait < stats.cooldown) circle(p, 84);
+    if (time - wait < stats.cooldown) circle(p, 80);
     const rate = [0.02, 0.02, 0.025, 0.025, 0.025, 0.03, 0.03, 0.035][rank - 1];
     heal(p.max * rate * stats.cooldown * (quick ? 0.7 : 1) * (deep ? 1.6 : 1) * (echo ? 0.5 : 1));
   },
@@ -237,19 +400,17 @@ defineMove(
   'NORMAL',
   'ring',
   4,
-  'Gira a carapaça, repele ataques e reduz o dano recebido.',
+  'Acelera, repele ataques e reduz em 40% o dano recebido.',
   '',
-  ({ circle, duration }) => {
+  ({ key, k, duration, hit, size }) => {
     p.guardUntil = clock + duration;
-    multiple(Math.ceil(duration / 0.25), 0.25, () => {
-      circle(p, meleeReach.spin, 1, 'ring', (e) => {
-        if (!e.big) {
-          let dir = angle(p, e);
-          e.x += Math.cos(dir) * 21;
-          e.y += Math.sin(dir) * 21;
-        }
-      });
-      shots = shots.filter((b) => !b.bad || dist(b, p) > 45);
+    earlyField(key, k, 'ring', p, 30 * size, duration, (e) => hit(e), {
+      interval: 0.25,
+      motion: (z) => {
+        z.x = p.x;
+        z.y = p.y;
+        if (shots.length) shots = shots.filter((b) => !b.bad || dist(b, p) > z.r + b.r);
+      },
     });
   },
 );
@@ -261,9 +422,25 @@ defineMove(
   1.2,
   'Corta à frente. Pode marcar o alvo por 4 s para receber +15% de dano por marca (até 3).',
   'crown|Liquidation|O corte solta uma onda perfurante que pode marcar o alvo (+15% por marca por 4 s, até 3).',
-  ({ cut, line, a, up, amount }) => {
-    multiple(amount, 0.14, (i) => cut(a + (i % 2) * Math.PI, meleeReach.shell, 1.35));
-    if (up) line(a, fixedReach.liquidation, 23);
+  ({ key, k, hit, fire, a, up, amount, size }) => {
+    const dir = up ? a : (p.angle ?? a);
+    for (let i = 0; i < amount; i++) {
+      const angle = dir + (TAU * i) / amount;
+      if (up)
+        later(i * 0.04, () => {
+          const b = fire(angle, 1, 420, Infinity, 28);
+          b.len = 0.55;
+          b.growth = 44 * size;
+        });
+      else
+        earlyField(key, k, 'wing', p, 40 * size, 0.22, (e) => hit(e), {
+          delay: i * 0.08,
+          motion: (z) => {
+            Object.assign(z, offsetAt(p, angle, 36 * size));
+            z.angle = angle;
+          },
+        });
+    }
   },
 );
 defineMove(
@@ -272,9 +449,29 @@ defineMove(
   'STEEL',
   'beam',
   2.2,
-  'Dispara luz concentrada em linha reta.',
-  'coat|Steel Beam|O feixe pulsa três vezes na mesma direção.',
-  ({ line, up, a, amount }) => multiple(up ? Math.max(3, amount) : amount, 0.11, (i) => line(a, 369, 12)),
+  'Dispara luz concentrada que atravessa os inimigos.',
+  'coat|Steel Beam|Os feixes varrem um arco e acertam a cada 0,2 s.',
+  ({ key, k, hit, fire, a, up, amount, size, duration }) => {
+    for (let i = 0; i < amount; i++) {
+      const j = i - (amount - 1) * 0.5;
+      if (!up) fire(a + 0.3 * j, 1, 300, Infinity, 16).len = 2.2;
+      else {
+        const spin = i % 2 ? -1 : 1;
+        earlyBeam(
+          key,
+          k,
+          'beam',
+          p,
+          a + 0.7 * j - 0.275 * spin,
+          380 * size,
+          16 * size,
+          duration,
+          (e) => hit(e),
+          { follow: true, spin: (0.55 * spin) / duration, interval: 0.2 },
+        );
+      }
+    }
+  },
 );
 defineMove(
   'brine',
@@ -283,17 +480,28 @@ defineMove(
   'drop',
   1.5,
   'A salmoura cai sobre os mais feridos. Causa dano dobrado em quem tiver menos da metade da vida.',
-  'dice|Water Spout|Lança colunas de água sob os alvos.',
+  'dice|Water Spout|Antecipa o movimento dos feridos e causa mais dano com PV altos.',
   ({ up, mine, amount }) => {
     const bonus = (e) => (e.hp < e.max / 2 ? 2 : 1);
-    if (up) {
-      for (const t of nearby(amount)) mine(t, 39, 0.17, bonus(t));
+    const targets = en
+      .filter((e) => e.hp > 0 && inFieldView(e, 0) && dist(p, e) <= (up ? 230 : 220) * shotScale)
+      .sort((l, r) => l.hp / l.max - r.hp / r.max || dist(p, l) - dist(p, r) || l.uid - r.uid)
+      .slice(0, amount);
+    if (!up) {
+      targets.forEach((t, i) => mine(t, 15 * shotScale, 0.28 + i * 0.08, bonus));
       return;
     }
-    en.filter((e) => e.hp > 0 && inFieldView(e, 0) && dist(p, e) <= 220 * shotScale)
-      .sort((l, r) => l.hp / l.max - r.hp / r.max || dist(p, l) - dist(p, r) || l.uid - r.uid)
-      .slice(0, amount)
-      .forEach((t, i) => mine(t, 15 * shotScale, 0.28 + i * 0.08, bonus));
+    const power = 0.6 + 0.65 * clamp(p.hp / p.max, 0, 1);
+    for (let i = 0; i < amount && targets.length; i++) {
+      const t = targets[i % targets.length],
+        wait = 0.72 + i * 0.05;
+      const spot = offsetAt(t, angle(t, p), Math.min(dist(t, p), (t.s || 0) * wait));
+      if (i >= targets.length) {
+        spot.x += (runRandom() - 0.5) * 88;
+        spot.y += (runRandom() - 0.5) * 52.8;
+      }
+      mine(spot, 32, wait, (e) => bonus(e) * power);
+    }
   },
 );
 defineMove(
@@ -302,13 +510,26 @@ defineMove(
   'ICE',
   'star',
   3.5,
-  'Congela os alvos na área. O primeiro golpe quebra o gelo e causa 1,5× o dano.',
-  'frost|Glacial Lance|Estilhaços atravessam os alvos congelados.',
-  ({ target, mine, up, a, line }) => {
-    mine(target, 85, 0.37, 1, 'ring', (e) => {
-      freezeFoe(e, 1.1);
+  'Uma onda de gelo desacelera e finaliza selvagens com poucos PV.',
+  'frost|Glacial Lance|Lanças explodem na ponta e finalizam selvagens com até 25% dos PV.',
+  ({ key, k, a, hit, fire, amount, size, duration, stats, up, rank }) => {
+    const threshold = up ? 0.25 : [0.2, 0.2, 0.2, 0.24, 0.24, 0.27, 0.27, 0.3][rank - 1];
+    const finish = (e) => earlyFinish(e, threshold, k);
+    if (!up)
+      return earlyRing(key, k, 16, 160 * size, duration, (e) => {
+        hit(e);
+        finish(e);
+      });
+    multiple(amount, 0.08, (i) => {
+      const dir = a + (i - (amount - 1) / 2) * 0.32;
+      const b = fire(dir, 1, 580, Infinity, 16, finish);
+      b.len = 0.8;
+      const point = { x: b.x + b.vx * b.len, y: b.y + b.vy * b.len };
+      earlyDrop(key, k, 'star', point, 68 * size, 0.8, (e, z) => {
+        hit(e, 0.6, false, z);
+        finish(e);
+      });
     });
-    if (up) later(0.49, () => line(a, 380, 21));
   },
 );
 defineMove(
@@ -318,13 +539,224 @@ defineMove(
   'star',
   0.9,
   'Arremessa estrelas de água em rajadas rápidas.',
-  'speed|Aqua Cutter|As estrelas abrem um leque de cortes de água.',
-  ({ fire, amount, up, a }) => {
-    const targets = nearby(amount);
-    multiple(amount, 0.05, (i) => {
-      const b = fire(shotAngle(a, i, amount, 0.5), 1, 390, up ? 6 : 2, up ? 9 : 6);
+  'speed|Aqua Cutter|As estrelas se prendem ao alvo e cortam a cada 0,1 s.',
+  ({ key, k, fire, hit, amount, up, a, stats, size }) => {
+    const targets = earlyTargets(amount, up ? 400 : 600);
+    multiple(amount, up ? 0.06 : 0.05, (i) => {
+      const dir = a + (i - (amount - 1) * 0.5) * (up ? 0.3 : 0.5);
+      const b = fire(dir, 1, 390, up ? Infinity : 2, up ? 18 : 8);
       b.target = targets[i];
-      b.len = 1.6;
+      b.turnRate = up ? 40 : 10;
+      b.len = up ? 6 : 1.6;
+      if (up) {
+        const impact = b.impact;
+        b.impact = (e) => {
+          impact(e);
+          b.len = 0;
+          earlyField(key, k, 'star', e, 18 * size, 1.3, (t, z) => hit(t, 1, false, z, true), {
+            delay: 0.1,
+            interval: 0.1,
+            motion: (z) => {
+              z.x = e.x;
+              z.y = e.y;
+              z.dead = e.hp <= 0;
+            },
+          });
+        };
+      }
     });
   },
 );
+
+// Áreas que acompanham a animação. A janela de acerto é individual por instância,
+// inclusive quando dois golpes do mesmo tipo se encontram no mesmo ponto.
+function earlyField(key, k, icon, origin, radius, life, strike, options = {}) {
+  const born = clock + (options.delay || 0);
+  const z = {
+    key,
+    k,
+    icon,
+    x: origin.x,
+    y: origin.y,
+    origin,
+    born,
+    until: born + life,
+    r: radius,
+    radius,
+    hits: new WeakMap(),
+    strike,
+    ...options,
+  };
+  (p.moveFields ??= []).push(z);
+  return z;
+}
+function offsetAt(origin, dir, d) {
+  return { x: origin.x + d * Math.cos(dir), y: origin.y + d * Math.sin(dir) };
+}
+function earlyTargets(n, r = Infinity, anchor = p) {
+  return en
+    .filter((e) => e.hp > 0 && dist(e, anchor) <= r)
+    .sort((a, b) => dist(a, anchor) - dist(b, anchor) || a.uid - b.uid)
+    .slice(0, n);
+}
+function earlyAim(list) {
+  return list[Math.floor(list.length * runRandom())];
+}
+function earlyOrb(key, k, icon, dir, reach, speed, r, life, interval, hit, options = {}) {
+  const { spread = 0 } = options;
+  earlyField(key, k, icon, p, r, life, hit, {
+    interval,
+    motion: (z, t) => {
+      const a = dir + t * speed;
+      Object.assign(z, offsetAt(p, a, reach + t * spread));
+      z.angle = a + Math.PI * 0.5;
+    },
+    ...options,
+  });
+}
+function earlyRing(key, k, r, end, time, hit, opt = {}) {
+  const center = opt.fixed ? { x: p.x, y: p.y } : p;
+  earlyField(key, k, 'ring', center, r, time, hit, {
+    ring: true,
+    motion: (z, t) => {
+      z.x = center.x;
+      z.y = center.y;
+      z.r = r + (end - r) * Math.min(1, t / time);
+    },
+    ...opt,
+  });
+}
+function tickEarlyMoves() {
+  if (!p?.moveFields?.length) return;
+  const live = p.moveFields;
+  let n = 0;
+  for (const z of live) {
+    const t = clock - z.born;
+    if (!p.moves[z.key] || clock >= z.until || z.dead) continue;
+    live[n++] = z;
+    if (t < 0) continue;
+    z.motion?.(z, t);
+    if (z.dead) continue;
+    if (z.pull) {
+      for (const e of en)
+        if (e.hp > 0 && !e.big && dist(e, z) < z.pull && dist(e, z) > z.r) knockBack(e, angle(e, z), 35);
+    }
+    if (!z.checked || z.motion) {
+      hitProps(z.x, z.y, z.r);
+      z.checked = true;
+    }
+    if (z.next > clock) continue;
+    for (const e of en) {
+      if (e.hp <= 0 || z.hits.get(e) > clock) continue;
+      if (z.touch ? !z.touch(e, z, t) : dist(e, z) > z.r + e.r) continue;
+      z.hits.set(e, z.interval ? clock + z.interval : Infinity);
+      z.strike(e, z, t);
+      if (z.dead) break;
+    }
+  }
+  live.length = n;
+}
+function paintEarlyMoves(g) {
+  if (!p?.moveFields?.length) return;
+  g.save();
+  for (const z of p.moveFields) {
+    if (z.dead || clock < z.born || clock >= z.until || !inFieldView(z, z.r + 10)) continue;
+    g.globalAlpha = Math.min(1, (z.until - clock) / 0.08);
+    const tint = tones[z.k][3];
+    if (z.ring || z.pool) {
+      disk(g, z.x, z.y, z.r, tint + '25');
+      g.lineWidth = 2;
+      g.strokeStyle = tint + 'ab';
+      g.beginPath();
+      g.arc(z.x, z.y, z.r, 0, TAU);
+      g.stroke();
+      if (z.ring) continue;
+    }
+    if (z.span) {
+      const a = z.angle || 0;
+      const w = Math.max(4, 2 * z.r);
+      g.save();
+      g.translate(z.x, z.y);
+      g.rotate(a);
+      g.fillStyle = tint + '70';
+      g.fillRect(0, -w / 2, z.span, w);
+      g.fillStyle = tint;
+      g.fillRect(0, -3, z.span, 6);
+      for (let x = 12; x < z.span; x += 26) stamp(g, z.icon, z.k, x, 0, 16);
+      g.restore();
+      continue;
+    }
+    if (z.icon) stamp(g, z.icon, z.k, z.x, z.y, Math.min(50, Math.max(10, 2 * z.r)), z.angle ?? clock * 4);
+  }
+  g.restore();
+}
+// Faixa orientada pelo golpe. Vários pontos podem ser tocados, mas cada
+// inimigo só recebe um impacto enquanto a faixa estiver ativa.
+function earlyBeam(key, k, icon, base, heading, length, thickness, life, hit, opt = {}) {
+  const start = { x: base.x, y: base.y };
+  earlyField(key, k, icon, start, thickness, life, hit, {
+    span: length,
+    angle: heading,
+    motion: (z, t) => {
+      if (opt.follow) {
+        z.x = base.x;
+        z.y = base.y;
+      }
+      z.angle = heading + (opt.spin || 0) * t;
+      z.span = opt.grow ? Math.min(length, t * opt.grow) : length;
+      const end = offsetAt(z, z.angle, z.span);
+      sliceProps(z.x, z.y, end.x, end.y, z.r);
+    },
+    touch: (e, z) => {
+      const dx = e.x - z.x,
+        dy = e.y - z.y,
+        co = Math.cos(z.angle),
+        si = Math.sin(z.angle);
+      const along = clamp(dx * co + dy * si, 0, z.span);
+      return Math.hypot(dx - along * co, dy - along * si) <= z.r + e.r;
+    },
+    delay: opt.delay || 0,
+    interval: opt.interval,
+  });
+}
+function earlyDrop(key, k, icon, where, r, delay, hit, opts = {}) {
+  const pos = { x: where.x, y: where.y };
+  if (delay) effect('mark', pos, k, r, delay);
+  return earlyField(key, k, icon, pos, r, opts.life || 0.09, hit, { delay, pool: true, ...opts });
+}
+
+function earlyFinish(e, fraction, k) {
+  if (e.hp > 0 && e.hp <= fraction * e.max && !e.big && !e.shiny && !e.elite && !e.alpha && !e.legend)
+    damage(e, Math.ceil(e.hp), k, true, false, null);
+}
+function earlyDrain(hit, key, share) {
+  return (e, z) => {
+    const prev = e.hp;
+    hit(e, 1, false, z);
+    const lost = prev - Math.max(0, e.hp);
+    if (lost > 0) healFromHit(key, lost, share);
+  };
+}
+function earlyToss(key, e, k, force, hit) {
+  if (e.big || e.hp <= 0) return;
+  const d = angle(p, e);
+  knockBack(e, d, force);
+  if (p.training) return;
+  earlyField(
+    key,
+    k,
+    null,
+    e,
+    e.r,
+    0.18,
+    (other, z) => hit(other, 0.6, false, z, false, { status: false, knockback: 0 }),
+    {
+      motion: (z) => {
+        z.x = e.x;
+        z.y = e.y;
+        if (!e.push) z.dead = true;
+      },
+      touch: (other, z) => other !== e && dist(other, z) <= other.r + z.r,
+    },
+  );
+}

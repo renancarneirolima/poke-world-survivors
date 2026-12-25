@@ -1564,7 +1564,7 @@ row('brine',2);en[1].hp=50;en[3].hp=25;en[3].max=50
 act('brine',en[0]);en[1].hp=49;advance(27)
 assert.deepEqual(en.map(e=>e.n),[0,1,0,0,0,0])
 advance(8);assert.deepEqual(en.map(e=>e.n),[0,1,0,1,0,0]);assert.equal(en[1].d,2*en[3].d)
-row('brine',8,true);act('brine',en[0]);advance(18);assert(en.every(e=>e.n))
+row('brine',8,true);act('brine',en[0]);advance(60);assert(en.every(e=>!e.n));advance(44);assert(en[5].n && en.some(e=>e.n))
 row('electro',8,true);act('electro',en[0]);advance(90);assert(links.length>0)
 `);
 console.log('OK · alvos em fila de Needle Arm e Electro Ball, área de Brine e versões evoluídas');
@@ -1838,7 +1838,7 @@ assert.equal(Object.keys(specializations).length,65)
 `);
 console.log('OK · efeitos de trajetória, retorno, eco, área, cura e dano condicional');
 
-// Simula todos os pares, inclusive os efeitos herdados depois da evolução.
+// Testa a execução antes e depois da evolução, incluindo herança da drenagem.
 run(`
 function damage(e, d) {
   if (!Number.isFinite(d)) throw Error('invalid damage ' + JSON.stringify(p.moves));
@@ -1889,7 +1889,8 @@ for (const id of Object.keys(specializations)) {
         cooldowns: {},
         buffs: {},
         moves: { [k]: 8 },
-        mods: { [k]: mods },
+        mods: { [k]: up ? [] : mods },
+        inherited: { [k]: up && mods.includes('drain') ? .2 : 0 },
         evolved: { [k]: up },
         fires: [],
         bolt: 0,
@@ -1912,7 +1913,7 @@ for (const id of Object.keys(specializations)) {
       for (let j = 0; j < 126; j++) {
         clock += 1 / 45;
         p.cd -= 1 / 45;
-        tickActions();
+        tickActions(1/45);
         tickPose(p, 1 / 45);
         auto(en[0], 1 / 45);
         project(1 / 45);
@@ -1943,3 +1944,4 @@ run(`
 `);
 console.log('OK · surto diário, peso de Honey e evolução suspensa pela Everstone');
 require('./lateMoves.cjs')(run);
+require('./upgradeMoves.cjs')(run);

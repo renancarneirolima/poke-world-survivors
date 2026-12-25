@@ -1,8 +1,8 @@
 // Efeitos temporizados em coordenadas do mapa. Não mudam a orientação de quem dispara.
 let effects = [],
   delayed = [];
-function later(seconds, fn) {
-  delayed.push({ at: clock + seconds, fn });
+function later(seconds, fn, key = activeMove) {
+  delayed.push({ at: clock + seconds, fn, key });
 }
 function effect(style, o, k, r, time = 0.36, a = 0, width = 6) {
   effects.push({ style, x: o.x, y: o.y, k, r, time, a, width, start: clock });
@@ -52,8 +52,9 @@ function tickActions(dt = 1 / 90) {
   const pending = delayed;
   delayed = [];
   for (const task of pending)
-    if (task.at <= clock) task.fn();
+    if (task.at <= clock) castAs(task.key, task.fn);
     else delayed.push(task);
+  tickEarlyMoves();
   effects = effects.filter((x) => x.start + x.time > clock);
 }
 function paintActions(g) {

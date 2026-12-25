@@ -17,22 +17,34 @@ defineMove(
   'GRASS',
   'leaf',
   2.4,
-  'Pétalas formam uma espiral que acelera a cada um de três ataques.',
+  'Espirais aceleram a cada uso. O terceiro ganha duas pétalas e reduz sua velocidade por instantes.',
   '',
-  ({ fire, a, amount, duration, stats }) => {
-    p.petalBeat = ((p.petalBeat || 0) % 3) + 1;
-    for (let i = 0; i < amount; i++) {
-      const b = fire(a + (TAU * i) / amount, 1, 156, 12, 7);
-      b.ultimate = true;
-      b.turn = (stats.speed * (1 + 0.45 * (p.petalBeat - 1))) / 2.8;
-      b.len = duration;
-      if (hasPath('petals', 'twin')) {
-        const outer = fire(b.angle, 1, 156, 12, 7);
-        outer.ultimate = true;
-        outer.turn = -0.8 * b.turn;
-        outer.spread = 1.65 * 0.8;
-        outer.len = duration;
-      }
+  ({ key, k, hit, size, amount, duration, stats }) => {
+    const beat = (p.petalBeat || 0) % 3;
+    p.petalBeat = beat + 1;
+    const spin = stats.speed * (1 + 0.45 * beat),
+      n = amount + (beat === 2 ? 2 : 0);
+    if (beat === 2) p.dizzyUntil = clock + duration * 0.7;
+    for (let i = 0; i < n; i++) {
+      const start = clock * 2 + (TAU * i) / n;
+      const spread = (132 * size - 16) / duration;
+      earlyOrb(key, k, 'leaf', start, 16, spin, 12 * size, duration, 0.35, (e, z) => hit(e, 1, false, z), {
+        spread,
+      });
+      if (hasPath(key, 'twin'))
+        earlyOrb(
+          key,
+          k,
+          'leaf',
+          start,
+          26.4,
+          -0.8 * spin,
+          12 * size,
+          duration,
+          0.35,
+          (e, z) => hit(e, 1, false, z),
+          { spread: 1.65 * spread },
+        );
     }
   },
 );
@@ -45,16 +57,15 @@ defineMove(
   'Bombardeia grupos. Quanto mais vida, mais forte a erupção.',
   '',
   ({ mine, amount }) => {
-    const foes = nearby(amount),
+    const foes = earlyTargets(Infinity, 300).filter((e) => inFieldView(e, 0)),
       power = 0.3 + (0.7 * p.hp) / p.max;
     for (let i = 0; i < amount; i++) {
-      const a = runRandom() * TAU,
-        d = 62 + runRandom() * 188;
-      const o =
-        i % 2 === 0 && foes.length
-          ? foes[Math.floor(runRandom() * foes.length)]
-          : { x: p.x + d * Math.cos(a), y: p.y + 0.8 * d * Math.sin(a) };
-      mine(o, 36, 0.32 + i * 0.09, power);
+      const target = i % 2 ? null : earlyAim(foes);
+      const pos = target
+        ? { x: target.x + (runRandom() - 0.5) * 24, y: target.y + (runRandom() - 0.5) * 16 }
+        : offsetAt(p, runRandom() * TAU, 60 + 180 * runRandom());
+      if (!target) pos.y = p.y + (pos.y - p.y) * 0.8;
+      mine(pos, 34, 0.62 + 0.09 * i, power);
     }
   },
 );
@@ -66,14 +77,13 @@ defineMove(
   5.5,
   'Golpeia alvos próximos em sequência e depois descansa.',
   '',
-  ({ cut, amount, duration }) => {
+  ({ key, k, size, hit, amount, duration }) => {
     multiple(Math.ceil(amount * duration), 1 / amount, () => {
-      const t = nearest(p);
-      if (t) cut(angle(p, t), meleeReach.thrash, 1.16);
+      const t = earlyAim(earlyTargets(Infinity, 92 * size)) || offsetAt(p, runRandom() * TAU, 36);
+      earlyDrop(key, k, 'star', t, 22, 0.1, (e, z) => hit(e, 1, false, z));
     });
     later(duration, () => {
-      p.pace -= 57;
-      later(1, () => (p.pace += 57));
+      p.thrashUntil = clock + 1;
     });
   },
 );
@@ -83,14 +93,13 @@ defineMove(
   'FAIRY',
   'wing',
   1.6,
-  'Ondas encantam e desaceleram os perseguidores.',
-  'fairy|Alluring Voice|O encanto paralisa os alvos comuns.',
-  ({ fire, amount, a, up }) => {
-    for (let i = 0; i < amount; i++)
-      fire(a + (i * TAU) / amount, 1, 260, 1, 9, (e) => {
-        e.chill = clock + 1.5;
-        if (up) immobilize(e, 0.45);
-      });
+  'Dispara corações em todas as direções.',
+  'fairy|Alluring Voice|Ondas encantadas se expandem ao redor do parceiro.',
+  ({ key, k, hit, size, fire, amount, a, up, duration }) => {
+    for (let i = 0; i < amount; i++) {
+      if (up) earlyRing(key, k, 16, 16 + 236 * size, duration, (e) => hit(e), { delay: i * 0.2 });
+      else fire(a + (TAU * i) / amount, 1, 300, 1, 10).len = 1.1;
+    }
   },
 );
 defineMove(
@@ -100,10 +109,30 @@ defineMove(
   'coal',
   2.2,
   'Pedras caem no caminho dos inimigos.',
-  'stone|Stone Edge|Agulhas de pedra cobrem os flancos.',
-  ({ mine, up, fire, amount }) => {
-    nearby(amount).forEach((t) => mine(t, 43, 0.28, 1, 'root'));
-    if (up) for (let i = 0; i < 12; i++) fire((i * TAU) / 12, 1, 262, 3);
+  'stone|Stone Edge|Fileiras de seis pilares avançam até os alvos.',
+  ({ key, k, hit, a, size, amount, up }) => {
+    const targets = earlyTargets(amount, up ? 440 : 340);
+    for (let i = 0; i < amount && targets.length; i++) {
+      const t = targets[i] || targets[0];
+      if (up) {
+        const dir = targets[i] ? angle(p, t) : a + (TAU * i) / amount;
+        for (let j = 0; j < 6; j++)
+          earlyDrop(
+            key,
+            k,
+            'gem',
+            offsetAt(p, dir, (28 + 30 * j) * size),
+            20 * size,
+            j * 0.045 + i * 0.06,
+            (e, z) => hit(e, 1, false, z),
+            { life: 0.12 },
+          );
+      } else {
+        let pos = offsetAt(t, angle(t, p), Math.min((t.s || 0) * 0.32, dist(p, t) * 0.5));
+        if (!targets[i]) pos = offsetAt(pos, i * 2.4, 40 * size);
+        earlyDrop(key, k, 'gem', pos, 30 * size, 0.32, (e, z) => hit(e, 1, false, z));
+      }
+    }
   },
 );
 defineMove(
@@ -113,27 +142,50 @@ defineMove(
   'star',
   1.25,
   'Estrelas perseguem alvos diferentes.',
-  'silk|Tri Attack|As estrelas aplicam efeitos de fogo, gelo e choque.',
-  ({ fire, up, amount }) => {
-    const targets = nearby(amount);
-    for (let i = 0; i < amount && targets.length; i++) {
-      const e = targets[i % targets.length];
-      const b = fire(
-        angle(p, e),
-        1,
-        285,
-        1,
-        7,
-        up
-          ? (t) => {
-              if (i % 3 === 0) inflict(t, 1, true);
-              else if (i % 3 === 1) t.chill = clock + 2;
-              else immobilize(t, 0.47);
-            }
-          : null,
+  'silk|Tri Attack|Feixes atingem vários alvos e podem queimar, desacelerar ou paralisar.',
+  ({ key, k, fire, hit, stats, a, size, amount, up }) => {
+    const targets = earlyTargets(amount, up ? 420 : 640);
+    for (let i = 0; i < amount; i++) {
+      const t = targets[i];
+      if (!up) {
+        const b = fire(runRandom() * TAU, 1, 340, 1, 10);
+        b.target = t;
+        b.turnRate = 7;
+        b.len = 2.5;
+        continue;
+      }
+      const color = [1, 2, 6][i % 3];
+      const dir = t ? angle(p, t) : a + (i - (amount - 1) / 2) * 0.42;
+      const status = [
+        ['burn', 0.3, 2.5, 0.35],
+        ['slow', 0.6, 1.6, 0.6],
+        ['paralysis', 0.25, 1.6, 0],
+      ][i % 3];
+      earlyBeam(
+        key,
+        color,
+        'star',
+        p,
+        dir,
+        320 * size,
+        8 * size,
+        0.43,
+        (e, z) => {
+          hit(e, 1, false, z, false, { status: false });
+          const [type, chance, time, power] = status;
+          attackStatus(
+            e,
+            {
+              status: type,
+              chance: chance + (stats.chance || 0.3) - 0.3,
+              time: time * durationScale(),
+              power,
+            },
+            stats.damage,
+          );
+        },
+        { delay: 0.12 + i * 0.06, grow: 2200 },
       );
-      b.target = e;
-      if (up) b.k = [1, 2, 6][i % 3];
     }
   },
 );
@@ -143,11 +195,20 @@ defineMove(
   'NORMAL',
   'beam',
   2.4,
-  'Um vulto dispara em linha reta e corta vários alvos.',
-  'silk|Extreme Speed|O vulto volta pelo lado oposto.',
-  ({ line, a, up, amount }) => {
-    multiple(amount, 0.14, () => line(a, fixedReach.quick, 9));
-    if (up) line(a + Math.PI, 280, 12);
+  'Avança na direção do alvo e atinge os inimigos no caminho.',
+  'silk|Extreme Speed|O avanço termina em uma onda de choque.',
+  ({ key, k, a, up, size, hit, stats, target }) => {
+    const length = Math.min(168, stats.speed * 0.14 * shotScale);
+    const distance = Math.min(length, dist(p, target) + 28);
+    effect('beam', p, k, distance, 0.2, a, 16 * size);
+    moveLunge(a, distance, {
+      key,
+      radius: 22 * size,
+      hit: (e) => hit(e),
+      done: () => {
+        if (up) earlyRing(key, k, 12, 12 + 64 * size, 0.3, (e) => hit(e, 0.6), { fixed: true });
+      },
+    });
   },
 );
 defineMove(
@@ -156,13 +217,19 @@ defineMove(
   'DARK',
   'coal',
   1.6,
-  'Morde o inimigo mais próximo e o retém.',
-  'glasses|Jaw Lock|Morde três alvos e prende por mais tempo.',
-  ({ up, hit, amount }) => {
-    for (let e of nearby(amount, p, fixedReach.crunch)) {
-      hit(e);
-      immobilize(e, up ? 0.79 : 0.33);
-      for (let s of [-1, 1]) effect('cut', e, 5, 22, 0.27, s * 1.57, 9);
+  'Morde a área ocupada pelos inimigos próximos.',
+  'glasses|Jaw Lock|Morde cada área três vezes. Abaixo de metade dos PV, o dano aumenta.',
+  ({ key, k, hit, amount, size, stats, up }) => {
+    for (const [i, t] of earlyTargets(amount, up ? 300 : 220).entries()) {
+      const n = up ? 3 : 1;
+      for (let j = 0; j < n; j++) {
+        const delay = i * 0.07 + (up ? 0.24 + j * 0.16 : 0.14);
+        earlyDrop(key, k, 'coal', t, (up ? 28 : 24) * size, delay, (e, z) =>
+          hit(e, up && e.hp < e.max / 2 ? 1.6 : 1, false, z, false, {
+            knockback: j === n - 1 ? stats.knockback : 0,
+          }),
+        );
+      }
     }
   },
 );
@@ -172,11 +239,38 @@ defineMove(
   'GRASS',
   'leaf',
   1.5,
-  'Lâmina de folhas corta um arco à frente.',
-  'wideLens|Trailblaze|Deixa um rastro de folhas cortantes.',
-  ({ cut, up, circle, a, amount }) => {
-    multiple(amount, 0.12, (i) => cut(a + Math.PI * (i % 2), meleeReach.blade, 1.59));
-    if (up) multiple(4, 0.14, () => circle(p, 58, 0.51, 'root'));
+  'A lâmina dá uma volta. A cada terceiro ataque, o alcance aumenta e o dano dobra.',
+  'wideLens|Trailblaze|Varre um arco amplo de folhas cortantes.',
+  ({ key, k, up, size, duration, amount, hit, stats, a }) => {
+    if (!up) p.bladeBeat = ((p.bladeBeat || 0) + 1) % 3;
+    const strong = !up && p.bladeBeat === 0,
+      scale = size * (strong ? 1.25 : 1);
+    const reach = 48 * scale;
+    for (let i = 0; i < amount; i++) {
+      const dir = (p.angle ?? a) + (TAU * i) / amount;
+      if (up)
+        earlyBeam(key, k, 'leaf', p, dir, 116 * size, 18 * size, duration, (e) => hit(e), {
+          follow: true,
+          spin: (TAU * 0.7) / duration,
+        });
+      else {
+        const strike = (e, z) => hit(e, strong ? 2 : 1, strong, z);
+        earlyOrb(key, k, 'leaf', dir, reach, stats.speed, 18 * scale, TAU / stats.speed, 0, strike);
+        if (hasPath(key, 'twin'))
+          earlyOrb(
+            key,
+            k,
+            'leaf',
+            dir,
+            reach * 1.65,
+            -0.8 * stats.speed,
+            18 * scale,
+            TAU / stats.speed,
+            0,
+            strike,
+          );
+      }
+    }
   },
 );
 defineMove(
@@ -187,18 +281,28 @@ defineMove(
   1.3,
   'O primeiro chute marca o alvo por 0,5 s para receber 50% mais dano. O segundo empurra.',
   '',
-  ({ cut, a, amount }) => {
-    multiple(amount, 0.05, (j) =>
-      multiple(2, 0.15, (i) =>
-        cut(a + (TAU * j) / amount, meleeReach.kick, 1.03, i ? 1.5 : 1, (e) => {
-          if (i && !e.big) {
-            const d = angle(p, e);
-            e.x += 24 * Math.cos(d);
-            e.y += 24 * Math.sin(d);
-          }
-        }),
-      ),
-    );
+  ({ key, k, hit, a, size, amount, stats }) => {
+    for (let j = 0; j < amount; j++)
+      for (let foot = 0; foot < 2; foot++) {
+        const dir = a + (TAU * j) / amount;
+        earlyField(
+          key,
+          k,
+          'star',
+          p,
+          (24 + foot * 6) * size,
+          0.17,
+          (e) =>
+            hit(e, 1, false, p, false, {
+              status: foot === 0,
+              knockback: stats.knockback * (foot ? 1.4 : 0.4),
+            }),
+          {
+            delay: 0.05 * j + 0.15 * foot,
+            motion: (z) => Object.assign(z, offsetAt(p, dir, 34 * size)),
+          },
+        );
+      }
   },
 );
 defineMove(
@@ -208,11 +312,28 @@ defineMove(
   'beam',
   1.1,
   'Uma série de socos termina em onda de choque. Andar reduz a recarga em 30%.',
-  'belt|Superpower|O impacto cria uma onda de choque.',
-  ({ line, circle, a, up, amount, cut }) => {
-    multiple(amount, 0.09, (i) => cut(a + (i % 2 ? 0.3 : -0.3), 61, 0.92));
-    later(0.09 * (amount - 1) + 0.05, () => line(a, fixedReach.mach, 15, 0.6));
-    if (up) circle(p, 115, 0.77);
+  'belt|Superpower|Arremessa os alvos sobre outros inimigos.',
+  ({ key, k, up, hit, a, size, amount, fire }) => {
+    if (up) {
+      const center = offsetAt(p, a, 48 * size);
+      earlyDrop(key, k, 'star', center, 36 * size, 0, (e, z) => {
+        hit(e, 1, false, z);
+        earlyToss(key, e, k, 460 * (e.mass || 1), hit);
+      });
+      return;
+    }
+    for (let i = 0; i < amount; i++) {
+      const dir = a + (i % 2 ? -0.3 : 0.3);
+      earlyField(key, k, 'star', p, 18 * size, 0.14, (e) => hit(e), {
+        delay: 0.09 * i,
+        motion: (z) => Object.assign(z, offsetAt(p, dir, 40 * size)),
+      });
+    }
+    const from = offsetAt(p, a, 48 * size);
+    later(0.09 * (amount - 1) + 0.05, () => {
+      const b = fire(a, 0.6, 520, Infinity, 14, null, from);
+      b.len = 0.3;
+    });
   },
 );
 defineMove(
@@ -222,20 +343,31 @@ defineMove(
   'star',
   0.2,
   'Carrega um soco pesado enquanto você evita dano. Ataca quando o alvo chega perto.',
-  'belt|Sky Uppercut|O impacto atordoa e acerta duas vezes.',
-  ({ cut, circle, a, up, amount, target }) => {
-    const steps = hasPath('focus', 'windup') ? 5 : 8;
-    p.chargeFist = Math.min((p.chargeFist || 0) + 1, steps);
-    if (p.chargeFist < steps || dist(p, target) > 96 + target.r) return;
+  'belt|Sky Uppercut|Soca vários alvos e libera ondas de choque.',
+  ({ key, k, hit, amount, size, up }) => {
+    const steps = up ? 6 : hasPath(key, 'windup') ? 5 : 8;
+    if ((p.chargeFist || 0) < steps) {
+      p.chargeFist = (p.chargeFist || 0) + 1;
+      return;
+    }
+    const targets = earlyTargets(up ? amount : 1, up ? 320 : 92 * size);
+    if (!targets.length) return;
     sfx(...castCues.focus);
     p.chargeFist = 0;
-    p.inv = Math.max(p.inv, 0.4);
-    multiple(amount, 0.15, () =>
-      cut(a, 111, 1.35, 1, (e) => {
-        if (up) immobilize(e, 0.7);
-      }),
-    );
-    circle(target, 71, 0.5);
+    if (!up) p.inv = Math.max(p.inv || 0, 0.4);
+    for (const [i, t] of targets.entries()) {
+      const delay = up ? 0.14 + i * 0.1 : 0;
+      earlyDrop(key, k, 'star', t, (up ? 36 : 28) * size, delay, (e, z) => hit(e, 1, false, z));
+      const at = { x: t.x, y: t.y },
+        span = up ? 0.18 : 0.16;
+      earlyField(key, k, 'ring', at, 12, span, (e, z) => hit(e, 0.5, false, z), {
+        delay,
+        ring: true,
+        motion: (z, t) => {
+          z.r = 12 + (((up ? 92 : 68) * size - 12) * t) / span;
+        },
+      });
+    }
   },
 );
 defineMove(
@@ -244,13 +376,14 @@ defineMove(
   'GROUND',
   'coal',
   1.8,
-  'A lama explode, atrasa o grupo e reduz em 25% o dano de contato e dos disparos por 3 s.',
+  'A onda de lama se alarga, atrasa o grupo e reduz em 25% o dano de contato e dos disparos por 3 s.',
   '',
-  ({ fire, circle, a, amount }) => {
-    for (let i = 0; i < amount; i++)
-      fire(shotAngle(a, i, amount, 0.25), 1, 260, 1, 8, (e) =>
-        circle(e, 54, 0.68, 'ring', (t) => (t.chill = clock + 1.67)),
-      );
+  ({ fire, a, amount, size }) => {
+    for (let i = 0; i < amount; i++) {
+      const b = fire(a + (i - (amount - 1) / 2) * 0.5, 1, 260, Infinity, 18, (e) => slowFoe(e, 1.67, 0.4));
+      b.growth = 28 * size;
+      b.len = 0.85;
+    }
   },
 );
 defineMove(
@@ -261,11 +394,31 @@ defineMove(
   3.2,
   'Abala o solo e atinge todos ao redor.',
   'sand|Fissure|Uma fissura rasga o chão em linha reta.',
-  ({ a, circle, up, mine, amount }) => {
-    circle(p, 148);
-    if (up)
-      for (let i = 1; i <= amount; i++)
-        mine({ x: p.x + i * 41 * Math.cos(a), y: p.y + i * 41 * Math.sin(a) }, 36, 0.08 * i, 1, 'root');
+  ({ key, k, hit, up, a, amount, size, duration }) => {
+    for (let i = 0; i < amount; i++) {
+      if (!up)
+        earlyRing(key, k, 16, 16 + 144 * size, duration, (e, z) => hit(e, 1, false, z), {
+          fixed: true,
+          delay: i * 0.35,
+        });
+      else {
+        const dir = a + (i * TAU) / amount;
+        for (let j = 0; j < 7; j++)
+          earlyDrop(
+            key,
+            k,
+            'coal',
+            offsetAt(p, dir, (32 + 30 * j) * size),
+            20 * size,
+            0.035 * j,
+            (e, z) => {
+              hit(e, 1, false, z);
+              earlyFinish(e, 0.2, k);
+            },
+            { life: 0.3, pull: 46 * size },
+          );
+      }
+    }
   },
 );
 defineMove(
@@ -274,12 +427,29 @@ defineMove(
   'ROCK',
   'gem',
   8,
-  'Espalha pedras que explodem com atraso.',
-  'stone|Stone Axe|Acrescenta duas armadilhas e um golpe de machado.',
-  ({ a, mine, up, cut, amount }) => {
-    if (up) cut(a, 138, 1.25);
-    nearby(amount).forEach((t, i) =>
-      mine({ x: t.x + (p.x - t.x) * 0.22, y: t.y + (p.y - t.y) * 0.22 }, 53, 0.45 + i * 0.04),
-    );
+  'Plantam-se pedras em anel que atingem novamente a cada 0,6 s.',
+  'stone|Stone Axe|Um golpe de machado deixa pedras ao redor do alvo.',
+  ({ key, k, up, hit, size, amount, duration }) => {
+    const center = up ? earlyTargets(1, 220 * size)[0] : p;
+    if (!center) return;
+    if (up) earlyDrop(key, k, 'gem', center, 36 * size, 0.18, (e, z) => hit(e, 1, false, z));
+    else {
+      const old = (p.moveFields || []).filter((z) => z.key === key && !z.dead);
+      for (let i = 0; i < old.length - amount * 2; i++) old[i].dead = true;
+    }
+    const start = runRandom() * TAU;
+    for (let i = 0; i < amount; i++) {
+      const at = offsetAt(center, start + (TAU * i) / amount, (up ? 40 : 84) * size);
+      earlyField(
+        key,
+        k,
+        'gem',
+        at,
+        (up ? 12 : 14) * size,
+        duration,
+        (e, z) => hit(e, up ? 0.4 : 1, false, z),
+        { delay: up ? 0.18 + i * 0.03 : 0, interval: 0.6 },
+      );
+    }
   },
 );

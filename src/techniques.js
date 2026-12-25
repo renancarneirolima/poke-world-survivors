@@ -24,6 +24,9 @@ function multiple(count, spacing, fn) {
   for (let i = 1; i < count; i++) later(i * spacing, () => fn(i));
 }
 function act(key, target, echo = false) {
+  return castAs(key, () => performTechnique(key, target, echo));
+}
+function performTechnique(key, target, echo) {
   let rank = levelOf(key);
   if (!rank) return;
   if (!echo && key !== 'focus' && castCues[key]) sfx(...castCues[key]);
@@ -171,20 +174,26 @@ function act(key, target, echo = false) {
 // A distância que libera o golpe também define a área de impacto.
 // Projéteis e golpes de preparação (como Focus Punch) mantêm a mira geral.
 const meleeReach = {
-  vine: 141,
-  drum: 130,
-  tail: 138,
+  vine: 152,
+  drum: 136,
+  tail: 96,
   spin: 34,
-  shell: 134,
+  shell: 76,
   thrash: 96,
-  blade: 146,
-  kick: 68,
-  lariat: 105,
+  blade: 66,
+  kick: 64,
   self: 151,
+  lariat: 86,
 };
-const fixedReach = { quick: 218, crunch: 186, mach: 212, charge: 209, liquidation: 285 };
+const fixedReach = { quick: 218, crunch: 186, mach: 212, charge: 300, liquidation: 285 };
 function moveReach(key, stats) {
   if (key === 'sniper') return 280 * unitScale;
+  if (key === 'sucker') return ((p.evolved.sucker ? 36 : 22) * unitScale + (p.r || 0)) * stats.area;
+  if (key === 'self') return (p.evolved.self ? 164 : 128) * stats.area;
+  if (key === 'lariat' && hasPath(key, 'twin')) return 86 * 1.65 * stats.area;
+  if (key === 'turn') return unitScale * (Math.min(84, stats.speed * 0.14) + 24);
+  if (key === 'tail' && p.evolved.tail) return 108 * stats.area;
+  if (key === 'blade' && p.evolved.blade) return 76 * stats.area;
   if (key === 'shell' && p.evolved.shell) return fixedReach.liquidation;
   if (fixedReach[key]) return fixedReach[key];
   let reach = meleeReach[key];
@@ -233,7 +242,7 @@ function runTechniques(target) {
       if (t) act(key, t);
       else p.cooldowns[key] = clock;
     };
-    if (!p.cast && (isFirst || !p.moves.basic)) attack(p, angle(p, selected), delay, cast);
+    if (!p.cast && (isFirst || !p.moves.basic)) attack(p, angle(p, selected), delay, cast, key);
     else cast();
   }
 }
@@ -256,13 +265,11 @@ function tickFoe(e) {
   }
   if (bud.next > clock) return;
   bud.next += 0.5;
+  const before = e.hp;
   e.draining = true;
   damage(e, bud.power, 0);
   e.draining = false;
-  if ((p.drain || 0) <= clock) {
-    heal(1);
-    p.drain = clock + 0.9;
-  }
+  healFromHit('leech', before - Math.max(0, e.hp), 0.5);
   if (bud.strong) {
     const other = nearby(5, e, 76).find((t) => t !== e && !t.bud);
     if (other) seedFoe(other);

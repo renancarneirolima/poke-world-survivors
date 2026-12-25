@@ -1,6 +1,6 @@
 // Cenários de batalha reproduzíveis para os golpes de Galar e Paldea e as oito fusões.
-module.exports = run=>{
-const scene=`
+module.exports = (run) => {
+  const scene = `
 function burst(){} function hitProps(){} function sliceProps(){}
 function approx(a,b){assert(Math.abs(a-b)<1e-6,a+' vs '+b)}
 function damage(e,d){ e.damage.push(d);e.hp-=d;e.bypass=!!e.ignoreWard }
@@ -16,7 +16,9 @@ function setup(key,rank=1,up=false){
 }
 function advance(frames){for(let i=0;i<frames;i++){clock+=1/90;tickActions();project(1/90)}}
 `;
-run(scene+`
+  run(
+    scene +
+      `
 setup('sniper');
 const nearbyFoe=foe(64);nearbyFoe.hp=20000;
 const marked=foe(280),other=foe(350);other.hp=30000;
@@ -51,9 +53,14 @@ p.moving=false;
 for(let i=0;i<6;i++){act('step',landing);advance(19)}
 approx(p.x,88);approx(p.y,0);approx(p.pace,baseWalk*.15);
 advance(545);approx(p.pace,0);assert.equal(p.danceSteps,0);
-`);
-console.log('OK · ponto da mira, dano por distância, troca de alvo, espiral elétrica e dança com aceleração');
-run(scene+`
+`,
+  );
+  console.log(
+    'OK · ponto da mira, dano por distância, troca de alvo, espiral elétrica e dança com aceleração',
+  );
+  run(
+    scene +
+      `
 function equip(id,level=1){
   setup('fusion',level);
   p.fusion={...fusionList.find(f=>f.id===id),fields:[],next:0};
@@ -100,6 +107,29 @@ equip('nightmare');const first=foe(90),other=foe(220);first.poison={until:3};
 castFusion();approx(first.damage[0],46*3);approx(other.damage[0],46*.85);
 pulse(.31);assert.equal(first.damage.length,1);pulse(.34);assert.equal(first.damage.length,2);
 pulse(.37);assert.equal(other.damage.length,2);
-`);
-console.log('OK · curvas de nível e colisões temporizadas das oito fusões, clima, estados e arco-íris');
+`,
+  );
+  run(
+    scene +
+      `
+function resume(){mode='play'}
+function journalFusion(){}function popNumber(){}function say(){}
+setup('wisp',8);starter=24;
+p.moves={swift:1,wisp:8,step:1,drum:8};p.mods={wisp:['drain']};p.evolved={drum:true};
+mode='fuseConfirm';
+const pair=availableFusions().find(option=>option.recipe.id==='firePledge');
+assert(pair);
+fusionMenu={from:'play',player:p,options:[pair],index:0};
+confirmFusion();
+assert.equal(Object.keys(p.moves).join(','),'swift,fusion,step');
+assert.equal(p.fusion.drain,.35);
+assert(p.banished.has('drum')&&p.banished.has('wisp'));
+assert.equal(availableFusions().length,0);
+p.hp=25;
+fusionHit(foe(90),fusionStatsFor(),p);
+assert.equal(p.hp,35);
+`,
+  );
+  console.log('OK · posição da fusão e maior drenagem dos dois ingredientes');
+  console.log('OK · curvas de nível e colisões temporizadas das oito fusões, clima, estados e arco-íris');
 };

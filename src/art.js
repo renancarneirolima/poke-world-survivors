@@ -392,7 +392,7 @@ function paintBreath(g, b) {
   g.restore();
 }
 function paintBullet(g, b) {
-  if (b.growth) return paintBreath(g, b);
+  if (b.growth && b.k === 3 && !b.icon) return paintBreath(g, b);
   let a = b.angle,
     k = b.k,
     x = b.x,

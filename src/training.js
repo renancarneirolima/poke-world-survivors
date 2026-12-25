@@ -181,11 +181,22 @@ function resetTraining(field = '', favorite = null) {
     [$('#labFour'), 4],
     [$('#labSeven'), 7],
   ]) {
-    sel.parentElement.hidden = rank < level;
-    sel.innerHTML = labOptions(forkChoices(key, level), favorite?.[sel.id] ?? sel.value);
-    if (rank >= level) (p.mods[key] ??= []).push(sel.value);
+    const choices = forkChoices(key, level);
+    const canDrain = choices.some(([id]) => id === 'drain');
+    sel.parentElement.hidden = rank < level || (evolved && !canDrain);
+    const options =
+      evolved && canDrain
+        ? [
+            ['none', 'Sem drenagem'],
+            ['drain', 'Herdar drenagem'],
+          ]
+        : choices;
+    sel.innerHTML = labOptions(options, favorite?.[sel.id] ?? sel.value);
+    if (rank >= level && !evolved) (p.mods[key] ??= []).push(sel.value);
+    if (evolved && sel.value === 'drain') (p.inherited ??= {})[key] = 0.2;
   }
-  ui.querySelector('.lab-paths').hidden = rank < 4;
+  ui.querySelector('.lab-paths').hidden =
+    rank < 4 || (evolved && ![4, 7].some((l) => forkChoices(key, l).some(([id]) => id === 'drain')));
   lab = { key, layout, frames: 0, bank: 0, total: 0, status: 0, context: $('#labArena').getContext('2d') };
   lab.context.imageSmoothingEnabled = false;
   const baseRadius =

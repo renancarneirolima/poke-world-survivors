@@ -136,7 +136,7 @@ function applyCard(card, choice) {
   if (choice) (p.mods[card.key] ??= []).push(choice);
   let { key, gain } = card;
   if (card.evolve) {
-    if (readyFor(key)) p.evolved[key] = true;
+    if (readyFor(key)) evolveTechnique(key);
     return;
   }
   if (key === 'hp') {

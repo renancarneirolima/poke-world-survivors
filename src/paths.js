@@ -239,6 +239,7 @@ function splitOnHit(b, e) {
   for (let sign of [-1, 1]) {
     shoot(b, b.angle + sign * 0.6, b.k, b.d * 0.55, 248, 4, 1);
     const shard = shots.at(-1);
+    shard.moveKey = b.moveKey;
     shard.hit.add(e.uid);
     shard.len = 0.55;
     shard.icon = b.icon;
@@ -341,13 +342,18 @@ function tickPatches() {
 }
 function echoCast(key, fn) {
   if (hasPath(key, 'echo'))
-    later(0.3, () => {
-      if (p.moves[key]) fn();
-    });
+    later(
+      0.3,
+      () => {
+        if (p.moves[key]) fn();
+      },
+      key,
+    );
 }
 
 // O tiro carrega a própria lista de alvos. Fragmentos não geram outras cópias.
 function prepareShot(b, key, tag, s, dir = b.angle) {
+  b.moveKey = key;
   if (!p.mods?.[key]?.length) return b;
   b.pathKey = key;
   b.element = tag;

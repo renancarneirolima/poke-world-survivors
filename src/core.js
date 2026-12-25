@@ -328,6 +328,17 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     wildDrop(o);
   }
 }
+// Cada ação atrasada e cada tiro pertencem ao golpe que os criou.
+let activeMove;
+function castAs(key, fn) {
+  const parent = activeMove;
+  activeMove = key;
+  try {
+    return fn();
+  } finally {
+    activeMove = parent;
+  }
+}
 function shoot(o, a, k, d, speed, r, pierce, arc = 0) {
   let l = Math.min(o === p ? 12 : (o.r || 0) * 0.75, 17),
     x = o.x + l * Math.cos(a),
@@ -344,6 +355,7 @@ function shoot(o, a, k, d, speed, r, pierce, arc = 0) {
     vy: Math.sin(a) * speed,
     r,
     pierce,
+    moveKey: activeMove,
     hit: new Set(),
     age: 0,
     len: arc || (o.uid === undefined ? 1.55 : 4.2),
@@ -354,11 +366,11 @@ function shoot(o, a, k, d, speed, r, pierce, arc = 0) {
     ric: 0,
   });
 }
-function attack(o, a, delay, fire) {
+function attack(o, a, delay, fire, key = o === p ? 'basic' : undefined) {
   let sheet = motion(o.id),
     clip = dist(o, o === p ? nearest(p) || p : p) < 35 && sheet?.melee ? sheet.melee : sheet?.attack,
     len = Math.min(delay * 0.67, clip ? clamp(clip.total / 60, 0.19, 0.46) : 0.26);
-  o.cast = { clip, age: 0, len, angle: a, at: len * (clip?.release ?? 0.4), fire };
+  o.cast = { key, clip, age: 0, len, angle: a, at: len * (clip?.release ?? 0.4), fire };
 }
 function tickPose(o, dt) {
   o.flash = Math.max(0, o.flash - dt);
@@ -367,7 +379,7 @@ function tickPose(o, dt) {
   if (!c) return;
   c.age += dt;
   if (c.fire && c.age >= c.at) {
-    c.fire();
+    castAs(c.key, c.fire);
     c.fire = null;
   }
   if (c.age >= c.len) o.cast = null;
@@ -396,6 +408,18 @@ function project(dt) {
     if (b.len <= 0) continue;
     b.age += dt;
     if (b.growth) b.r += b.growth * dt;
+    if (b.drag) {
+      const f = Math.exp(-dt * b.drag);
+      b.vx *= f;
+      b.vy *= f;
+    }
+    if (b.repeat && b.halo === undefined && b.nextHits) {
+      for (const [id, time] of b.nextHits)
+        if (time <= b.age) {
+          b.nextHits.delete(id);
+          b.hit.delete(id);
+        }
+    }
     if (b.returnAt && b.age >= b.returnAt) {
       b.returnAt = 0;
       b.returning = true;
@@ -474,7 +498,7 @@ function project(dt) {
     for (let e of en)
       if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r) {
         b.hit.add(e.uid);
-        b.nextHits?.set(e.uid, b.age + 0.45);
+        b.nextHits?.set(e.uid, b.age + (b.repeat || 0.45));
         if (b.split) splitOnHit(b, e);
         if (b.impact) b.impact(e);
         else damage(e, b.d, b.k, false, false, b.freeze ? 9 : b.k === 5 ? 1 : b.k);

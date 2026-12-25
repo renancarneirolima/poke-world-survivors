@@ -60,7 +60,7 @@ function resetTraining(field = '') {
   }
   p.id = aid();
   p.hp = p.max;
-  p.lv = [1, 12, 28][form];
+  p.lv = formLevels[form];
   p.moves = {};
   p.inv = 0;
   p.angle = 0;

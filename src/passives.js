@@ -301,7 +301,8 @@ function paintPassive(g, x, y) {
 }
 function passiveRow() {
   const trait = abilityBook[p.passive];
-  if (!trait) return '<div class="perk-summary">Nv. 12 · Escolha uma habilidade de família</div>';
+  if (!trait)
+    return '<div class="perk-summary">Nv. ' + firstEvolution() + ' · Escolha uma habilidade de família</div>';
   return (
     '<div class="perk-summary">' +
     icon(trait.symbol, trait.k) +

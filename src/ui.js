@@ -355,10 +355,7 @@ function hold() {
   const progress =
     p.form === 2
       ? 'Forma final'
-      : 'Próxima forma · ' +
-        (p.form === 1 ? third : second)[starter] +
-        ' no nível ' +
-        (p.form === 1 ? 28 : firstEvolution());
+      : 'Próxima forma · ' + (p.form === 1 ? third : second)[starter] + ' no nível ' + formLevels[p.form + 1];
   panel(
     'Pausa · ' + fmt(clock),
     '<h3>' +
@@ -538,7 +535,7 @@ function learnGuide() {
         '"></canvas>' +
         [names, second, third][i][starter] +
         '<small>Nv. ' +
-        [1, 12, 28][i] +
+        formLevels[i] +
         '</small></h3><div class="learnset">' +
         set
           .map((key) => {
@@ -601,7 +598,11 @@ function guide() {
       firstEvolution() +
       ') → ' +
       third[starter] +
-      ' (Nv. 28)</p><p>Os golpes ganham especializações nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><p>No nível 12, escolha uma habilidade. Com dois golpes compatíveis no nível 8 ou evoluídos, use U ou a pausa para conferir a fusão. Você só pode confirmar uma por partida.</p><p>Na seleção, T abre o treino de 10 s e J abre o diário. Depois da partida, assista ao replay ou repita a semente.</p><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button>',
+      ' (Nv. ' +
+      formLevels[2] +
+      ')</p><p>Os golpes ganham especializações nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><p>No nível ' +
+      firstEvolution() +
+      ', escolha uma habilidade. Com dois golpes compatíveis no nível 8 ou evoluídos, use U ou a pausa para conferir a fusão. Você só pode confirmar uma por partida.</p><p>Na seleção, T abre o treino de 10 s e J abre o diário. Depois da partida, assista ao replay ou repita a semente.</p><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button>',
   );
 }
 function imports() {
@@ -684,7 +685,8 @@ onblur = () => {
   if (mode === 'play') hold();
 };
 // Distâncias em pixels CSS para manter a mesma resposta em qualquer densidade.
-const stickDeadZone = 5, stickReach = 31;
+const stickDeadZone = 5,
+  stickReach = 31;
 world.onpointerdown = (e) => {
   if (playback) return;
   if (mode !== 'play') return;

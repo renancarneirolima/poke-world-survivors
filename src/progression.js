@@ -1,14 +1,14 @@
-// A primeira subida custa 5. O incremento muda depois dos níveis 20 e 40.
 function costFor(level) {
-  if (level > 40) return 476 + 25 * (level - 40);
-  if (level > 20) return 176 + 15 * (level - 20);
-  return 5 + 9 * (level - 1);
+  const { start, early, middle, late } = xpCurve;
+  return (
+    start + early * Math.min(19, level - 1) + middle * clamp(level - 20, 0, 20) + late * Math.max(0, level - 40)
+  );
 }
 function needXP() {
   return costFor(p.lv);
 }
 function pickupRadius() {
-  return unitScale * (30 + (p.magnetBonus || 0) + 12 * (p.pull || 0));
+  return unitScale * (basePickup + (p.magnetBonus || 0) + 12 * (p.pull || 0));
 }
 function growthRate() {
   return 1 + (p.growth || 0) + 0.1 * (p.egg || 0);
@@ -26,7 +26,7 @@ function dropCrystal(o) {
   loot.push(clearTerrainDrop({ x: o.x, y: o.y, kind: 0, value, pull: !!(o.elite || o.big) }));
 }
 function firstEvolution() {
-  return 12;
+  return formLevels[1];
 }
 function formBonus() {
   return partnerStats[ids[starter]][1][p.form];
@@ -51,7 +51,7 @@ function advanceLevel() {
   p.xp -= needXP();
   p.lv++;
 
-  if ((p.form === 0 && p.lv === firstEvolution()) || (p.form === 1 && p.lv === 28)) {
+  if (p.lv === formLevels[p.form + 1]) {
     p.form++;
     addFormStats();
     p.hp = p.max;

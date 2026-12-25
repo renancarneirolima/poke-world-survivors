@@ -116,8 +116,7 @@ const bossProfiles = {
   150: [0, 22000, 45, 62, 0, 1, [13]],
   493: [0, 300000, 90, 60, 0, 1, [10]],
 };
-const unitScale = 2,
-  baseWalk = 68;
+const unitScale = 2;
 // Largura, altura e posição dos pés no quadro PMD (medidas em pixels do sprite).
 // Valores para os 159 IDs do nosso atlas. Ver MAPA-E-ITENS.md.
 // prettier-ignore

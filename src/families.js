@@ -172,7 +172,7 @@ function familyBonus() {
   p.cooldowns = {};
   for (let item of gear) p[item] = 0;
   if (!f) return;
-  p.max = 100;
+  p.max = baseHp;
   p.power = 1;
   p.pace = 0;
   addFormStats();

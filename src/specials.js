@@ -107,19 +107,20 @@ function specialHint() {
     specialName(stage) +
     ' · ' +
     [
+      stage === 2 ? 'Raízes prendem e semeiam os sobreviventes.' : 'Raízes prendem grupos ao redor dos alvos.',
       stage === 2
-        ? 'Raízes prendem e semeiam os sobreviventes. Recarga de 11 s.'
-        : 'Raízes prendem grupos ao redor dos alvos. Recarga de 11 s.',
+        ? 'Avance, exploda e incendeie o chão na chegada.'
+        : 'Avance na direção do movimento e exploda na chegada.',
       stage === 2
-        ? 'Avance, exploda e incendeie o chão na chegada. Recarga de 10 s.'
-        : 'Avance na direção do movimento e exploda na chegada. Recarga de 10 s.',
+        ? 'Uma rajada em leque atravessa a horda e dissipa disparos.'
+        : 'Um jato de água atravessa a horda e dissipa disparos.',
       stage === 2
-        ? 'Uma rajada em leque atravessa a horda e dissipa disparos. Recarga de 12 s.'
-        : 'Um jato de água atravessa a horda e dissipa disparos. Recarga de 12 s.',
-      stage === 2
-        ? 'Quatro cortes com um impacto maior no fim. Recarga de 10 s.'
-        : 'Corte vários inimigos com uma sequência de avanços. Recarga de 10 s.',
-    ][specialKind()]
+        ? 'Quatro cortes com um impacto maior no fim.'
+        : 'Corte vários inimigos com uma sequência de avanços.',
+    ][specialKind()] +
+    ' Recarga de ' +
+    rechargeTime() +
+    ' s.'
   );
 }
 function superMove() {

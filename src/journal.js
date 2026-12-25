@@ -609,7 +609,7 @@ const fieldJournal = (() => {
             r
               ? 'Nv. ' + r[5] + ' · ' + r[4] + '×'
               : partner.stage
-                ? 'Evolua no Nv. ' + [1, 12, 28][partner.stage]
+                ? 'Evolua no Nv. ' + formLevels[partner.stage]
                 : 'Jogue com ele',
           );
         } else if (r) {

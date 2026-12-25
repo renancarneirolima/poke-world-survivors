@@ -62,15 +62,14 @@ function weightedDraw(candidates, amount, random = cardRandom) {
   }
   return out;
 }
-const shinyCardOdds = 1 / 64,
-  rareCardOdds = 0.1;
+
 // Peso e elegibilidade são calculados antes do sorteio, também nas trocas.
 function cardPool(previous = []) {
   const slots = Object.keys(p.moves);
   const moves = new Set([...learnableMoves(), ...slots]);
   const paired = pairedItems();
   const availableTypes = new Set(families[starter].sets.flat().map(moveType));
-  const since = p.form === 1 ? 12 : 28;
+  const since = formLevels[p.form];
   const fresh = p.form > 0 && p.lv >= since && p.lv < since + 3 ? freshMoves() : [];
   const pool = [];
   for (const key of moves) {

@@ -1,7 +1,3 @@
-const DASH_TIME = 0.3,
-  DASH_LENGTH = 148,
-  DASH_RADIUS = 93,
-  DASH_CD = 10;
 let embers = [],
   links = [],
   wisps = [],

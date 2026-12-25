@@ -5,6 +5,7 @@ const fs = require('node:fs'),
   assert = require('node:assert/strict');
 process.chdir(path.join(__dirname, '..'));
 const files = [
+  'tuning',
   'core',
   'streams',
   'replay',
@@ -939,3 +940,17 @@ p.x=item.x;p.y=item.y;clock=3;updateField(.01);assert.equal(p.buffs[1],21)
 assert.equal(waypoint,null);assert(!fieldDrops.length)
 `);
 console.log('OK · Super Rod atrai o item do bloco uma única vez e conserva o destino');
+
+run(`
+function burst(){}function draft(){}function evolution(){}
+assert.deepEqual([1,2,20,21,40,41].map(costFor),[5,14,176,191,476,501])
+Object.assign(xpCurve, {start:3,early:2,middle:4,late:6})
+assert.deepEqual([1,2,20,21,40,41].map(costFor),[3,5,41,45,121,127])
+formLevels[1]=3;formLevels[2]=5
+starter=1;p={id:4,lv:1,form:0,pace:0,hp:90,max:90,power:1,xp:0}
+for(const form of [0,1,1,2,2]){
+ p.xp=needXP()
+ assert(advanceLevel());assert.equal(p.form,form);assert.equal(p.id,4+form)
+}
+`);
+console.log('OK · níveis de evolução e curva de XP configuráveis');

@@ -26,6 +26,7 @@ function multiple(count, spacing, fn) {
 function act(key, target, echo = false) {
   let rank = levelOf(key);
   if (!rank) return;
+  if (!echo && castCues[key]) sfx(...castCues[key]);
   const skill = techniques[key],
     k = skill.k,
     up = !!p.evolved[key];

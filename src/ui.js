@@ -239,6 +239,7 @@ function renderOffer() {
   highlight(0);
 }
 function highlight(i) {
+  if (i !== chosen) sfx('move', 70);
   chosen = i;
   const forgetBtn = ui.querySelector('#banish');
   if (forgetBtn) {
@@ -251,7 +252,10 @@ function highlight(i) {
 }
 function take(i, fromTrade = false) {
   if (mode !== 'pick' || !opts[i]) return;
-  if (!fromTrade) recordAction('take', i);
+  if (!fromTrade) {
+    sfx('select');
+    recordAction('take', i);
+  }
   if (!offer.branch && canReplace(offer.cards[i].key)) return swapPrompt(i);
   let choice;
   if (offer.branch) {
@@ -390,6 +394,7 @@ function hold() {
         ? ' · Cura ' + ((p.recovery + 0.3 * p.left) * rules().heal).toFixed(1).replace('.', ',') + ' PV/s'
         : '') +
       '</div>' +
+      gameSound.controls() +
       activeStats() +
       passiveRow() +
       fusionButton() +
@@ -516,6 +521,7 @@ function menu() {
   choose(starter, true);
 }
 function choose(i, scroll = false) {
+  if (starter !== i) sfx('move', 70);
   starter = i;
   ui.querySelectorAll('.card').forEach((el, n) => {
     el.classList.toggle('active', n === i);
@@ -622,6 +628,7 @@ function credits() {
   $('.creditList').textContent = artistText;
 }
 function keydown(e) {
+  if (e.target.type === 'range' && e.key !== 'Escape') return;
   if (mode === 'training') {
     if (e.key === 'Escape') menu();
     return;

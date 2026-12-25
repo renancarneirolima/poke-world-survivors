@@ -6,6 +6,7 @@ const fs = require('node:fs'),
 process.chdir(path.join(__dirname, '..'));
 const files = [
   'tuning',
+  'sound',
   'core',
   'streams',
   'replay',

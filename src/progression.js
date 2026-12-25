@@ -55,6 +55,7 @@ function advanceLevel() {
   if (p.dash || p.xp < needXP()) return false;
   p.xp -= needXP();
   p.lv++;
+  sfx('select');
 
   if (p.lv === formLevels[p.form + 1]) {
     const previousMax = p.max;

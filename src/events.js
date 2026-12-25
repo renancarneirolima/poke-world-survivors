@@ -118,6 +118,7 @@ function tickSpikes(o) {
   const rise = phase === 2 && o.phase !== 2;
   o.phase = phase;
   if (!rise) return;
+  if (dist(o, p) < 360) sfx('spikes', 100);
   if (dist(o, p) <= spikeReach + p.r) damage(p, p.max * 0.08, 4, false, false, 'Espinhos');
   const minutes = clock / 60;
   const life =
@@ -163,6 +164,7 @@ function tickEncounter(e, dt) {
   if (e.kind === 'altar') {
     if (!available || d > 12 + (p.r || 0)) return true;
     const duration = boostSeconds[e.buff] * 1.5;
+    sfx('select');
     addBoost(e.buff, duration);
     burst(e.x, e.y - 14, supplies[e.buff][2], 43, 22);
     say('Altar · ' + supplies[e.buff][0] + ' por ' + duration + ' s', 1.65);

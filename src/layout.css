@@ -1471,3 +1471,30 @@ aside button.reel {
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+.sound-bar, .sound-bar label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.sound-bar {
+  margin: 8px auto;
+  font-size: 19px;
+}
+.sound-bar button {
+  padding: 4px 9px;
+  font-size: 18px;
+  min-width: 94px;
+}
+.sound-bar input {
+  width: min(24vw, 150px);
+  height: 29px;
+  margin: 0;
+  accent-color: #90e793;
+  touch-action: pan-y;
+}
+.sound-bar output {
+  width: 38px;
+  color: #b7c9ec;
+}

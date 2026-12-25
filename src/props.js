@@ -83,6 +83,7 @@ function strikeProp(o) {
   burst(o.x, o.y - 6, o.kind === 0 ? 6 : 0, o.hp ? 10 : 21, o.hp ? 4 : 9);
   if (o.hp) damagedProps.set(o.key, o);
   else {
+    sfx('break', 80);
     spent.add(o.key);
     journalMission('prop');
     damagedProps.delete(o.key);

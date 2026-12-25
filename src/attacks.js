@@ -1183,6 +1183,7 @@ function shotAngle(a, j, count, step) {
   return a + (j - (count - 1) / 2) * step;
 }
 function basicVolley(k, target, s, up) {
+  if (up) sfx(['whirl', 'heatWave', 'splash'][k], 250);
   const foe = target.hp > 0 ? target : nearest(p) || target;
   const a = angle(p, foe);
   const n = s.amount,
@@ -1225,6 +1226,7 @@ function dragonBreath(target) {
     origin = { x: p.x, y: p.y - 6 },
     width = shotScale * (hasPath('dragon', 'wide') ? 1.5 : 1),
     beat = 0.16;
+  sfx('blast', 300);
   p.dragon = s.cooldown;
   function puff(dir) {
     const shot = attackShot(origin, dir + (runRandom() - 0.5) * 0.16, 3, s, 3 * width);
@@ -1289,6 +1291,7 @@ function auto(target, dt) {
   if (m.ball && target && p.ball <= 0) {
     const s = attackStats('ball');
     if (opening() === 'ball' && !p.cast) attack(p, angle(p, target), s.cooldown, () => {});
+    sfx('kick', 200);
     p.ball = s.cooldown;
     multiple(s.amount, 0.12, () => {
       if (!p.moves.ball) return;

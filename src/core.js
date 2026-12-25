@@ -279,7 +279,9 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   if (p.training && o !== p) trainingHit(o, d, element === null || o.draining);
   if (tape) tape[o === p ? 'hpLost' : 'damage'] += Math.min(o.hp, d);
   o.hp -= d;
+  if (o !== p && element !== null) sfx(crit || shatter ? 'superHit' : 'hit', 55);
   if (o === p) {
+    sfx('hurt', 120);
     senseHit(d);
     if (o.hp <= 0) tryRevive();
   }
@@ -296,6 +298,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   );
   if (o !== p && o.hp <= 0) {
     kills++;
+    sfx(o.big ? 'explosion' : 'kill', 65);
     senseKill(o);
     journalKO(o);
     if (special && p.herb) p.ult = Math.max(0, p.ult - p.herb * 0.25);
@@ -639,11 +642,14 @@ function collect(dt) {
     }
     if (!l.kind) {
       const gained = (l.value || 1) * growthRate() * (p.buffs[2] > clock ? 2 : 1);
+      sfx('pickup', 55);
       p.xp += gained;
       if (tape) tape.xp += gained;
     } else if (l.kind === 1) {
+      sfx('chat');
       heal([14, 10, 8][difficulty]);
     } else {
+      sfx('whoosh');
       magnet = 0;
       say('Os doces de XP vêm até você!', 1.1);
     }

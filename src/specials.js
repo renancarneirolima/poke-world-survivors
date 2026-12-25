@@ -136,10 +136,12 @@ function superMove() {
     return comboMove(DASH_TIME);
   }
   if (kind === 3 && (!nearest(p) || dist(p, nearest(p)) > 280)) {
+    sfx('denied');
     say('Aproxime-se de um alvo', 0.8);
     return;
   }
   journalMission('special');
+  sfx(kind === 2 ? 'splash' : kind === 3 ? 'charge' : 'specialBlast');
   p.skillPose = { kind, at: clock };
   say(specialName(p.form), 1.05);
   p.inv = Math.max(p.inv, 1.05);

@@ -82,6 +82,7 @@ function legendShiny(id, lap = 0) {
   return !!legends[id] && seed(mapSeed ^ 9731, id + lap * 1024) < legendShinyChance;
 }
 function beginBoss() {
+  sfx('thunder');
   if (tape && tape.firstBoss == null) tape.firstBoss = clock;
   let index = endless ? 6 : bossTimes.indexOf(nextBoss);
   if (boss) {

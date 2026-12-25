@@ -13,6 +13,7 @@ function heading() {
   return Math.hypot(x, y) > 0.08 ? Math.atan2(y, x) : null;
 }
 function launchDash() {
+  sfx('specialCharge');
   let a = heading() ?? p.angle;
   p.angle = a;
   p.ult = p.ultDuration = rechargeTime();
@@ -45,6 +46,7 @@ function stepMotion(dt) {
         damage(e, z.power, 1, false, true);
       }
     if (f >= 1) {
+      sfx('specialBlast');
       p.dash = null;
       settleTerrain(p);
       shake = 4;
@@ -107,6 +109,7 @@ function extraAttacks(dt, target) {
   links = links.filter((v) => clock - v.t < 0.2);
   if (m.bolt && target && clock >= p.bolt) {
     const s = attackStats('bolt');
+    sfx('discharge', 250);
     p.bolt = clock + s.cooldown;
     let start = p,
       end = target,
@@ -147,6 +150,7 @@ function extraAttacks(dt, target) {
   wisps = wisps.filter((w) => w.until > clock);
   for (const w of wisps) if (clock >= w.cd) fireWisp(w);
   if (m.ice && target && clock >= p.ice) {
+    sfx('iceBeam', 250);
     p.ice = clock + attackStats('ice').cooldown;
     coldWave(m.ice, angle(p, target), false);
     if (p.evolved.ice) p.blizzard = clock + 0.26;

@@ -324,7 +324,13 @@ function playfield(g) {
     }
     if (e.type) {
       let overlaps = (o) => o.y < e.y && e.y - o.y < 85 * e.s + 14 && Math.abs(e.x - o.x) < 32 * e.s + 9;
-      let opacity = overlaps(p) ? 0.31 : en.some(overlaps) ? 0.55 : traps.some(overlaps) ? 0.45 : 1;
+      let opacity = overlaps(p)
+        ? 0.31
+        : en.some(overlaps)
+          ? 0.55
+          : traps.some((z) => z.fromBoss && overlaps(z))
+            ? 0.45
+            : 1;
       if (boss?.legend?.zones.some((z) => z.kind === 'blast' && z.spots.some(overlaps))) opacity = 0.31;
       decor(g, e, e.m, opacity);
       continue;

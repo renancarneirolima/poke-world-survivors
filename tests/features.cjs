@@ -321,9 +321,12 @@ async function checkCombat(a) {
       enemy.spitter = { charging: 0.2, flavor: shotTraits(4) };
       check(frame() === clean, 'Aviso do atirador');
       delete enemy.spitter;
-      danger(p.x + 80, p.y, 45, 1);
+      const initialTraps = traps.length;
+      // Inclua impactos atrás de árvores, torres e telhados. A copa não pode revelar a área.
+      for (let x = -W / 2; x < W / 2; x += 40)
+        for (let y = -H / 2; y < H / 2; y += 40) danger(p.x + x, p.y + y, 45, 1);
       check(frame() === clean, 'Aviso da explosão de selvagem');
-      traps.pop();
+      traps.length = initialTraps;
       bossStrike(p.x + 80, p.y, 45, 1, 4, 'Chefe', 10);
       check(frame() !== clean, 'Aviso do chefe ausente');
       traps.pop();

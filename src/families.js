@@ -116,6 +116,8 @@ function canReplace(key) {
 }
 function endMove(key) {
   if (p.legendShield?.key === key) p.legendShield = null;
+  if (key === 'dex_fieryDance') p.danceMightUntil = 0;
+  if (key === 'dex_chargeBeam') p.chargeMightUntil = 0;
   if (p.legendCounts) delete p.legendCounts[key];
   if (key === 'dex_dig' && p.flight?.dig) clearClimateMove('fly');
   else if (key !== 'fly' || !p.flight?.dig) clearClimateMove(key);

@@ -1155,3 +1155,38 @@ assert.equal(hit(20,'Neve'),20)
 resetClimate();assert.equal(hit(20,shot),20)
 `);
 console.log('OK · dano de fogo e água no sol e na chuva, identificação do atacante após o disparo');
+
+run(`
+function damage(e, value){e.hits=(e.hits||0)+1;e.lastValue=value}
+function burst(){}
+function hitProps(){}
+function sliceProps(){}
+function launch(rank,up,mods=[]){
+ clock=0;starter=1;en=[];effects=[];delayed=[];shots=[];resetStreams(41)
+ p={x:0,y:0,angle:Math.PI,moves:{dragon:rank},evolved:{dragon:up},mods:{dragon:mods},power:1}
+ dragonBreath({x:100,y:0})
+}
+function advance(frames) {
+ for(let i=0;i<frames;i++){
+  clock+=1/90;tickActions();if(p.roar)tickDragonRoar();project(1/90)
+ }
+}
+launch(1,false)
+assert.equal(shots.length,1);const first=shots[0];assert.equal(first.len,.45)
+assert.equal(first.r,6);advance(4);assert.equal(shots.length,3);assert(first.r>6)
+const near={uid:1,x:60,y:-8,r:13,hp:100},far={...near,uid:2,x:242}
+en=[near,far];advance(43);assert(near.hits>0);assert(!far.hits);assert.equal(shots.length,0);assert.equal(p.angle,Math.PI)
+launch(4,false,['wide']);advance(2);assert(shots.every(b=>b.r>9))
+launch(4,false,['rear']);assert(shots[0].vx<0)
+launch(8,true)
+assert.equal(shots.length,1);advance(12);assert.equal(shots.length,3);assert(shots.every(b=>b.vy<0))
+advance(11);assert.equal(shots.length,8);assert(shots.slice(3).some(b=>b.vy>0))
+advance(16);assert.equal(shots.length,15);assert(!p.roar)
+p.x=500;const edge={uid:3,x:660,y:0,hp:99,r:10},outside={...edge,x:725,uid:4}
+en=[edge,outside];advance(7);assert(p.roar);assert.equal(p.roar.ring.x,500);assert(!edge.hits)
+p.x=505;advance(15);assert.equal(p.roar.ring.x,505);assert(!edge.hits)
+advance(13);assert(!p.roar);assert.equal(edge.hits,1);assert.equal(edge.lastValue,attackStats('dragon').damage*1.2)
+assert(edge.push.x>0);assert(!outside.hits);assert.equal(p.angle,Math.PI)
+advance(10);assert(!shots.length&&!effects.length&&!delayed.length)
+`);
+console.log('OK · sopro crescente, largura, leque de Outrage e rugido sem repetir dano');

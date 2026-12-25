@@ -356,6 +356,7 @@ function targetInRange(e) {
 function project(dt) {
   for (let b of shots) {
     b.age += dt;
+    if (b.growth) b.r += b.growth * dt;
     if (b.returnAt && b.age >= b.returnAt) {
       b.returnAt = 0;
       b.hit.clear();

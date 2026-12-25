@@ -81,7 +81,7 @@ function info(key) {
       l && hasPath('dragon', 'wide') ? 'Dragon Pulse' : 'Dragon Breath',
       'beam',
       3,
-      l ? 'Fortalece o pulso de dragão.' : 'Um pulso violeta atravessa até 12 inimigos em linha reta.',
+      l ? 'Fortalece o sopro de dragão.' : 'Um sopro curto se abre em leque e atravessa os inimigos.',
     ],
     item: [items[k], ['seed', 'coal', 'drop'][k], k, '+10% de dano do seu tipo. Permite evoluir ' + base[k] + '.'],
     pull: ['Dowsing Machine', 'gem', 2, '+12 de alcance para atrair cristais e itens.'],

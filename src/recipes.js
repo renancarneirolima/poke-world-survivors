@@ -34,7 +34,7 @@ function technique(key) {
     ball: 'Mais um quique. Cada explosão lança seis projéteis ao redor.',
     orbit: 'A órbita se expande e contrai, acerta mais rápido e causa mais dano.',
     trail: 'Ao desaparecer, cada trecho do rastro explode nos inimigos próximos.',
-    dragon: 'Três pulsos cobrem um leque e atravessam os inimigos.',
+    dragon: 'Rajadas em leque seguidas de um rugido que empurra os inimigos ao redor.',
     wisp: 'Acende uma fogueira que atinge até três alvos por vez e queima inimigos próximos.',
     ice: 'Uma segunda onda perfura os inimigos e os congela por instantes.',
     bolt: 'O raio ganha alcance e atinge também os inimigos ao redor de cada salto.',

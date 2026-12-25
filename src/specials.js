@@ -51,7 +51,7 @@ function paintActions(g) {
         stamp(g, 'leaf', v.k, x, y - 24 * Math.sin(age * Math.PI), 22, a);
       }
     } else {
-      let r = v.r * (v.style === 'mark' ? 1 - age * 0.22 : 1 - (1 - age) ** 3);
+      const r = v.style === 'roar' ? v.r : v.r * (v.style === 'mark' ? 1 - age * 0.22 : 1 - (1 - age) ** 3);
       disk(g, 0, 0, r, t[2] + '28');
       for (let j = 0; j < 2; j++) {
         g.beginPath();

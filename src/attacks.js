@@ -1219,6 +1219,62 @@ function basicVolley(k, target, s, up) {
   multiple(n, k === 2 ? 0.08 : 0, (i) => fire(i));
   burst(p.x + 17 * Math.cos(a), p.y + 17 * Math.sin(a), k, 6, 3);
 }
+// Os pulsos externos saem depois do centro. A origem e a mira ficam no
+// ponto de disparo, mas o rugido acompanha o parceiro durante a esquiva.
+function dragonBreath(target) {
+  const s = attackStats('dragon'),
+    rage = p.evolved.dragon,
+    aim = angle(p, target),
+    origin = { x: p.x, y: p.y - 6 },
+    width = shotScale * (hasPath('dragon', 'wide') ? 1.5 : 1),
+    beat = 0.16;
+  p.dragon = s.cooldown;
+  function puff(dir) {
+    const shot = attackShot(origin, dir + (runRandom() - 0.5) * 0.16, 3, s, 3 * width);
+    const speed = 1.1 - runRandom() * (rage ? 0.5 : 0.55);
+    shot.vx *= speed;
+    shot.vy *= speed;
+    shot.len = 0.45;
+    shot.growth = 14 * width * s.area;
+  }
+  function fan(dir, count) {
+    for (let i = 0; i < count; i++) {
+      const offset = i - (count - 1) / 2;
+      const fire = () => puff(dir + offset * (rage ? 0.18 : 0.2));
+      if (offset) later(Math.abs(offset) * (rage ? 0.03 : 0.04), fire);
+      else fire();
+    }
+  }
+  if (hasPath('dragon', 'rear')) puff(aim + Math.PI);
+  if (!rage) return fan(aim, s.amount);
+  multiple(s.amount, beat, (i) => {
+    const side = i === s.amount - 1 ? 0 : i % 2 ? 1 : -1;
+    fan(aim + side * 0.3, Math.min(9, 3 + i * 2));
+  });
+  later(s.amount * beat, () => {
+    effect('roar', p, 3, 8 * shotScale, 0.32);
+    p.roar = { ring: effects.at(-1), hit: new Set(), stats: s };
+  });
+}
+function tickDragonRoar() {
+  const { ring, hit, stats } = p.roar;
+  const progress = Math.min(1, (clock - ring.start) / ring.time);
+  ring.x = p.x;
+  ring.y = p.y;
+  ring.r = (8 + 64 * stats.area * progress) * shotScale;
+  const power = stats.damage * 1.2;
+  for (const e of en) {
+    if (e.hp <= 0 || hit.has(e.uid) || dist(p, e) > ring.r + e.r) continue;
+    hit.add(e.uid);
+    damage(e, power, 3);
+    knockBack(e, angle(p, e), 220);
+    attackStatus(e, stats, power);
+  }
+  if (progress === 1) {
+    hitProps(p.x, p.y, ring.r);
+    p.roar = null;
+  }
+}
 function auto(target, dt) {
   const k = starter % 3,
     m = p.moves;
@@ -1231,17 +1287,8 @@ function auto(target, dt) {
   runTechniques(target);
   updateFire(dt);
   extraAttacks(dt, target);
-  if (m.dragon && target && p.dragon <= 0) {
-    const s = attackStats('dragon');
-    p.dragon = s.cooldown;
-    const a = angle(p, target),
-      r = hasPath('dragon', 'wide') ? 12 : 8;
-    for (let j = 0; j < s.amount; j++) {
-      const b = attackShot(p, shotAngle(a, j, s.amount, p.evolved.dragon ? 0.36 : 0.18), 3, s, r);
-      b.len = 1.16;
-    }
-    if (hasPath('dragon', 'rear')) attackShot(p, a + Math.PI, 3, s, r);
-  }
+  if (m.dragon && target && p.dragon <= 0) dragonBreath(target);
+  if (p.roar) tickDragonRoar();
   if (m.ball && target && p.ball <= 0) {
     const s = attackStats('ball');
     if (opening() === 'ball' && !p.cast) attack(p, angle(p, target), s.cooldown, () => {});

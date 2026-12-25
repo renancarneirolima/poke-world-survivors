@@ -1037,3 +1037,17 @@ const early=tension.puddles[0]
 assert(!early.inFlight);assert(early.x>59&&early.x<80);assert.equal(hits.length,2)
 `);
 console.log('OK · raio dos disparos e do veneno, pouso no alvo, contato antecipado e expiração');
+
+run(`
+starter=1;p={form:2,hp:155,lv:30,moves:{dragon:7},evolved:{},mods:{},banished:new Set()}
+familyBonus()
+for(const k of ['item','band','speed','egg','clay','pull'])equipmentRank(k,capFor(k))
+const hasFang=()=>cardPool().some(([k])=>k==='fang')
+assert(!hasFang());p.moves.dragon=8;assert(hasFang());p.evolved.dragon=true;assert(!hasFang());delete p.evolved.dragon
+p.banished=new Set(cardPool().map(([k])=>k).filter(k=>k!=='fang'))
+restItem('fang');p.lv=34;assert.equal(ballCard().key,'hp');p.lv=35
+for(const prize of [false,true])assert(rollOffer(false,prize).cards.some(c=>c.key==='fang'))
+const reward=ballCard();assert.equal(reward.key,'fang');assert(canReplace('fang'));forget('band');applyCard(reward)
+assert(readyFor('dragon'));assert.equal(held().length,6);applyCard(ballCard());assert(p.evolved.dragon&&p.fang===1)
+`);
+console.log('OK · mochila cheia reserva trocas para receitas completas de golpe e respeita a espera');

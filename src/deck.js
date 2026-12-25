@@ -67,7 +67,6 @@ function weightedDraw(candidates, amount, random = cardRandom) {
 function cardPool(previous = []) {
   const slots = Object.keys(p.moves);
   const moves = new Set([...learnableMoves(), ...slots]);
-  const paired = pairedItems();
   const availableTypes = new Set(families[starter].sets.flat().map(moveType));
   const since = formLevels[p.form];
   const fresh = p.form > 0 && p.lv >= since && p.lv < since + 3 ? freshMoves() : [];
@@ -78,14 +77,18 @@ function cardPool(previous = []) {
     if (previous.includes(key) || rank >= capFor(key) || (!rank && slots.length >= 6)) continue;
     pool.push([key, rank ? 1.3 : fresh.includes(key) ? 2 : 1]);
   }
-  const full = held().length >= 6;
+  // Com seis itens, só vale sugerir uma troca para um golpe no máximo que ainda pode evoluir.
+  const swaps =
+    held().length >= 6
+      ? slots.filter((k) => !p.evolved[k] && p.moves[k] >= moveLimit).map((k) => recipeItems[k])
+      : null;
   for (const key of gear) {
     if (p.banished?.has(key)) continue;
     const rank = levelOf(key);
     if (previous.includes(key) || rank >= capFor(key) || p.resting?.[key] > p.lv) continue;
     if (
       !rank &&
-      ((full && !paired.includes(key)) || (gearType[key] != null && !availableTypes.has(gearType[key])))
+      ((swaps && !swaps.includes(key)) || (gearType[key] != null && !availableTypes.has(gearType[key])))
     )
       continue;
     pool.push([key, rank ? 1 : 0.8]);

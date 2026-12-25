@@ -193,7 +193,17 @@ function scatterCoins(e, values) {
   }
 }
 function wildDrop(e, random = lootRandom) {
-  if (e.big) return scatterCoins(e, [50, 50, 50, 50, 50]);
+  if (e.big) {
+    const coins = [50, 50, 50, 50, 50];
+    if (e.id === 493) {
+      coins.push(250, 250, 250, 250);
+      for (let j = 0; j < 3; j++) {
+        const a = (TAU * j) / 3;
+        dropSupply(e.x + Math.cos(a) * 36, e.y + Math.sin(a) * 36, 6);
+      }
+    }
+    return scatterCoins(e, coins);
+  }
   if (e.shiny) scatterCoins(e, [50, 10, 10]);
   else if (random() < (0.0125 + 0.005 * (e.xp ?? 1)) * (endless ? 0.5 : 1))
     dropSupply(e.x, e.y, 17, random() < 0.1 ? 50 : 10);

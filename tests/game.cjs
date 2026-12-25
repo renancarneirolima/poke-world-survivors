@@ -1396,3 +1396,24 @@ assert.equal(recoil(50),22);assert.equal(recoil(50,{elite:true}),22)
 assert(Math.abs(recoil(114)-11/2.8)<1e-7);assert.equal(recoil(50,{big:true,mass:400}),11/400)
 `);
 console.log('OK · o recuo usa a massa da espécie mesmo quando o selvagem é elite');
+
+run(`
+const normal=[1100,2800,4420,6800,9775,18700,255000]
+const raw=[1100,2800,5200,8000,11500,22000,300000]
+for(difficulty=0;difficulty<3;difficulty++){
+ for(const [index,chief] of threats.entries()){
+  const base=statsAt(chief.id,900,true,rules(),.5)
+  const expected=Math.round(Math.round(raw[index]*rules().life)*(index>=2 ? .85 : 1))
+  assert.equal(arrivalHP(index,base.max),expected)
+  if(!difficulty)assert.equal(expected,normal[index])
+ }
+}
+difficulty=0;assert.equal(arrivalHP(6,300000,1),382500)
+function clearTerrainDrop(o){return o}
+fieldDrops=[];wildDrop({x:0,y:0,big:true,id:493})
+assert.equal(fieldDrops.filter(o=>o.kind===6).length,3)
+assert.equal(fieldDrops.filter(o=>o.kind===17).reduce((sum,o)=>sum+o.value,0),1250)
+fieldDrops=[];wildDrop({x:0,y:0,big:true,id:144})
+assert.equal(fieldDrops.length,5)
+`);
+console.log('OK · PV efetivos na entrada, retorno e recompensas extras de Arceus');

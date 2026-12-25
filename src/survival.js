@@ -70,6 +70,13 @@ function continueEndless() {
   resume();
   say('Modo sem fim · Arceus aos ' + fmt(nextBoss), 3);
 }
+function arrivalHP(index, base, victories = 0) {
+  if (index < 2) return base;
+  // Primeiro o multiplicador de dificuldade e as voltas do modo sem fim.
+  // As pausas entre fases compensam a redução de PV na entrada.
+  const hp = index === 6 ? Math.round(bossProfiles[493][1] * rules().life * 1.5 ** victories) : base;
+  return Math.round(hp * 0.85);
+}
 function beginBoss() {
   if (tape && tape.firstBoss == null) tape.firstBoss = clock;
   let index = endless ? 6 : bossTimes.indexOf(nextBoss);
@@ -82,9 +89,7 @@ function beginBoss() {
   let spec = threats[index];
   const entry = endless ? H / 2 + 24 * unitScale : Math.hypot(W, H) / 2 + 12 * unitScale;
   boss = spawnWild(true, endless ? -Math.PI / 2 : wildRandom() * TAU, entry, spec.id);
-  if (endless) {
-    boss.hp = boss.max = Math.round(bossProfiles[493][1] * rules().life * 1.5 ** endless.defeats);
-  }
+  boss.hp = boss.max = arrivalHP(index, boss.max, endless ? endless.defeats : 0);
   Object.assign(boss, { ...spec, index, spawned: clock });
   nextBoss = endless ? Infinity : (bossTimes[index + 1] ?? Infinity);
   warn('Chefe · ' + boss.name, 2);

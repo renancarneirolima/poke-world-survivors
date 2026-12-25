@@ -258,7 +258,7 @@ const pw = require('playwright-core'),
       for (const [i, t] of bossTimes.entries()) {
         clock = t;
         schedule(0.025);
-        check(boss?.index === i && boss.hp === bossProfiles[boss.id][1], 'chefe aos ' + t + ' s');
+        check(boss?.index === i && boss.hp === [1100,2800,4420,6800,9775,18700][i], 'chefe aos ' + t + ' s');
         playfield(ctx);
         damage(boss, boss.hp, 6, false, false, null);
         check(boss.hp === 0, 'dano bruto');
@@ -337,7 +337,7 @@ const pw = require('playwright-core'),
         clock = 1240;
         schedule(0.01);
         const first = boss;
-        check(first?.hp === 300000, 'primeiro Arceus');
+        check(first?.hp === 255000, 'primeiro Arceus');
         clock = 1400;
         schedule(0.01);
         check(boss === first, 'Arceus substituído em combate');
@@ -346,7 +346,7 @@ const pw = require('playwright-core'),
         check(nextBoss === 1520, 'espera entre Arceus');
         clock = 1520;
         schedule(0.01);
-        check(boss?.hp === 450000, 'PV do segundo Arceus');
+        check(boss?.hp === 382500, 'PV do segundo Arceus');
         return 'OK · 84 + 132 selvagens em dois níveis, Alfa, prêmio e segundo Arceus';
       }),
     );

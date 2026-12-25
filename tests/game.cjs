@@ -48,6 +48,7 @@ files.push(
   'climate-moves',
   'pulses',
   'catalog',
+  'catalog-events',
   'catalog-family',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');

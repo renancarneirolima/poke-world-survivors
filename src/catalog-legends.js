@@ -35,6 +35,7 @@ function legendBonus(stat) {
       stats.cooldown[0] ?? stats.cooldown, text, cast, { reach });
     extraMoves['dex_' + id].onForget = () => {
       if (p.legendBuffs) delete p.legendBuffs['dex_' + id];
+      if (id === 'metalBurst') p.receivedHits = 0;
     };
   }
 
@@ -191,7 +192,7 @@ function legendBonus(stat) {
           }, { delay: d / speed, interval: 0.5, pool: true });
         }
       }
-    }, { duration: 2.4, amount: [1, [7, 1, 0]], status: 'burn', chance: 0.5, time: 3, power: 0.4 }, 'burst arc cruel hunter');
+    });
 
   legend('originPulse', 'Origin Pulse', 'WATER', 'wave',
     'Uma maré circular afasta os inimigos. Jatos de luz se abrem a partir da onda.',
@@ -467,34 +468,42 @@ function legendBonus(stat) {
       sites(c, 68, 520).forEach((at, i) => falling(c, at, 0.45 + i * 0.07, 40, 1, 'star', i % 7));
     });
 
-  // O campo é uma única colisão por inimigo. Os seis braços só se separam na quebra.
   legend('snowscape', 'Snowscape', 'ICE', 'field',
-    'Um floco gigante reduz a velocidade dos inimigos. As pontas e o centro estilhaçam juntos e podem congelar.',
+    'Dois cristais de cada braço do floco se afastam e desaceleram os alvos. Ao estilhaçar, cada cristal pode congelar os inimigos próximos.',
     (c) => {
-      const center = movePoint(p);
-      const tips = Array.from({ length: c.amount }, (_, i) => offsetAt(center, c.a + TAU * i / c.amount, 106 * c.size));
-      earlyField(c.key, c.k, 'gem', center, 125 * c.size, c.duration, (e) => slowFoe(e, c.duration, 0.42), {
-        paint(g, z) {
-          for (const at of tips) {
-            g.strokeStyle = '#a8eeffaa';
-            g.lineWidth = 5;
-            g.beginPath();
-            g.moveTo(z.x, z.y);
-            g.lineTo(at.x, at.y);
-            g.stroke();
-            for (let j = 1; j <= 2; j++)
-              stamp(g, 'gem', 2, (at.x * j + z.x * (2 - j)) / 2, (at.y * j + z.y * (2 - j)) / 2, j * 13, clock * 2);
-          }
-        },
-      });
-      later(c.duration, () => {
-        c.circle(center, 63);
-        for (const at of tips) {
-          c.circle(at, 48);
-          burst(at.x, at.y, 2, 32, 8);
+      const center = movePoint(p), life = 0.45 + c.duration;
+      for (let i = 0; i < c.amount; i++) {
+        const dir = clock * 0.7 + TAU * i / c.amount;
+        for (const reach of [92, 184]) {
+          const tip = earlyField(c.key, 2, 'gem', center, 18 * c.size, life, (e, z) => {
+            c.hit(e, 0.25, false, z, false, { knockback: 0, status: false });
+            slowFoe(e, 1, 0.35);
+          }, {
+            interval: 0.5,
+            motion(z, age) {
+              const d = reach * c.size * (1 - Math.exp(-age * 5));
+              z.x = center.x + d * Math.cos(dir);
+              z.y = center.y + 0.75 * d * Math.sin(dir);
+            },
+            paint(g, z) {
+              if (reach === 184) {
+                g.lineWidth = 3;
+                g.strokeStyle = '#a8eeffaa';
+                g.beginPath();
+                g.moveTo(center.x, center.y);
+                g.lineTo(z.x, z.y);
+                g.stroke();
+              }
+              stamp(g, 'gem', 2, z.x, z.y, z.r * 1.8, clock * 2);
+            },
+          });
+          later(life, () => {
+            c.circle(tip, 44);
+            burst(tip.x, tip.y, 2, 32, 8);
+          });
         }
-      });
-    }, { amount: 6, duration: 1.3, status: 'freeze', chance: 0.3, time: 1.1, power: 0 }, 'arc hunter burst cruel');
+      }
+    });
 
   function lightning(c, at, radius) {
     const cloud = { x: at.x, y: at.y - 150 };
@@ -502,68 +511,89 @@ function legendBonus(stat) {
     c.circle(at, radius);
   }
   legend('electricTerrain', 'Electric Terrain', 'ELECTRIC', 'field',
-    'Um campo segue você. A cada meio segundo um raio atinge um alvo no campo e pode paralisar os vizinhos.',
+    'Um campo elétrico acompanha você. A cada 0,2 s, raios atingem inimigos dentro da área e podem paralisar os vizinhos.',
     (c) => {
-      const field = earlyField(c.key, c.k, 'star', p, 175 * c.size, c.duration, null, {
+      const radius = 192 * c.size;
+      earlyField(c.key, 6, null, p, radius, c.duration, null, {
         startHit: Infinity,
         motion(z) { Object.assign(z, movePoint(p)); },
         paint(g, z) {
-          pulseArc(g, z.x, z.y, z.r, 0, TAU, '#f1c95a99', 3);
-          crown(g, z, 'star', 6, z.r, 10, clock, 14);
+          g.translate(z.x, z.y);
+          g.scale(1, 0.7);
+          pulseArc(g, 0, 0, z.r, 0, TAU, '#f1c95a99', 3);
+          crown(g, { x: 0, y: 0 }, 'star', 6, z.r, 10, clock, 14);
         },
       });
-      let beat = 0;
-      multiple(Math.ceil(c.duration / 0.48), 0.48, () => {
-        const foes = nearby(Infinity, p, field.r);
-        for (let j = 0; j < Math.min(c.amount, foes.length); j++)
-          lightning(c, foes[(beat + j) % foes.length], 45);
-        beat++;
+      for (let t = 0.1; t + 1e-7 < c.duration; t += 0.2) later(t, () => {
+        const foes = en.filter(e => e.hp > 0 && Math.hypot(e.x - p.x, (e.y - p.y) / 0.7) <= radius);
+        if (!foes.length) {
+          const at = offsetAt(p, runRandom() * TAU, radius * 0.62);
+          effect('ring', { x: at.x, y: p.y + (at.y - p.y) * 0.7 }, 6, 21, 0.17);
+        }
+        for (let i = 0; i < c.amount && foes.length; i++) {
+          const at = foes.splice(Math.floor(runRandom() * foes.length), 1)[0];
+          lightning(c, at, 26);
+        }
       });
-    }, { duration: 2.6, status: 'paralysis', chance: 0.25, time: 1.2, power: 0 });
+    });
 
   legend('overheat', 'Overheat', 'FIRE', 'shot',
     'Abre um leque de plumas ardentes. A cada três disparos, descarrega o calor em uma explosão ao redor de você.',
     (c) => {
       if (countCast(c) % 3 === 0) {
-        effect('mark', p, 1, 42 * c.size, 0.22);
-        later(0.22, () => {
-          c.circle(p, 190, 3, 'ring', (e) => inflict(e, 1, true));
-          burst(p.x, p.y, 1, 155 * c.size, 30);
+        effect('mark', p, 1, 42 * c.size, 0.35);
+        later(0.35, () => {
+          earlyRing(c.key, 1, 24, 224 * c.size, 0.25, (e, z) => {
+            c.hit(e, 3, false, z, false, { status: false, knockback: 3 * c.stats.knockback });
+            if (e.hp > 0) addDot(e, 1, c.stats.time, c.stats.damage * 1.5 * c.stats.power);
+          }, {
+            paint(g, z) {
+              pulseArc(g, z.x, z.y, z.r, 0, TAU, '#ff713fa3', 16);
+              crown(g, z, 'flame', 1, z.r, 17, clock * 2, 25);
+            },
+          });
+          burst(p.x, p.y, 1, 185 * c.size, 30);
         });
       } else {
         for (let j = 0; j < c.amount; j++) {
-          const b = c.fire(c.a + (j - (c.amount - 1) / 2) * 0.22, 1, 535, 3, 9);
+          const b = c.fire(c.a + (j - (c.amount - 1) / 2) * 0.16, 1, 540, 3, 14);
           b.icon = 'wing';
+          b.len = 0.85;
         }
       }
-    }, { amount: 5, status: 'burn', chance: 0.35, time: 3, power: 0.4 }, 'split burst cruel hunter');
+    });
 
   legend('thunderclap', 'Thunderclap', 'ELECTRIC', 'strike',
-    'O raio salta de inimigo em inimigo, sem se repetir. O trovão explode ao fim da corrente.',
+    'O raio salta de inimigo em inimigo. Cada descarga atinge a área próxima e a corrente termina em uma explosão.',
     (c) => {
       const chain = new Set();
-      function leap(from, e) {
-        if (!e || e.hp <= 0 || !en.includes(e)) return c.circle(from, 74, 1.4);
-        links.push({ x: from.x, y: from.y, bx: e.x, by: e.y, t: clock });
-        chain.add(e);
-        c.hit(e, 1, false, from);
-        const next = chain.size < c.amount && nearby(Infinity, e, 206 * c.size).find((foe) => !chain.has(foe));
-        const at = movePoint(e);
-        later(0.062, () => leap(at, next));
+      let from = movePoint(p);
+      for (let i = 0; i < c.amount; i++) {
+        const foe = nearby(Infinity, from, i ? 184 * c.size : 360).find(e => !chain.has(e));
+        if (!foe) break;
+        chain.add(foe);
+        const at = movePoint(foe), prev = from;
+        later(0.035 * i, () => {
+          links.push({ x: prev.x, y: prev.y, bx: at.x, by: at.y, t: clock });
+          c.circle(at, 24);
+        });
+        from = at;
       }
-      leap(p, c.target);
-    }, { amount: 7, status: 'paralysis', chance: 0.3, time: 1, power: 0 }, 'burst drain cruel hunter');
+      if (chain.size) later(0.035 * chain.size, () => {
+        impact(c, from, 80, 1.6, { knockback: c.stats.knockback * 4 });
+        burst(from.x, from.y, 6, 73, 15);
+      });
+    });
 
   legend('burningBulwark', 'Burning Bulwark', 'FIRE', 'guard',
-    'Bloqueia um golpe e queima quem encostar. Ao quebrar ou expirar, a carapaça lança um anel de magma.',
+    'Bloqueia um golpe e pode queimar quem encostar. Ao quebrar ou expirar, a carapaça ergue dois anéis de gêiseres de magma.',
     (c) => {
       let broken = false;
-      const duration = Math.min(c.duration, c.stats.cooldown * 0.6);
-      const shell = earlyField(c.key, c.k, 'flame', p, 35 * c.size, duration, (e) => {
-        c.hit(e, 0.32);
-        inflict(e, 1, true);
+      const duration = c.duration;
+      const shell = earlyField(c.key, c.k, 'flame', p, 44 * c.size, duration, (e) => {
+        c.hit(e, 0.18, false, p, false, { knockback: 40 });
       }, {
-        interval: 0.55,
+        interval: 0.35,
         motion(z) { Object.assign(z, movePoint(p)); },
         paint(g, z) {
           pulseArc(g, z.x, z.y - 8, z.r, 0, TAU, '#ff7028bb', 4);
@@ -574,17 +604,28 @@ function legendBonus(stat) {
         if (broken) return;
         shell.dead = broken = true;
         if (p.legendShield === shield) p.legendShield = null;
-        c.circle(p, 91);
-        for (let i = 0; i < c.amount; i++) {
-          const b = c.fire(c.a + TAU * i / c.amount, 0.55, 300, 2, 9);
-          b.icon = 'flame';
-          b.len = 0.77;
+        const at = movePoint(p), count = Math.max(4, c.amount);
+        for (let ring = 0; ring < 2; ring++) {
+          for (let i = 0; i < count; i++) {
+            const q = offsetAt(at, TAU * (i + ring / 2) / count, (ring ? 148 : 76) * c.size);
+            q.y = at.y + (q.y - at.y) * 0.7;
+            earlyField(c.key, 1, 'flame', q, 34 * c.size, 0.5, (e, z) => c.hit(e, 1, false, z), {
+              delay: ring * 0.16 + i * 0.01, pool: true,
+              touch: (e, z, t) => t < 0.08 && dist(z, e) <= z.r + e.r,
+              paint(g, z) {
+                const h = Math.sin((clock - z.born) * TAU) * 51;
+                oval(g, z.x, z.y, z.r, z.r * 0.47, '#f24e229c');
+                rect(g, z.x - 9, z.y - h, 18, h, '#ffcc55b5');
+                stamp(g, 'flame', 1, z.x, z.y - h, 42);
+              },
+            });
+          }
         }
+        shake = Math.max(shake, 2.5);
       }
       const shield = {
         key: c.key, until: clock + duration,
-        block(attacker) {
-          if (attacker) inflict(attacker, 1, true);
+        block() {
           p.inv = Math.max(0.35, p.inv || 0);
           castAs(c.key, erupt);
           return true;
@@ -592,25 +633,32 @@ function legendBonus(stat) {
       };
       p.legendShield = shield;
       later(duration, erupt);
-    }, { amount: 9, duration: 2.4, status: 'burn', chance: 0.45, time: 3, power: 0.4 }, 'cruel drain burst hunter');
+    });
 
   legend('aquaRing', 'Aqua Ring', 'WATER', 'wave',
-    'Uma espiral d’água varre o caminho. A borda da corrente mantém os inimigos afastados e recupera PV aos poucos.',
+    'Uma espiral d’água varre o caminho. As gotas formam um anel que afasta os inimigos e recupera PV ao acertar.',
     (c) => {
-      earlyField(c.key, c.k, 'drop', p, 8, c.duration, (e, z) => c.hit(e, 1, false, z), {
-        interval: 0.45,
-        motion(z, age) {
-          Object.assign(z, movePoint(p));
-          z.r = (8 + 95 * Math.min(1, age / 0.65)) * c.size;
-        },
-        touch: (e, z) => Math.abs(dist(z, e) - z.r) <= e.r + 19,
-        paint(g, z) {
-          pulseArc(g, z.x, z.y, z.r, 0, TAU, '#42bef17a', 18);
-          crown(g, z, 'drop', 2, z.r, c.amount, clock * 2.5, 24);
-        },
-      });
-      multiple(3, c.duration / 3, () => heal(0.012 * p.max));
-    }, { duration: 3, amount: 14, knockback: 156 });
+      const start = clock * 1.7, hits = new WeakMap();
+      for (let i = -1; i < c.amount; i++) {
+        const head = i < 0;
+        const part = head ? 0 : i / c.amount;
+        const spin = head ? TAU / 0.55 : c.stats.speed;
+        earlyField(c.key, 2, 'drop', p, (head ? 28 : 22) * c.size, head ? 0.55 : c.duration, (e, z) =>
+          c.hit(e, head ? 1 : 0.5, false, z, false, { knockback: c.stats.knockback * (head ? 1 : 0.6) }), {
+          interval: head ? 0 : 0.5, delay: part * 0.275, hits: head ? new WeakMap() : hits,
+          motion(z, t) {
+            z.angle = start + TAU * part + spin * t;
+            const r = 32 + (148 * c.size - 32) * Math.min(1, t / 0.5);
+            Object.assign(z, offsetAt(p, z.angle, r));
+          },
+          paint(g, z) {
+            const r = dist(p, z);
+            pulseArc(g, p.x, p.y, r, z.angle - (head ? 1 : 0.26), z.angle + 0.1, '#42bef17a', head ? 26 : 16);
+            stamp(g, 'drop', 2, z.x, z.y, head ? 46 : 24, z.angle + Math.PI);
+          },
+        });
+      }
+    });
 
   function fracture(c, center, radius) {
     earlyField(c.key, 6, null, center, radius, 0.7, null, {
@@ -620,96 +668,127 @@ function legendBonus(stat) {
     });
   }
   legend('rockWrecker', 'Rock Wrecker', 'ROCK', 'strike',
-    'Uma rocha enorme cai sobre o grupo, racha o chão e rola através dos inimigos.',
+    'Uma rocha é lançada em arco sobre o grupo, racha o chão e rola através dos inimigos.',
     (c) => {
-      for (const center of groups(c.target, c.amount)) {
-        const dir = angle(p, center);
-        falling(c, center, 0.42, 87, 1, 'coal');
-        later(0.42, () => {
-          fracture(c, center, 87 * c.size);
-          const stone = c.fire(dir, 0.8, 310, Infinity, 32, null, center);
-          stone.len = c.duration;
-          stone.drawMachine = (g, b) => stamp(g, 'coal', 6, b.x, b.y, b.r * 2, b.age * 6);
-        });
-      }
-    }, { knockback: 170, duration: 1.3 }, 'arc hunter burst execute');
+      const origin = movePoint(p);
+      sites(c, 180, 460).forEach((at, i) => {
+        const dir = angle(origin, at), delay = 0.55 + i * 0.2;
+        effect('mark', at, c.k, 72 * c.size, delay);
+        catalogLob(c, at, 0.55, 'coal', 102, () => {
+          c.circle(at, 72);
+          shake = Math.max(shake, 3);
+          fracture(c, at, 72 * c.size);
+          earlyField(c.key, 6, 'coal', at, 34 * c.size, c.duration, (e, z) =>
+            c.hit(e, 0.55, false, z), {
+              interval: 0.6,
+              motion(z, t) { Object.assign(z, offsetAt(at, dir, t * c.stats.speed * unitScale)); },
+              paint(g, z) { stamp(g, 'coal', 6, z.x, z.y, z.r * 2, (clock - z.born) * 6); },
+            });
+        }, 6, 68, origin, i * 0.2);
+      });
+    });
 
   legend('glaciate', 'Glaciate', 'ICE', 'wave',
-    'O ar esfria em volta do ponto de lançamento. O domo se fecha e o impacto final pode congelar os inimigos.',
+    'Um domo em expansão acompanha você e resfria os inimigos. O impacto final é mais forte contra alvos frios e pode eliminar selvagens com até 12% dos PV.',
     (c) => {
-      const center = movePoint(p);
-      earlyField(c.key, c.k, 'ring', center, 165 * c.size, c.duration, (e) => slowFoe(e, 0.6, 0.65), {
-        interval: 0.42,
-        motion(z, age) { z.r = (32 + 133 * Math.min(1, age / 0.54)) * c.size; },
+      earlyField(c.key, 2, null, p, 32, c.duration, (e, z) => {
+        c.hit(e, 0.12, false, z, false, { knockback: 0, status: false });
+        slowFoe(e, 1.2, 0.5);
+      }, {
+        interval: 0.3,
+        motion(z, age) {
+          Object.assign(z, movePoint(p));
+          z.r = 32 + (216 * c.size - 32) * Math.min(1, age / (c.duration * 0.6));
+        },
         paint(g, z) {
           disk(g, z.x, z.y, z.r, '#a9ebff37');
           pulseArc(g, z.x, z.y, z.r, 0, TAU, '#99eeff', 3);
           crown(g, z, 'gem', 2, z.r * (z.until - clock) / c.duration, 13, clock, 16);
         },
       });
-      later(c.duration, () => c.circle(center, 165, (e) => e.chill > clock ? 1.4 : 1));
-    }, { duration: 1.3, status: 'freeze', chance: 0.4, time: 1.2, power: 0 }, 'cruel drain burst hunter');
+      later(c.duration, () => {
+        c.circle(p, 216, (e) => e.chill > clock || e.frozen > clock ? 1.3 : 1, 'ring', (e) => {
+          if (!e.big && !e.legend && !e.elite && !e.alpha && e.hp > 0 && e.hp <= e.max * 0.12)
+            damage(e, Math.ceil(e.hp), c.k, true, false, null);
+        });
+        burst(p.x, p.y, 2, 180 * c.size, 18);
+      });
+    });
 
   legend('metalBurst', 'Metal Burst', 'STEEL', 'guard',
-    'Endurece a defesa e explode em fragmentos de aço. Cada pancada sofrida desde o último uso aumenta o contra-ataque.',
+    'Reforça a defesa e dispara aço em todas as direções. Cada acerto sofrido desde o último uso acrescenta um fragmento e 35% de dano, até seis acertos.',
     (c) => {
       const counters = (p.legendCounts ??= {});
-      const recent = (p.recentHits || []).filter((h) => h.at > (counters[c.key] ?? clock - c.stats.cooldown)).length;
-      counters[c.key] = clock;
-      const force = 1 + 0.34 * recent;
-      p.guardUntil = Math.max(p.guardUntil || 0, clock + Math.min(c.duration, c.stats.cooldown * 0.65));
-      c.circle(p, 96, force * 1.2);
-      for (let i = 0; i < c.amount; i++) {
-        const b = c.fire(c.a + TAU * i / c.amount, force, 540, 2, 9);
+      const total = p.receivedHits || 0;
+      const recent = clamp(total - (counters[c.key] ?? 0), 0, 6);
+      counters[c.key] = total;
+      const force = 1 + 0.35 * recent, count = c.amount + recent;
+      empower(c, { armor: fork(c, 0) ? 4 : 2 });
+      c.circle(p, 124, force);
+      earlyField(c.key, c.k, null, p, 28, 0.45, null, {
+        startHit: Infinity,
+        motion(z) { Object.assign(z, movePoint(p)); },
+        paint(g, z) { crown(g, z, 'gem', c.k, 28, 6 + recent, clock * 4, 17); },
+      });
+      for (let i = 0; i < count; i++) {
+        const b = c.fire(clock * 0.5 + TAU * i / count, force * 0.55, 560, 2, 12);
         b.icon = 'gem';
+        b.len = 0.9;
+        b.impact = e => c.hit(e, force * 0.55, false, b, true, { knockback: c.stats.knockback * 0.5 });
       }
-    }, { amount: 8, knockback: 106, duration: 1.85 }, 'split burst arc hunter');
+    });
 
   legend('telekinesis', 'Telekinesis', 'PSYCHIC', 'strike',
-    'Suspende os mais próximos e os lança contra o grupo. Chefes resistem ao arremesso e sofrem a pressão no lugar.',
+    'Suspende os inimigos mais próximos e os lança para longe, atingindo outros no trajeto. Chefes resistem ao arremesso e sofrem 80% a mais no impacto.',
     (c) => {
-      const foes = nearby(c.amount, p, 495);
-      if (!foes.length) foes.push(c.target);
-      for (const e of foes) {
-        immobilize(e, c.duration);
-        effect('mark', e, 3, e.r + 13, c.duration);
-        c.hit(e, 0.35);
-        later(c.duration, () => {
+      for (const e of nearby(c.amount, p, 420)) {
+        c.hit(e, 0.2);
+        freezeFoe(e, c.duration + 0.15);
+        earlyField(c.key, 3, null, e, e.r + 13, c.duration, null, {
+          startHit: Infinity, motion(z) { z.dead = e.hp <= 0; Object.assign(z, movePoint(e)); },
+          paint(g, z) {
+            const h = 32 * Math.sin(Math.PI * (clock - z.born) / c.duration);
+            for (let j = 0; j < 3; j++)
+              oval(g, z.x, z.y - h - j * 7, z.r, 5, j === 1 ? '#e451ee6e' : '#dfbaff61');
+          },
+        });
+        later(c.duration - 0.05, () => {
           if (e.hp <= 0 || !en.includes(e)) return;
-          const others = nearby(28, e, 250).filter((f) => f !== e);
-          const dir = others.length ? angle(e, denseTarget(others, 75)) : angle(p, e);
-          c.hit(e, 0.85, false, p, false, { knockback: 0 });
-          if (e.big) return;
-          knockBack(e, dir, 192);
-          const shard = c.fire(dir, 0.72, 480, 1, 17, (foe) => c.circle(foe, 39, 0.36), movePoint(e));
-          shard.hit.add(e.uid);
-          shard.len = 0.51;
-          shard.icon = 'orb';
+          const at = movePoint(e), dir = angle(p, e);
+          impact(c, at, Math.max(44, e.r + 12) / c.size, foe => foe.big ? 1.8 : 1);
+          if (e.big || e.hp <= 0 || p.training || e.brace || e.dash) return;
+          startPush(e, dir, 114);
+          earlyField(c.key, 3, null, at, e.r, 0.15, (f, z) => c.hit(f, 0.6, false, z), {
+            motion(z) { z.dead = !e.push || e.hp <= 0; Object.assign(z, movePoint(e)); },
+            touch: (f, z) => f !== e && dist(z, f) <= f.r + z.r,
+          });
         });
       }
-    }, { amount: 5, duration: 0.75, knockback: 0 });
+    });
 
   legend('judgment', 'Judgment', 'NORMAL', 'beam',
     'As placas douradas soltam lanças de luz. O tipo dos raios depende do bioma atual.',
     (c) => {
       const tag = [9, 2, 8, 0, 4, 17, 1, 12][biome?.id] ?? 10;
-      const color = paintType[tag];
-      const origin = movePoint(p);
-      const list = nearby(c.amount, p, 495);
-      if (!list.length) list.push(c.target);
-      earlyField(c.key, 6, 'gem', origin, 45, 0.38, null, {
+      const k = paintType[tag], origin = movePoint(p);
+      const list = groups(c.target, c.amount, 100, 520);
+      earlyField(c.key, 6, 'gem', p, 45, 0.6 + c.amount * 0.07, null, {
         startHit: Infinity,
+        motion(z) { z.x = p.x; z.y = p.y - 55; },
         paint(g, z) {
           pulseArc(g, z.x, z.y, z.r, 0, TAU, '#ffdf7a', 3);
-          crown(g, z, 'gem', color, z.r, c.amount, clock * 4, 23);
+          crown(g, z, 'gem', k, z.r, c.amount, clock * 4, 23);
         },
       });
-      list.forEach((e, j) => later(0.33 + j * 0.085, () => {
-        const at = offsetAt(origin, j * TAU / c.amount + clock * 4, 45);
-        lineAttack(at, angle(at, e), 518, 13 * c.size, color,
-          (f) => c.hit(f, 1, false, at, false, { k: color, tag }));
-      }));
-    }, { amount: 4, knockback: 78 });
+      for (let i = 0; i < c.amount; i++) {
+        const dir = list[i] ? angle(origin, list[i]) : clock + i * TAU / c.amount;
+        const length = 500 * c.size;
+        later(0.45 + i * 0.07, () => {
+          earlyBeam(c.key, k, 'gem', origin, dir, length, 18 * c.size, 0.36,
+            (e) => c.hit(e, 1, false, origin, false, { k, tag }), { grow: length / 0.096 });
+        });
+      }
+    });
 
   legend('coreEnforcer', 'Core Enforcer', 'DRAGON', 'beam',
     'Desenha um Z de luz sobre o grupo em três traços. Cada traço causa dano e desacelera.',
@@ -724,7 +803,7 @@ function legendBonus(stat) {
         lineAttack(from, dir, length, 17 * c.size, 0, (e) => c.hit(e, 1, false, from));
         effect('beam', from, 0, length, 0.74 - i * 0.12, dir, 5);
       });
-    }, { status: 'slow', chance: 1, time: 1.6, power: 0.4, knockback: 37 }, 'cruel drain burst hunter');
+    });
 
   legend('sunsteelStrike', 'Sunsteel Strike', 'STEEL', 'dash',
     'Um cometa de aço atravessa a linha inimiga e explode como um pequeno sol logo depois do alvo.',
@@ -748,7 +827,7 @@ function legendBonus(stat) {
         c.circle(end, 81, 1.3);
         burst(end.x, end.y, 6, 75, 18);
       });
-    }, { knockback: 100 });
+    });
 
   legend('moongeistBeam', 'Moongeist Beam', 'GHOST', 'beam',
     'Um facho de luar varre o campo repetidas vezes. A lua no fim do arco continua causando dano.',
@@ -761,7 +840,7 @@ function legendBonus(stat) {
           pool: true, interval: 0.34,
         });
       });
-    }, { duration: 1.25 }, 'arc hunter burst drain');
+    });
 
   legend('wickedBlow', 'Wicked Blow', 'DARK', 'strike',
     'Um soco certeiro no alvo mais próximo. O acerto é crítico e lança o alvo para trás.',
@@ -771,7 +850,7 @@ function legendBonus(stat) {
       effect('beam', start, c.k, 57, 0.18, angle(start, aim), 14);
       burst(aim.x, aim.y, c.k, 41, 12);
       c.hit(aim, 1.5, true);
-    }, { knockback: 170 }, 'arc drain execute hunter');
+    });
 
   legend('doubleIronBash', 'Double Iron Bash', 'STEEL', 'orb',
     'Duas porcas de aço giram e voltam até você. Cada retorno termina em uma pancada no chão.',
@@ -789,7 +868,7 @@ function legendBonus(stat) {
           return false;
         });
       });
-    }, { amount: 2, knockback: 62 }, 'split burst drain hunter');
+    });
 
   legend('crushGrip', 'Crush Grip', 'NORMAL', 'strike',
     'Uma mão se fecha três vezes sobre o inimigo de mais PV máximos. Quanto maior o alvo, mais forte o aperto.',
@@ -806,7 +885,7 @@ function legendBonus(stat) {
           c.hit(enemy, force * (0.85 + 0.15 * i));
         });
       }
-    }, { amount: [1, [7, 1, 0]], knockback: 0 }, 'arc drain burst hunter');
+    });
 
   function seam(c, center, dir, length, width, delay, multiplier) {
     const from = offsetAt(center, dir, -length / 2);
@@ -823,7 +902,7 @@ function legendBonus(stat) {
         const center = offsetAt(aim, dir + Math.PI / 2, (i - (c.amount - 1) / 2) * 41 * c.size);
         seam(c, center, dir, 390 * c.size, 24, 0.32 + i * 0.055, 1);
       }
-    }, { amount: [2, [7, 1, 0]], knockback: 45 }, 'vortex drain arc execute');
+    });
 
   function guided(c, icon, colors, onHit) {
     const enemies = nearby(c.amount, p, 530);
@@ -844,7 +923,7 @@ function legendBonus(stat) {
     (c) => {
       addBoost(1, 0.8);
       guided(c, 'orb', [6, 4, 5]);
-    }, { amount: 3 }, 'split execute burst hunter');
+    });
 
   legend('retaliate', 'Retaliate', 'NORMAL', 'slash',
     'Dois cortes em X atravessam os inimigos. A força aumenta até o dobro conforme você perde PV.',
@@ -853,7 +932,7 @@ function legendBonus(stat) {
       const mult = 2 - clamp(p.hp / p.max, 0, 1);
       for (const side of [-1, 1])
         seam(c, at, c.a + side * 0.785, 176 * c.size, 16, side < 0 ? 0.1 : 0.17, mult * 0.75);
-    }, { knockback: 55 });
+    });
 
   legend('secretSword', 'Secret Sword', 'FIGHTING', 'slash',
     'O chifre vira uma espada d’água e varre um arco amplo. Se ganhar uma segunda lâmina, ela corta na direção oposta.',
@@ -864,7 +943,7 @@ function legendBonus(stat) {
           sweep({ ...c, k: 2 }, 2.75, 265 * c.size, 17, 0.38);
         });
       }
-    }, { amount: [1, [7, 1, 0]], knockback: 90 });
+    });
 
   legend('hyperspaceFury', 'Hyperspace Fury', 'DARK', 'strike',
     'Portais dourados se abrem sobre grupos. De cada portal saem cinco socos que podem acumular marcas.',
@@ -878,7 +957,7 @@ function legendBonus(stat) {
           c.circle(center, 59);
         });
       }
-    }, { amount: 2, status: 'mark', chance: 0.5, time: 4, power: 0.15 }, 'cruel drain vortex burst');
+    });
 
   legend('heartSwap', 'Heart Swap', 'PSYCHIC', 'orb',
     'Corações perseguem os inimigos e enfraquecem os atingidos. Cada acerto transfere força a você.',
@@ -899,7 +978,7 @@ function legendBonus(stat) {
           },
         });
       }
-    }, { amount: 8, duration: 1.8, knockback: 43 });
+    });
 
   legend('plasmaFists', 'Plasma Fists', 'ELECTRIC', 'strike',
     'Golpeia os grupos em sequência e descarrega faíscas nos inimigos ao redor de cada soco.',
@@ -917,7 +996,7 @@ function legendBonus(stat) {
           c.hit(enemy, 0.55, false, at);
         }
       }));
-    }, { amount: 3, status: 'paralysis', chance: 0.15, time: 1.2, power: 0 }, 'cruel hunter execute drain');
+    });
 
   legend('ivyCudgel', 'Ivy Cudgel', 'GRASS', 'strike',
     'Uma clava descreve um arco e bate no chão. A máscara alterna entre planta, água, fogo e pedra a cada golpe.',
@@ -968,7 +1047,7 @@ function legendBonus(stat) {
           },
         });
       }
-    }, { duration: 2.4, status: 'paralysis', chance: 0.25, time: 1.2, power: 0, knockback: 0 }, 'cruel burst drain hunter');
+    });
 
   legend('dragonEnergy', 'Dragon Energy', 'DRAGON', 'beam',
     'Canhões de dragão disparam na direção do grupo. Com os PV cheios, o raio causa o dobro do dano mínimo.',
@@ -981,7 +1060,7 @@ function legendBonus(stat) {
         const at = offsetAt(p, a, 174 * c.size);
         for (const side of [-1, 1]) effect('cut', at, c.k, 51, 0.3, a + side * 1.48, 15);
       }
-    }, { amount: [1, [7, 1, 0]], knockback: 80 }, 'rear split burst hunter');
+    });
 
   legend('bleakwindStorm', 'Bleakwind Storm', 'FLYING', 'shot',
     'Rajadas geladas atravessam a horda, empurram e podem desacelerar. O vento a favor acelera você e seus golpes.',
@@ -992,7 +1071,7 @@ function legendBonus(stat) {
         b.icon = 'wing';
         b.k = 2;
       }
-    }, { amount: 7, knockback: 95, status: 'slow', chance: 0.5, time: 1.5, power: 0.35 }, 'split burst cruel hunter');
+    });
 
   legend('nastyPlot', 'Nasty Plot', 'ELECTRIC', 'storm',
     'Concentra força e chama uma nuvem sobre o grupo. A chuva dobra o número de raios lançados.',
@@ -1011,7 +1090,7 @@ function legendBonus(stat) {
         const strike = nearby(1, at, 91 * c.size)[0] || at;
         lightning(c, strike, 45);
       });
-    }, { status: 'paralysis', chance: 0.3, time: 1.2, power: 0 }, 'arc drain burst cruel');
+    });
 
   legend('sandsearStorm', 'Sandsear Storm', 'GROUND', 'storm',
     'Braços de areia ardente saem em espiral. Cada braço deixa três ondas de grãos que podem queimar.',
@@ -1033,7 +1112,7 @@ function legendBonus(stat) {
           });
         }
       }
-    }, { amount: 3, status: 'burn', chance: 0.3, time: 3, power: 0.35 }, 'cruel drain execute hunter');
+    });
 
   legend('springtideStorm', 'Springtide Storm', 'FAIRY', 'orb',
     'Corações e pétalas confundem e marcam. Repetir em até quatro segundos soma 20% de dano, até +40%.',
@@ -1049,7 +1128,7 @@ function legendBonus(stat) {
             c.hit(e, 1 + (level - 1) * 0.2, false, z);
             setModifier(e, { status: 'mark', power: 0.07, time: 2 });
           }, { hits });
-    }, { duration: 2.6, amount: 8, status: 'confuse', chance: 0.25, time: 2, power: 0 }, 'cruel burst drain hunter');
+    });
 
   legend('iceBurn', 'Ice Burn', 'ICE', 'wave',
     'Um sopro de fogo gelado deixa o chão ardendo. Alvos já resfriados sofrem dano extra.',
@@ -1075,5 +1154,5 @@ function legendBonus(stat) {
           });
         }
       });
-    }, { duration: 3, status: 'burn', chance: 0.6, time: 3, power: 0.4, knockback: 42 }, 'cruel drain burst hunter');
+    });
 })();

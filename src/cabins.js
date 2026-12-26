@@ -13,7 +13,8 @@ function siteName(h) {
   return h.clinic ? 'Enfermaria' : siteNames[h.site];
 }
 function insideCabin(h) {
-  return Math.abs(p.x - h.x) < 59 && p.y > h.y - 101 && p.y < h.y + 10;
+  const x = Math.abs(p.x - h.x), y = p.y - h.y;
+  return x < 55 && y > -98 && (y < 0 || (x <= 13 && y < 10));
 }
 function openSite(h) {
   spent.add(h.key);
@@ -120,23 +121,74 @@ function mazeWalls(h) {
   }
   return (h.walls = walls);
 }
+// Retângulos locais [centro X, centro Y, meia largura, meia altura].
+// O vão na fachada coincide com a escada. A enfermaria usa a mesma planta.
+const cabinWalls = [
+  [0, -98, 58, 3],
+  [-55, -48, 3, 52], [55, -48, 3, 52],
+  [-39, 0, 19, 4], [39, 0, 19, 4],
+];
+const towerWalls = [[0, -40, 24, 46], [0, -101, 17, 18]];
+const footRadius = 7;
+function landmarkWalls(h) {
+  if (h.kind === -2) return towerWalls;
+  if (h.site === 'cottage') return cabinWalls;
+  if (h.site === 'maze') return mazeWalls(h);
+  return null;
+}
 function collideLandmark(actor) {
   if (actor === p && transit) return;
-  const i = Math.round(actor.x / districtSize),
-    j = Math.round(actor.y / districtSize);
-  const h = district(i, j)[0];
-  if (!h || h.kind !== -1 || Math.abs(actor.y - h.y) > 108) return;
-  if (h.site === 'maze' && Math.abs(actor.x - h.x) < 108) {
-    for (const [x, y, w, v] of mazeWalls(h)) {
-      const dx = actor.x - h.x - x,
-        dy = actor.y - h.y - y;
-      const mx = w + 7 - Math.abs(dx),
-        my = v + 7 - Math.abs(dy);
+  const i = Math.round(actor.x / districtSize), j = Math.round(actor.y / districtSize);
+  for (const h of district(i, j)) {
+    if (Math.abs(actor.x - h.x) > 96 || actor.y < h.y - 130 || actor.y > h.y + 96) continue;
+    const walls = landmarkWalls(h);
+    if (!walls) continue;
+    for (const [x, y, w, v] of walls) {
+      const dx = actor.x - h.x - x, dy = actor.y - h.y - y;
+      const mx = w + footRadius - Math.abs(dx), my = v + footRadius - Math.abs(dy);
       if (mx <= 0 || my <= 0) continue;
       if (mx < my) actor.x += dx < 0 ? -mx : mx;
       else actor.y += dy < 0 ? -my : my;
     }
   }
+}
+
+// Interseção do segmento com a primeira parede. O passo pode ser maior que
+// a parede inteira. Um movimento paralelo à borda continua permitido.
+function wallFraction(h, from, to, pad = 0) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  let first = 1;
+  for (const [cx, cy, w, v] of landmarkWalls(h)) {
+    const x = from.x - h.x - cx, y = from.y - h.y - cy;
+    const rx = w + pad, ry = v + pad;
+    if ((!dx && Math.abs(x) >= rx) || (!dy && Math.abs(y) >= ry)) continue;
+    const ax = dx ? (-rx - x) / dx : -Infinity, bx = dx ? (rx - x) / dx : Infinity;
+    const ay = dy ? (-ry - y) / dy : -Infinity, by = dy ? (ry - y) / dy : Infinity;
+    const start = Math.max(Math.min(ax, bx), Math.min(ay, by));
+    const end = Math.min(Math.max(ax, bx), Math.max(ay, by));
+    if (start >= 0 && start < end && start < first) first = start;
+  }
+  return first;
+}
+function rushTo(to) {
+  let fraction = 1;
+  if (!p.training) {
+    for (const h of fieldPoints) {
+      if (Math.abs(p.x - h.x) > 96 + Math.abs(to.x - p.x) ||
+          Math.abs(p.y - h.y) > 130 + Math.abs(to.y - p.y) || !landmarkWalls(h)) continue;
+      fraction = Math.min(fraction, wallFraction(h, p, to, footRadius));
+    }
+  }
+  if (fraction < 1) {
+    // Evita ficar alguns ulps dentro da parede no próximo passo.
+    const t = Math.max(0, fraction - 1e-6);
+    p.x += (to.x - p.x) * t;
+    p.y += (to.y - p.y) * t;
+    return true;
+  }
+  p.x = to.x;
+  p.y = to.y;
+  return false;
 }
 function drawSite(g, o) {
   const used = spent.has(o.key),
@@ -281,7 +333,7 @@ function paintCabin(g, h) {
         box(-6, y - 2, 12, 4, 'white');
         box(-2, y - 6, 4, 12, 'white');
       } else stamp(g, 'star', 6, 0, y, 17);
-      if (near) label(g, h.clinic ? 'Enfermaria' : 'Casa do baú', 0, -131, '#fff3ba', 16, 2);
+      if (near) label(g, (h.clinic ? 'Enfermaria' : 'Casa do baú') + ' · Entre pela porta', 0, -131, '#fff3ba', 16, 2);
     }
   } else {
     box(-58, -100, 116, 104, '#321e38');

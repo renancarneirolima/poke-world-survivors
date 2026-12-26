@@ -2038,6 +2038,7 @@ require('./catalog-special.cjs')(run);
 require('./arc.cjs')(run);
 require('./flight.cjs')(run);
 require('./sites.cjs')(run);
+require('./landmarks.cjs')(run);
 require('./lakes.cjs')(run);
 require('./roads.cjs')(run);
 require('./biomes.cjs')(run);

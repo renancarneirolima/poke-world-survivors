@@ -112,8 +112,7 @@ catalogMove('family', 'dig', 'Dig', 'GROUND', 'dash', 'Entra na terra e escapa d
       clearClimateMove('fly');
       const to = familyPriority(nearby(Infinity, p, 320))[0];
       if (to) {
-        p.x = to.x;
-        p.y = to.y;
+        rushTo(to);
         if (!p.training) settleTerrain(p);
       }
       p.inv = Math.max(p.inv || 0, 0.45);

@@ -37,15 +37,14 @@ function stepMotion(dt) {
     const f = Math.min(1, z.t / DASH_TIME),
       d = DASH_LENGTH * (1 - (1 - f) ** 1.45);
     p.angle = z.a;
-    p.x = z.x + d * Math.cos(z.a);
-    p.y = z.y + d * Math.sin(z.a);
+    const stopped = rushTo({ x: z.x + d * Math.cos(z.a), y: z.y + d * Math.sin(z.a) });
     embers.push({ x: p.x, y: p.y, angle: z.a, t: clock });
     for (const e of en)
       if (e.hp > 0 && !z.touched.has(e.uid) && dist(e, p) <= e.r + 18) {
         z.touched.add(e.uid);
         damage(e, z.power, 1, false, true);
       }
-    if (f >= 1) {
+    if (stopped || f >= 1) {
       sfx('specialBlast');
       p.dash = null;
       settleTerrain(p);

@@ -223,8 +223,8 @@ const secretArea = (() => {
     burst(point.x, point.y, sparkle ? 6 : o.place.tint, 20, 9);
   }
   function guards(o) {
-    o.guardAt = clock + 1 / o.place.rate;
-    if (o.wild.filter((e) => !e.patch).length >= 6) return;
+    o.guardAt = clock + 1 / (o.place.rate * rules().wild);
+    if (o.wild.filter((e) => !e.patch).length >= wildCount(6)) return;
     const grades = activeGrades();
     const pool = o.place.locals.filter((id) => grades.includes(wildProfiles[id][0]));
     const ids = pool.length ? pool : o.place.locals;

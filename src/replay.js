@@ -157,6 +157,7 @@ function startTape(practice) {
   }
   tape = {
     version: replayVersion,
+    wildRevision: 1,
     key: streams.key,
     starter,
     difficulty,
@@ -238,6 +239,8 @@ function startPlayback() {
   starter = run.starter;
   difficulty = run.difficulty;
   playback = { run, previous, step: 0, index: 0, angle: null, speed: 1, paused: false, dt: 1 / 90, bank: 0 };
+  // Replays antigos dependem da quantidade e dos atributos originais da horda.
+  if (!run.wildRevision) playback.classicRules = { ...difficultySettings[difficulty], wild: 1 };
   document.body.classList.add('watching');
   setReplayCamera(run.width, run.height);
   begin(run.key);

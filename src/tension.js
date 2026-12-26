@@ -125,6 +125,7 @@ function tensionWave(
   species = weightedDraw(currentRound().plain.slice(), 1, wildRandom)[0],
   weight = 1,
 ) {
+  count = wildCount(count);
   const ring = kind === 'ring';
   const radius = Math.hypot(W, H) * 0.5 + 12 * unitScale;
   if (ring) {

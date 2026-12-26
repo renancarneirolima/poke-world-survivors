@@ -20,8 +20,9 @@ function chargeBeacon(dt) {
   const challenge = defense;
   if (challenge.round < 2 && challenge.t >= [1, 3.7][challenge.round]) {
     const side = challenge.round++ === 0 ? 1 : -1;
-    for (let j = -2; j <= 2 && en.length < 130; j++) {
-      const a = p.angle + side * 1.7 + j * 0.26;
+    const count = wildCount(5), limit = wildCount(130);
+    for (let j = 0; j < count && en.length < limit; j++) {
+      const a = p.angle + side * 1.7 + (j - (count - 1) / 2) * 0.26;
       const e = spawnWild(false, a, entranceDistance(a) + 3);
       e.s = Math.max(e.s, 155 + 12 * difficulty);
       e.flank = 0;

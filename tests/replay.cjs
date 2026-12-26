@@ -69,7 +69,15 @@ process.chdir(path.join(__dirname, '..'));
       openTraining();
       if (!$('#labLoad').disabled) throw Error('Favorito compartilhado entre parceiros');
       menu();
+      const current = savedRun;
+      savedRun = { ...current };
+      delete savedRun.wildRevision;
       startPlayback();
+      if (rules().wild !== 1) throw Error('Regras do replay anterior');
+      exitFilm();
+      savedRun = current;
+      startPlayback();
+      if (rules().wild !== 1.16) throw Error('Regras do replay atual');
       replayFrame(2);
       if (mode !== 'filmEnd' || !ui.innerText.includes('repetiu') || starter !== 2)
         throw Error('Reprodução após recarregar');

@@ -31,7 +31,8 @@ function wildStage(t) {
 // a etapa e, após os 15 min, também a aceleração do modo sem fim.
 function hordeBudget(time = clock, mods = tension) {
   const [, base, limit] = wildStage(time);
-  const more = rules().rate,
+  const mode = rules();
+  const more = mode.rate * mode.wild,
     extra = endless ? Math.max(0, time - 900) / 60 : 0;
   const speed = endless ? 1 + 0.12 * extra : mods.finale ? 0.2 : mods.bossNear ? 0.3 : 1;
   const size = endless ? 1 + 0.08 * extra : mods.finale ? 0.25 : mods.cap;

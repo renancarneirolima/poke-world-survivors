@@ -400,9 +400,9 @@ console.log('OK · patamares da horda e probabilidades de shiny');
 run(`
 assert.deepEqual(modes,['Fácil','Normal','Difícil','Pesadelo'])
 assert.deepEqual(difficultySettings.slice(0,3),[
- {life:1,hit:1,rate:1,speed:1,ramp:1,heal:1,inv:.5},
- {life:1.4,hit:1.45,rate:1.25,speed:1.1,ramp:1.12,heal:1,inv:.4},
- {life:1.8,hit:2,rate:1.5,speed:1.2,ramp:1.25,heal:.5,inv:.3}
+ {wild:1,life:1,hit:1,rate:1,speed:1,ramp:1,heal:1,inv:.5},
+ {wild:1.16,life:1.4,hit:1.45,rate:1.25,speed:1.1,ramp:1.12,heal:1,inv:.4},
+ {wild:1.16,life:1.8,hit:2,rate:1.5,speed:1.2,ramp:1.25,heal:.5,inv:.3}
 ])
 for(const table of [difficultySettings,tensionGains,finalPushResistance,alphaRules,spitDifficulty,nestRules]){
  assert.equal(table.length,modes.length)
@@ -415,8 +415,9 @@ for(const id of Object.keys(wildProfiles)){
  for(difficulty=0;difficulty<modes.length;difficulty++)for(let t of [0,60,480,540,900,1800,1860]){
   let e=statsAt(id,t,false,rules(),.5)
   let m=t/60, extra=Math.max(0,m-8), scale=1.08**Math.max(m-30,0)
-  assert.equal(e.max,Math.round(r[1]*rules().life*scale*(1+(m*.24+extra*.60)*rules().ramp)))
-  assert(Math.abs(e.contact-r[2]*scale*(1+(m*.07+extra*.12)*rules().ramp))<1e-6)
+  const boost=difficulty===0 ? 1 : 1.16
+  assert.equal(e.max,Math.round(r[1]*rules().life*scale*(1+(m*.24+extra*.60)*rules().ramp)*boost))
+  assert(Math.abs(e.contact-r[2]*scale*(1+(m*.07+extra*.12)*rules().ramp)*boost)<1e-6)
  }
 }
 difficulty=0
@@ -523,7 +524,7 @@ run(`
 const events=[];let at=0;mapSeed=127;clock=0;W=800;H=506;p={x:0,y:0,hp:100,max:100}
 for(let i=0;i<8;i++){
  clock=at;assert.equal(activeGrades(),stageGrades[i]);for(let j=0;j<100;j++)assert(activeGrades().includes(wildProfiles[habitat(0,0)][0]))
- for(difficulty=0;difficulty<modes.length;difficulty++)assert.equal(hordeBudget().cap,stages[i][2]*[1,1.25,1.5,1.75][difficulty])
+ for(difficulty=0;difficulty<modes.length;difficulty++)assert(Math.abs(hordeBudget().cap-stages[i][2]*[1,1.45,1.74,2.03][difficulty])<1e-7)
  at=stages[i][0];
 }
 for(difficulty=0;difficulty<modes.length;difficulty++){
@@ -539,6 +540,30 @@ clock=900;scheduledWaves();scheduledWaves();assert.equal(events.join(','),'16,24
 assert.equal(bossTimes.join(','),'150,300,420,570,720,900')
 `);
 console.log('OK · faixas, limites, pressão adaptativa, queda de pressão, eventos e chefes');
+
+run(`
+W=844;H=390;clock=0;mapSeed=456;p={x:0,y:0};resetStreams(mapSeed)
+function spawnWild(big,a,range,id){const e={id};en.push(e);return e}
+for(difficulty=0;difficulty<modes.length;difficulty++){
+  const factor=difficulty===0 ? 1 : 1.16
+  const prev={...rules(), wild:1}
+  for(const id of Object.keys(bossProfiles)){
+    assert.deepEqual(statsAt(id,900,true,rules(),.5),statsAt(id,900,true,prev,.5))
+  }
+  for(const kind of ['ring','swarm']){
+    en=[];tensionWave(kind,25,10)
+    assert.equal(en.length,Math.round(25*factor))
+  }
+  const first=hordeBudget(0)
+  assert(Math.abs(first.rate-1.4*prev.rate*factor)<1e-8)
+  assert(Math.abs(first.cap-40*prev.rate*factor)<1e-8)
+  playback={classicRules:prev}
+  assert.equal(hordeBudget(0).rate,1.4*prev.rate)
+  en=[];tensionWave('ring',25,10);assert.equal(en.length,25)
+  playback=null
+}
+`);
+console.log('OK · +16% nas hordas e nos grupos, preservando Fácil, chefes e replays anteriores');
 
 run(`
 function motion(){return null}
@@ -873,7 +898,7 @@ const approx=(x,y)=>assert(Math.abs(x-y)<1e-7,x+' != '+y)
 W=900;H=500;en=[];p={x:0,y:0,hp:100,max:100};boss=null
 const perSecond=[1.4,2.2,3,3.6,4.2,5,7,9],limit=[40,70,100,130,160,200,250,300]
 for(difficulty=0;difficulty<modes.length;difficulty++){
- const more=[1,1.25,1.5,1.75][difficulty]
+ const more=[1,1.45,1.74,2.03][difficulty]
  for(const [i,t] of [0,60,120,180,300,420,600,780].entries()){
   clock=t
   for(p.lv of [1,12,28,70]){
@@ -1510,7 +1535,7 @@ assert(crowd.every(row=>ordinary(row.id)))
 for(difficulty=0;difficulty<modes.length;difficulty++){
   const flow=hordeBudget(9000)
   assert.equal(flow.cap,1200);assert(flow.weight>1)
-  assert(Math.abs(flow.rate*flow.weight-9*(1+.25*difficulty)*(1+.12*135))<1e-7)
+  assert(Math.abs(flow.rate*flow.weight-9*[1,1.45,1.74,2.03][difficulty]*(1+.12*135))<1e-7)
 }
 `);
 console.log('OK · horda na entrada de Mewtwo e Arceus, shinies, ondas e teto do modo sem fim');

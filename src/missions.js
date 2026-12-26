@@ -126,7 +126,7 @@ const nestRules = [
   { reach: 38, hold: 30, bite: 10, interval: 2.1, count: 7, growth: 1, elites: 4, limit: 60 },
 ];
 function nestWave(m, cfg, alive) {
-  const count = Math.min(cfg.limit - alive, cfg.count + Math.floor((clock / 60) * cfg.growth));
+  const count = Math.min(wildCount(cfg.limit) - alive, wildCount(cfg.count + Math.floor((clock / 60) * cfg.growth)));
   const nest = m.points[0],
     start = wildRandom() * TAU;
   for (let i = 0; i < count; i++) {
@@ -163,7 +163,7 @@ function tickNest(m, dt) {
     if (e.nest === nest) alive++;
     if (!heldStill(e) && dist(e, nest) <= e.r + 9 * unitScale) biting++;
   }
-  if (clock >= m.nextRaid && alive < cfg.limit) nestWave(m, cfg, alive);
+  if (clock >= m.nextRaid && alive < wildCount(cfg.limit)) nestWave(m, cfg, alive);
   m.hp = Math.max(0, m.hp - biting * cfg.bite * dt);
   if (!m.hp) return closeMission(m, false);
   if (inside) m.value += dt / cfg.hold;

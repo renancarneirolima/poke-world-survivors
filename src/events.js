@@ -101,6 +101,7 @@ function newEncounter(kind) {
   return true;
 }
 function eventAmbush(origin, count, distance) {
+  count = wildCount(count);
   const start = runRandom() * TAU;
   for (let i = 0; i < count; i++) {
     const where = pointAlong(origin, start + (TAU * i) / count, distance);

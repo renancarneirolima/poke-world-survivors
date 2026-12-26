@@ -1195,18 +1195,25 @@ function bodyRadius(id, player = false) {
   return unitScale * Math.max(player ? 6 : 5, Math.round(size * (player ? 0.3 : 0.32))) * (id === 493 ? 2 : 1);
 }
 function rules() {
+  if (typeof playback !== 'undefined' && playback?.classicRules) return playback.classicRules;
   return difficultySettings[difficulty];
+}
+// Ondas e reforços precisam de quantidades inteiras. A geração contínua
+// mantém a fração no acumulador de spawn.
+function wildCount(amount) {
+  return Math.round(amount * rules().wild);
 }
 function statsAt(id, time, big = false, mode = rules(), roll = wildRandom()) {
   const [grade, hp, hit, speed, xp, , types, mass] = big ? bossProfiles[id] : wildProfiles[id] || summonProfiles[id];
   const t = big ? 0 : time / 60;
+  const wild = big ? 1 : (mode.wild ?? 1);
   const early = Math.min(t, wildGrowth.afterMinute),
     late = t - early;
   const growth = Math.min(10000, 1.08 ** Math.max(t - 30, 0));
   const max = Math.round(
-    hp * mode.life * growth * (1 + mode.ramp * (wildGrowth.life * t + wildGrowth.extraLife * late)),
+    hp * mode.life * growth * (1 + mode.ramp * (wildGrowth.life * t + wildGrowth.extraLife * late)) * wild,
   );
-  const contact = hit * growth * (1 + mode.ramp * (wildGrowth.hit * t + wildGrowth.extraHit * late));
+  const contact = hit * growth * (1 + mode.ramp * (wildGrowth.hit * t + wildGrowth.extraHit * late)) * wild;
   const s = speed * unitScale * (0.92 + 0.16 * roll) * (big ? 1 : mode.speed);
   const stats = { hp: max, max, contact, xp, s, types, grade };
   if (!big) stats.mass = mass;

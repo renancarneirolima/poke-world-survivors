@@ -518,6 +518,8 @@ const pw = require('playwright-core'),
       for (const m of biomes) {
         const scene = village(640, 360, m);
         if (!scene.walkers.every(id => motion(id)?.walk)) throw Error(m.name);
+        const lane = scene.front.getContext('2d').getImageData(0, scene.road - 22, 640, 27);
+        if (lane.data.some((v, i) => i % 4 === 3 && v)) throw Error('Caminho coberto em ' + m.name);
         paintVillage(ctx, scene, 0.5);
       }
     }, previous);

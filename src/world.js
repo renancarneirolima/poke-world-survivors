@@ -1010,7 +1010,7 @@ function village(w, h, m) {
   } else {
     pixoval(g, mx, my, 15, 15, m.id === 5 ? '#e2f7ff' : '#fff3ad');
     if (m.id === 5) {
-      for (const [x,y] of [[-8,-3],[4,5],[-2,8]]) pixoval(g, mx + x, my + y, 3, 3, '#badcff');
+      for (const [x, y] of [[-8, -3], [4, 5], [-2, 8]]) pixoval(g, mx + x, my + y, 3, 3, '#badcff');
     } else {
       for (let j = 0; j < 3; j++) rect(g, mx - 18 + 4 * j, my + 4 * j + 3, 36 - 8 * j, 2, sky[2]);
     }
@@ -1019,13 +1019,14 @@ function village(w, h, m) {
     let far = layer === 0;
     for (let x = -50; x < w + 95; x += 36 + r() * 35) {
       let top = h * (far ? 0.23 : 0.3) + r() * 31,
-        base = h * 0.51;
+        base = h * 0.51,
+        cap = 16 + r() * 11;
       for (let y = 0; y < base - top; y += 2) {
         let l = 1 + Math.floor((y * 0.81 + r() * 4) / 2) * 2,
           x0 = x - l;
         rect(g, x0, top + y, 2 * l, 2, far ? sky[1] : m.b[0]);
         rect(g, x0, top + y, l + Math.sin(y * 0.18) * y * 0.24, 2, far ? sky[2] : m.b[1]);
-        if (y < 16 + r() * 11) {
+        if (y < cap) {
           rect(g, x0, top + y, 2 * l, 2, snow ? sky[3] : m.b[2]);
           rect(g, x0, top + y, l * 0.94, 2, snow ? '#dbdfff' : m.b[3]);
         }
@@ -1124,13 +1125,15 @@ function village(w, h, m) {
     }
   }
   for (let [x, y, k] of [
-    [0.06, 0.805, 1.1],
-    [1.02, 0.84, 1.34],
+    [0.06, 0.848, 1.1],
+    [1.02, 0.87, 1.34],
     [0.27, 0.94, 1.45],
     [1.2, 0.988, 1.4],
   ]) {
-    tree(f, x * edge, h * y, m, z * k, 1);
-    tree(f, w - x * edge, h * (y + 0.01), m, z * k, 2);
+    // Em telas baixas, limite as copas de até 80 px à faixa abaixo da estrada.
+    const scale = Math.min(z * k, Math.max(0, h * y - road - 12) / 80);
+    tree(f, x * edge, h * y, m, scale, 1);
+    tree(f, w - x * edge, h * (y + 0.01), m, scale, 2);
   }
   return { back, front, road, lights, chimneys, edge, rw, river, riverX, z, walkers, ripple: water[3] + 'af' };
 }
@@ -1153,7 +1156,7 @@ function paintVillage(g, v, time) {
     }
   g.globalAlpha = 1;
   for (let j = 0; j < 18; j++) {
-    let y = H * (0.49 + ((seed(j, 84) * 0.5 + time * 0.036) % 0.5));
+    let y = back.height * (0.49 + ((seed(j, 84) * 0.5 + time * 0.036) % 0.5));
     if (Math.abs(y - road) < 31) continue;
     rect(g, river(y) + (seed(j, 4) - 0.5) * rw * 1.3, y, 2 + seed(j, 2) * 7, 1, v.ripple);
   }

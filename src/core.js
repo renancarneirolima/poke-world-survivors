@@ -93,6 +93,7 @@ function resize() {
   if (world.width !== W) world.width = W;
   if (world.height !== H) world.height = H;
   fitTouchControl(fit.css);
+  fitRadar(fit.css);
   world.style.width = W * fit.css + 'px';
   world.style.height = H * fit.css + 'px';
   ctx.imageSmoothingEnabled = false;

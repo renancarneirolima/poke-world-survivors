@@ -94,9 +94,14 @@ const url = process.env.PWS_URL || pathToFileURL(path.resolve(__dirname, '../Pok
           begin(42); take(0);
           p.coins = 125; p.revive = 1; p.fusionAvailable = true;
           p.buffs = { 1: 60, 2: 70, 4: 80, 9: 90 };
-          waypoint = { x: 600, y: 180 };
           const { anchor, x, y, r } = touchSkill;
           const radar = radarBounds();
+          const canvas = world.getBoundingClientRect();
+          const pauseButton = pause.getBoundingClientRect();
+          const top = canvas.top + radar.y * canvas.height / H;
+          if (Math.abs(top - pauseButton.top) > 2 || top > innerHeight * 0.1 ||
+              canvas.left + (radar.x + radar.w) * canvas.width / W >= pauseButton.left)
+            throw Error('posição do minimapa e da pausa');
           const boxes = [];
           const add = (name, x, y, w, h) => {
             const hit = boxes.find(b => x < b.right && x + w > b.x && y < b.bottom && y + h > b.y);
@@ -108,7 +113,19 @@ const url = process.env.PWS_URL || pathToFileURL(path.resolve(__dirname, '../Pok
           add('especial', x - r, y - r, 2 * r, 2 * r);
           add('mapa', radar.x, radar.y, radar.w, radar.h + 15 * touchSkill.hudScale);
           let point;
-          const original = hudBox;
+          const original = hudBox, originalLabel = label;
+          kills = 12345;
+          const stats = new Set();
+          label = (g, text, x, y, ...args) => {
+            if (String(text).includes('MAPA')) throw Error('legenda do minimapa');
+            if (g === ctx && (text === kills || text === modes[difficulty])) {
+              const at = new DOMPoint(x, y).matrixTransform(g.getTransform());
+              if (at.x >= radar.x || at.y < radar.y || at.y > radar.y + radar.h)
+                throw Error('abates ou dificuldade fora da lateral do minimapa');
+              stats.add(text);
+            }
+            originalLabel(g, text, x, y, ...args);
+          };
           hudBox = (g, x, y, w, h, ...rest) => {
             if (g === ctx && [54, 60, 83, 166].includes(w)) {
               const m = g.getTransform();
@@ -122,7 +139,16 @@ const url = process.env.PWS_URL || pathToFileURL(path.resolve(__dirname, '../Pok
             }
             return original(g, x, y, w, h, ...rest);
           };
-          try { playfield(ctx); } finally { hudBox = original; }
+          try {
+            waypoint = null;
+            playfield(ctx);
+            waypoint = { x: 600, y: 180 };
+            drawRadar(ctx);
+          } finally {
+            hudBox = original;
+            label = originalLabel;
+          }
+          if (stats.size !== 2) throw Error('abates ou dificuldade ausentes');
           Object.assign(mobilePrefs, prefs);
           for (const side of ['left', 'right', 'bottom']) style.removeProperty('--safe-' + side);
           if (!point || boxes.length < 10) throw Error('painéis de combate ausentes');

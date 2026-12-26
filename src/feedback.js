@@ -29,13 +29,13 @@ function say(text, seconds = 2) {
   }
   tickMessages();
 }
-function paintMessages(g, sm, span = W) {
+function paintMessages(g, sm, span = W, radarSpace = 0) {
   const y = boss ? (sm ? 104 : 91) : sm ? 81 : 70;
   const line = (text, py, ink) => {
     const letter = sm ? 16 : 18;
     g.font = letter + 'px pixel,monospace';
     const width = g.measureText(text).width,
-      margin = touchSkill ? 131 + Math.max(touchSkill.left, touchSkill.right) / touchSkill.hudScale : sm ? 95 : 120,
+      margin = Math.max(radarSpace + 16, touchSkill ? 131 + touchSkill.left / touchSkill.hudScale : sm ? 95 : 120),
       max = Math.max(170, span - 2 * margin);
     const size = Math.max(11, Math.min(letter, Math.floor((letter * max) / Math.max(1, width))));
     const w = Math.round((width * size) / letter) + 19;

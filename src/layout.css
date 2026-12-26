@@ -164,7 +164,7 @@ aside button:first-child {
 }
 #pause {
   position: fixed;
-  top: max(10px, 2.9vh);
+  top: max(var(--radar-top, 2.9vh), env(safe-area-inset-top));
   right: clamp(5px, 1vw, 14px);
   z-index: 5;
   font: bold 18px sans-serif;
@@ -1502,8 +1502,7 @@ aside button.reel {
     font-size: 20px;
   }
   #pause {
-    top: max(11px, env(safe-area-inset-top));
-    right: max(9px, env(safe-area-inset-right));
+    right: max(9px, var(--safe-right));
     width: 39px;
     height: 36px;
   }

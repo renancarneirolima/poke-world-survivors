@@ -21,12 +21,12 @@ function fitTouchControl(cssScale) {
   const hudScale = size / cssScale;
   const panelX = stickRight ? W - right / cssScale - 184 * hudScale : left / cssScale;
   const stickY = H - (bottom + 44) / cssScale - 100 * hudScale;
-  const radarY = Math.max(61 * hudScale, 56 / cssScale);
+  const radarY = radarTop * hudScale;
   // Se o direcional chegar à altura do minimapa, deixe espaço ao lado dele.
   const cramped = stickRight && stickY - 46 / cssScale < radarY + 94 * hudScale;
   const reach = handInset + 48 + (cramped ? 94 : 62) * size;
   const skillY = H - (bottom + (high ? 3.4 : 1.85) * r) / cssScale;
-  // Reserve a legenda e o espaço dos bônus ou do botão especial, mesmo
+  // Reserve a distância ao destino e o espaço dos bônus ou do especial, mesmo
   // quando o usuário escolhe manter esse botão mais alto.
   const radarBottom = stickRight
     ? H - bottom / cssScale - 190 * hudScale
@@ -49,7 +49,6 @@ function fitTouchControl(cssScale) {
     left: left / cssScale,
     right: right / cssScale,
     bottom: bottom / cssScale,
-    radarY,
     radarLimit,
     x: stickRight ? edge / cssScale : W - edge / cssScale,
     y: skillY,
@@ -169,19 +168,17 @@ function drawPanels(g, span, tall, scale) {
     } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
     if (!sm) label(g, ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()], sx, dy + 26, '#ffdf84', 13, 2);
   }
-  label(
-    g,
-    fmt(clock),
-    span < 450 ? Math.max(span / 2, sx + 51) : span / 2,
-    30,
-    '#fff',
-    span < 375 ? 20 : sm ? 26 : 31,
-    4,
-  );
-  let cx = span - (touchSkill ? touchSkill.right / scale + Math.max(85, (2 * touchSkill.r) / scale + 23) : span < 375 ? 53 : 75);
-  stamp(g, 'star', 6, cx - 31, 26, 16);
-  label(g, kills, cx, 26, 'white', 18);
-  label(g, endless ? 'Sem fim' : modes[difficulty], cx - 10, 45, '#ffe289', 16);
+  const radar = radarBounds();
+  const statsRight = radar.x / scale - 10;
+  const statsTop = radar.y / scale + 5;
+  label(g, kills, statsRight, statsTop, 'white', 18, 3, 'right');
+  stamp(g, 'star', 6, statsRight - g.measureText(kills).width - 12, statsTop, 17);
+  label(g, modes[difficulty], statsRight, statsTop + 18, '#ffe289', 16, 3, 'right');
+  // Só em janelas muito estreitas o relógio precisa ficar na segunda linha.
+  g.save();
+  const secondRow = statsRight - span / 2 < 120;
+  if (secondRow) g.translate(0, 64);
+  label(g, fmt(clock), span / 2, 30, '#fff', span < 375 ? 20 : sm ? 26 : 31, 4);
   if (boss) {
     let w = Math.min(290, span * 0.35);
     const duel = boss.duel;
@@ -198,13 +195,15 @@ function drawPanels(g, span, tall, scale) {
     rect(g, span / 2 - w / 2, sm ? 77 : 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
     if (boss.legend) legendBar(g, boss, w, sm ? 77 : 67, span);
   }
-  paintMessages(g, sm, span);
+  paintMessages(g, sm, span, secondRow ? 0 : span - radar.x / scale);
   if (!urgent && clock >= msgUntil && !boss) {
     let countdown = nextBoss - clock;
     if (countdown >= 0 && countdown <= 10)
       label(g, 'Chefe em ' + Math.ceil(countdown) + ' s', span / 2, sm ? 73 : 56, '#ffdc83', 18);
     else label(g, endless ? 'Sem fim' : 'Meta 15:00', span / 2, sm ? 73 : 50, '#f1f3ff', 14, 2);
   }
+  climateHud(g, span);
+  g.restore();
   g.save();
   g.translate((touchSkill?.panelX || 0) / scale, -(touchSkill?.bottom || 0) / scale);
   let y = tall - 61,
@@ -222,7 +221,6 @@ function drawPanels(g, span, tall, scale) {
   buffHud(g, tall);
   paintPassive(g, 9, tall - 61);
   g.restore();
-  climateHud(g, span);
   g.save();
   g.translate(0, -(touchSkill?.bottom || 0) / scale);
   defenseHud(g);

@@ -39,7 +39,7 @@ function mythicalGuest() {
 // A posição também identifica as preferências, os recordes e os replays das versões anteriores.
 const modes = ['Fácil', 'Normal', 'Difícil', 'Pesadelo'];
 const bossTimes = [150, 300, 420, 570, 720, 900];
-let difficulty = 0,
+let difficulty = modes.indexOf('Normal'),
   nextBoss,
   defeated,
   endless,
@@ -48,7 +48,8 @@ let difficulty = 0,
   mapSeed,
   record = 0;
 try {
-  difficulty = clamp(parseInt(localStorage.worldDifficulty ?? '0') || 0, 0, modes.length - 1);
+  const saved = Number(localStorage.getItem('worldDifficulty')?.trim() || NaN);
+  if (Number.isInteger(saved) && saved >= 0 && saved < modes.length) difficulty = saved;
 } catch {}
 function bestTime() {
   try {

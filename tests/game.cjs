@@ -369,7 +369,7 @@ updateAilment(victim);assert.equal(victim.hp,58)
 console.log('OK · regeneração, defesa, velocidade, dano contínuo e troca de equipamento');
 
 run(`
-mapSeed=28;clock=1;p={x:0,y:0,angle:0,prizes:0,rerolls:2,inv:0}
+difficulty=0;mapSeed=28;clock=1;p={x:0,y:0,angle:0,prizes:0,rerolls:2,inv:0}
 W=900;H=500;function burst(){};function spawnWild(){let e={s:1};en.push(e);return e}
 resetField()
 const tower=district(0,0).find(o=>o.kind===-2)
@@ -389,7 +389,7 @@ run(`
 assert.deepEqual([...wildStage(59.99)],[60,1.4,40])
 assert.equal(wildStage(60)[1],2.2)
 assert.equal(wildStage(780)[1],9)
-clock=781;boss=null;assert.equal(hordeBudget().cap,300)
+difficulty=0;clock=781;boss=null;assert.equal(hordeBudget().cap,300)
 let wild={hp:10,max:10};rarityOfWild(wild,1/450);assert(!wild.shiny)
 rarityOfWild(wild,0);assert(wild.shiny&&wild.hp===80)
 dropCrystal(wild);assert.equal(loot[0].value,10)
@@ -399,6 +399,7 @@ console.log('OK · patamares da horda e probabilidades de shiny');
 
 run(`
 assert.deepEqual(modes,['Fácil','Normal','Difícil','Pesadelo'])
+assert.equal(modes[difficulty],'Normal')
 assert.deepEqual(difficultySettings.slice(0,3),[
  {wild:1,life:1,hit:1,rate:1,speed:1,ramp:1,heal:1,inv:.5},
  {wild:1.16,life:1.4,hit:1.45,rate:1.25,speed:1.1,ramp:1.12,heal:1,inv:.4},
@@ -1834,7 +1835,7 @@ function burst(){}
 function journalMission(){}
 function settleTerrain(){}
 function spawnWild(big,a,r){let e={x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,hp:20,max:20,r:8,contact:2};en.push(e);return e}
-clock=22;resetStreams(177);mapSeed=177;resetEvents()
+difficulty=0;clock=22;resetStreams(177);mapSeed=177;resetEvents()
 p={x:0,y:0,hp:100,max:100,coins:0,inv:0,r:12,buffs:{},prizes:0}
 let altar=0
 for(let n=0;n<10000;n++)if(nextSiteKind(()=>(n+.5)/10000)==='altar')altar++

@@ -16,6 +16,15 @@ process.chdir(path.join(__dirname, '..'));
       window.requestAnimationFrame = () => 1;
     });
     await page.goto(pathToFileURL(path.resolve(process.env.GAME || 'Poke World Survivors.html')).href);
+    const selected = page.locator('.difficulty button[aria-pressed="true"]');
+    assert.equal(await selected.textContent(), 'Normal');
+    await page.getByRole('button', { name: 'Fácil', exact: true }).click();
+    await page.reload();
+    assert.equal(await selected.textContent(), 'Fácil');
+    await page.evaluate(() => { localStorage.worldDifficulty = 'inválido'; });
+    await page.reload();
+    assert.equal(await selected.textContent(), 'Normal');
+    console.log('OK · Normal por padrão, Fácil salvo e recuperação de preferência inválida');
     await page.evaluate(() => {
       localStorage.setItem('pws.camp.v1', JSON.stringify({ money: 5000 }));
       camp.buy('rank', 0);

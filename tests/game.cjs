@@ -1995,3 +1995,4 @@ require('./pulses.cjs')(run);
 require('./lessons.cjs')(run);
 require('./catalog-events.cjs')(run);
 require('./catalog-family.cjs')(run);
+require('./catalog-balance.cjs')(run);

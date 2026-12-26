@@ -149,7 +149,7 @@ function statPreview(key, s, up) {
     row['Estado (s)'] = s.time;
     if (s.status === 'burn' || s.status === 'poison')
       row[s.status === 'burn' ? 'Queimadura/s' : 'Veneno/s'] =
-        2 * Math.max(1, Math.round(s.damage * s.power * 0.5 * (1 + 0.2 * (p.toxin || 0))));
+        s.power > 0 ? 2 * Math.max(1, Math.round(s.damage * s.power * 0.5 * (1 + 0.2 * (p.toxin || 0)))) : 0;
   }
   return row;
 }

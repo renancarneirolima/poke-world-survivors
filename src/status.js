@@ -107,7 +107,9 @@ function tickDot(e, key, kind) {
     e[key] = null;
   } else if (clock >= effect.pulse) {
     effect.pulse += 0.5;
-    damage(e, effect.power * effect.stacks * (1 + 0.2 * (p.toxin || 0)), kind, false, false, null);
+    // Um estado sem dano ainda pode enfraquecer, contar para combos ou receber outra aplicação.
+    if (effect.power > 0)
+      damage(e, effect.power * effect.stacks * (1 + 0.2 * (p.toxin || 0)), kind, false, false, null);
   }
 }
 function updateAilment(e, dt = 1 / 90) {

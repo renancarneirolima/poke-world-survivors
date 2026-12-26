@@ -285,11 +285,62 @@ function biomeAt(x, y, previous, blend = false) {
   if (blend && next - best < 36 * 2200 && seed(x, y) * 2 < 1 - (next - best) / (36 * 2200)) return biomes[other];
   return biomes[id];
 }
-function pathAt(x, y) {
-  return Math.min(
-    Math.abs(x - 200 - Math.sin(y * 0.006) * 128 - Math.sin(y * 0.012) * 34),
-    Math.abs(y - 110 - Math.cos(x * 0.008) * 46 - Math.sin(x * 0.003) * 132),
-  );
+// O entroncamento fica diante da casa inicial. O primeiro braço também
+// passa pela entrada da enfermaria. Os demais seguem em direções sorteadas.
+let roadPlan;
+function roadsForSeed() {
+  if (roadPlan && roadPlan.seed === mapSeed) return roadPlan;
+  const house = district(0, 0).find(o => o.tutorial);
+  const clinic = [[1, 0], [0, 1], [-1, 0], [0, -1]]
+    .flatMap(([i, j]) => district(i, j)).find(o => o.clinic);
+  const random = rng(Math.floor(seed(mapSeed, 27563) * 4294967296));
+  const x = house.x, y = house.y + 38;
+  const dx = clinic.x - house.x, dy = clinic.y - house.y;
+  const distance = Math.hypot(dx, dy), start = Math.atan2(dy, dx);
+  const count = random() < 0.4 ? 3 : 4;
+  const arms = [];
+  for (let i = 0; i < count; i++) {
+    const angle = start + (i * TAU) / count + (i ? (random() - 0.5) * 0.52 : 0);
+    const stop = i ? -1 : Math.max(2, Math.round(distance / 340));
+    const span = i ? 280 + random() * 170 : distance / stop;
+    arms.push({
+      cos: Math.cos(angle), sin: Math.sin(angle), span, stop,
+      sway: span * (0.22 + random() * 0.1), salt: Math.floor(random() * 4294967296),
+    });
+  }
+  roadPlan = { seed: mapSeed, x, y, arms };
+  return roadPlan;
+}
+// Os nós dependem do índice no mundo, sem consumir os sorteios do combate.
+// A interpolação tem inclinação zero nas emendas, inclusive entre blocos.
+function roadOffset(arm, index) {
+  if (index === 0 || index === arm.stop) return 0;
+  const v = seed(arm.salt, index) * 2 - 1;
+  return arm.sway * (0.68 * v + (v < 0 ? -0.32 : 0.32));
+}
+function roadBend(arm, along) {
+  const u = along / arm.span, index = Math.floor(u), t = u - index;
+  const a = roadOffset(arm, index), b = roadOffset(arm, index + 1);
+  return a + (b - a) * t * t * (3 - 2 * t);
+}
+function pathAt(x, y, limit = Infinity) {
+  const plan = roadsForSeed();
+  const dx = x - plan.x, dy = y - plan.y;
+  let best = Math.min(limit, Math.sqrt(dx * dx + dy * dy));
+  for (const arm of plan.arms) {
+    const along = dx * arm.cos + dy * arm.sin;
+    if (along <= 0) continue;
+    const side = dy * arm.cos - dx * arm.sin;
+    if (Math.abs(side) - arm.sway >= best) continue;
+    best = Math.min(best, Math.abs(side - roadBend(arm, along)));
+  }
+  return best;
+}
+// Com deslocamento de até 0,32 do intervalo, a inclinação máxima é 0,96.
+// A folga cobre a projeção do raio mesmo nas curvas mais acentuadas.
+function nearRoad(x, y, radius) {
+  const clearance = 34 + 1.4 * radius;
+  return pathAt(x, y, clearance) < clearance;
 }
 // A primeira tabela determina o grupo principal. A segunda controla as peças
 // isoladas, na ordem arbusto, pedra e árvore. Os pesos não são percentuais.
@@ -344,9 +395,7 @@ function chooseLake(i, j) {
   const size = Math.floor(big ? 109 + random() * 10 : 55 + random() * 14);
   const x = (i + 0.5) * TILE, cy = (j + 0.5) * TILE;
   const margin = size + 10;
-  // Os limites incluem os dois caminhos sinuosos de pathAt e a faixa de areia.
-  if (Math.hypot(x, cy) < 490 || (x + margin > 0 && x - margin < 398) ||
-      (cy + margin > -104 && cy - margin < 325)) return null;
+  if (Math.hypot(x, cy) < 490 || nearRoad(x, cy, size + 15)) return null;
   for (let v = Math.round((cy - margin) / districtSize); v <= Math.round((cy + margin) / districtSize); v++)
     for (let u = Math.round((x - margin) / districtSize); u <= Math.round((x + margin) / districtSize); u++)
       if (district(u,v).some(o => Math.abs(x - o.x) < margin + 116 && Math.abs(cy - o.y) < margin + 160))
@@ -428,7 +477,8 @@ function landCell(i, j) {
       x + rx > X + TILE - 22 ||
       cy - ry < Y + 22 ||
       cy + ry > Y + TILE - 22 ||
-      landmarkSpace(x, y)
+      landmarkSpace(x, y) ||
+      nearRoad(x, cy, Math.max(rx, ry))
     )
       return;
     if (isScatter && stuff.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < 1600 || containsFoot(o, x, y, 22)))
@@ -499,7 +549,7 @@ function terrainRadar(x, y) {
   if (surface === 'water') return '#3897cf';
   if (surface === 'ice') return '#acf1ff';
   if (terrainBlocked(x, y, 15)) return m.b[1];
-  return pathAt(x, y) < 33 ? m.p[1] : m.g[seed(Math.floor(x / 113), Math.floor(y / 117)) < 0.54 ? 1 : 0];
+  return pathAt(x, y, 33) < 33 ? m.p[1] : m.g[seed(Math.floor(x / 113), Math.floor(y / 117)) < 0.54 ? 1 : 0];
 }
 
 // A colisão usa a base, não a copa. Um tipo Fantasma atravessa peças pequenas.
@@ -707,7 +757,7 @@ function chunk(i, j) {
           Math.sin(b * 0.052 + a * 0.017) +
           Math.cos(b * 0.06 - a * 0.013) * 0.4 +
           r() * 0.42,
-        h = pathAt(a, b) + r() * 5;
+        h = pathAt(a, b, 25) + r() * 5;
       if (h < 25) rect(g, x, y, 4, 4, m.p[h < 20 ? 1 : 0]);
       else if (t < -0.7 || t > 1.5) rect(g, x, y, 4, 4, G[t < -0.7 ? 1 : 3]);
       else rect(g, x, y, 4, 4, G[2]);
@@ -724,7 +774,7 @@ function chunk(i, j) {
     for (let k = 0; k < 10; k++) {
       let x = u + r() * 38,
         y = v + r() * 28;
-      if (pathAt(X + x, Y + y) < 26) continue;
+      if (pathAt(X + x, Y + y, 26) < 26) continue;
       let m = biomeAt(X + x, Y + y),
         G = m.g;
       if (m.id === 0 || m.id === 5) {
@@ -757,7 +807,7 @@ function chunk(i, j) {
         y = Math.floor(r() * TILE),
         u = X + x,
         v = Y + y;
-      if (pathAt(u, v) < 33 || landmarkSpace(u, v) || Math.hypot(u, v) < 78 || terrainSurface(u, v) !== 'land')
+      if (pathAt(u, v, 33) < 33 || landmarkSpace(u, v) || Math.hypot(u, v) < 78 || terrainSurface(u, v) !== 'land')
         continue;
       const m = biomeAt(u, v);
       if (r() < 0.4) {

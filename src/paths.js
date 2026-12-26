@@ -24,7 +24,7 @@ const pathEffects = {
 const specializations = {
   ember: 'guide trail split rear',
   leaf: 'rear echo trail burst',
-  gun: 'guide rear bounce boomerang',
+  gun: 'rear guide bounce boomerang',
   orbit: 'twin trail burst echo',
   whirl: 'cruel drain arc execute',
   trail: 'drain arc burst cruel',

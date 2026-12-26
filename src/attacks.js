@@ -179,11 +179,11 @@ const moveTuning = {
     area: [1, [3, 0.2], [8, 0.2]],
   },
   gun: {
-    damage: [8, [3, 3], [4, 0, -1], [7, 4, 0]],
+    damage: [8, [3, 3], [4, -1, 0], [7, 4, 0]],
     cooldown: [0.75, [5, -0.1], [7, 0, 0.1]],
     amount: [1, [2, 1], [6, 1], [8, 1]],
-    speed: [290, [4, -60, 0]],
-    pierce: [2, [4, 1, 0], [8, 2]],
+    speed: [290, [4, 0, -60]],
+    pierce: [2, [4, 0, 1], [8, 2]],
     knockback: 60,
   },
   gust: {
@@ -877,6 +877,10 @@ const moveTuning = {
     amount: [3, [4, 3]],
     area: [1.2, [3, 0.15]],
     knockback: 30,
+    status: 'burn',
+    chance: 0.3,
+    time: 2.5,
+    power: 0.35,
     statusChance: [0, [3, 0.2]],
   },
   supertail: {
@@ -1230,8 +1234,10 @@ function basicVolley(k, target, s, up, echo = false) {
       const off = i - (n - 1) * 0.5,
         dir = a + off * 0.16,
         delay = i * 0.04;
-      const start = offsetAt(p, a + Math.PI / 2, off * 10),
+      const start = offsetAt(p, dir + Math.PI / 2, off * 10),
         end = offsetAt(start, dir, reach);
+      start.y -= 8 * unitScale;
+      end.y -= 8 * unitScale;
       const hit = (e, z, mul) => {
         pathHit('basic', e, s.damage * mul, 2, 2, false, z, s);
         waterImpact(e, { wave, angle: dir }, s);
@@ -1246,11 +1252,13 @@ function basicVolley(k, target, s, up, echo = false) {
         12 * s.area,
         reach / 2200 + 0.3,
         (e, z) => hit(e, z, 1),
-        { grow: 2200, delay },
+        { grow: 2200, delay, paint: paintBeamFront },
       );
-      earlyField('basic', 2, 'drop', end, 32 * s.area, 0.06, (e, z) => hit(e, z, 0.6), {
-        pool: true,
-        delay: delay + reach / 2200,
+      const landing = delay + reach / 2200;
+      earlyField('basic', 2, 'drop', end, 32 * s.area, 0.4, (e, z) => hit(e, z, 0.6), {
+        delay: landing,
+        endHit: clock + landing + 0.06,
+        paint: paintPumpSplash,
       });
     }
     return;

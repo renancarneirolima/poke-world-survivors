@@ -641,7 +641,7 @@ function tickEarlyMoves() {
       for (const e of en)
         if (e.hp > 0 && !e.big && dist(e, z) < z.pull && dist(e, z) > z.r) knockBack(e, angle(e, z), 35);
     }
-    if (!z.checked || z.motion) {
+    if (!z.sweep && (!z.checked || z.motion)) {
       hitProps(z.x, z.y, z.r);
       z.checked = true;
     }
@@ -702,6 +702,7 @@ function earlyBeam(key, k, icon, base, heading, length, thickness, life, hit, op
   const start = { x: base.x, y: base.y };
   earlyField(key, k, icon, start, thickness, life, hit, {
     span: length,
+    sweep: opt.grow || 0,
     angle: heading,
     motion: (z, t) => {
       if (opt.follow) {
@@ -710,21 +711,52 @@ function earlyBeam(key, k, icon, base, heading, length, thickness, life, hit, op
       }
       z.angle = heading + (opt.spin || 0) * t;
       z.span = opt.grow ? Math.min(length, t * opt.grow) : length;
+      // O brilho permanece após o impacto. Cada ponto só causa dano por 50 ms.
+      z.tail = z.sweep ? Math.max(0, (t - 0.05) * z.sweep) : 0;
+      if (z.tail > z.span) {
+        z.next = Infinity;
+        return;
+      }
+      const first = z.tail ? offsetAt(z, z.angle, z.tail) : z;
       const end = offsetAt(z, z.angle, z.span);
-      sliceProps(z.x, z.y, end.x, end.y, z.r);
+      sliceProps(first.x, first.y, end.x, end.y, z.r);
     },
     touch: (e, z) => {
       const dx = e.x - z.x,
         dy = e.y - z.y,
         co = Math.cos(z.angle),
         si = Math.sin(z.angle);
-      const along = clamp(dx * co + dy * si, 0, z.span);
+      const along = clamp(dx * co + dy * si, z.tail, z.span);
       return Math.hypot(dx - along * co, dy - along * si) <= z.r + e.r;
     },
     delay: opt.delay || 0,
     interval: opt.interval,
     paint: opt.paint,
   });
+}
+function paintBeamFront(g, z) {
+  const age = clock - z.born, colors = tones[z.k], thick = z.r;
+  const start = Math.max(0, z.span - (z.until - clock) * z.sweep);
+  g.translate(z.x, z.y);
+  g.rotate(z.angle);
+  const length = z.span - start;
+  rect(g, start, -thick, length, thick * 2, colors[1] + '98');
+  rect(g, start, -thick * 0.66, length, thick * 1.32, colors[2]);
+  rect(g, start, -thick * 0.24, length, thick * 0.48, colors[4]);
+  for (let d = start + (age * 480) % 36; d < z.span; d += 36) {
+    const side = Math.sin(d * 0.11) > 0 ? 1 : -1;
+    rect(g, d, side * thick * 0.8, Math.min(14, z.span - d), 2, colors[3]);
+  }
+  stamp(g, z.icon, z.k, z.span, 0, thick * 3, age * 12);
+}
+function paintPumpSplash(g, z) {
+  const elapsed = (clock - z.born) / 0.4;
+  g.globalAlpha *= 1 - elapsed;
+  stamp(g, 'ring', z.k, z.x, z.y, z.r * (0.4 + 2 * elapsed), elapsed);
+  for (let i = 0; i < 9; i++) {
+    const at = offsetAt(z, i * TAU / 9, z.r * (0.2 + 1.3 * elapsed));
+    stamp(g, 'drop', z.k, at.x, at.y - 27 * Math.sin(elapsed * Math.PI), 12 + (i % 3) * 3, i);
+  }
 }
 function earlyDrop(key, k, icon, where, r, delay, hit, opts = {}) {
   const pos = { x: where.x, y: where.y };

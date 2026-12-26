@@ -44,6 +44,24 @@ module.exports = (run) => {
     advance(2);assert.equal(counts(),'000');
     advance(42);assert(en[0].hits.length>0&&en[1].hits.length>0);
     assert.equal(en[2].hits.length,0);assert.equal(p.angle,Math.PI);
+    // O brilho do jato fica após a passagem da água. Entrar no rastro já frio não causa dano.
+    const wave=field(2,'basic',true,[[88,-16],[88,82]]);
+    basicVolley(2,{x:500,y:0,hp:1},{...wave,amount:1},true);advance(11);
+    assert.equal(counts(),'10');en[1].y=-16;advance(18);assert.equal(counts(),'10');
+    assert(p.moveFields.some(z=>z.sweep&&z.next===Infinity&&z.until>clock));
+    const tri=field(4,'swift',true,[[120,-52],[-160,-52],[0,148]]);
+    assert.equal(tri.status,'burn');assert.equal(tri.chance,.3);
+    p.moves.swift=10;p.passive='synchronize';
+    const scaled=attackStats('swift');assert.equal(scaled.chance,.56);
+    assert(Math.abs(scaled.power-.42)<1e-8);
+    resetStreams(4); // O primeiro sorteio (0,506) só acerta com o aumento do Nv. 3 e a passiva.
+    act('swift',en[0]);
+    assert.equal(p.moveFields[0].startHit,Infinity);
+    assert.equal(p.moveFields[0].y,-60);
+    advance(14);assert.equal(counts(),'000');
+    advance(30);assert.equal(counts(),'111');
+    assert(en[0].burning&&en[1].slowUntil>clock&&en[2].paralyzedUntil>clock);
+
     field(2,'orbit',true,[[115,10],[-115,-10],[0,150]]);
     orbitHits(2);advance(65);assert.equal(counts(),'110');
     assert.equal(orbCount(),0);

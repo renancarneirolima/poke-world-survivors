@@ -135,6 +135,28 @@ defineMove(
     }
   },
 );
+// O prisma é o ponto de partida dos três elementos, inclusive quando o parceiro se move.
+function drawTriPrism(g, z) {
+  const t = clock - z.born;
+  const span = 17 * Math.min(1, t / 0.12, (z.until - clock) / 0.12);
+  const vertices = [0, 1, 2].map((i) => offsetAt(z, t * 7 + i * TAU / 3, span));
+  glow(g, z.x, z.y, 42, 3);
+  for (let i = 0; i < 3; i++) {
+    const a = vertices[i], b = vertices[(i + 1) % 3], color = [1, 2, 6][i];
+    g.beginPath();
+    g.moveTo(a.x, a.y);
+    g.lineTo(z.x, z.y);
+    g.lineTo(b.x, b.y);
+    g.closePath();
+    g.fillStyle = tones[color][2];
+    g.fill();
+    g.strokeStyle = tones[color][4];
+    g.lineWidth = 1.6;
+    g.stroke();
+    stamp(g, 'star', color, a.x, a.y, 12, t * 6);
+  }
+}
+
 defineMove(
   'swift',
   'Swift',
@@ -144,7 +166,11 @@ defineMove(
   'Estrelas perseguem alvos diferentes.',
   'silk|Tri Attack|Feixes atingem vários alvos e podem queimar, desacelerar ou paralisar.',
   ({ key, k, fire, hit, stats, a, size, amount, up }) => {
-    const targets = earlyTargets(amount, up ? 420 : 640);
+    const origin = up ? { x: p.x, y: p.y - 30 * unitScale } : p;
+    const targets = earlyTargets(amount, up ? 420 : 640, origin);
+    if (up) earlyField(key, k, 'star', origin, 0, 0.55, null, {
+      startHit: Infinity, paint: drawTriPrism,
+    });
     for (let i = 0; i < amount; i++) {
       const t = targets[i];
       if (!up) {
@@ -155,9 +181,9 @@ defineMove(
         continue;
       }
       const color = [1, 2, 6][i % 3];
-      const dir = t ? angle(p, t) : a + (i - (amount - 1) / 2) * 0.42;
+      const dir = t ? angle(origin, { x: t.x, y: t.y - t.r }) : a + (i - (amount - 1) / 2) * 0.42;
       const status = [
-        ['burn', 0.3, 2.5, 0.35],
+        ['burn', 0.3, 2.5, stats.power],
         ['slow', 0.6, 1.6, 0.6],
         ['paralysis', 0.25, 1.6, 0],
       ][i % 3];
@@ -165,26 +191,26 @@ defineMove(
         key,
         color,
         'star',
-        p,
+        origin,
         dir,
         320 * size,
         8 * size,
-        0.43,
+        (320 * size) / 2200 + 0.28,
         (e, z) => {
-          hit(e, 1, false, z, false, { status: false });
+          hit(e, 1, false, z, false, { status: false, k: color });
           const [type, chance, time, power] = status;
           attackStatus(
             e,
             {
               status: type,
-              chance: chance + (stats.chance || 0.3) - 0.3,
-              time: time * durationScale(),
+              chance: Math.min(1, chance + stats.chance - 0.3),
+              time: time * (stats.time / 2.5),
               power,
             },
             stats.damage,
           );
         },
-        { delay: 0.12 + i * 0.06, grow: 2200 },
+        { delay: 0.12 + i * 0.06, grow: 2200, paint: paintBeamFront },
       );
     }
   },

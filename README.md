@@ -49,7 +49,7 @@ Beartic aparece aos **02:30**. Guarde o especial para escapar do salto ou sair d
 
 Use **T** para testar um golpe por 10 segundos e **J** para consultar a Pokédex de 159 formas, medalhas e títulos. O diário pode ser exportado e importado em JSON. O treino deixa os recordes intactos.
 
-No nível 12, escolha uma das três habilidades disponíveis. Use **U** durante a partida para conferir as fusões. Uma fusão consome dois golpes compatíveis e libera uma vaga. Procure fontes, arcas e missões no mapa. Na tela de resultado é possível repetir a semente ou assistir ao replay da partida nesta aba.
+No nível 12, escolha uma das três habilidades disponíveis. Use **U** durante a partida para conferir as fusões. Uma fusão consome dois golpes compatíveis e libera uma vaga. Procure fontes, arcas e missões no mapa. A tela de derrota mostra a origem do último acerto e permite tentar de novo ou assistir ao replay.
 
 ## Testes
 

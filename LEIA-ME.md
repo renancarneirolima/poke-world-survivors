@@ -56,7 +56,7 @@ Cada golpe pode ganhar especializações nos níveis 4 e 7. Quando houver uma re
 
 Com dois golpes de tipos compatíveis no nível 8 ou já evoluídos, é possível fundi-los uma vez por partida. A tela mostra os dois golpes e os caminhos que serão perdidos. Cancelar mantém os dois. Confirmar libera um espaço, conserva os equipamentos e retira os golpes usados dos sorteios. Água e Gelo, por exemplo, liberam Freeze-Dry.
 
-Ao terminar, consulte os últimos acertos, repita a semente ou assista ao replay. Espaço pausa a reprodução, V troca entre 1×, 2× e 4×, e Esc sai. O replay fica na memória da aba. A mesma semente permite outra tentativa. Seu percurso e suas escolhas mudam o resultado.
+A tela de derrota mostra a origem do último acerto. Escolha **Tentar de novo** para começar outra partida ou **Assistir replay** para rever a anterior. Espaço pausa a reprodução, V troca entre 1×, 2× e 4×, e Esc sai.
 
 Veja as [receitas e os tempos de progressão](PROGRESSAO.md).
 

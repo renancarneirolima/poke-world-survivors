@@ -509,24 +509,12 @@ function saveBest() {
     } catch {}
   }
 }
-function lastHits() {
-  if (!p.recentHits?.length) return '';
-  return (
-    '<div class="next">Últimos acertos<br>' +
-    p.recentHits
-      .map((h, i) => {
-        const text = fmt(h.at) + ' · ' + h.source + ' −' + h.d + ' PV · ' + h.left + ' restantes';
-        return i === p.recentHits.length - 1 ? '<strong style="color:#ffad87">' + text + '</strong>' : text;
-      })
-      .join('<br>') +
-    '</div>'
-  );
-}
 function end(won) {
   mode = won ? 'win' : 'lose';
   finishTape(won);
   journalEnd(won);
   const deposit = camp.finish(won);
+  const cause = !won && p.recentHits?.at(-1)?.source;
   saveBest();
   panel(
     won ? 'Mewtwo foi derrotado!' : monName() + ' desmaiou',
@@ -536,7 +524,9 @@ function end(won) {
       modes[difficulty] +
       ' · ' +
       biome.name +
-      '</h3></div><div class="stats"><span>Tempo<b>' +
+      '</h3></div>' +
+      (cause ? '<div class="next">Último acerto · <strong class="last-hit" style="color:#ffad87"></strong></div>' : '') +
+      '<div class="stats"><span>Tempo<b>' +
       fmt(clock) +
       '</b></span><span>Nível<b>' +
       p.lv +
@@ -559,16 +549,15 @@ function end(won) {
         : '') +
       (won
         ? '<p>Continue com seus golpes e itens. Arceus chega a partir de 20:00.</p>'
-        : lastHits() + '<p>Melhor tempo · ' + fmt(record) + '</p>') +
+        : '<p>Melhor tempo · ' + fmt(record) + '</p>') +
       '</div><div class="result-actions">' +
       (won
         ? '<button class="go" onclick="continueEndless()">Modo sem fim ▶</button>'
         : '<button class="go" onclick="begin()">Tentar de novo ▶</button>') +
-      '<p><button onclick="openCamp()">Base</button> <button onclick="startPlayback()">Assistir replay</button> <button onclick="begin(mapSeed)">Repetir semente ' +
-      mapSeed +
-      '</button> <button onclick="menu()">Escolher parceiro</button></p></div>',
+      '<p><button onclick="openCamp()">Base</button> <button onclick="startPlayback()">Assistir replay</button> <button onclick="menu()">Escolher parceiro</button></p></div>',
     'result-panel',
   );
+  if (cause) ui.querySelector('.last-hit').textContent = cause;
 }
 function menu() {
   lab = null;

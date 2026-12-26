@@ -268,12 +268,6 @@ function closeFilm() {
   resize();
   acc = 0;
 }
-function retryFilm() {
-  starter = savedRun.starter;
-  difficulty = savedRun.difficulty;
-  record = bestTime();
-  begin(savedRun.key);
-}
 function exitFilm() {
   closeFilm();
   menu();
@@ -386,7 +380,7 @@ function replayFrame(dt) {
         p.lv +
         ' · ' +
         kills +
-        ' derrotados</div><p><button class="go" onclick="startPlayback()">Assistir de novo</button> <button onclick="retryFilm()">Jogar esta semente</button></p><button onclick="menu()">Voltar</button>',
+        ' derrotados</div><p><button class="go" onclick="startPlayback()">Assistir de novo</button></p><button onclick="menu()">Voltar</button>',
     );
   }
 }

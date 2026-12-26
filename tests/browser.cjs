@@ -299,6 +299,7 @@ const pw = require('playwright-core'),
         fieldDrops = [];
       }
       check(mode === 'win' && defeated === 6, 'vitória contra Mewtwo');
+      check(!ui.innerText.includes('semente') && !ui.querySelector('.last-hit'), 'resultado da vitória');
       continueEndless();
       clock = 1200;
       schedule(0.025);
@@ -306,12 +307,14 @@ const pw = require('playwright-core'),
       p.hp = 10;
       p.inv = 0;
       p.revive = true;
-      damage(p, 15, 4);
+      damage(p, 15, 4, false, false, 'Espinhos');
       check(p.hp === Math.round(p.max / 2) && !p.revive, 'Revive');
       p.inv = 0;
-      damage(p, 500, 4);
+      damage(p, 500, 4, false, false, hitSource(boss, 'Investida'));
       step(0.01);
-      check(mode === 'lose' && ui.innerText.includes('Últimos acertos'), 'causa da derrota');
+      check(mode === 'lose' && ui.querySelector('.last-hit')?.textContent === boss.name + ' · Investida', 'causa da derrota');
+      check(!/Espinhos|semente|Últimos acertos/.test(ui.innerText), 'apenas o último acerto');
+      check(ui.innerText.includes('Assistir replay') && ui.innerText.includes('Tentar de novo'), 'ações de partida');
     });
     console.log('OK · Esquecer, Poké Ball, evolução, sete chefes, vitória, Revive e derrota');
     console.log(

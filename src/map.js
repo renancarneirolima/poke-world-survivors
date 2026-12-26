@@ -401,7 +401,7 @@ function openMap() {
       '<div class="legend"><b>Casa</b><b>Enfermaria</b><b>Item</b><b>Selvagem</b><b>Farol</b><span>' +
       icon('xp', 2) +
       ' Grupo de XP</span></div><small>Altar · bônus　 Gota · cura<br>Baú · emboscada　 ! · missão<br><span style="color:#87d7ff">★ Exp. Share</span>　<span style="color:#ffe073">★ Shiny</span></small>' +
-      '<div id="mapTip" role="status"></div><button id="erasePin">Limpar marca</button> <button class="go" onclick="resume()">Voltar</button>',
+      '<div id="mapTip" role="status"></div><div class="map-actions"><button id="erasePin">Limpar marca</button> <button class="go" onclick="resume()">Voltar</button></div>',
     'map-panel',
   );
   let c = $('#atlasView'),

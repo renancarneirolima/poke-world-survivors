@@ -1219,13 +1219,17 @@ aside button.reel {
     font-size: clamp(18px, 3.2vw, 27px);
     margin: 0;
   }
+  .menu header h1::after {
+    content: ' ↕';
+    color: #ffda7a;
+  }
   .menu aside {
     gap: 5px;
   }
   .menu aside button,
   .menu aside button.reel {
-    height: 32px;
-    min-width: 32px;
+    height: 35px;
+    min-width: 35px;
     width: auto;
     padding: 2px 7px;
     font-size: 16px;
@@ -1238,37 +1242,54 @@ aside button.reel {
   .menu aside button.reel::before {
     display: none;
   }
+  /* As duas primeiras fileiras cabem entre os botões, inclusive com recorte na tela. */
+  .menu .scroll {
+    container-type: size;
+    scroll-snap-type: y proximity;
+    scroll-padding: 4px;
+  }
+  .menu .group {
+    scroll-snap-align: start;
+  }
   .menu .regions {
-    width: 98%;
-    grid-template-columns: repeat(auto-fit, minmax(231px, 1fr));
-    gap: 10px 15px;
-    padding: 2px 5px 10px;
+    width: 99%;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 222px), 1fr));
+    gap: 9px 12px;
+    padding: 3px 6px 9px;
   }
   .menu .region {
     font-size: 16px;
-    margin-bottom: 4px;
+    line-height: 16px;
+    margin-bottom: 3px;
   }
   .menu .row {
     gap: 6px;
   }
   .menu .card {
-    height: clamp(86px, 28dvh, 118px);
+    height: clamp(78px, 50cqh - 30px, 146px);
     padding: 2px 0 5px;
     font-size: clamp(15px, 2vw, 19px);
     gap: 2px;
     border-width: 2px;
   }
+  @container (height < 212px) {
+    .menu .card {
+      height: clamp(78px, 100cqh - 31px, 154px);
+    }
+  }
   .menu .card canvas {
-    width: min(92%, 16dvh);
+    width: min(95%, 20dvh);
+    transform: scale(1.15);
+    transform-origin: center 78%;
   }
   .menu .card strong {
-    font-size: min(1em, 1.95vw);
+    font-size: clamp(16px, 2vw, 19px);
   }
   .menu .card div {
     gap: 2px;
   }
   .menu .card .badge {
-    font-size: clamp(10px, 1.4vw, 13px);
+    font-size: clamp(11px, 1.4vw, 13px);
     padding: 1px 3px 2px;
   }
   .menu footer {
@@ -1287,6 +1308,7 @@ aside button.reel {
     position: static;
   }
   .menu footer .difficulty button {
+    min-height: 36px;
     font-size: 17px;
     padding: 6px 9px;
   }
@@ -1384,15 +1406,15 @@ aside button.reel {
     width: min(100%, 860px);
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(200px, 1fr);
-    grid-template-rows: repeat(6, auto);
-    gap: 6px 15px;
+    grid-template-rows: repeat(5, auto);
+    gap: 5px 13px;
     align-items: center;
     align-content: center;
     padding: 12px;
   }
   #atlasView {
     grid-column: 1;
-    grid-row: 1/7;
+    grid-row: 1/6;
     justify-self: center;
     width: min(100%, 120dvh);
     height: auto;
@@ -1400,7 +1422,7 @@ aside button.reel {
   .map-panel h2,
   .map-panel .legend,
   .map-panel small,
-  .map-panel button,
+  .map-actions,
   #mapTip {
     grid-column: 2;
     margin: 0;
@@ -1413,7 +1435,13 @@ aside button.reel {
   .map-panel small {
     font-size: 15px;
   }
+  .map-actions {
+    display: flex;
+    gap: 6px;
+  }
   .map-panel button {
+    flex: 1;
+    min-width: 0;
     font-size: 19px;
     min-height: 35px;
     padding: 4px 7px;
@@ -1422,12 +1450,52 @@ aside button.reel {
     font-size: 16px;
     min-height: 0;
   }
-  .build-panel > .row.mid:last-child {
-    position: sticky;
-    bottom: 0;
-    background: #2d334ff5;
-    padding: 5px 0 8px;
-    z-index: 1;
+  .build-panel, .learn-panel, .guide-panel {
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 3px 6px;
+    scrollbar-gutter: stable;
+  }
+  .panel-scroll p {
+    font-size: 18px;
+    margin: 9px 0;
+  }
+  .build-panel > .row.mid:last-child,
+  .guide-panel > .row.mid {
+    border-top: 2px solid #1a203b;
+    padding-top: 8px;
+  }
+  .learn-panel {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+  .learn-panel h2 {
+    align-self: center;
+    margin: 0;
+    text-align: left;
+  }
+  .learn-panel .panel-scroll {
+    grid-column: 1 / -1;
+  }
+  .learn-panel > button:not(.lab-launch) {
+    grid-area: 1 / 3;
+  }
+  .learn-panel > button, .guide-panel .row button {
+    margin: 0;
+    min-width: 0;
+    min-height: 35px;
+    padding: 5px 10px;
+    font-size: 18px;
+  }
+  .guide-tip {
+    font-size: 16px;
   }
   .build-panel > .row.mid:last-child button {
     padding: 6px 13px;
@@ -1463,6 +1531,39 @@ aside button.reel {
   }
   .map-panel button {
     font-size: 17px;
+    padding-inline: 4px;
+  }
+  .panel.map-panel {
+    gap: 4px 11px;
+    padding: 8px;
+  }
+  .map-panel h2 {
+    font-size: 19px;
+  }
+}
+@media (orientation: landscape) and (max-width: 539px) {
+  .menu .regions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .menu .card strong {
+    font-size: 14px;
+  }
+  .menu .card .badge {
+    padding-inline: 2px;
+    font-size: 10px;
+  }
+  .menu footer .go {
+    min-width: 0;
+    font-size: 18px;
+    padding-inline: 8px;
+  }
+  .menu footer .difficulty {
+    gap: 3px;
+  }
+  .menu footer .difficulty button {
+    padding: 4px 6px;
+    font-size: 16px;
   }
 }
 

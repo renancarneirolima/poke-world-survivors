@@ -431,7 +431,7 @@ function hold() {
       : 'Próxima forma · ' + (p.form === 1 ? third : second)[starter] + ' no nível ' + formLevels[p.form + 1];
   panel(
     'Pausa · ' + fmt(clock),
-    '<h3>' +
+    '<div class="panel-scroll"><h3>' +
       monName() +
       ' · Nv. ' +
       p.lv +
@@ -487,7 +487,7 @@ function hold() {
       '<p>' +
       specialHint() +
       (sky ? '<br>' + sky.tip : '') +
-      '</p><div class="row mid"><button onclick="confirmExit()">Sair</button><button class="expand-game">Tela cheia</button><button class="go" onclick="resume()">Continuar ▶</button></div>',
+      '</p></div><div class="row mid"><button onclick="confirmExit()">Sair</button><button class="expand-game">Tela cheia</button><button class="go" onclick="resume()">Continuar ▶</button></div>',
     'build-panel',
   );
 }
@@ -664,7 +664,7 @@ function learnGuide() {
     .join('');
   panel(
     'Golpes de ' + names[starter],
-    '<button onclick="openTraining()" class="lab-launch">T · Treinar golpes por 10 s</button><div class="guide-tip">PV ' +
+    '<button onclick="openTraining()" class="lab-launch">T · Treinar golpes por 10 s</button><div class="panel-scroll"><div class="guide-tip">PV ' +
       (100 + families[starter].health) +
       ' · Ataque ' +
       (100 + families[starter].power) +
@@ -680,7 +680,7 @@ function learnGuide() {
       '<br><small>' +
       specialHint().split(' · ')[1] +
       '</small>' +
-      '</p><button class="go" onclick="menu()">Voltar</button>',
+      '</p></div><button class="go" onclick="menu()">Voltar</button>',
     'learn-panel',
   );
   for (const c of ui.querySelectorAll('[data-dex]')) preload(+c.dataset.dex);
@@ -689,7 +689,7 @@ function guide() {
   mode = 'guide';
   panel(
     'Guia do treinador',
-    '<p>Ande com WASD, setas ou arrastando a tela. A mira é automática, mesmo quando você corre para longe. Use Espaço ou toque no ícone dourado para o especial. Esc ou P pausa.</p><p>Use M ou toque no minimapa para marcar um destino. Entre nas casas e fique meio segundo perto do baú ou do kit médico. Cada casa dá uma recompensa por partida. Defenda um farol por 7 s para ganhar uma carta e mais uma troca.</p><p>' +
+    '<div class="panel-scroll"><p>Ande com WASD, setas ou arrastando a tela. A mira é automática, mesmo quando você corre para longe. Use Espaço ou toque no ícone dourado para o especial. Esc ou P pausa.</p><p>Use M ou toque no minimapa para marcar um destino. Entre nas casas e fique meio segundo perto do baú ou do kit médico. Cada casa dá uma recompensa por partida. Defenda um farol por 7 s para ganhar uma carta e mais uma troca.</p><p>' +
       specialHint() +
       '</p><p>Chuva favorece Água e sol forte favorece Fogo. Neve e areia podem tirar PV até restarem 30%. O clima muda conforme o bioma. Altares dão bônus prolongados. Fontes curam. Defenda a arca por 3 s para ganhar uma Poké Ball. Entre chefes, procure as missões no mapa.</p><p>Recolha doces de XP, desvie das áreas vermelhas e explore oito biomas. O primeiro chefe aparece aos 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
       names[starter] +
@@ -703,7 +703,8 @@ function guide() {
       formLevels[2] +
       ')</p><p>Lendários e Ultra vão até o nível 5 e ganham uma especialização no 4. Os demais golpes básicos oferecem escolhas nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><p>No nível ' +
       firstEvolution() +
-      ', escolha uma habilidade. Com dois golpes compatíveis no nível 8 ou evoluídos, use U ou a pausa para conferir a fusão. Você só pode confirmar uma por partida.</p><p>Na seleção, T abre o treino de 10 s e J abre o diário. Depois da partida, assista ao replay ou repita a semente.</p><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button>',
+      ', escolha uma habilidade. Com dois golpes compatíveis no nível 8 ou evoluídos, use U ou a pausa para conferir a fusão. Você só pode confirmar uma por partida.</p><p>Na seleção, T abre o treino de 10 s e J abre o diário. Depois da partida, assista ao replay ou repita a semente.</p></div><div class="row mid"><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button></div>',
+    'guide-panel',
   );
 }
 function imports() {

@@ -20,13 +20,15 @@ function legendBonus(stat) {
   const range = {
     whirlwind: 440, sacredFire: 520, scorchingSands: 347, dragonAscent: 480,
     mistBall: 480, wish: 510, darkVoid: 460, teraStarstorm: 520, thunderclap: 360,
-    rockWrecker: 460, telekinesis: 420,
+    rockWrecker: 460, telekinesis: 420, coreEnforcer: 480, sunsteelStrike: 520,
+    wickedBlow: 340, crushGrip: 480, spacialRend: 520, hyperspaceFury: 480, plasmaFists: 340,
+    thunderCage: 440, bleakwindStorm: 440, nastyPlot: 480, sandsearStorm: 400,
   };
   const scaled = {
     originPulse: 300, roarOfTime: 460, lusterPurge: 360, snowscape: 184,
     electricTerrain: 192, burningBulwark: 178, aquaRing: 148, glaciate: 216,
-    metalBurst: 196, secretSword: 252, ivyCudgel: 148, springtideStorm: 68,
-    sandsearStorm: 315, iceBurn: 344,
+    metalBurst: 196, secretSword: 300, ivyCudgel: 136, springtideStorm: 104,
+    iceBurn: 330, moongeistBeam: 380, retaliate: 124, dragonEnergy: 420,
   };
   function legend(id, name, type, shape, text, cast) {
     const stats = catalogBalance[id].stats;
@@ -82,10 +84,9 @@ function legendBonus(stat) {
       stamp(g, icon, color, q.x, q.y, size, a);
     }
   }
-  function sweep({ key, k, a, size, hit }, span, range, width, duration, repeat) {
-    const dir = countCastDirection(key);
-    const arc = span * dir;
-    earlyField(key, k, 'star', p, width * size, duration, (e, z) => hit(e, 1, false, z), {
+  function sweep({ key, k, a, size, hit }, span, range, width, duration, repeat, direction, power = 1) {
+    const arc = span * (direction ?? countCastDirection(key));
+    earlyField(key, k, 'star', p, width * size, duration, (e, z) => hit(e, power, false, z), {
       span: range,
       interval: repeat,
       motion(z, t) {
@@ -102,6 +103,15 @@ function legendBonus(stat) {
       paint(g, z) {
         g.translate(z.x, z.y - 9);
         g.rotate(z.angle);
+        if (key === 'dex_secretSword' || key === 'dex_retaliate' || key === 'dex_ivyCudgel') {
+          const side = Math.sign(arc);
+          const tail = -side * Math.min(0.8, Math.abs(arc) * (clock - z.born) / duration);
+          pulseArc(g, 0, 0, range, Math.min(0, tail), Math.max(0, tail), tones[k][3] + '9f', z.r);
+          rect(g, 0, -z.r * 0.4, range, z.r * 0.8, tones[k][2]);
+          rect(g, 0, -2, range, 4, '#fffdeb');
+          stamp(g, key === 'dex_ivyCudgel' ? 'leaf' : 'gem', k, range, 0, 1.5 * z.r);
+          return;
+        }
         for (let layer = 0; layer < 3; layer++) {
           const r = z.r * (1 - 0.38 * layer);
           rect(g, 0, -r, range, r * 2, tones[k][layer + 2] + (layer ? 'c0' : '58'));
@@ -793,231 +803,295 @@ function legendBonus(stat) {
   legend('coreEnforcer', 'Core Enforcer', 'DRAGON', 'beam',
     'Desenha um Z de luz sobre o grupo em três traços. Cada traço causa dano e desacelera.',
     (c) => {
-      const center = groups(c.target, 1)[0];
-      const w = 96 * c.size, h = 47 * c.size;
-      const corners = [[-w,-h], [w,-h], [-w,h], [w,h]].map(([x,y]) => ({ x: center.x + x, y: center.y + y }));
-      for (let i = 0; i < 3; i++) later(i * 0.12, () => {
-        const from = corners[i], to = corners[i + 1];
-        const dir = angle(from, to);
-        const length = dist(from, to);
-        lineAttack(from, dir, length, 17 * c.size, 0, (e) => c.hit(e, 1, false, from));
-        effect('beam', from, 0, length, 0.74 - i * 0.12, dir, 5);
+      sites(c, 220, 480).forEach((center, index) => {
+        const w = 120 * c.size, h = 76 * Math.min(1.3, c.size);
+        const corners = [[-w,-h], [w,-h], [-w,h], [w,h]].map(([x,y]) => ({ x: center.x + x, y: center.y + y }));
+        for (let i = 0; i < 3; i++) {
+          const from = corners[i], to = corners[i + 1];
+          const dir = angle(from, to), length = dist(from, to);
+          earlyBeam(c.key, 0, 'gem', from, dir, length, 18 * c.size, 0.79 - i * 0.12,
+            (e) => c.hit(e, 1, false, from), {
+              delay: 0.2 * index + 0.12 * i, grow: length / 0.12,
+              paint(g, z) {
+                g.translate(z.x, z.y);
+                g.rotate(z.angle);
+                rect(g, 0, -z.r, z.span, 2 * z.r, '#9afa7344');
+                rect(g, 0, -3, z.span, 6, '#c6ff85');
+                stamp(g, 'gem', 0, 0, 0, 22, clock * 2);
+                stamp(g, 'gem', 0, z.span, 0, 22, clock * 2);
+              },
+            });
+        }
       });
     });
 
+  function nova(c, at, radius, time, power, k, delay, knockback = c.stats.knockback, status = true) {
+    earlyField(c.key, k, null, at, 16, time + 0.08, (e, z) =>
+      c.hit(e, power, false, z, false, { knockback, status }), {
+        delay, ring: true,
+        motion(z, t) { z.r = 16 + (radius * c.size - 16) * Math.min(1, t / time); },
+      });
+  }
   legend('sunsteelStrike', 'Sunsteel Strike', 'STEEL', 'dash',
     'Um cometa de aço atravessa a linha inimiga e explode como um pequeno sol logo depois do alvo.',
     (c) => {
-      const start = movePoint(p);
-      const aim = groups(c.target, 1)[0];
-      const dir = angle(start, aim);
-      const end = offsetAt(aim, dir, 26);
-      const time = dist(start, end) / 620;
-      earlyField(c.key, 6, 'star', start, 27 * c.size, time, (e, z) => c.hit(e, 1, false, z), {
-        motion(z, age) { Object.assign(z, offsetAt(start, dir, age * 620)); },
-        paint(g, z) {
-          for (let i = 4; i >= 0; i--) {
-            const q = offsetAt(z, dir, -i * 13);
-            stamp(g, i ? 'flame' : 'star', i > 1 ? 1 : 6, q.x, q.y, z.r * 2 - i * 5, dir + Math.PI / 2);
-          }
-        },
-      });
-      later(time, () => {
-        effect('ring', end, 6, 86 * c.size);
-        c.circle(end, 81, 1.3);
-        burst(end.x, end.y, 6, 75, 18);
-      });
+      const start = movePoint(p), aim = groups(c.target, 1, 0, 520)[0];
+      const reach = Math.min(460 * Math.max(1, c.size * 0.9), dist(start, aim) + 52);
+      const speed = c.stats.speed * unitScale, time = reach / speed;
+      for (let j = 0; j < c.amount; j++) {
+        const dir = angle(start, aim) + (j - (c.amount - 1) / 2) * 0.6;
+        const end = offsetAt(start, dir, reach);
+        earlyField(c.key, 6, 'star', start, 26 * c.size, time, (e, z) => c.hit(e, 1, false, z), {
+          motion(z, age) { Object.assign(z, offsetAt(start, dir, age * speed)); },
+          paint(g, z) {
+            for (let i = 4; i >= 0; i--) {
+              const q = offsetAt(z, dir, -i * 13);
+              stamp(g, i ? 'flame' : 'star', i > 1 ? 1 : 6, q.x, q.y, Math.max(3, z.r * 2 - i * 5), dir + Math.PI / 2);
+            }
+          },
+        });
+        nova(c, end, 104, 0.22, 0.8, 6, time);
+        later(time, () => burst(end.x, end.y, 6, 90, 18));
+      }
     });
 
   legend('moongeistBeam', 'Moongeist Beam', 'GHOST', 'beam',
-    'Um facho de luar varre o campo repetidas vezes. A lua no fim do arco continua causando dano.',
+    'Um facho de luar varre o campo. A lua no fim do arco continua causando dano.',
     (c) => {
-      countCast(c);
-      const endDir = sweep(c, 2.3, 432, 30, c.duration, 0.11);
-      later(c.duration, () => {
-        const moon = offsetAt(p, endDir, 245 * c.size);
-        earlyField(c.key, c.k, 'orb', moon, 76 * c.size, 1.5, (e, z) => c.hit(e, 1, false, z), {
-          pool: true, interval: 0.34,
-        });
-      });
+      const reach = 380 * c.size;
+      for (let i = 0; i < c.amount; i++) {
+        const dir = sweep({ ...c, a: c.a + TAU * i / c.amount }, 1.7, reach, 18, 0.75, 0.25, i % 2 ? -1 : 1);
+        const moon = offsetAt(p, dir, reach);
+        earlyField(c.key, c.k, 'orb', moon, 52 * c.size, 1.4,
+          (e, z) => c.hit(e, 0.5, false, z, false, { knockback: 0 }), {
+            delay: 0.75, pool: true, interval: 0.35,
+            paint(g, z) {
+              disk(g, z.x, z.y, z.r, '#702f9666');
+              disk(g, z.x, z.y, z.r * 0.68, '#fae6fa');
+              disk(g, z.x + 10, z.y - 9, z.r * 0.62, '#8e68c8');
+            },
+          });
+      }
     });
 
+  function fist(c, at, dir, delay, radius) {
+    const from = offsetAt(at, dir, -52);
+    effect('mark', at, c.k, radius * c.size, Math.max(0.04, delay));
+    earlyField(c.key, c.k, 'dex_strike', from, 20, 0.14, null, {
+      delay: Math.max(0, delay - 0.12), startHit: Infinity,
+      motion(z, t) { Object.assign(z, offsetAt(from, dir, 52 * Math.min(1, t / 0.12))); },
+      paint(g, z) { stamp(g, 'dex_strike', c.k, z.x, z.y, radius * c.size * 1.4, dir); },
+    });
+    later(delay, () => {
+      burst(at.x, at.y, c.k, radius, 10);
+      c.circle(at, radius);
+    });
+  }
   legend('wickedBlow', 'Wicked Blow', 'DARK', 'strike',
-    'Um soco certeiro no alvo mais próximo. O acerto é crítico e lança o alvo para trás.',
+    'Marca os inimigos mais próximos e soca a área ao redor de cada um com força suficiente para empurrá-los.',
     (c) => {
-      const aim = nearby(1, p, 440)[0] || c.target;
-      const start = offsetAt(aim, angle(aim, p), 52);
-      effect('beam', start, c.k, 57, 0.18, angle(start, aim), 14);
-      burst(aim.x, aim.y, c.k, 41, 12);
-      c.hit(aim, 1.5, true);
+      const list = nearby(c.amount, p, 340);
+      for (let i = 0; i < c.amount; i++) {
+        const at = movePoint(list[i] || offsetAt(p, c.a, 68));
+        fist(c, at, angle(p, at), 0.14 + i * 0.1, 40);
+      }
     });
 
   legend('doubleIronBash', 'Double Iron Bash', 'STEEL', 'orb',
-    'Duas porcas de aço giram e voltam até você. Cada retorno termina em uma pancada no chão.',
+    'Porcas de aço se abrem em leque e voltam até você. Uma pancada no chão atinge a área ao redor do parceiro.',
     (c) => {
-      multiple(c.amount, 0.18, (i) => {
-        const b = c.fire(c.a + (i - (c.amount - 1) / 2) * 0.24, 1, 445, Infinity, 16);
-        Object.assign(b, { pathKey: c.key, recall: true, returnAt: 0.46, icon: 'ring' });
+      for (let i = 0; i < c.amount; i++) {
+        const dir = c.a + (i % 2 ? -1 : 1) * 0.35 * (1 + Math.floor(i / 2)) + (i >= 2 ? Math.PI : 0);
+        const b = c.fire(dir, 1, 440, Infinity, 18);
+        b.returnAt = 240 * Math.max(1, c.size) / Math.hypot(b.vx, b.vy);
+        Object.assign(b, { pathKey: c.key, recall: true, len: 6, icon: 'ring' });
         b.drawMachine = (g, shot) => {
           stamp(g, 'ring', shot.k, shot.x, shot.y, shot.r * 2, shot.age * 6);
           crown(g, shot, 'gem', shot.k, shot.r * 0.85, 6, shot.age * 7, 10);
         };
-        ongoingMove(c.key, 1.7, () => {
-          if (b.age < b.len && b.age < 1.55) return;
-          c.circle(b, 74, 0.87);
-          return false;
-        });
+      }
+      later(0.55, () => {
+        earlyRing(c.key, c.k, 20, 92 * c.size, 0.2, (e, z) =>
+          c.hit(e, 1.2, false, z, false, { knockback: c.stats.knockback * 1.4 }));
+        burst(p.x, p.y, c.k, 84, 14);
       });
     });
 
   legend('crushGrip', 'Crush Grip', 'NORMAL', 'strike',
-    'Uma mão se fecha três vezes sobre o inimigo de mais PV máximos. Quanto maior o alvo, mais forte o aperto.',
+    'Aperta cinco vezes o inimigo com mais PV restantes. O aperto causa 60% a mais contra chefes e inimigos de elite.',
     (c) => {
-      const list = nearby(Infinity, p, 508).sort((a, b) => b.max - a.max).slice(0, c.amount);
+      const list = nearby(Infinity, p, 480).filter(inSight).sort((a, b) => b.hp - a.hp);
       if (!list.length) list.push(c.target);
-      for (const enemy of list) {
-        immobilize(enemy, 0.76);
-        const force = 1 + Math.min(1, Math.sqrt(enemy.max || 0) / 42);
-        multiple(3, 0.27, (i) => {
+      for (const enemy of list.slice(0, c.amount)) {
+        for (let i = 1; i <= 5; i++) later(i * 0.18, () => {
           if (enemy.hp <= 0 || !en.includes(enemy)) return;
           for (const side of [-1, 1])
-            effect('cut', offsetAt(enemy, side * Math.PI / 2, 22), c.k, 30 * c.size, 0.22, -side * Math.PI / 2, 15);
-          c.hit(enemy, force * (0.85 + 0.15 * i));
+            effect('cut', offsetAt(enemy, side * Math.PI / 2, 22), c.k, 30 * c.size, 0.18, -side * Math.PI / 2, 15);
+          c.hit(enemy, enemy.big || enemy.elite ? 1.6 : 1);
         });
       }
     });
 
-  function seam(c, center, dir, length, width, delay, multiplier) {
-    const from = offsetAt(center, dir, -length / 2);
-    effect('beam', from, c.k, length, delay, dir, 1.5);
-    later(delay, () => lineAttack(from, dir, length, width * c.size, c.k,
-      (e) => c.hit(e, multiplier, false, center)));
-  }
   legend('spacialRend', 'Spacial Rend', 'DRAGON', 'slash',
-    'Fendas finas se abrem em cortes paralelos. A orientação muda a cada uso.',
+    'Fendas finas se abrem em cortes paralelos. No nível 4, escolha cortes cruzados ou fendas duradouras que puxam os inimigos.',
     (c) => {
-      const aim = groups(c.target, 1)[0];
-      const dir = c.a + 1.57 + (countCast(c) % 7 - 3) * 0.23;
-      for (let i = 0; i < c.amount; i++) {
-        const center = offsetAt(aim, dir + Math.PI / 2, (i - (c.amount - 1) / 2) * 41 * c.size);
-        seam(c, center, dir, 390 * c.size, 24, 0.32 + i * 0.055, 1);
+      const aim = groups(c.target, 1, 0, 520)[0];
+      const dir = angle(p, aim) + Math.PI / 2 + (countCast(c) % 4 - 1.5) * 0.18;
+      const vacuum = fork(c, 1), length = 480 * c.size;
+      for (const direction of fork(c, 0) ? [dir, dir + Math.PI / 2] : [dir]) {
+        for (let i = 0; i < c.amount; i++) {
+          const center = offsetAt(aim, direction + Math.PI / 2, (i - (c.amount - 1) / 2) * 52 * c.size);
+          const from = offsetAt(center, direction, -length / 2);
+          effect('beam', from, c.k, length, 0.32, direction, 1.5);
+          earlyField(c.key, c.k, null, center, length / 2, vacuum ? 0.9 : 0.08,
+            (e) => c.hit(e, 1, false, center), {
+              delay: 0.32, interval: vacuum ? 0.3 : 0, checked: true,
+              touch(e) {
+                const diff = angle(center, e) - direction;
+                return Math.abs(Math.cos(diff) * dist(center, e)) <= length / 2 + e.r &&
+                  Math.abs(Math.sin(diff) * dist(center, e)) <= 16 * c.size + e.r;
+              },
+              paint(g, z) {
+                g.translate(from.x, from.y);
+                g.rotate(direction);
+                const width = c.size * (13 + Math.sin(clock * 26) * 3);
+                rect(g, 0, -width, length, 2 * width, '#963fbba5');
+                rect(g, 0, -2, length, 4, '#fff0fd');
+                for (let d = 12; d < length; d += 37)
+                  stamp(g, 'gem', z.k, d, width * Math.sin(clock * 7 + d), 16, clock);
+              },
+            });
+          later(0.32, () => {
+            const end = offsetAt(center, direction, length / 2);
+            sliceProps(from.x, from.y, end.x, end.y, 16 * c.size);
+            if (!vacuum) return effect('beam', from, c.k, length, 0.35, direction, 14 * c.size);
+            ongoingMove(c.key, 0.9, (dt) => {
+              const x = Math.cos(direction), y = Math.sin(direction);
+              for (const e of en) {
+                if (e.hp <= 0) continue;
+                const along = clamp((e.x - from.x) * x + (e.y - from.y) * y, 0, length);
+                const point = offsetAt(from, direction, along);
+                if (dist(e, point) <= 16 * c.size + e.r) pullToCenter(e, point, 220, dt);
+              }
+            });
+          });
+        }
       }
     });
 
-  function guided(c, icon, colors, onHit) {
-    const enemies = nearby(c.amount, p, 530);
-    if (!enemies.length) enemies.push(c.target);
-    for (let i = 0; i < c.amount; i++) {
-      const at = offsetAt(p, i * TAU / c.amount + c.a, 43 * c.size);
-      const foe = enemies[i % enemies.length];
-      const color = colors[i % colors.length];
-      effect('mark', at, color, 15, 0.2);
-      later(0.2, () => {
-        const b = c.fire(angle(at, foe), 1, 432, 1, 10, onHit, at);
-        Object.assign(b, { icon, k: color, target: foe, turnRate: 12, seeking: true, pathKey: c.key });
-      });
-    }
+  function guided(c, icon, colors, radius, turnRate, life, onHit) {
+    const start = movePoint(p), turn = clock * 1.5, r = radius * c.size;
+    earlyField(c.key, c.k, null, p, r, 0.35, null, {
+      startHit: Infinity, motion(z) { Object.assign(z, movePoint(p)); },
+      paint(g, z) {
+        pulseArc(g, z.x, z.y, z.r, 0, TAU, '#f3cdffbf', 3);
+        crown(g, z, icon, colors[0], z.r, 5, clock * 2, 14);
+      },
+    });
+    multiple(c.amount, 0.05, (i) => {
+      const at = offsetAt(start, turn + i * TAU / c.amount, r);
+      const foe = nearby(1, at, 520)[0] || c.target;
+      const b = c.fire(angle(at, foe), 1, 400, 1, 12, onHit, at);
+      Object.assign(b, { icon, k: colors[i % colors.length], target: foe, turnRate, len: life, seeking: true, pathKey: c.key });
+    });
   }
   legend('mysticalPower', 'Mystical Power', 'PSYCHIC', 'orb',
-    'Ouro, rosa e azul formam três orbes teleguiados. O trio aumenta a força de todos os golpes por um instante.',
+    'Orbes dourados, rosas e azuis perseguem os inimigos. O lançamento aumenta a força dos golpes em 8% por alguns segundos.',
     (c) => {
-      addBoost(1, 0.8);
-      guided(c, 'orb', [6, 4, 5]);
+      empower(c, { might: 0.08 });
+      guided(c, 'orb', [6, 4, 5], 60, 9, 2.6);
     });
 
   legend('retaliate', 'Retaliate', 'NORMAL', 'slash',
-    'Dois cortes em X atravessam os inimigos. A força aumenta até o dobro conforme você perde PV.',
+    'Desfere dois cortes em sentidos opostos. O dano aumenta conforme você perde PV, até 70% a mais.',
     (c) => {
-      const at = movePoint(c.target);
-      const mult = 2 - clamp(p.hp / p.max, 0, 1);
-      for (const side of [-1, 1])
-        seam(c, at, c.a + side * 0.785, 176 * c.size, 16, side < 0 ? 0.1 : 0.17, mult * 0.75);
+      const power = 1 + 0.7 * (1 - clamp(p.hp / p.max, 0, 1));
+      for (const side of [1, -1]) later(side < 0 ? 0.14 : 0, () =>
+        sweep(c, 1.6, 124 * c.size, 16, 0.2, 0, side, power));
     });
 
   legend('secretSword', 'Secret Sword', 'FIGHTING', 'slash',
-    'O chifre vira uma espada d’água e varre um arco amplo. Se ganhar uma segunda lâmina, ela corta na direção oposta.',
+    'O chifre vira uma espada d’água e varre um arco amplo. Uma segunda lâmina corta na direção oposta.',
     (c) => {
-      for (let j = 0; j < c.amount; j++) {
-        later(j * 0.14, () => {
-          countCast(c);
-          sweep({ ...c, k: 2 }, 2.75, 265 * c.size, 17, 0.38);
-        });
-      }
+      const first = countCast(c) % 2 ? -1 : 1;
+      for (let j = 0; j < c.amount; j++) later(j ? 0.336 : 0, () =>
+        sweep({ ...c, k: 2 }, 2.6, 300 * c.size, 18, 0.42, 0, j % 2 ? -first : first));
     });
 
   legend('hyperspaceFury', 'Hyperspace Fury', 'DARK', 'strike',
-    'Portais dourados se abrem sobre grupos. De cada portal saem cinco socos que podem acumular marcas.',
+    'Portais dourados se abrem sobre grupos. Cada um lança uma série de socos que podem acumular marcas. A duração aumenta o número de socos.',
     (c) => {
-      for (const center of groups(c.target, c.amount, 128)) {
-        effect('roar', center, 6, 58 * c.size, 1.06);
-        multiple(5, 0.18, (i) => {
-          const angle = c.a + i * 2.4;
-          const from = offsetAt(center, angle, -53 * c.size);
-          effect('beam', from, 3, 63 * c.size, 0.14, angle, 16);
-          c.circle(center, 59);
+      const count = Math.max(1, Math.round(c.duration));
+      sites(c, 140, 480).forEach((center, j) => {
+        const time = 0.6 + count * 0.07;
+        earlyField(c.key, 6, null, center, 48, time, null, {
+          startHit: Infinity,
+          paint(g, z) {
+            const radius = z.r * Math.min(1, (clock - z.born) / 0.3, (z.until - clock) / 0.3);
+            disk(g, z.x, z.y, radius, '#4134668f');
+            pulseArc(g, z.x, z.y, radius, 0, TAU, '#ffca5c', 6);
+            crown(g, z, 'star', 6, radius, 5, clock * 3, 14);
+          },
         });
-      }
+        for (let i = 0; i < count; i++) {
+          const dir = clock + j * 1.3 + TAU * i / count;
+          const at = offsetAt(center, dir, 18 + 5 * (i % 5));
+          at.y = center.y + (at.y - center.y) * 0.7;
+          fist(c, at, dir, 0.3 + i * 0.07, 26);
+        }
+      });
     });
 
   legend('heartSwap', 'Heart Swap', 'PSYCHIC', 'orb',
-    'Corações perseguem os inimigos e enfraquecem os atingidos. Cada acerto transfere força a você.',
-    (c) => guided(c, 'heart', [4, 3], () => addBoost(1, 0.42)),
-    { amount: 4, status: 'weaken', chance: 1, power: 0.3, time: 3 }, 'bounce drain cruel hunter');
+    'Corações enfraquecem os alvos e aumentam sua força em 12% por três segundos. No nível 4, escolha confusão ou cura de 1% dos PV por acerto.',
+    (c) => guided(c, 'heart', [4, 3], 44, 8, 2.4, (e) => {
+      empower(c, { might: 0.12 }, 3);
+      if (fork(c, 0) && e.hp > 0) confuseFoe(e, 1.6);
+      if (fork(c, 1)) heal(p.max * 0.01);
+    }));
 
   legend('diamondStorm', 'Diamond Storm', 'ROCK', 'storm',
-    'Diamantes giram para fora e reforçam sua defesa enquanto se espalham.',
+    'Um anel de diamantes reforça a defesa. As pedras se soltam em sequência e atravessam até dois alvos cada.',
     (c) => {
-      p.guardUntil = Math.max(p.guardUntil || 0, clock + Math.min(c.duration, c.stats.cooldown * 0.65));
+      empower(c, { armor: 1 });
+      const start = movePoint(p), turn = clock * 2.3;
       for (let i = 0; i < c.amount; i++) {
-        const start = movePoint(p);
-        const dir = c.a + i * TAU / c.amount;
-        earlyField(c.key, c.k, 'gem', start, 17 * c.size, 1.35, (e, z) => c.hit(e, 1, false, z), {
-          motion(z, t) {
-            z.angle = dir + Math.min(0.63, t) * 3.4;
-            Object.assign(z, offsetAt(start, z.angle, 6 + 315 * t));
-          },
+        const dir = turn + i * TAU / c.amount;
+        const at = offsetAt(start, dir, 36 * c.size);
+        const wait = 0.22 + i * 0.025;
+        earlyField(c.key, i % 2 ? 4 : 2, 'gem', at, 11 * c.size, wait, null, { startHit: Infinity });
+        later(wait, () => {
+          const b = c.fire(dir + 0.35, 1, 340, 2, 10, null, at);
+          b.icon = 'gem';
+          b.k = [4, 2, 3][i % 3];
+          b.len = 1.4;
         });
       }
     });
 
   legend('plasmaFists', 'Plasma Fists', 'ELECTRIC', 'strike',
-    'Golpeia os grupos em sequência e descarrega faíscas nos inimigos ao redor de cada soco.',
+    'Golpeia grupos próximos em sequência. Cada soco pode paralisar e solta uma segunda descarga em volta do impacto.',
     (c) => {
-      let previous = movePoint(p);
-      const sites = groups(c.target, c.amount, 96);
-      sites.forEach((at, i) => later(i * 0.15, () => {
-        links.push({ x: previous.x, y: previous.y, bx: at.x, by: at.y, t: clock });
-        previous = at;
-        burst(at.x, at.y, 6, 43, 14);
-        c.circle(at, 55);
-        const arcs = nearby(Infinity, at, 122 * c.size).filter((e) => dist(at, e) > 55 * c.size).slice(0, 3);
-        for (const enemy of arcs) {
-          links.push({ x: at.x, y: at.y, bx: enemy.x, by: enemy.y, t: clock });
-          c.hit(enemy, 0.55, false, at);
-        }
-      }));
+      const list = groups(c.target, c.amount, 52, 340);
+      for (let i = 0; i < c.amount; i++) {
+        const at = list[i] || offsetAt(p, c.a + (i - (c.amount - 1) / 2) * 0.5, 92);
+        const dir = angle(p, at);
+        fist(c, at, dir, i * 0.11, 30);
+        nova(c, at, 60, 0.12, 0.45, 6, 0.04 + i * 0.11, 20, false);
+      }
     });
 
   legend('ivyCudgel', 'Ivy Cudgel', 'GRASS', 'strike',
-    'Uma clava descreve um arco e bate no chão. A máscara alterna entre planta, água, fogo e pedra a cada golpe.',
+    'Varre a frente com uma clava de folhas e bate no chão. O segundo caminho inverte o sentido do arco.',
     (c) => {
-      const tag = [0, 2, 1, 17][(countCast(c) - 1) % 4];
-      const k = paintType[tag];
-      const center = offsetAt(p, c.a, Math.min(dist(p, c.target), 103 * c.size));
-      effect('cut', p, k, 85 * c.size, 0.29, c.a, 25);
-      for (const e of nearby(Infinity, p, 109 * c.size))
-        if (Math.cos(angle(p, e) - c.a) > 0.41) c.hit(e, 0.63, false, p, false, { tag, k });
-      later(0.22, () => {
-        effect(tag === 0 ? 'root' : 'ring', center, k, 66 * c.size);
-        hitProps(center.x, center.y, 66 * c.size);
-        for (const e of nearby(Infinity, center, 66 * c.size)) {
-          c.hit(e, 1, false, center, false, { tag, k, knockback: tag === 17 ? 193 : 70 });
-          if (tag === 1) inflict(e, 1, true);
-          if (tag === 2) slowFoe(e, 1.25, 0.4);
-          if (tag === 0) immobilize(e, 0.42);
-        }
+      const center = offsetAt(p, c.a, 92.8 * c.size);
+      sweep(c, 2.2, 116 * c.size, 20, 0.16, 0, fork(c, 1) ? -1 : 1);
+      nova(c, center, 56, 0.1, 1, c.k, 0.16);
+      later(0.16, () => {
+        effect('root', center, c.k, 56 * c.size);
+        burst(center.x, center.y, c.k, 47 * c.size, 9);
       });
-    }, {}, 'arc drain cruel hunter');
+    });
 
   legend('thunderCage', 'Thunder Cage', 'ELECTRIC', 'field',
     'Grades elétricas prendem o grupo e podem paralisar. Quanto maior sua velocidade de movimento, mais forte a descarga.',

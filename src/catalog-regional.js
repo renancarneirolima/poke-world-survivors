@@ -32,8 +32,6 @@ catalogMove(
   'Metal Claw',
   'STEEL',
   'slash',
-  9,
-  0.9,
   'Afia as garras a cada ataque bem-sucedido. Bônus de 8% por acerto, até seis vezes. Perde a sequência ao sofrer dano.',
   (c) => {
     const stacks = p.metalClawHits || 0;
@@ -52,7 +50,7 @@ catalogMove(
       },
     });
   },
-  { reach: (s) => 92 * s.area, stats: { knockback: 30 } },
+  (s) => 92 * s.area,
 );
 
 catalogMove(
@@ -61,8 +59,6 @@ catalogMove(
   'Shell Side Arm',
   'POISON',
   'orb',
-  13,
-  1.5,
   'De perto, bate com a concha e causa 35% mais dano. De longe, cospe veneno que para no primeiro alvo.',
   (c) => {
     const t = nearby(1,p,380)[0] || c.target;
@@ -80,11 +76,7 @@ catalogMove(
       shake = Math.max(shake,1.5);
     } else c.fire(angle(p,t), 1, 380, 1, 12).len = 1.2;
   },
-  {
-    reach: 380,
-    paths: 'cruel hunter arc burst',
-    stats: { knockback: 60, status: 'poison', chance: 0.4, time: 4, power: 0.3 },
-  },
+  380,
 );
 
 catalogMove(
@@ -93,8 +85,6 @@ catalogMove(
   'Obstruct',
   'DARK',
   'guard',
-  18,
-  4.6,
   'Bloqueia um ataque e revida em X. Cada marca aumenta o dano em 20%. Se a guarda expira, libera um contra-ataque menor.',
   (c) => {
     if (p.legendShield?.until > clock || p.flight || p.protectUntil > clock || p.thornsUntil > clock) {
@@ -135,11 +125,7 @@ catalogMove(
     p.legendShield = shield;
     later(duration,()=>counter(false));
   },
-  {
-    reach: (s) => 92 * s.area,
-    paths: 'arc hunter burst drain',
-    stats: { duration: 1.8, status: 'mark', time: 4, power: 0.2, chance: 1, knockback: 140 },
-  },
+  (s) => 92 * s.area,
 );
 
 catalogMove(
@@ -148,8 +134,6 @@ catalogMove(
   'Meteor Assault',
   'FIGHTING',
   'dash',
-  28,
-  2.7,
   'Busca a linha com mais adversários e investe com uma lança. Depois da arrancada você anda 45% mais devagar por meio segundo.',
   (c) => {
     const dir = regionalLane(c);
@@ -168,7 +152,7 @@ catalogMove(
       done(){p.lanceUntil=clock+0.5;}
     });
   },
-  { reach: 300, stats: { knockback: 120 } },
+  300,
 );
 
 catalogMove(
@@ -177,8 +161,6 @@ catalogMove(
   'Chloroblast',
   'GRASS',
   'star',
-  30,
-  3,
   'Uma explosão de clorofila acompanha você. O primeiro acerto custa 5% dos PV máximos, preservando o último ponto.',
   (c) => {
     let paid = false;
@@ -207,7 +189,7 @@ catalogMove(
       }
     });
   },
-  { reach: (s) => 69*s.area, paths: 'trail hunter drain burst', stats: { knockback: 110 } },
+  (s) => 69*s.area,
 );
 
 catalogMove(
@@ -216,8 +198,6 @@ catalogMove(
   'Bitter Malice',
   'GHOST',
   'storm',
-  12,
-  1.9,
   'Libera uma maldição que reduz o ataque e a velocidade. Alvos que já sofrem efeitos negativos recebem 40% a mais.',
   (c) => {
     const at = movePoint(denseTarget(nearby(48,p,300),60*c.size,true) || c.target);
@@ -234,7 +214,7 @@ catalogMove(
       }
     });
   },
-  { reach: 300, stats: { knockback: 20, status: 'weaken', chance: 1, time: 3, power: 0.4 } },
+  300,
 );
 
 catalogMove(
@@ -243,8 +223,6 @@ catalogMove(
   'Poison Sting',
   'POISON',
   'shot',
-  6,
-  1.6,
   'Lança espinhos em todas as direções. Ganha quatro espinhos após evoluir e causa 50% a mais contra alvos envenenados.',
   (c) => {
     const count = c.amount + (p.form > 0 ? 4 : 0);
@@ -256,11 +234,7 @@ catalogMove(
         b.impact = (e) => (e.poison?.until > clock ? c.hit(e, 1.5, false, b, true) : impact(e));
       });
   },
-  {
-    reach: 212,
-    paths: 'cruel guide split burst',
-    stats: { amount: [8, [6, 2]], knockback: 0, status: 'poison', chance: 0.45, time: 4, power: 0.3 },
-  },
+  212,
 );
 
 catalogMove(
@@ -269,8 +243,6 @@ catalogMove(
   'Toxic',
   'POISON',
   'field',
-  5,
-  2.6,
   'Arremessa veneno na multidão. Ao cair com três ou mais cargas, a vítima transmite veneno mais fraco a até dois vizinhos.',
   (c) => {
     const focus = denseTarget(nearby(48,p,340),52*c.size,true) || c.target;
@@ -300,11 +272,7 @@ catalogMove(
       );
     });
   },
-  {
-    reach: 340,
-    paths: 'vortex cruel burst drain',
-    stats: { duration: 3.4, knockback: 0, status: 'poison', chance: 1, time: 4, power: 0.3 },
-  },
+  340,
 );
 
 catalogMove(
@@ -313,8 +281,6 @@ catalogMove(
   'Raging Bull',
   'FIGHTING',
   'dash',
-  22,
-  2.2,
   'Atropela a horda e causa 30% a mais contra elites e chefes. Parceiros de fogo podem queimar e os de água podem retardar.',
   (c) => {
     const tag = [11, 1, 2][starter % 3],
@@ -345,7 +311,7 @@ catalogMove(
       },
     });
   },
-  { reach: 280, stats: { knockback: 150 } },
+  280,
 );
 
 extraMoves.dex_metalClaw.onForget = () => {

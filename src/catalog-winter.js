@@ -10,8 +10,7 @@
     ' addcccbba', 'aeeccbbbcba', 'acdddbcdbba', ' abccccbba', '  abbbbba', '   aaaaa',
   ];
   function winter(id, name, type, shape, reach, text, cast) {
-    const s = catalogBalance[id].stats;
-    catalogMove('winter', id, name, type, shape, s.damage[0], s.cooldown[0], text, cast, { reach });
+    catalogMove('winter', id, name, type, shape, text, cast, reach);
   }
 
   // A área marcada e a área de dano coincidem mesmo se o parceiro se deslocar durante o voo.

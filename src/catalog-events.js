@@ -22,14 +22,9 @@ const eventKit = (() => {
     powerGem: 'openGem',
     orderUp: 'commandWave',
   };
-  function move(id, name, type, shape, damage, cd, text, cast, config = {}) {
-    const { range, tag, push, paths, ...stats } = config;
-    const options = { stats };
-    if (range) options.reach = (s) => range * s.area;
-    if (tag != null) options.tags = tag ? [tag] : [];
-    if (push != null) stats.knockback = push;
-    if (paths) options.paths = paths;
-    catalogMove('event', id, name, type, shape, damage, cd, text, cast, options);
+  function move(id, name, type, shape, text, cast, range) {
+    const reach = range ? (s) => range * s.area : undefined;
+    catalogMove('event', id, name, type, shape, text, cast, reach);
     const key = 'dex_' + id;
     extraMoves[key].onForget = () => {
       if (state[id]) delete p[state[id]];
@@ -340,7 +335,6 @@ const eventKit = (() => {
 
 ;(() => {
   const { move, status, cross, rush, fan, aimSpots, lob, arc, tint, jab, sweep, impact } = eventKit;
-  const colored = 'guide bounce burst hunter';
 
   // O desenho escolhe a técnica, mas suas colisões e ações futuras pertencem a Sketch.
   const sketchByType = [
@@ -354,8 +348,6 @@ const eventKit = (() => {
     'Sketch',
     'NORMAL',
     'star',
-    8.5,
-    2.2,
     'Pinta uma técnica do tipo do inimigo e a usa três vezes. Dá prioridade a chefes, que podem revelar técnicas evoluídas.',
     (c) => {
       if (!p.sketchInk?.left && !c.echo) {
@@ -382,37 +374,30 @@ const eventKit = (() => {
         disk(g, 0, -18, 5, tones[z.k][2]);
       };
     },
-    { push: 26, paths: colored },
   );
   move(
     'crossChop',
     'Cross Chop',
     'FIGHTING',
     'slash',
-    8,
-    1.3,
     'Dois golpes de mão se cruzam bem na frente do parceiro.',
     (c) => cross(c, 68),
-    { range: 84, tag: 'punch', push: 40 },
+    84,
   );
   move(
     'nightSlash',
     'Night Slash',
     'DARK',
     'slash',
-    10,
-    1.5,
     'Um corte amplo de garras. Contra chefes, causa 30% mais dano.',
     (c) => sweep(c, -1.2, 1.2, 84, 16, 0.18, (e) => c.hit(e, e.big ? 1.3 : 1)),
-    { range: 100, tag: 'slice', push: 30 },
+    100,
   );
   move(
     'populationBomb',
     'Population Bomb',
     'NORMAL',
     'orb',
-    6,
-    2.6,
     'Invoca ratinhos que atraem selvagens e mordem a cada 0,55 s. Até cinco podem lutar ao mesmo tempo.',
     (c) => {
       const { key, k, duration } = c;
@@ -456,26 +441,21 @@ const eventKit = (() => {
         });
       }
     },
-    { duration: 4, amount: [2, [5, 1]], push: 8, paths: 'drain arc burst hunter' },
   );
   move(
     'jetPunch',
     'Jet Punch',
     'WATER',
     'dash',
-    11,
-    1.9,
     'Dispara o parceiro com um jato, acertando de punho todo o caminho.',
     (c) => rush(c, 24),
-    { range: 118, push: 60, tag: 'punch' },
+    118,
   );
   move(
     'auraWheel',
     'Aura Wheel',
     'ELECTRIC',
     'orb',
-    9,
-    1.4,
     'Troca de forma a cada seis segundos. A roda elétrica pode paralisar e a sombria viaja mais devagar, com 35% de dano extra.',
     (c) => {
       const dark = Math.floor(clock / 6) % 2;
@@ -490,15 +470,12 @@ const eventKit = (() => {
         };
       }, 0.05, dark ? 1.35 : 1);
     },
-    { paths: colored, push: 24 },
   );
   move(
     'rotomDischarge',
     'Discharge · Rotom',
     'ELECTRIC',
     'shot',
-    8,
-    1.7,
     'Alterna entre chamas curtas, um círculo de água, cristais de gelo, rajadas em órbita e folhas que voltam.',
     (c) => {
       if (!c.echo) p.appliance = ((p.appliance ?? -1) + 1) % 5;
@@ -534,15 +511,12 @@ const eventKit = (() => {
         else tint(c, b, 1, 'flame', status('burn', 0.35, 2.5, 0.3), 0.8);
       });
     },
-    { paths: colored, amount: [2, [5, 1]], push: 28 },
   );
   move(
     'forecast',
     'Forecast',
     'NORMAL',
     'orb',
-    10,
-    1.5,
     'A esfera muda de tipo com o clima. Pode queimar ao sol, atrasar na chuva ou neve e marcar sob neblina.',
     (c) => {
       const [tag, icon, power, ailment] = ({
@@ -554,37 +528,30 @@ const eventKit = (() => {
       })[sky?.id] || [10, 'star', 1];
       fan(c, 0.3, 14, 1.3, (b) => tint(c, b, tag, icon, ailment), 0.05, power);
     },
-    { paths: colored, push: 26 },
   );
   move(
     'firePunch',
     'Fire Punch',
     'FIRE',
     'strike',
-    13,
-    1.7,
     'Um soco incandescente à frente, com 30% de chance de causar queimadura.',
     (c) => jab(c, 44, 26),
-    { range: 70, tag: 'punch', push: 55, ...status('burn', 0.3, 2.5, 0.3) },
+    70,
   );
   move(
     'xScissor',
     'X-Scissor',
     'BUG',
     'slash',
-    7,
-    1.15,
     'As pinças fecham em X com dois cortes bem rápidos.',
     (c) => cross(c, 64),
-    { range: 80, tag: 'slice', push: 26 },
+    80,
   );
   move(
     'orderUp',
     'Order Up',
     'DRAGON',
     'wave',
-    10,
-    1.7,
     'Uma onda atravessa a horda. Após 36 abates, lança ondas maiores com 50% mais dano por nove segundos.',
     (c) => {
       const wave = p.commandWave ??= { from: kills || 0, until: 0, ready: 0 };
@@ -604,112 +571,89 @@ const eventKit = (() => {
         }
       };
     },
-    { push: 40, speed: 150, paths: 'guide trail burst hunter' },
   );
   move(
     'ironTail',
     'Iron Tail',
     'STEEL',
     'slash',
-    11,
-    1.9,
     'Varre um arco de 264° com a cauda de aço e empurra os inimigos para fora.',
     (c) => sweep(c, 2.3, -2.3, 84, 18, 0.26),
-    { range: 102, push: 70 },
+    102,
   );
   move(
     'eggBomb',
     'Egg Bomb',
     'NORMAL',
     'field',
-    12,
-    2,
     'Lança ovos por cima da multidão. Eles explodem na posição marcada quando tocam o chão.',
     (c) => aimSpots(c.amount, 420, () => offsetAt(p, c.a, 140), (spot, i) => {
       const delay = 0.5 + 0.08 * i;
       lob(c, spot, delay, 'eventEgg', 19);
       impact(c, spot, 40, delay);
     }),
-    { push: 50, amount: [1, [5, 1]] },
   );
   move(
     'acrobatics',
     'Acrobatics',
     'FLYING',
     'dash',
-    10,
-    1.7,
     'Avança num rasante. Com pelo menos 99% dos PV, causa 40% mais dano.',
     (c) => rush(c, 24, 0.18, p.hp >= 0.99 * p.max ? 1.4 : 1),
-    { range: 125, push: 50 },
+    125,
   );
   move(
     'shadowPunch',
     'Shadow Punch',
     'GHOST',
     'shot',
-    10,
-    1.35,
     'O punho espectral persegue o alvo. Se ele cair, sai em busca de outro.',
     (c) => fan(c, 0.5, 14, 2.2, (b) => {
       Object.assign(b, { icon: 'eventFist', seeking: true, turnRate: 7, pathKey: c.key });
     }, 0.06),
-    { push: 40, speed: 200, pierce: 1, tag: 'punch', paths: 'split burst bounce hunter' },
   );
   move(
     'saltCure',
     'Salt Cure',
     'ROCK',
     'shot',
-    6,
-    1.5,
     'Atira cristais de sal que podem deixar uma marca. Cada camada aumenta em 12% o dano recebido pelo inimigo.',
     (c) => fan(c, 0.32, 10, 1.2, (b) => { b.icon = 'gem'; }),
-    { push: 20, speed: 165, pierce: 1, amount: [2, [5, 1]], ...status('mark', 0.5, 3.5, 0.12) },
   );
   move(
     'psychoCut',
     'Psycho Cut',
     'PSYCHIC',
     'shot',
-    8,
-    1.3,
     'Arremessa lâminas mentais. Alvos sob um efeito negativo recebem 25% mais dano.',
     (c) => fan(c, 0.28, 12, 1, (b) => {
       b.icon = 'dex_slash';
       b.impact = (e) => c.hit(e, afflicted(e) ? 1.25 : 1, false, b, true);
     }),
-    { speed: 220, amount: 2, pierce: 2, push: 24, tag: 'slice', paths: 'guide split cruel bounce' },
   );
   move(
     'poisonFang',
     'Poison Fang',
     'POISON',
     'fang',
-    9,
-    1.2,
     'Mordida rápida de presas tóxicas, com 60% de chance de aplicar veneno por três segundos.',
     (c) => jab(c, 40, 24),
-    { range: 64, push: 26, ...status('poison', 0.6, 3, 0.3) },
+    64,
   );
   move(
     'icePunch',
     'Ice Punch',
     'ICE',
     'strike',
-    12,
-    1.6,
     'Desfere um soco gelado. Pode congelar o alvo, que recebe 50% mais dano no próximo golpe.',
     (c) => jab(c, 44, 26),
-    { range: 70, tag: 'punch', push: 55, ...status('freeze', 0.15, 1.4) },
+    70,
   );
   move(
     'spark',
     'Spark',
     'ELECTRIC',
     'dash',
-    9,
-    1.6,
     'Avança com faíscas. Depois da primeira evolução, deixa uma carga que salta para vizinhos do alvo.',
     (c) => rush(c, 24, 0.18, 1, (e) => {
       if (!p.form || e.hp <= 0) return;
@@ -729,26 +673,22 @@ const eventKit = (() => {
       });
       p.sparkLink = link;
     }),
-    { range: 114, push: 34, ...status('paralysis', 0.2, 0.8) },
+    114,
   );
   move(
     'lunge',
     'Lunge',
     'BUG',
     'dash',
-    11,
-    1.6,
     'Salta contra o inimigo e reduz em 25% o dano de contato dele por três segundos.',
     (c) => rush(c, 24),
-    { range: 118, push: 60, ...status('weaken', 1, 3, 0.25) },
+    118,
   );
   move(
     'electroShot',
     'Electro Shot',
     'ELECTRIC',
     'beam',
-    28,
-    2.2,
     'Carrega um feixe perfurante por 0,8 s. Na chuva, dispara de imediato e causa 50% mais dano.',
     (c) => {
       const rain = sky?.id === 'rain';
@@ -779,26 +719,22 @@ const eventKit = (() => {
           },
         });
     },
-    { range: 380, push: 40 },
+    380,
   );
   move(
     'tropKick',
     'Trop Kick',
     'GRASS',
     'slash',
-    9,
-    1.25,
     'Um chute largo que pode enfraquecer os inimigos à frente por 2,5 s.',
     (c) => sweep(c, -1, 1, 68, 16, 0.16),
-    { range: 84, push: 34, tag: false, ...status('weaken', 0.5, 2.5, 0.25) },
+    84,
   );
   move(
     'powerTrip',
     'Power Trip',
     'DARK',
     'fang',
-    10,
-    1.3,
     'Cada abate fortalece a mordida em 8%. A sequência perde força após quatro segundos sem abates.',
     (c) => {
       if (!p.tripChain) {
@@ -819,15 +755,13 @@ const eventKit = (() => {
       }
       jab(c, 40, 26, { power: 1 + p.tripChain.count * 0.08 });
     },
-    { range: 66, push: 34 },
+    66,
   );
   move(
     'hammerArm',
     'Hammer Arm',
     'FIGHTING',
     'strike',
-    20,
-    2.2,
     'Ergue os dois braços e golpeia o chão. O impacto lança os inimigos para longe.',
     (c) => {
       const spot = offsetAt(p, c.a, 52);
@@ -835,7 +769,7 @@ const eventKit = (() => {
       impact(c, spot, 44, 0.18);
       later(0.18, () => { shake = Math.max(shake || 0, 2); });
     },
-    { range: 96, push: 90, tag: 'punch' },
+    96,
   );
 })();
 
@@ -892,23 +826,18 @@ const eventArea = (() => {
     'Sludge',
     'POISON',
     'field',
-    9,
-    1.5,
     'Arremessa lodo sobre vários inimigos. A explosão causa o dobro do dano em quem já estiver envenenado.',
     (c) => aimSpots(c.amount, 400, (i) => offsetAt(p, c.a, 108 + i * 32), (spot, i) => {
       const flight = 0.42 + i * 0.07;
       lob(c, spot, flight, 'drop');
       impact(c, spot, 32, flight, { power: (e) => e.poison?.until > clock ? 2 : 1 });
     }),
-    { push: 30, amount: [2, [6, 1]], ...status('poison', 0.4, 3, 0.3) },
   );
   move(
     'furyAttack',
     'Fury Attack',
     'NORMAL',
     'strike',
-    6,
-    1.15,
     'Ataca com o chifre em rápida sequência. Após a primeira estocada, alterna golpes à esquerda e à direita.',
     (c) => {
       for (let i = 0; i < c.amount; i++) {
@@ -916,15 +845,13 @@ const eventArea = (() => {
         jab(c, 44, 22, { dir, delay: i * 0.09, life: 0.16, active: 0.08, icon: 'drillTip' });
       }
     },
-    { range: 66, push: 22, amount: [3, [5, 1]] },
+    66,
   );
   move(
     'moonlight',
     'Moonlight',
     'FAIRY',
     'star',
-    9,
-    1.7,
     'A luz aumenta com o tempo e os abates. Durante a lua cheia, um raio extra cai e cada acerto cura 1% dos PV máximos.',
     (c) => {
       const moon = p.moonPhase ??= { at: clock, kills: kills || 0, until: 0 };
@@ -949,15 +876,12 @@ const eventArea = (() => {
         });
       });
     },
-    { amount: 2, push: 30 },
   );
   move(
     'dive',
     'Dive',
     'WATER',
     'field',
-    11,
-    2,
     'Mergulha por 0,3 s e faz jorrar água sob os inimigos. Caminhar carrega a corrente e amplia os gêiseres.',
     (c) => {
       p.inv = Math.max(p.inv || 0, 0.3);
@@ -979,29 +903,24 @@ const eventArea = (() => {
         }
       });
     },
-    { push: 60, amount: [2, [6, 1]], ...status('slow', 0.5, 1, 0.3) },
   );
   move(
     'clangingScales',
     'Clanging Scales',
     'DRAGON',
     'wave',
-    9,
-    1.8,
     'Emite uma onda de escamas. Com 70% dos PV ou mais, aumenta o alcance por dez segundos a cada 26 s.',
     (c) => {
       if (p.hp >= 0.7 * p.max && !(p.scaleSoul > clock - 26)) p.scaleSoul = clock;
       pulse(c, p.scaleSoul > clock - 10 ? 119.6 : 92, 0.3, 1, 'gem');
     },
-    { range: 92, tag: 'sound', push: 60 },
+    92,
   );
   move(
     'dualChop',
     'Dual Chop',
     'DRAGON',
     'slash',
-    7,
-    1.2,
     'Ataca dos dois lados. Na forma final, evitar danos carrega um golpe que finaliza selvagens com até 20% dos PV.',
     (c) => {
       const dance = p.chopDance ??= { since: clock, lastHit: -1 };
@@ -1025,29 +944,25 @@ const eventArea = (() => {
       jab(c, 36, 24, { dir: c.a - 0.35, life: 0.2 });
       jab(c, 36, 24, { dir: c.a + 0.35, life: 0.2, delay: 0.12 });
     },
-    { range: 60, push: 30 },
+    60,
   );
   move(
     'sing',
     'Sing',
     'NORMAL',
     'wave',
-    4,
-    2.6,
     'Espalha uma canção de ninar em círculo. Pode adormecer os alvos por 1,8 s. O dano seguinte os acorda.',
     (c) => {
       const water = !p.training && terrainSurface(p.x, p.y) !== 'land';
       pulse(c, water ? 172.8 : 128, 0.3, 1, 'note');
     },
-    { range: 128, push: 10, tag: 'sound', ...status('sleep', 0.55, 1.8) },
+    128,
   );
   move(
     'beatUp',
     'Beat Up',
     'DARK',
     'slash',
-    5,
-    1.5,
     'Duas garras golpeiam em sequência. Cada três abates rápidos acrescentam um golpe, até cinco no total.',
     (c) => {
       if (!p.packHunt) {
@@ -1072,29 +987,25 @@ const eventArea = (() => {
         });
       }
     },
-    { range: 260, amount: 3, tag: false, push: 16, paths: 'cruel echo execute burst' },
+    260,
   );
   move(
     'hornAttack',
     'Horn Attack',
     'NORMAL',
     'strike',
-    14,
-    1.9,
     'O chifre arremessa um selvagem para a frente. O corpo lançado também atinge quem estiver no caminho.',
     (c) => jab(c, 40, 24, {
       icon: 'drillTip',
       after(e) { earlyToss(c.key, e, c.k, 240, c.hit); },
     }),
-    { range: 64, push: 40 },
+    64,
   );
   move(
     'shadowSneak',
     'Shadow Sneak',
     'GHOST',
     'shot',
-    9,
-    1.4,
     'Uma sombra corre rente ao chão, atravessando os inimigos no trajeto.',
     (c) => fan(c, 0.35, 18, 1.1, (b) => {
       b.drawMachine = (g, shot) => {
@@ -1102,15 +1013,12 @@ const eventArea = (() => {
         stamp(g, 'orb', 3, shot.x, shot.y - 4, shot.r * 1.7, clock * 5);
       };
     }, 0.06),
-    { push: 30, pierce: 2, speed: 230 },
   );
   move(
     'ominousWind',
     'Ominous Wind',
     'GHOST',
     'orb',
-    6,
-    2.4,
     'Chamas espectrais vagam ao redor do parceiro. Cada chama pode atingir o mesmo alvo a cada meio segundo.',
     (c) => {
       for (let i = 0; i < c.amount; i++) {
@@ -1138,15 +1046,13 @@ const eventArea = (() => {
           });
       }
     },
-    { range: 160, push: 20, amount: [2, [6, 1]], duration: 2.6 },
+    160,
   );
   move(
     'poisonJab',
     'Poison Jab',
     'POISON',
     'strike',
-    10,
-    1.4,
     'Envenena ou consome o veneno para causar 90% do dano restante de até quatro segundos. Cinco consumos liberam uma onda.',
     (c) => jab(c, 40, 22, {
       life: 0.2,
@@ -1166,15 +1072,13 @@ const eventArea = (() => {
         }
       },
     }),
-    { range: 62, push: 40, tag: 'punch', ...status('poison', 0.5, 3, 0.3) },
+    62,
   );
   move(
     'teatime',
     'Teatime',
     'NORMAL',
     'field',
-    7,
-    3,
     'Derrama chá quente por 3,2 s. As poças podem queimar os inimigos e curam 1,2% dos seus PV por segundo enquanto você pisa nelas.',
     (c) => {
       const count = p.form ? 3 : 2;
@@ -1205,15 +1109,13 @@ const eventArea = (() => {
         });
       }
     },
-    { range: 78, amount: 3, duration: 2.5, push: 0 },
+    78,
   );
   move(
     'falseSurrender',
     'False Surrender',
     'DARK',
     'strike',
-    12,
-    1.7,
     'Finge se render e golpeia o local marcado após 0,22 s. Pode confundir os inimigos que estiverem na área.',
     (c) => {
       if (!p.mischief) {
@@ -1234,26 +1136,22 @@ const eventArea = (() => {
         impact(c, movePoint(e), 20, 0.22 + i * 0.1, { icon: 'dex_slash', active: 0.06, style: 'cut' });
       });
     },
-    { range: 240, push: 40, ...status('confuse', 0.35, 2.5) },
+    240,
   );
   move(
     'nuzzle',
     'Nuzzle',
     'ELECTRIC',
     'dash',
-    8,
-    1.5,
     'Dá um pulinho e encosta as bochechas carregadas no alvo. Pode paralisá-lo por um segundo.',
     (c) => rush(c, 22, 0.16),
-    { range: 99, push: 30, ...status('paralysis', 0.35, 1) },
+    99,
   );
   move(
     'steelWing',
     'Steel Wing',
     'STEEL',
     'slash',
-    9,
-    1.5,
     'Varre a frente com asas de aço. Atingir três inimigos de uma só vez endurece a defesa por um instante.',
     (c) => {
       let count = 0;
@@ -1266,15 +1164,13 @@ const eventArea = (() => {
         }
       });
     },
-    { tag: false, range: 96, push: 40 },
+    96,
   );
   move(
     'thunderPunch',
     'Thunder Punch',
     'ELECTRIC',
     'strike',
-    12,
-    1.6,
     'Além do soco, descarrega eletricidade no inimigo próximo. A forma final atinge até dois com a descarga.',
     (c) => {
       jab(c, 40, 24);
@@ -1286,15 +1182,13 @@ const eventArea = (() => {
         impact(c, point, (e.r + 6) / c.size, 0, { active: 0.05, power: 0.5, knockback: 20 });
       }
     },
-    { range: 64, push: 50, tag: 'punch', ...status('paralysis', 0.3, 1) },
+    64,
   );
   move(
     'flameBurst',
     'Flame Burst',
     'FIRE',
     'shot',
-    10,
-    1.5,
     'Dispara uma bola de fogo que se rompe no primeiro impacto e espalha chamas ao redor.',
     (c) => fan(c, 0.3, 14, 1.3, (b) => {
       b.icon = 'flame';
@@ -1304,29 +1198,24 @@ const eventArea = (() => {
         impact(c, movePoint(e), 44 / c.size, 0, { power: 0.5, active: 0.06, exclude: e, icon: 'flame' });
       };
     }),
-    { push: 30, pierce: 1, speed: 190, ...status('burn', 0.25, 2.5, 0.3) },
   );
   move(
     'bugBite',
     'Bug Bite',
     'BUG',
     'fang',
-    7,
-    1.1,
     'Uma mordida veloz. O parceiro evoluído dá uma segunda mordida logo em seguida.',
     (c) => {
       jab(c, 32, 20, { life: 0.18 });
       if (p.form && p.id !== 292) jab(c, 36, 20, { life: 0.18, delay: 0.1, dir: c.a + 0.3 });
     },
-    { range: 52, push: 20 },
+    52,
   );
   move(
     'transform',
     'Transform',
     'NORMAL',
     'star',
-    10,
-    4.5,
     'Copia o tipo do inimigo mais forte nas proximidades e ataca em pequenas áreas. A cópia visual acompanha você por 14 s.',
     (c) => {
       const list = earlyTargets(Infinity, 360);
@@ -1355,15 +1244,13 @@ const eventArea = (() => {
         impact(c, movePoint(foe), 28, i * 0.08, { k: color, tag, icon: 'orb' });
       });
     },
-    { range: 360, push: 40, amount: [1, [5, 1], [8, 1]], duration: 1.45 },
+    360,
   );
   move(
     'razorWind',
     'Razor Wind',
     'NORMAL',
     'shot',
-    9,
-    1.7,
     'Mira as lâminas em um alvo marcado e causa 30% mais dano contra marcas ativas.',
     (c) => {
       const marked = earlyTargets(Infinity, 480).find((e) => e.mark?.until > clock);
@@ -1373,15 +1260,12 @@ const eventArea = (() => {
         b.impact = (e) => c.hit(e, e.mark?.until > clock ? 1.3 : 1, false, b, true);
       });
     },
-    { amount: [2, [5, 1]], speed: 210, pierce: 2, push: 24, tag: 'slice' },
   );
   move(
     'makeItRain',
     'Make It Rain',
     'STEEL',
     'storm',
-    7,
-    2,
     'Derruba moedas sobre os inimigos. Cada moeda coletada aumenta o dano em 0,12%, até 160% de bônus.',
     (c) => {
       const power = 1 + Math.min(1.6, (p.expedition?.coins ?? p.coins ?? 0) * 0.0012);
@@ -1392,15 +1276,12 @@ const eventArea = (() => {
         rain(c, spot, 18, 0.3 + 0.06 * i, 'coin', { power });
       }
     },
-    { amount: 4, push: 16 },
   );
   move(
     'viseGrip',
     'Vise Grip',
     'NORMAL',
     'fang',
-    14,
-    1.5,
     'Fecha as mandíbulas na direção do alvo e pode atrasá-lo. Na forma final, também morde do lado oposto.',
     (c) => {
       const h = Math.cos(c.a) * 40, v = Math.sin(c.a) * 28;
@@ -1410,7 +1291,7 @@ const eventArea = (() => {
         jab(c, distance, 36, { dir: dir + i * Math.PI, life: 0.24, active: 0.08, delay: 0.1 });
       }
     },
-    { range: 76, push: 60, ...status('slow', 0.6, 1.2, 0.5) },
+    76,
   );
 })();
 
@@ -1432,21 +1313,17 @@ const eventArea = (() => {
     'Wing Attack',
     'FLYING',
     'slash',
-    10,
-    1.3,
     'Bate as duas asas de uma vez, acertando duas vezes os inimigos no centro do ataque.',
     (c) => {
       for (const side of [-1.2, 1.2]) sweep(c, side, 0, 80, 16, 0.16);
     },
-    { range: 96, push: 50 },
+    96,
   );
   move(
     'spikeCannon',
     'Spike Cannon',
     'NORMAL',
     'shot',
-    5,
-    1.2,
     'Lança espinhos em leque. Quando quatro inimigos cercam o parceiro, a carapaça solta dois espinhos extras por rajada.',
     (c) => {
       if (!(p.spikeShell?.ready > clock) && earlyTargets(4, 128).length === 4) {
@@ -1455,15 +1332,12 @@ const eventArea = (() => {
       if (p.spikeShell?.until > clock) c.amount += 2;
       fan(c, 0.2, 8, 1.1, (b) => { b.icon = 'drillTip'; }, 0.04);
     },
-    { amount: [3, [5, 1]], speed: 230, pierce: 1, push: 18 },
   );
   move(
     'ingrain',
     'Ingrain',
     'GRASS',
     'field',
-    9,
-    1.6,
     'Raízes brotam sob os alvos e os deixam lentos. Fique parado para aumentar o dano e o alcance das raízes.',
     (c) => {
       const rooted = !p.moving && clock - (p.standingSince ?? clock) >= 0.7;
@@ -1474,15 +1348,12 @@ const eventArea = (() => {
         impact(c, point, rooted ? 36 : 28, 0.35 + i * 0.07, { power: rooted ? 1.3 : 1, style: 'root' });
       });
     },
-    { amount: [2, [5, 1]], push: 10, ...status('slow', 1, 1.2, 0.5) },
   );
   move(
     'crushClaw',
     'Crush Claw',
     'NORMAL',
     'slash',
-    11,
-    1.35,
     'Cada corte conectado em até 2,6 s fortalece o próximo em 15%. Após evoluir, cinco acertos carregam um corte em cruz.',
     (c) => {
       const links = p.crushChain?.until > clock ? p.crushChain.links : 0;
@@ -1498,26 +1369,22 @@ const eventArea = (() => {
         });
       }
     },
-    { range: 82, push: 40, ...status('mark', 0.5, 3, 0.1) },
+    82,
   );
   move(
     'boltBeak',
     'Bolt Beak',
     'ELECTRIC',
     'dash',
-    10,
-    1.6,
     'Avança de bico em riste em direção ao alvo ileso mais próximo. Causa o dobro do dano no primeiro acerto.',
     (c) => firstStrike(c, false),
-    { range: 136, push: 46, tag: 'bite' },
+    136,
   );
   move(
     'icicleCrash',
     'Icicle Crash',
     'ICE',
     'storm',
-    10,
-    1.7,
     'Derruba pingentes de gelo sobre os inimigos. Congela os que estiverem com a vida cheia no impacto.',
     (c) => aimSpots(c.amount, 420, (i) => {
       const point = offsetAt(p, c.a, 120);
@@ -1531,18 +1398,15 @@ const eventArea = (() => {
         },
       });
     }),
-    { amount: [2, [5, 1]], push: 30 },
   );
   move(
     'fishiousRend',
     'Fishious Rend',
     'WATER',
     'dash',
-    11,
-    1.5,
     'Salta sobre a presa ilesa mais próxima. A mordida tem uma área larga e causa dano dobrado em alvos com PV cheios.',
     (c) => firstStrike(c, true),
-    { range: 146, push: 40, tag: 'bite' },
+    146,
   );
 
   move(
@@ -1550,8 +1414,6 @@ const eventArea = (() => {
     'Comet Punch',
     'NORMAL',
     'strike',
-    5,
-    1.1,
     'Uma sucessão de socos rápidos intercala o punho esquerdo e o direito.',
     (c) => {
       for (let i = 0; i < c.amount; i++) {
@@ -1559,15 +1421,13 @@ const eventArea = (() => {
         jab(c, 36 + i % 3 * 4, 20, { dir, delay: i * 0.07, active: 0.07, life: 0.16 });
       }
     },
-    { range: 56, push: 12, amount: [3, [5, 1]], tag: 'punch' },
+    56,
   );
   move(
     'stormThrow',
     'Storm Throw',
     'FIGHTING',
     'strike',
-    13,
-    1.6,
     'Lança selvagens para trás e causa 60% mais dano em alvos marcados. O corpo arremessado também acerta outros inimigos.',
     (c) => jab(c, 40, 26, {
       active: 0.07, life: 0.26,
@@ -1585,26 +1445,21 @@ const eventArea = (() => {
           });
       },
     }),
-    { range: 66, push: 0 },
+    66,
   );
   move(
     'airCutter',
     'Air Cutter',
     'FLYING',
     'shot',
-    8,
-    1.35,
     'Dispara lâminas de ar em leque. Cada uma pode cortar dois alvos.',
     (c) => fan(c, 0.3, 12, 1, (b) => { b.icon = 'dex_slash'; }, 0.04),
-    { amount: [2, [5, 1]], speed: 230, pierce: 2, push: 20, tag: 'slice' },
   );
   move(
     'drillRun',
     'Drill Run',
     'GROUND',
     'dash',
-    5,
-    1.9,
     'Perfura a multidão em linha reta. A broca causa acertos repetidos durante o percurso.',
     (c) => {
       const time = p.form ? 0.34 : 0.28;
@@ -1635,18 +1490,16 @@ const eventArea = (() => {
         },
       });
     },
-    { range: 186, push: 26 },
+    186,
   );
   move(
     'hyperVoice',
     'Hyper Voice',
     'NORMAL',
     'wave',
-    7,
-    1.9,
     'Entoa um grito contínuo. Ondas sonoras se expandem ao redor do parceiro a cada 0,13 s.',
     (c) => multiple(c.amount, 0.13, () => pulse(c, 116, 0.3, 1, 'note')),
-    { range: 116, amount: [2, [5, 1]], push: 46, tag: 'sound' },
+    116,
   );
 
   function jump(c, high) {
@@ -1691,19 +1544,15 @@ const eventArea = (() => {
     'High Jump Kick',
     'FIGHTING',
     'dash',
-    22,
-    2.1,
     'Salta para acertar uma joelhada. Cada acerto seguido concede 5% de dano. Errar quebra a sequência e custa 6% dos PV máximos.',
     (c) => jump(c, true),
-    { range: 250, push: 80 },
+    250,
   );
   move(
     'magnitude',
     'Magnitude',
     'GROUND',
     'wave',
-    13,
-    2,
     'Provoca um tremor de magnitude 4 a 10. Quanto maior o número, maior a fissura, o dano e o empurrão.',
     ({ key, k, size, hit, a, stats }) => {
       const level = 4 + Math.floor(runRandom() * 7),
@@ -1747,15 +1596,13 @@ const eventArea = (() => {
       );
       if (level >= 8) shake = Math.max(shake || 0, level - 5);
     },
-    { range: 48, push: 60 },
+    48,
   );
   move(
     'dizzyPunch',
     'Dizzy Punch',
     'NORMAL',
     'strike',
-    8,
-    1.2,
     'Dois socos que podem confundir. Logo depois de um salto ou investida, o contragolpe é mais forte e garante confusão nos selvagens.',
     (c) => {
       const boosted = p.eventLanding?.at > clock - 4 && !p.eventLanding.used;
@@ -1769,15 +1616,13 @@ const eventArea = (() => {
         });
       }
     },
-    { range: 58, tag: 'punch', push: 30, ...status('confuse', 0.2, 1.6) },
+    58,
   );
   move(
     'fairyWind',
     'Fairy Wind',
     'FAIRY',
     'shot',
-    6,
-    1.15,
     'Dispara uma brisa de três rajadas cintilantes que atravessam até dois alvos cada.',
     (c) => fan(c, 0.28, 12, 0.55, (b) => {
       b.icon = 'star';
@@ -1789,15 +1634,12 @@ const eventArea = (() => {
         }
       };
     }, 0.04),
-    { amount: 3, speed: 190, pierce: 2, push: 26 },
   );
   move(
     'venomDrench',
     'Venom Drench',
     'POISON',
     'shot',
-    10,
-    1.5,
     'Cospe veneno no alvo. Quanto maior a distância percorrida, mais fortes são o impacto e a explosão venenosa.',
     (c) => fan(c, 0.18, 10, 2.2, (b) => {
       const origin = movePoint(b);
@@ -1823,15 +1665,12 @@ const eventArea = (() => {
         });
       };
     }, 0.07),
-    { speed: 150, pierce: 1, push: 30, paths: 'guide split bounce burst', ...status('poison', 0.5, 3, 0.3) },
   );
   move(
     'bugBuzz',
     'Bug Buzz',
     'BUG',
     'wave',
-    7,
-    1.6,
     'Projeta uma sequência de ondas de zumbido. Elas se alargam, atravessam a horda e podem reduzir seu dano de contato.',
     (c) => fan({ ...c, amount: c.amount + 1 }, 0, 18, 0.9, (b) => {
       b.growth = 36 * c.size;
@@ -1843,15 +1682,12 @@ const eventArea = (() => {
         }
       };
     }, 0.14),
-    { speed: 150, push: 25, tag: 'sound', ...status('weaken', 0.2, 2, 0.2) },
   );
   move(
     'powerGem',
     'Power Gem',
     'ROCK',
     'shot',
-    9,
-    1.3,
     'Abaixo de 50% dos PV, as gemas ganham força, velocidade e dois acertos extras. O núcleo se fecha aos 62% dos PV.',
     (c) => {
       const core = p.openGem = p.hp / p.max < (p.openGem ? 0.62 : 0.5);
@@ -1864,15 +1700,12 @@ const eventArea = (() => {
         }
       }, 0.04, core ? 1.2 : 1);
     },
-    { amount: [2, [6, 1]], speed: 190, push: 30 },
   );
   move(
     'fakeOut',
     'Fake Out',
     'NORMAL',
     'strike',
-    9,
-    1.2,
     'Uma pancada repentina interrompe o avanço do alvo. O efeito é mais curto em chefes.',
     (c) => {
       const foes = earlyTargets(c.amount, 140);
@@ -1881,26 +1714,22 @@ const eventArea = (() => {
         jab(c, 32, 24, { dir, delay: i * 0.12, life: 0.2, active: 0.08 });
       }
     },
-    { range: 56, push: 60, tag: 'punch', ...status('paralysis', 1, 0.45) },
+    56,
   );
   move(
     'jumpKick',
     'Jump Kick',
     'FIGHTING',
     'dash',
-    22,
-    2.6,
     'Salta de longe, acerta quem estiver no caminho e provoca uma onda de choque ao aterrissar.',
     (c) => jump(c, false),
-    { range: 340, push: 110 },
+    340,
   );
   move(
     'tripleKick',
     'Triple Kick',
     'FIGHTING',
     'wave',
-    5,
-    2,
     'Três chutes giratórios em sequência. O segundo dobra o dano e o terceiro triplica, em um raio cada vez maior.',
     (c) => {
       for (let i = 0; i < 3; i++) {
@@ -1921,15 +1750,13 @@ const eventArea = (() => {
           });
       }
     },
-    { range: 72, push: 50 },
+    72,
   );
   move(
     'voltSwitch',
     'Volt Switch',
     'ELECTRIC',
     'shot',
-    7,
-    1.25,
     'Atira um raio que volta ao parceiro. Na volta ele pode atingir novamente os alvos da ida.',
     (c) => fan(c, 0.45, 12, 6, (b) => {
       // O percurso de volta libera os alvos, mas não repõe perfurações gastas na ida.
@@ -1947,17 +1774,14 @@ const eventArea = (() => {
         stamp(g, 'star', shot.k, shot.x, shot.y, 2 * shot.r, shot.age * 12);
       };
     }, 0),
-    { amount: [1, [5, 1]], speed: 240, pierce: 2, push: 20, paths: 'guide split arc burst' },
   );
   move(
     'eerieImpulse',
     'Eerie Impulse',
     'ELECTRIC',
     'wave',
-    5,
-    1.9,
     'Um anel elétrico enfraquece todos os atingidos. O dano de contato deles cai em 25% por 2,5 s.',
     (c) => pulse(c, 116, 0.32, 1, 'star'),
-    { range: 116, push: 30, ...status('weaken', 1, 2.5, 0.25) },
+    116,
   );
 })();

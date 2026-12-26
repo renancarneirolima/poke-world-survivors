@@ -36,10 +36,8 @@ function legendBonus(stat) {
     iceBurn: 330, moongeistBeam: 380, retaliate: 124, dragonEnergy: 420,
   };
   function legend(id, name, type, shape, text, cast) {
-    const stats = catalogBalance[id].stats;
     const reach = scaled[id] ? s => scaled[id] * s.area : range[id] || 470;
-    catalogMove('legend', id, name, type, shape, stats.damage[0] ?? stats.damage,
-      stats.cooldown[0] ?? stats.cooldown, text, cast, { reach });
+    catalogMove('legend', id, name, type, shape, text, cast, reach);
     extraMoves['dex_' + id].onForget = () => {
       if (p.legendBuffs) delete p.legendBuffs['dex_' + id];
       if (id === 'metalBurst') p.receivedHits = 0;

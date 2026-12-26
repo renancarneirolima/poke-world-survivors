@@ -88,8 +88,6 @@ catalogMove(
   'Acid Spray',
   'POISON',
   'orb',
-  22,
-  1.8,
   'Cada gota atravessa até dois alvos e deixa uma poça no fim do trajeto. Tanto as gotas quanto as poças podem confundir.',
   (c) => {
     const from = movePoint(p);
@@ -121,20 +119,7 @@ catalogMove(
       );
     }
   },
-  {
-    reach: 440,
-    stats: {
-      amount: 5,
-      speed: 170,
-      pierce: 2,
-      duration: 1.6,
-      knockback: 25,
-      status: 'confuse',
-      chance: 0.3,
-      time: 2,
-      power: 0,
-    },
-  },
+  440,
 );
 
 catalogMove(
@@ -143,8 +128,6 @@ catalogMove(
   'Power-Up Punch',
   'FIGHTING',
   'strike',
-  50,
-  1.3,
   'Cada soco certeiro amplia o próximo impacto e soma 12% de dano, até seis vezes. Sofrer dano desfaz a sequência.',
   (c) => {
     const stacks = p.pumpHits || 0,
@@ -175,7 +158,7 @@ catalogMove(
       },
     );
   },
-  { reach: 180, tags: ['punch'], stats: { knockback: 140 } },
+  180,
 );
 
 catalogMove(
@@ -184,8 +167,6 @@ catalogMove(
   'Skitter Smack',
   'BUG',
   'dash',
-  34,
-  1.6,
   'Corta vários grupos com investidas em sequência. Cada acerto pode reduzir o ataque do alvo em 25% por três segundos.',
   (c) => {
     const sites = specialCrowd(c.amount, 60, 480).map(movePoint);
@@ -198,10 +179,7 @@ catalogMove(
       effect('beam', from, c.k, Math.hypot(b.vx, b.vy) * b.len, 0.44, dir, 4);
     });
   },
-  {
-    reach: 480,
-    stats: { amount: 2, speed: 430, knockback: 60, status: 'weaken', power: 0.25, time: 3, chance: 0.5 },
-  },
+  480,
 );
 
 catalogMove(
@@ -210,8 +188,6 @@ catalogMove(
   'Tail Glow',
   'ELECTRIC',
   'star',
-  16,
-  3.6,
   'Pontos luminosos formam uma cerca móvel ao seu redor. Cada fio dá choques repetidos e pode paralisar.',
   (c) => {
     const nodes = Array.from({ length: c.amount }, (_, i) => {
@@ -257,10 +233,7 @@ catalogMove(
       });
     });
   },
-  {
-    reach: (s) => 144 * s.area,
-    stats: { amount: 3, duration: 2.4, knockback: 10, status: 'paralysis', chance: 0.12, time: 1, power: 0 },
-  },
+  (s) => 144 * s.area,
 );
 
 function ultraBarrage(c, rockets) {
@@ -298,14 +271,12 @@ catalogMove(
   'Autotomize',
   'STEEL',
   'storm',
-  56,
-  3,
   'Dispara placas como foguetes sobre os grupos maiores. A explosão pode queimar. Você ganha 6 de velocidade por 2,4 segundos.',
   (c) => {
     p.rocketUntil = clock + 2.4;
     ultraBarrage(c, true);
   },
-  { reach: 480, stats: { amount: 3, knockback: 80, status: 'burn', chance: 0.3, time: 2, power: 0 } },
+  480,
 );
 
 catalogMove(
@@ -314,8 +285,6 @@ catalogMove(
   'Guillotine',
   'NORMAL',
   'slash',
-  58,
-  1.8,
   'Corta cada grupo em X. As duas lâminas acertam cada inimigo uma vez no total e finalizam selvagens comuns com até 8% dos PV.',
   (c) => {
     const sites = specialCrowd(c.amount, 80, 400);
@@ -360,7 +329,7 @@ catalogMove(
       }
     }
   },
-  { reach: 400, stats: { amount: 2, knockback: 40 } },
+  400,
 );
 
 catalogMove(
@@ -369,8 +338,6 @@ catalogMove(
   'Belch',
   'DARK',
   'fang',
-  44,
-  2.4,
   'Puxa a multidão e recupera vida ao fechar a boca. Na terceira ativação, solta uma onda de choque ao redor do parceiro.',
   (c) => {
     if (!c.echo) p.mawCycle = ((p.mawCycle || 0) + 1) % 3;
@@ -419,7 +386,7 @@ catalogMove(
       { delay: c.duration, endHit: clock + c.duration + 0.08, angle: 0 },
     );
   },
-  { reach: 340, stats: { duration: 1.2, knockback: 60 } },
+  340,
 );
 
 catalogMove(
@@ -428,8 +395,6 @@ catalogMove(
   'Wide Guard',
   'ROCK',
   'guard',
-  30,
-  3.6,
   'Uma muralha acompanha o parceiro e empurra inimigos. Bloqueia o primeiro golpe recebido em até 1,2 segundo.',
   (c) => {
     specialGuard(c, 1.2);
@@ -453,7 +418,7 @@ catalogMove(
       });
     }
   },
-  { reach: (s) => 86 * s.area, stats: { amount: 5, duration: 2.4, knockback: 170 } },
+  (s) => 86 * s.area,
 );
 
 catalogMove(
@@ -462,11 +427,9 @@ catalogMove(
   'Mind Blown',
   'FIRE',
   'star',
-  68,
-  2.4,
   'Lança um núcleo incendiário sobre o maior grupo. A explosão se abre com fogo e confetes e pode queimar os inimigos.',
   (c) => ultraBarrage(c, false),
-  { reach: 440, stats: { knockback: 120, status: 'burn', chance: 0.35, time: 2, power: 0 } },
+  440,
 );
 
 catalogMove(
@@ -475,8 +438,6 @@ catalogMove(
   'Fell Stinger',
   'BUG',
   'shot',
-  26,
-  1.2,
   'Lança ferrões que perseguem vários alvos. Um abate com o ferrão aumenta o dano do parceiro em 15% por 5 segundos.',
   (c) => {
     const targets = specialCrowd(c.amount, 40, 520),
@@ -496,7 +457,7 @@ catalogMove(
       Object.assign(b, { target: targets[i], seeking: true, pathKey: c.key, turnRate: 7, len: 1.1 });
     });
   },
-  { reach: 520, stats: { amount: 4, speed: 300, pierce: 1, knockback: 30 } },
+  520,
 );
 
 catalogMove(
@@ -505,8 +466,6 @@ catalogMove(
   'Poison Tail',
   'POISON',
   'fang',
-  18,
-  1.1,
   'Espeta os inimigos com a cauda em rápida sequência. Cada picada pode envenenar os alvos que tocar.',
   (c) => {
     const dir = angle(p, nearby(1, p, 128)[0] || c.target);
@@ -529,11 +488,7 @@ catalogMove(
       });
     }
   },
-  {
-    reach: 128,
-    tags: [],
-    stats: { amount: 3, knockback: 50, status: 'poison', chance: 0.4, power: 0.32, time: 3 },
-  },
+  128,
 );
 
 extraMoves.dex_belch.onForget = () => {

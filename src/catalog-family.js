@@ -1,7 +1,7 @@
 // Habilidades de famílias. Alvos, deslocamentos e pulsos seguem o relógio da partida.
 const familyRange = (reach) => (s) => reach * s.area;
-function familyStatus(status, chance, time, power = 0, increment = 0) {
-  return { status, chance, time, power, statusChance: [0, [5, increment]] };
+function familyStatus(status, chance, time, power = 0) {
+  return { status, chance, time, power };
 }
 function familyPriority(foes) {
   const tier = (e) => e.big || e.legend ? 2 : e.alpha || e.elite ? 1 : 0;
@@ -49,8 +49,7 @@ function familySwirl(g, z) {
   }
 }
 
-catalogMove('family', 'dreamEater', 'Dream Eater', 'PSYCHIC', 'fang', 11, 2.6,
-  'Hipnotiza ao redor, depois devora sonhos. Prioriza os adormecidos, acorda com dano triplo e recupera 30% do dano.',
+catalogMove('family', 'dreamEater', 'Dream Eater', 'PSYCHIC', 'fang', 'Hipnotiza ao redor, depois devora sonhos. Prioriza os adormecidos, acorda com dano triplo e recupera 30% do dano.',
   ({ key, hit, amount, k, size, stats }) => {
     const foes = nearby(Infinity, p, 124 * size);
     effect('ring', p, k, 124 * size, 0.6);
@@ -64,11 +63,9 @@ catalogMove('family', 'dreamEater', 'Dream Eater', 'PSYCHIC', 'fang', 11, 2.6,
         familySiphon(key, e, 0.3, () => hit(e, asleep ? 3 : 1, asleep, p, false, { status: false }));
       });
     });
-  }, { reach: familyRange(124), paths: 'arc drain burst hunter', tags: ['bite'],
-    stats: { amount: [2, [2, 1], [8, 2]], knockback: 20, ...familyStatus('sleep', 0.5, 2.5, 0, 0.15) } });
+  }, familyRange(124));
 
-catalogMove('family', 'forcePalm', 'Force Palm', 'FIGHTING', 'shot', 17, 1.4,
-  'A palma atinge de perto. Se o alvo já estava paralisado, uma onda continua atrás dele com 80% da força.',
+catalogMove('family', 'forcePalm', 'Force Palm', 'FIGHTING', 'shot', 'A palma atinge de perto. Se o alvo já estava paralisado, uma onda continua atrás dele com 80% da força.',
   ({ key, a, amount, k, hit, size, fire }) => {
     multiple(amount, 0.12, i => {
       const angle = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.55;
@@ -88,11 +85,9 @@ catalogMove('family', 'forcePalm', 'Force Palm', 'FIGHTING', 'shot', 17, 1.4,
         }
       }, { motion: z => Object.assign(z, offsetAt(p, angle, 32 * size)) });
     });
-  }, { reach: familyRange(56), paths: 'arc echo execute burst', tags: [],
-    stats: { knockback: 60, amount: [1, [6, 1]], ...familyStatus('paralysis', 0.3, 1.6, 0, 0.15) } });
+  }, familyRange(56));
 
-catalogMove('family', 'dig', 'Dig', 'GROUND', 'dash', 30, 4.5,
-  'Entra na terra e escapa da perseguição. Emerge sob o maior alvo próximo, com prioridade para chefes.',
+catalogMove('family', 'dig', 'Dig', 'GROUND', 'dash', 'Entra na terra e escapa da perseguição. Emerge sob o maior alvo próximo, com prioridade para chefes.',
   ({ key, k, duration, stats, size, hit }) => {
     if (p.hidden || p.flight || p.protectUntil > clock || p.thornsUntil > clock) return;
     const time = Math.min(duration, Math.max(0.1, stats.cooldown * 0.5 - 0.45));
@@ -126,10 +121,9 @@ catalogMove('family', 'dig', 'Dig', 'GROUND', 'dash', 30, 4.5,
       earlyRing(key, k, 20, 104 * size, 0.2, (e, z) => hit(e, 1, false, z), { fixed: true });
       shake = Math.max(3, shake || 0);
     });
-  }, { reach: 320, paths: 'trail burst arc hunter', stats: { duration: 0.9, knockback: 120 } });
+  }, 320);
 
-catalogMove('family', 'twister', 'Twister', 'DRAGON', 'storm', 8, 3.8,
-  'Os funis percorrem a arena e voltam na sua direção quando se afastam. Cada um puxa os inimigos que toca.',
+catalogMove('family', 'twister', 'Twister', 'DRAGON', 'storm', 'Os funis percorrem a arena e voltam na sua direção quando se afastam. Cada um puxa os inimigos que toca.',
   ({ key, k, hit, amount, duration, size, a, stats }) => {
     for (let i = 0; i < amount; i++) {
       let dir = a + i * TAU / amount;
@@ -149,11 +143,9 @@ catalogMove('family', 'twister', 'Twister', 'DRAGON', 'storm', 8, 3.8,
         },
       });
     }
-  }, { reach: familyRange(192), paths: 'vortex arc drain burst',
-    stats: { duration: [3.5, [6, 0.45]], amount: [1, [3, 1], [8, 1]], knockback: 10 } });
+  }, familyRange(192));
 
-catalogMove('family', 'sandTomb', 'Sand Tomb', 'GROUND', 'field', 6, 6,
-  'A areia gira junto de você, arranha a cada 0,45 s, atrasa os inimigos e reduz pela metade o dano de contato.',
+catalogMove('family', 'sandTomb', 'Sand Tomb', 'GROUND', 'field', 'A areia gira junto de você, arranha a cada 0,45 s, atrasa os inimigos e reduz pela metade o dano de contato.',
   ({ key, k, hit, size, duration }) => {
     const live = p.moveFields?.find(z => z.key === key && !z.dead && z.until > clock);
     const strike = (e, z) => {
@@ -166,11 +158,9 @@ catalogMove('family', 'sandTomb', 'Sand Tomb', 'GROUND', 'field', 6, 6,
     }
     earlyField(key, k, null, p, 76 * size, duration, strike,
       { interval: 0.45, flat: true, paint: familySwirl, motion: z => Object.assign(z, movePoint(p)) });
-  }, { reach: familyRange(108), paths: 'vortex arc cruel burst',
-    stats: { duration: [4, [5, 0.5]], ...familyStatus('slow', 1, 0.6, 0.3) } });
+  }, familyRange(108));
 
-catalogMove('family', 'meteorMash', 'Meteor Mash', 'STEEL', 'star', 16, 1.8,
-  'Punhos de metal caem adiante da horda. Cada acerto soma 6% ao próximo ataque, até 60%. Sofrer dano zera o bônus.',
+catalogMove('family', 'meteorMash', 'Meteor Mash', 'STEEL', 'star', 'Punhos de metal caem adiante da horda. Cada acerto soma 6% ao próximo ataque, até 60%. Sofrer dano zera o bônus.',
   ({ key, k, hit, size, amount }) => {
     const last = p.recentHits?.at(-1);
     if (p.mashWound !== last) p.mashChain = 0;
@@ -197,21 +187,17 @@ catalogMove('family', 'meteorMash', 'Meteor Mash', 'STEEL', 'star', 16, 1.8,
         p.mashChain = Math.min(10, (p.mashChain || 0) + 1);
       }, { life: 0.08 });
     }
-  }, { reach: 400, paths: 'vortex burst arc hunter', tags: ['punch'],
-    stats: { knockback: 70, amount: [1, [3, 1], [8, 1]] } });
+  }, 400);
 
-catalogMove('family', 'zenHeadbutt', 'Zen Headbutt', 'PSYCHIC', 'dash', 20, 1.3,
-  'Dá um salto de cabeça. A pressão psíquica interrompe os inimigos no trajeto por meio segundo.',
+catalogMove('family', 'zenHeadbutt', 'Zen Headbutt', 'PSYCHIC', 'dash', 'Dá um salto de cabeça. A pressão psíquica interrompe os inimigos no trajeto por meio segundo.',
   ({ hit, a, target, k, size }) => {
     effect('cut', p, k, 54 * size, 0.16, a, 18);
     moveLunge(a, Math.min(92, dist(p, target) + 8), {
       time: 0.12, inv: 0.24, radius: 22 * size, hit: (e) => hit(e),
     });
-  }, { reach: (s) => Math.min(144, 92 + 22 * s.area), paths: 'arc burst execute hunter',
-    stats: { knockback: 110, ...familyStatus('sleep', 1, 0.5) } });
+  }, (s) => Math.min(144, 92 + 22 * s.area));
 
-catalogMove('family', 'foulPlay', 'Foul Play', 'DARK', 'slash', 13, 1.8,
-  'Garras ilusórias escolhem os golpes de contato mais fortes e usam essa força contra os donos, até 5×.',
+catalogMove('family', 'foulPlay', 'Foul Play', 'DARK', 'slash', 'Garras ilusórias escolhem os golpes de contato mais fortes e usam essa força contra os donos, até 5×.',
   ({ k, amount, hit, size }) => {
     const foes = nearby(Infinity, p, 300 * size).sort((x, y) => (y.contact || 9) - (x.contact || 9));
     foes.slice(0, amount).forEach((e, i) => {
@@ -222,11 +208,9 @@ catalogMove('family', 'foulPlay', 'Foul Play', 'DARK', 'slash', 13, 1.8,
         hit(e, clamp((e.contact || 9) / 9, 0.75, 5));
       });
     });
-  }, { reach: familyRange(300), tags: [], paths: 'arc echo burst hunter',
-    stats: { amount: [1, [2, 1], [6, 1]], knockback: 30 } });
+  }, familyRange(300));
 
-catalogMove('family', 'bodySlam', 'Body Slam', 'NORMAL', 'dash', 22, 3.5,
-  'Avança até a maior concentração de inimigos próximos e aterrissa numa onda que pode paralisar.',
+catalogMove('family', 'bodySlam', 'Body Slam', 'NORMAL', 'dash', 'Avança até a maior concentração de inimigos próximos e aterrissa numa onda que pode paralisar.',
   ({ target, key, hit, k, size }) => {
     const to = denseTarget(nearby(48, p, 240), 68, true) || target;
     effect('mark', to, k, 100 * size, 0.42);
@@ -237,10 +221,9 @@ catalogMove('family', 'bodySlam', 'Body Slam', 'NORMAL', 'dash', 22, 3.5,
         shake = Math.max(4, shake || 0);
       },
     });
-  }, { reach: 240, paths: 'trail arc burst hunter', stats: { knockback: 140, ...familyStatus('paralysis', 0.4, 1.6, 0, 0.2) } });
+  }, 240);
 
-catalogMove('family', 'dynamicPunch', 'Dynamic Punch', 'FIGHTING', 'strike', 34, 3.2,
-  'Carrega o punho por um instante. A pancada explode e confunde os selvagens, que podem trombar entre si.',
+catalogMove('family', 'dynamicPunch', 'Dynamic Punch', 'FIGHTING', 'strike', 'Carrega o punho por um instante. A pancada explode e confunde os selvagens, que podem trombar entre si.',
   ({ key, a, size, k, hit }) => {
     const r = 48 * size;
     effect('mark', offsetAt(p, a, r), k, 40 * size, 0.2);
@@ -250,11 +233,9 @@ catalogMove('family', 'dynamicPunch', 'Dynamic Punch', 'FIGHTING', 'strike', 34,
       effect('ring', o, k, 40 * size, 0.3);
       burst(o.x, o.y, k, 52, 14);
     });
-  }, { reach: familyRange(88), tags: ['punch'], paths: 'trail arc cruel burst',
-    stats: { knockback: 180, ...familyStatus('confuse', 1, 2) } });
+  }, familyRange(88));
 
-catalogMove('family', 'rollout', 'Rollout', 'ROCK', 'orb', 5, 5,
-  'Rola na direção em que você está virado. Cada impacto dobra a força do próximo até o limite de 5×.',
+catalogMove('family', 'rollout', 'Rollout', 'ROCK', 'orb', 'Rola na direção em que você está virado. Cada impacto dobra a força do próximo até o limite de 5×.',
   ({ key, hit, k, size, duration, stats }) => {
     let power = 1;
     if (p.rolloutUntil > clock) return;
@@ -272,10 +253,9 @@ catalogMove('family', 'rollout', 'Rollout', 'ROCK', 'orb', 5, 5,
       Object.assign(z, movePoint(p));
       z.angle = t * 9;
     } });
-  }, { reach: familyRange(128), paths: 'trail drain burst hunter', stats: { knockback: 40, duration: [2, [5, 0.6]] } });
+  }, familyRange(128));
 
-catalogMove('family', 'iceBall', 'Ice Ball', 'ICE', 'orb', 7, 1.6,
-  'A bola de neve cresce e dobra o dano a cada acerto até 5×. A partir daí congela quem atravessar.',
+catalogMove('family', 'iceBall', 'Ice Ball', 'ICE', 'orb', 'A bola de neve cresce e dobra o dano a cada acerto até 5×. A partir daí congela quem atravessar.',
   ({ a, amount, fire, hit, size }) => {
     for (let i = 0; i < amount; i++)
       movingShot(fire, [shotAngle(a, i, amount, 0.4), 1, 300, Infinity, 10], (b) => {
@@ -288,10 +268,9 @@ catalogMove('family', 'iceBall', 'Ice Ball', 'ICE', 'orb', 7, 1.6,
           b.r = Math.min(26 * size, b.r + 3 * size);
         };
       });
-  }, { paths: 'guide rear burst cruel', stats: { amount: [1, [6, 1]], knockback: 30, ...familyStatus('slow', 1, 1, 0.35) } });
+  });
 
-catalogMove('family', 'furyCutter', 'Fury Cutter', 'BUG', 'slash', 7, 0.8,
-  'Cada corte certeiro fortalece o próximo até 4×. Errar interrompe a sequência.',
+catalogMove('family', 'furyCutter', 'Fury Cutter', 'BUG', 'slash', 'Cada corte certeiro fortalece o próximo até 4×. Errar interrompe a sequência.',
   ({ key, hit, a, size, k }) => {
     const steps = p.furyChain || 0;
     p.furyChain = 0;
@@ -300,7 +279,7 @@ catalogMove('family', 'furyCutter', 'Fury Cutter', 'BUG', 'slash', 7, 0.8,
       p.furyChain = Math.min(3, steps + 1);
     }, { motion: z => Object.assign(z, offsetAt(p, a, 32 * size)), paint() {} });
     for (let i = 0; i <= steps; i++) effect('cut', p, k, (49 + 7 * i) * size, 0.22, a + (i % 2 ? 1 : -1) * i * 0.16, 13);
-  }, { reach: familyRange(64), paths: 'arc drain execute burst', tags: ['slice'], stats: { knockback: 25 } });
+  }, familyRange(64));
 
 // O desenho e o arco de colisão percorrem a mesma faixa. Um alvo só recebe um dano por corte.
 function familySweep(key, k, amount, size, aim, reach, strike, gap = 0.28) {
@@ -338,15 +317,12 @@ function familySweep(key, k, amount, size, aim, reach, strike, gap = 0.28) {
   });
 }
 
-catalogMove('family', 'sacredSword', 'Sacred Sword', 'FIGHTING', 'slash', 16, 1.9,
-  'A lâmina espectral varre um arco, atravessa escudos e ignora a resistência de tipo.',
+catalogMove('family', 'sacredSword', 'Sacred Sword', 'FIGHTING', 'slash', 'A lâmina espectral varre um arco, atravessa escudos e ignora a resistência de tipo.',
   ({ key, a, hit, k, size, amount }) => {
     familySweep(key, k, amount, size, a, 92, e => familySure(key, e, hit));
-  }, { reach: familyRange(106), paths: 'trail echo burst hunter', tags: ['slice'],
-    stats: { knockback: 70, amount: [1, [6, 1]] } });
+  }, familyRange(106));
 
-catalogMove('family', 'snarl', 'Snarl', 'DARK', 'wave', 10, 2,
-  'O rugido salta de alvo em alvo. Cada onda seguinte ganha alcance e mais 15% de impacto.',
+catalogMove('family', 'snarl', 'Snarl', 'DARK', 'wave', 'O rugido salta de alvo em alvo. Cada onda seguinte ganha alcance e mais 15% de impacto.',
   ({ key, k, amount, size, hit, a }) => {
     const used = new Set();
     let from = movePoint(p), heading = a;
@@ -372,10 +348,9 @@ catalogMove('family', 'snarl', 'Snarl', 'DARK', 'wave', 10, 2,
         });
       from = to;
     }
-  }, { reach: 340, paths: 'arc trail burst cruel', tags: ['sound'], stats: { amount: [3, [3, 1], [8, 1]], knockback: 40 } });
+  }, 340);
 
-catalogMove('family', 'gigaImpact', 'Giga Impact', 'NORMAL', 'dash', 42, 8,
-  'Investida com 35% do dano no trajeto e uma onda de impacto na chegada. A recuperação interrompe a caminhada por um instante.',
+catalogMove('family', 'gigaImpact', 'Giga Impact', 'NORMAL', 'dash', 'Investida com 35% do dano no trajeto e uma onda de impacto na chegada. A recuperação interrompe a caminhada por um instante.',
   ({ key, a, k, target, hit, size, duration, stats }) => {
     moveLunge(a, Math.min(144, dist(target, p) + 12), {
       time: 0.18, inv: 0.43, radius: 24 * size,
@@ -387,10 +362,9 @@ catalogMove('family', 'gigaImpact', 'Giga Impact', 'NORMAL', 'dash', 42, 8,
         p.beamRootUntil = Math.max(p.beamRootUntil || 0, clock + duration / durationScale());
       },
     });
-  }, { reach: 220, paths: 'trail arc burst hunter', stats: { knockback: 260 } });
+  }, 220);
 
-catalogMove('family', 'flail', 'Flail', 'NORMAL', 'wave', 9, 1.2,
-  'Gira a cauda em todas as direções. Com poucos PV, o giro ganha pancadas e chega a triplicar o dano.',
+catalogMove('family', 'flail', 'Flail', 'NORMAL', 'wave', 'Gira a cauda em todas as direções. Com poucos PV, o giro ganha pancadas e chega a triplicar o dano.',
   ({ key, k, amount, size, a, hit }) => {
     const lost = 1 - p.hp / p.max;
     const n = amount + Math.min(2, Math.floor(lost * 3));
@@ -399,14 +373,13 @@ catalogMove('family', 'flail', 'Flail', 'NORMAL', 'wave', 9, 1.2,
       effect('cut', p, k, 65 * size, 0.19, dir, 15);
       familyMelee(key, k, 'dex_strike', dir, 34 * size, 22 * size, 0.08, e => hit(e, 1 + Math.min(2, lost * 2.5)));
     });
-  }, { reach: familyRange(56), paths: 'trail drain arc burst', stats: { amount: [3, [6, 1]], knockback: 50 } });
+  }, familyRange(56));
 
 function familyComboCount(amount) {
   const roll = runRandom();
   return (roll < 0.35 ? 2 : roll < 0.7 ? 3 : roll < 0.85 ? 4 : 5) + amount;
 }
-catalogMove('family', 'boneRush', 'Bone Rush', 'GROUND', 'strike', 10, 1.6,
-  'Desfere de duas a cinco pancadas de osso mais uma por unidade de quantidade. A última empurra com força.',
+catalogMove('family', 'boneRush', 'Bone Rush', 'GROUND', 'strike', 'Desfere de duas a cinco pancadas de osso mais uma por unidade de quantidade. A última empurra com força.',
   ({ key, a, k, size, amount, hit, stats }) => {
     const count = familyComboCount(amount);
     multiple(count, 0.1, (i) => {
@@ -416,7 +389,7 @@ catalogMove('family', 'boneRush', 'Bone Rush', 'GROUND', 'strike', 10, 1.6,
       familyMelee(key, k, 'dex_strike', dir, (last ? 40 : 34) * size, (last ? 26 : 22) * size,
         0.07, e => hit(e, 1, false, p, false, { knockback: stats.knockback * (last ? 3 : 0.4) }));
     });
-  }, { reach: familyRange(56), paths: 'trail echo burst execute', stats: { knockback: 35, amount: [1, [6, 1]] } });
+  }, familyRange(56));
 
 // Uma invocação usa o nível, a mira e a chave de Metronome. Não ocupa outra vaga nem
 // arma os contadores das habilidades naturais do parceiro.
@@ -526,16 +499,14 @@ function familyInvoke({ key, rank, stats: owner, target, echo, a }, id, up) {
   });
 }
 
-catalogMove('family', 'metronome', 'Metronome', 'NORMAL', 'star', 8, 2.4,
-  'Sorteia uma técnica e ajusta sua força ao nível de Metronome. Em 15% dos usos, chama uma técnica evoluída.',
+catalogMove('family', 'metronome', 'Metronome', 'NORMAL', 'star', 'Sorteia uma técnica e ajusta sua força ao nível de Metronome. Em 15% dos usos, chama uma técnica evoluída.',
   c => {
     const up = runRandom() < 0.15;
     const moves = familyDraws[Number(up)];
     familyInvoke(c, moves[Math.floor(runRandom() * moves.length)], up);
-  }, { reach: 340 });
+  }, 340);
 
-catalogMove('family', 'curse', 'Curse', 'GHOST', 'orb', 1.2, 9,
-  'Gasta 15% dos PV atuais e amaldiçoa os mais fortes. A cada meio segundo drena uma fração da vida máxima do alvo. Exige 25% dos seus PV.',
+catalogMove('family', 'curse', 'Curse', 'GHOST', 'orb', 'Gasta 15% dos PV atuais e amaldiçoa os mais fortes. A cada meio segundo drena uma fração da vida máxima do alvo. Exige 25% dos seus PV.',
   ({ key, k, hit, amount, duration, echo }) => {
     if (p.hp < p.max / 4) return;
     const foes = familyPriority(en.filter(inSight)).slice(0, amount);
@@ -556,8 +527,7 @@ catalogMove('family', 'curse', 'Curse', 'GHOST', 'orb', 1.2, 9,
         z.y = foe.y - foe.r - 20;
       } });
     }
-  }, { reach: () => Math.hypot(W, H) / 2, paths: 'arc drain burst hunter',
-    stats: { amount: [1, [3, 1], [8, 1]], damage: [1.2, [2, 0.3], [5, 0.4], [7, 0.3, 0]], duration: 6 } });
+  }, () => Math.hypot(W, H) / 2);
 
 function familyRecoil(share, limit = share) {
   let paid = 0;
@@ -594,8 +564,7 @@ function familyLob(key, k, icon, to, radius, time, land, delay = 0, active = 0.0
   });
 }
 
-catalogMove('family', 'fieryDance', 'Fiery Dance', 'FIRE', 'orb', 9, 2.4,
-  'As chamas se abrem em espiral e retornam ao centro. Há 50% de chance de fortalecer seus golpes em 15% por 4 s.',
+catalogMove('family', 'fieryDance', 'Fiery Dance', 'FIRE', 'orb', 'As chamas se abrem em espiral e retornam ao centro. Há 50% de chance de fortalecer seus golpes em 15% por 4 s.',
   ({ key, k, size, amount, hit, stats }) => {
     if (runRandom() < 0.5) {
       p.danceMightUntil = clock + 4;
@@ -628,10 +597,9 @@ catalogMove('family', 'fieryDance', 'Fiery Dance', 'FIRE', 'orb', 9, 2.4,
         },
       });
     }
-  }, { reach: familyRange(116) });
+  }, familyRange(116));
 
-catalogMove('family', 'overdrive', 'Overdrive', 'ELECTRIC', 'wave', 7, 2.6,
-  'Cada batida libera uma onda. A quarta e a última batidas são mais potentes e podem paralisar.',
+catalogMove('family', 'overdrive', 'Overdrive', 'ELECTRIC', 'wave', 'Cada batida libera uma onda. A quarta e a última batidas são mais potentes e podem paralisar.',
   ({ key, k, size, amount, hit, stats }) => {
     multiple(amount, 0.22, (i) => {
       const accent = (i + 1) % 4 === 0 || i === amount - 1;
@@ -649,10 +617,9 @@ catalogMove('family', 'overdrive', 'Overdrive', 'ELECTRIC', 'wave', 7, 2.6,
         },
       });
     });
-  }, { reach: familyRange(128) });
+  }, familyRange(128));
 
-catalogMove('family', 'gigatonHammer', 'Gigaton Hammer', 'STEEL', 'strike', 22, 2.2,
-  'Alterna uma martelada pesada após um breve preparo com uma pancada rápida de 22% da força.',
+catalogMove('family', 'gigatonHammer', 'Gigaton Hammer', 'STEEL', 'strike', 'Alterna uma martelada pesada após um breve preparo com uma pancada rápida de 22% da força.',
   ({ key, k, size, a, hit, echo, stats }) => {
     const tap = !!p.hammerRaised;
     if (!echo) p.hammerRaised = !tap;
@@ -684,16 +651,14 @@ catalogMove('family', 'gigatonHammer', 'Gigaton Hammer', 'STEEL', 'strike', 22, 
         rect(g, -21, 0, 42, 8, '#c1cfe4');
       },
     });
-  }, { reach: familyRange(112) });
+  }, familyRange(112));
 
-catalogMove('family', 'bitterBlade', 'Bitter Blade', 'FIRE', 'slash', 15, 1.7,
-  'Um arco de fogo atinge vários inimigos, pode queimá-los e restaura metade do dano causado.',
+catalogMove('family', 'bitterBlade', 'Bitter Blade', 'FIRE', 'slash', 'Um arco de fogo atinge vários inimigos, pode queimá-los e restaura metade do dano causado.',
   ({ key, k, hit, size, amount, a }) => {
     familySweep(key, k, amount, size, a, 88, e => familySiphon(key, e, 0.5, () => hit(e)), 0.26);
-  }, { reach: familyRange(102) });
+  }, familyRange(102));
 
-catalogMove('family', 'leechLife', 'Leech Life', 'BUG', 'fang', 5, 0.5,
-  'Mordidas rápidas em alvos próximos drenam metade do dano para recuperar PV.',
+catalogMove('family', 'leechLife', 'Leech Life', 'BUG', 'fang', 'Mordidas rápidas em alvos próximos drenam metade do dano para recuperar PV.',
   ({ key, amount, size, k, hit }) => {
     nearby(amount, p, 92 * size + 16).forEach((e, i) => {
       const delay = i * 0.05;
@@ -703,10 +668,9 @@ catalogMove('family', 'leechLife', 'Leech Life', 'BUG', 'fang', 5, 0.5,
         familySiphon(key, foe, 0.5, () => hit(foe, 1, false, z));
       }, { delay, angle: 0, startHit: clock + delay + 0.06, endHit: clock + delay + 0.1 });
     });
-  }, { reach: s => 92 * s.area + 16 });
+  }, s => 92 * s.area + 16);
 
-catalogMove('family', 'furySwipes', 'Fury Swipes', 'NORMAL', 'slash', 6, 1,
-  'Encadeia duas a cinco arranhadas. Permanecer em combate corpo a corpo aumenta a sequência.',
+catalogMove('family', 'furySwipes', 'Fury Swipes', 'NORMAL', 'slash', 'Encadeia duas a cinco arranhadas. Permanecer em combate corpo a corpo aumenta a sequência.',
   ({ key, k, amount, size, hit, stats, echo }) => {
     const foe = nearby(1, p, 96 * size)[0];
     if (!foe) {
@@ -724,10 +688,9 @@ catalogMove('family', 'furySwipes', 'Fury Swipes', 'NORMAL', 'slash', 6, 1,
       const claw = familyMelee(key, k, 'dex_slash', dir, 30 * size, 24 * size, 0.07, e => hit(e), i * 0.08);
       claw.angle = dir + (i % 2 ? -0.9 : 0.9);
     }
-  }, { reach: familyRange(96) });
+  }, familyRange(96));
 
-catalogMove('family', 'heavySlam', 'Heavy Slam', 'STEEL', 'wave', 18, 2.8,
-  'Aterrissa com todo o peso. Armadura e PV máximos acima de 100 aumentam o impacto, até o triplo.',
+catalogMove('family', 'heavySlam', 'Heavy Slam', 'STEEL', 'wave', 'Aterrissa com todo o peso. Armadura e PV máximos acima de 100 aumentam o impacto, até o triplo.',
   ({ key, k, hit, size }) => {
     const power = Math.min(3, 1 + familyArmorBonus() + Math.max(0, p.max - 100) / 200);
     p.inv = Math.max(p.inv || 0, 0.45);
@@ -746,10 +709,9 @@ catalogMove('family', 'heavySlam', 'Heavy Slam', 'STEEL', 'wave', 18, 2.8,
       });
       effect('ring', p, k, 80 * size, 0.5);
     });
-  }, { reach: familyRange(80) });
+  }, familyRange(80));
 
-catalogMove('family', 'bulldoze', 'Bulldoze', 'GROUND', 'wave', 13, 2.4,
-  'Uma fileira de rochas avança em linha reta e atrasa todos que atravessar.',
+catalogMove('family', 'bulldoze', 'Bulldoze', 'GROUND', 'wave', 'Uma fileira de rochas avança em linha reta e atrasa todos que atravessar.',
   ({ a, k, amount, key, size, hit, stats }) => {
     shake = Math.max(shake || 0, 2);
     for (let i = 0; i < amount; i++) {
@@ -767,10 +729,9 @@ catalogMove('family', 'bulldoze', 'Bulldoze', 'GROUND', 'wave', 13, 2.4,
         });
       }
     }
-  }, { reach: s => 20 + 0.9 * s.speed * shotScale + 16 * s.area });
+  }, s => 20 + 0.9 * s.speed * shotScale + 16 * s.area);
 
-catalogMove('family', 'perishSong', 'Perish Song', 'NORMAL', 'wave', 24, 16,
-  'A nota inicial marca os inimigos visíveis. Após 3 s, o refrão atinge os marcados e causa dano proporcional nos chefes.',
+catalogMove('family', 'perishSong', 'Perish Song', 'NORMAL', 'wave', 'A nota inicial marca os inimigos visíveis. Após 3 s, o refrão atinge os marcados e causa dano proporcional nos chefes.',
   ({ key, k, hit, stats }) => {
     const targets = en.filter(inSight);
     const old = new Set(targets);
@@ -799,10 +760,9 @@ catalogMove('family', 'perishSong', 'Perish Song', 'NORMAL', 'wave', 24, 16,
         burst(e.x, e.y, k, 25, 7);
       });
     }
-  }, { reach: () => Math.hypot(W, H) / 2 });
+  }, () => Math.hypot(W, H) / 2);
 
-catalogMove('family', 'chargeBeam', 'Charge Beam', 'ELECTRIC', 'beam', 14, 1.8,
-  'Raios retos cortam a horda. Há 70% de chance de fortalecer seus golpes em 10% por 5 s.',
+catalogMove('family', 'chargeBeam', 'Charge Beam', 'ELECTRIC', 'beam', 'Raios retos cortam a horda. Há 70% de chance de fortalecer seus golpes em 10% por 5 s.',
   ({ key, a, amount, size, k, duration, hit }) => {
     for (let i = 0; i < amount; i++)
       earlyBeam(key, k, 'star', p, shotAngle(a, i, amount, 0.35), 240 * size, 12 * size, duration,
@@ -811,10 +771,9 @@ catalogMove('family', 'chargeBeam', 'Charge Beam', 'ELECTRIC', 'beam', 14, 1.8,
       p.chargeMightUntil = clock + 5;
       burst(p.x, p.y, k, 23, 10);
     }
-  }, { reach: familyRange(252) });
+  }, familyRange(252));
 
-catalogMove('family', 'moonblast', 'Moonblast', 'FAIRY', 'orb', 18, 1.9,
-  'Um orbe lunar explode ao atingir até dois alvos. Os clarões também podem reduzir o ataque dos vizinhos.',
+catalogMove('family', 'moonblast', 'Moonblast', 'FAIRY', 'orb', 'Um orbe lunar explode ao atingir até dois alvos. Os clarões também podem reduzir o ataque dos vizinhos.',
   ({ key, fire, a, amount, k, size, hit, stats }) => {
     for (let i = 0; i < amount; i++) {
       const burstMoon = foe => {
@@ -826,10 +785,9 @@ catalogMove('family', 'moonblast', 'Moonblast', 'FAIRY', 'orb', 18, 1.9,
       };
       movingShot(fire, [shotAngle(a, i, amount, 0.3), 1, 220, 2, 14, burstMoon], b => { b.len = 2.2; });
     }
-  }, { reach: s => 2.2 * s.speed * shotScale });
+  }, s => 2.2 * s.speed * shotScale);
 
-catalogMove('family', 'frostBreath', 'Frost Breath', 'ICE', 'shot', 7, 1.5,
-  'Solta uma rajada gelada em leque. Em alvos já gelados ou congelados, o dano crítico vale 2,2×.',
+catalogMove('family', 'frostBreath', 'Frost Breath', 'ICE', 'shot', 'Solta uma rajada gelada em leque. Em alvos já gelados ou congelados, o dano crítico vale 2,2×.',
   ({ fire, a, amount, hit, size }) => {
     const origin = movePoint(p);
     for (let i = 0; i < amount; i++) {
@@ -848,10 +806,9 @@ catalogMove('family', 'frostBreath', 'Frost Breath', 'ICE', 'shot', 7, 1.5,
         };
       }));
     }
-  }, { reach: s => s.speed * shotScale * 0.5 + 20 * s.area });
+  }, s => s.speed * shotScale * 0.5 + 20 * s.area);
 
-catalogMove('family', 'avalanche', 'Avalanche', 'ICE', 'storm', 14, 3,
-  'Derruba fileiras de gelo sobre a horda. Se sofreu dano desde o último disparo, revida em dobro.',
+catalogMove('family', 'avalanche', 'Avalanche', 'ICE', 'storm', 'Derruba fileiras de gelo sobre a horda. Se sofreu dano desde o último disparo, revida em dobro.',
   ({ key, k, size, amount, hit, echo, a }) => {
     const wound = p.recentHits?.at(-1);
     const counter = !!wound && wound !== p.avalancheWound;
@@ -874,10 +831,9 @@ catalogMove('family', 'avalanche', 'Avalanche', 'ICE', 'storm', 14, 3,
         });
       }
     }
-  }, { reach: 400 });
+  }, 400);
 
-catalogMove('family', 'braveBird', 'Brave Bird', 'FLYING', 'dash', 24, 2.8,
-  'Mergulha pela linha com mais inimigos. Cada acerto custa 2% dos PV máximos, até 6%, sem gastar o último PV.',
+catalogMove('family', 'braveBird', 'Brave Bird', 'FLYING', 'dash', 'Mergulha pela linha com mais inimigos. Cada acerto custa 2% dos PV máximos, até 6%, sem gastar o último PV.',
   ({ k, a, hit, size }) => {
     const foes = nearby(Infinity, p, 280);
     const recoil = familyRecoil(0.02, 0.06);
@@ -900,10 +856,9 @@ catalogMove('family', 'braveBird', 'Brave Bird', 'FLYING', 'dash', 24, 2.8,
       hit(e);
       recoil();
     } });
-  }, { reach: 280, paths: 'trail arc burst hunter', stats: { knockback: 90 } });
+  }, 280);
 
-catalogMove('family', 'weatherBall', 'Weather Ball', 'NORMAL', 'orb', 13, 1.7,
-  'Muda com o clima. O sol queima, a chuva atrasa, a areia enfraquece e a neve pode congelar.',
+catalogMove('family', 'weatherBall', 'Weather Ball', 'NORMAL', 'orb', 'Muda com o clima. O sol queima, a chuva atrasa, a areia enfraquece e a neve pode congelar.',
   ({ key, size, amount, hit, stats, a }) => {
     const fronts = {
       sun: [1, 1.35, familyStatus('burn', 0.8, 2.5, 0.3)],
@@ -923,10 +878,9 @@ catalogMove('family', 'weatherBall', 'Weather Ball', 'NORMAL', 'orb', 13, 1.7,
         if (status) attackStatus(e, status, stats.damage * power);
       }, i * 0.08);
     }
-  }, { reach: 440, paths: 'trail echo burst hunter', stats: { amount: [1, [5, 1]], knockback: 50 } });
+  }, 440);
 
-catalogMove('family', 'accelerock', 'Accelerock', 'ROCK', 'strike', 8, 0.7,
-  'Estilhaços de pedra acertam imediatamente os alvos próximos e empurram os selvagens.',
+catalogMove('family', 'accelerock', 'Accelerock', 'ROCK', 'strike', 'Estilhaços de pedra acertam imediatamente os alvos próximos e empurram os selvagens.',
   ({ amount, hit, k, size }) => {
     for (const foe of nearby(amount, p, 300)) {
       const reach = dist(p, foe);
@@ -941,10 +895,9 @@ catalogMove('family', 'accelerock', 'Accelerock', 'ROCK', 'strike', 8, 0.7,
         if (dist(at, e) <= 20 * size + e.r) hit(e);
       }
     }
-  }, { reach: 300 });
+  }, 300);
 
-catalogMove('family', 'zapCannon', 'Zap Cannon', 'ELECTRIC', 'orb', 12, 3.2,
-  'Um orbe elétrico lento paralisa todos no caminho e pode atingir o mesmo alvo de novo a cada meio segundo.',
+catalogMove('family', 'zapCannon', 'Zap Cannon', 'ELECTRIC', 'orb', 'Um orbe elétrico lento paralisa todos no caminho e pode atingir o mesmo alvo de novo a cada meio segundo.',
   ({ fire, amount, a }) => {
     for (let i = 0; i < amount; i++)
       movingShot(fire, [shotAngle(a, i, amount, 0.5), 1, 140, Infinity, 22], (b) => {
@@ -952,11 +905,9 @@ catalogMove('family', 'zapCannon', 'Zap Cannon', 'ELECTRIC', 'orb', 12, 3.2,
         b.repeat = 0.5;
         b.nextHits = new Map();
       });
-  }, { reach: 390, paths: 'guide rear arc cruel',
-    stats: { knockback: 20, amount: [1, [6, 1]], ...familyStatus('paralysis', 1, 1.6) } });
+  }, 390);
 
-catalogMove('family', 'aerialAce', 'Aerial Ace', 'FLYING', 'slash', 12, 1.3,
-  'Cortes aéreos seguem os inimigos escolhidos mesmo quando eles mudam de direção.',
+catalogMove('family', 'aerialAce', 'Aerial Ace', 'FLYING', 'slash', 'Cortes aéreos seguem os inimigos escolhidos mesmo quando eles mudam de direção.',
   ({ key, amount, hit, k, size }) => {
     nearby(amount, p, 340).forEach((e, i) => {
       familySure(key, e, hit);
@@ -968,10 +919,9 @@ catalogMove('family', 'aerialAce', 'Aerial Ace', 'FLYING', 'slash', 12, 1.3,
         },
       });
     });
-  }, { reach: 340 });
+  }, 340);
 
-catalogMove('family', 'crossPoison', 'Cross Poison', 'POISON', 'slash', 16, 1.4,
-  'Cruza as garras em X sobre o inimigo. Pode envenenar e tem 25% de chance de dano dobrado.',
+catalogMove('family', 'crossPoison', 'Cross Poison', 'POISON', 'slash', 'Cruza as garras em X sobre o inimigo. Pode envenenar e tem 25% de chance de dano dobrado.',
   ({ key, amount, hit, k, size, a, stats }) => {
     for (let i = 0; i < amount; i++) {
       const crit = runRandom() < 0.25;
@@ -995,10 +945,9 @@ catalogMove('family', 'crossPoison', 'Cross Poison', 'POISON', 'slash', 16, 1.4,
         },
       });
     }
-  }, { reach: familyRange(70) });
+  }, familyRange(70));
 
-catalogMove('family', 'rockBlast', 'Rock Blast', 'ROCK', 'shot', 11, 1.6,
-  'Dispara uma sequência de pedras na mesma direção. Cada pedra sai um pouco mais devagar que a anterior.',
+catalogMove('family', 'rockBlast', 'Rock Blast', 'ROCK', 'shot', 'Dispara uma sequência de pedras na mesma direção. Cada pedra sai um pouco mais devagar que a anterior.',
   ({ fire, a, amount }) => {
     const count = familyComboCount(amount - 1);
     const from = movePoint(p);
@@ -1012,10 +961,9 @@ catalogMove('family', 'rockBlast', 'Rock Blast', 'ROCK', 'shot', 11, 1.6,
         b.vy *= 1 - 0.05 * i;
       });
     }
-  }, { reach: 520 });
+  }, 520);
 
-catalogMove('family', 'cottonSpore', 'Cotton Spore', 'GRASS', 'field', 3, 4.5,
-  'Uma nuvem de algodão paira sobre o maior grupo próximo. Os inimigos ficam 65% mais lentos enquanto atravessam.',
+catalogMove('family', 'cottonSpore', 'Cotton Spore', 'GRASS', 'field', 'Uma nuvem de algodão paira sobre o maior grupo próximo. Os inimigos ficam 65% mais lentos enquanto atravessam.',
   ({ key, k, duration, amount, hit, size, a }) => {
     let choices = nearby(Infinity, p, 340);
     for (let i = 0; i < amount; i++) {
@@ -1038,16 +986,14 @@ catalogMove('family', 'cottonSpore', 'Cotton Spore', 'GRASS', 'field', 3, 4.5,
         },
       });
     }
-  }, { reach: 340, paths: 'vortex drain burst cruel',
-    stats: { amount: [1, [6, 1]], duration: [3, [5, 0.6]], knockback: 0, ...familyStatus('slow', 1, 0.7, 0.65) } });
+  }, 340);
 
 function familyHaste() {
   if (p.wildChargeUntil > clock) return 1.3;
   return p.wingbeatUntil > clock ? 1.22 : 1;
 }
 
-catalogMove('family', 'wildCharge', 'Wild Charge', 'ELECTRIC', 'dash', 18, 4.2,
-  'Ganha 30% de velocidade e eletrifica o corpo. Acertos podem paralisar e custam até 5% dos PV máximos por uso.',
+catalogMove('family', 'wildCharge', 'Wild Charge', 'ELECTRIC', 'dash', 'Ganha 30% de velocidade e eletrifica o corpo. Acertos podem paralisar e custam até 5% dos PV máximos por uso.',
   ({ key, k, size, hit, duration }) => {
     p.wildChargeUntil = clock + duration;
     burst(p.x, p.y, k, 29, 9);
@@ -1064,10 +1010,9 @@ catalogMove('family', 'wildCharge', 'Wild Charge', 'ELECTRIC', 'dash', 18, 4.2,
       hit(e, 1, false, z);
       z.recoil();
     };
-  }, { reach: familyRange(120) });
+  }, familyRange(120));
 
-catalogMove('family', 'playRough', 'Play Rough', 'FAIRY', 'star', 10, 2.4,
-  'Nuvens de poeira e estrelas cercam os alvos em uma briga de curta duração. Cada impacto pode enfraquecê-los.',
+catalogMove('family', 'playRough', 'Play Rough', 'FAIRY', 'star', 'Nuvens de poeira e estrelas cercam os alvos em uma briga de curta duração. Cada impacto pode enfraquecê-los.',
   ({ key, k, size, amount, hit }) => {
     nearby(amount, p, 220).forEach((e, i) => {
       earlyField(key, k, 'star', e, 32 * size, 0.9, (foe, z) => {
@@ -1082,11 +1027,9 @@ catalogMove('family', 'playRough', 'Play Rough', 'FAIRY', 'star', 10, 2.4,
         }
       } });
     });
-  }, { reach: 220, paths: 'vortex arc burst cruel', stats: { knockback: 30, amount: [1, [3, 1], [8, 1]],
-    ...familyStatus('weaken', 0.6, 3, 0.3, 0.2) } });
+  }, 220);
 
-catalogMove('family', 'spore', 'Spore', 'GRASS', 'field', 8, 6,
-  'Pode adormecer os inimigos próximos. As especializações acrescentam veneno, lentidão ou uma marca aos que dormirem.',
+catalogMove('family', 'spore', 'Spore', 'GRASS', 'field', 'Pode adormecer os inimigos próximos. As especializações acrescentam veneno, lentidão ou uma marca aos que dormirem.',
   ({ key, k, size, stats, duration }) => {
     const radius = 100 * size;
     earlyField(key, k, null, p, radius, 0.9, null, {
@@ -1110,10 +1053,9 @@ catalogMove('family', 'spore', 'Spore', 'GRASS', 'field', 8, 6,
       if (hasPath(key, 'sporeSlow')) slowFoe(e, 5, 0.4);
       if (hasPath(key, 'sporeMark')) setModifier(e, { status: 'mark', power: 0.15, time: 4 });
     }
-  }, { reach: s => 100 * s.area + 12 });
+  }, s => 100 * s.area + 12);
 
-catalogMove('family', 'waterfall', 'Waterfall', 'WATER', 'wave', 18, 2.1,
-  'Uma sequência de jatos sobe do chão e interrompe quem passa. A força aumenta a cada evolução do parceiro.',
+catalogMove('family', 'waterfall', 'Waterfall', 'WATER', 'wave', 'Uma sequência de jatos sobe do chão e interrompe quem passa. A força aumenta a cada evolução do parceiro.',
   ({ key, k, amount, a, hit, size }) => {
     const mult = !p.form ? 0.5 : p.form === 1 ? 1.25 : 1.35;
     for (let i = 0; i < amount; i++) {
@@ -1134,11 +1076,9 @@ catalogMove('family', 'waterfall', 'Waterfall', 'WATER', 'wave', 18, 2.1,
         },
       });
     }
-  }, { reach: (s) => 44 + (s.amount - 1) * 36 * Math.max(1, s.area * 0.9) + s.area * 22, paths: 'arc trail burst echo',
-    stats: { amount: [4, [3, 1], [6, 2]], knockback: 70, ...familyStatus('sleep', 1, 0.5) } });
+  }, (s) => 44 + (s.amount - 1) * 36 * Math.max(1, s.area * 0.9) + s.area * 22);
 
-catalogMove('family', 'lastResort', 'Last Resort', 'NORMAL', 'star', 36, 3.8,
-  'Uma estrela cai no alvo. Com quatro outros golpes, sai de 20% para 100% da força. Com cinco, alcança 115%.',
+catalogMove('family', 'lastResort', 'Last Resort', 'NORMAL', 'star', 'Uma estrela cai no alvo. Com quatro outros golpes, sai de 20% para 100% da força. Com cinco, alcança 115%.',
   ({ key, k, size, hit, target, stats }) => {
     const others = Object.keys(p.moves).filter(id => id !== key && p.moves[id]).length;
     const ready = others >= 4;
@@ -1149,7 +1089,7 @@ catalogMove('family', 'lastResort', 'Last Resort', 'NORMAL', 'star', 36, 3.8,
       hit(e, mult, ready, z, false, { knockback: stats.knockback * (ready ? 1 : 0.3) });
       if (ready) shake = Math.max(shake || 0, 6);
     }, 0, 0.07);
-  }, { reach: 340 });
+  }, 340);
 
 // O clarão pega os alvos que já estão dentro e ainda alcança quem entra na curta janela de contato.
 function familyFlash(key, k, radius, span, active, strike, paint) {
@@ -1192,18 +1132,13 @@ function familyTrail(c, fire) {
     }
   });
 }
-catalogMove('family', 'powderSnow', 'Powder Snow', 'ICE', 'field', 5, 3.2,
-  'Uma nuvem de neve atrasa os inimigos ao redor. Ande para deixar uma trilha de gelo.',
-  (c) => familyTrail(c, false), { reach: familyRange(112), paths: 'vortex arc burst cruel',
-    stats: { duration: [2.4, [3, 0.4]], knockback: 0, ...familyStatus('slow', 1, 1.6, 0.35) } });
+catalogMove('family', 'powderSnow', 'Powder Snow', 'ICE', 'field', 'Uma nuvem de neve atrasa os inimigos ao redor. Ande para deixar uma trilha de gelo.',
+  (c) => familyTrail(c, false), familyRange(112));
 
-catalogMove('family', 'flareBlitz', 'Flare Blitz', 'FIRE', 'field', 9, 2.8,
-  'Explode em chamas e deixa um caminho de fogo. Quanto mais rápido correr, maior o dano. Parado, causa metade.',
-  (c) => familyTrail(c, true), { reach: familyRange(126), paths: 'arc drain burst cruel',
-    stats: { duration: [2.2, [5, 0.4]], knockback: 90, ...familyStatus('burn', 0.35, 2.5, 0.3, 0.15) } });
+catalogMove('family', 'flareBlitz', 'Flare Blitz', 'FIRE', 'field', 'Explode em chamas e deixa um caminho de fogo. Quanto mais rápido correr, maior o dano. Parado, causa metade.',
+  (c) => familyTrail(c, true), familyRange(126));
 
-catalogMove('family', 'dazzlingGleam', 'Dazzling Gleam', 'FAIRY', 'wave', 11, 2.6,
-  'Um clarão rosa pode confundir os inimigos ao redor. Recupera 12% do dano causado.',
+catalogMove('family', 'dazzlingGleam', 'Dazzling Gleam', 'FAIRY', 'wave', 'Um clarão rosa pode confundir os inimigos ao redor. Recupera 12% do dano causado.',
   ({ key, k, hit, size }) => {
     const r = 100 * size;
     burst(p.x, p.y, k, r, 12);
@@ -1217,10 +1152,9 @@ catalogMove('family', 'dazzlingGleam', 'Dazzling Gleam', 'FAIRY', 'wave', 11, 2.
         }
       });
     effect('ring', p, k, r, 0.5);
-  }, { reach: familyRange(100) });
+  }, familyRange(100));
 
-catalogMove('family', 'electroweb', 'Electroweb', 'ELECTRIC', 'field', 9, 1.8,
-  'Uma teia salta entre inimigos e reduz a velocidade deles. Os fios continuam eletrificados por um instante.',
+catalogMove('family', 'electroweb', 'Electroweb', 'ELECTRIC', 'field', 'Uma teia salta entre inimigos e reduz a velocidade deles. Os fios continuam eletrificados por um instante.',
   ({ key, k, amount, hit, size }) => {
     const visited = new Set();
     let last = movePoint(p);
@@ -1237,7 +1171,7 @@ catalogMove('family', 'electroweb', 'Electroweb', 'ELECTRIC', 'field', 9, 1.8,
         { interval: 0.5, pool: true, delay });
       last = to;
     }
-  }, { reach: 360 });
+  }, 360);
 
 // Guarde só as vítimas da nuvem que ainda podem espalhar o veneno.
 function familyContagion(key, k, victims, duration) {
@@ -1261,8 +1195,7 @@ function familyContagion(key, k, victims, duration) {
     if (!victims.size && age >= duration) return false;
   });
 }
-catalogMove('family', 'corrosiveGas', 'Corrosive Gas', 'POISON', 'field', 4, 2.6,
-  'Envenena o centro da horda. Cada vítima abatida pode passar o veneno a dois vizinhos, com 25% menos força.',
+catalogMove('family', 'corrosiveGas', 'Corrosive Gas', 'POISON', 'field', 'Envenena o centro da horda. Cada vítima abatida pode passar o veneno a dois vizinhos, com 25% menos força.',
   ({ key, k, hit, size, duration, target }) => {
     const where = denseTarget(nearby(Infinity, p, 340), 80, true) || target;
     const victims = new Map();
@@ -1281,11 +1214,9 @@ catalogMove('family', 'corrosiveGas', 'Corrosive Gas', 'POISON', 'field', 4, 2.6
         disk(g, at.x - 4, y - 4, 4, '#f6aaff9e');
       }
     } });
-  }, { reach: 340, paths: 'vortex arc burst cruel',
-    stats: { duration: [1.3, [6, 0.4]], knockback: 0, ...familyStatus('poison', 1, 3.5, 0.5) } });
+  }, 340);
 
-catalogMove('family', 'magicCoat', 'Magic Coat', 'PSYCHIC', 'guard', 11, 5,
-  'Abre um espelho psíquico que rebate até oito projéteis inimigos com velocidade maior.',
+catalogMove('family', 'magicCoat', 'Magic Coat', 'PSYCHIC', 'guard', 'Abre um espelho psíquico que rebate até oito projéteis inimigos com velocidade maior.',
   ({ key, k, hit, size, duration, stats }) => {
     familyPulse(key, k, movePoint(p), 52 * size, 82.8 * size, 0.22, (e, z) => hit(e, 1, false, z));
     const span = Math.min(duration, stats.cooldown * 0.6);
@@ -1313,10 +1244,9 @@ catalogMove('family', 'magicCoat', 'Magic Coat', 'PSYCHIC', 'guard', 11, 5,
         if (--left === 0) { mirror.dead = true; return false; }
       }
     });
-  }, { reach: familyRange(195), paths: 'arc drain burst hunter', stats: { duration: [2, [6, 0.4]], knockback: 60 } });
+  }, familyRange(195));
 
-catalogMove('family', 'appleAcid', 'Apple Acid', 'GRASS', 'orb', 14, 2.2,
-  'Arremessa maçãs que explodem em ácido e podem marcar os inimigos. A marca aumenta o dano dos próximos golpes.',
+catalogMove('family', 'appleAcid', 'Apple Acid', 'GRASS', 'orb', 'Arremessa maçãs que explodem em ácido e podem marcar os inimigos. A marca aumenta o dano dos próximos golpes.',
   ({ key, k, hit, size, amount, a }) => {
     const targets = nearby(amount, p, 420);
     const sharp = p.id === 841;
@@ -1327,10 +1257,9 @@ catalogMove('family', 'appleAcid', 'Apple Acid', 'GRASS', 'orb', 14, 2.2,
       const to = movePoint(targets[i] || offsetAt(p, shotAngle(a, i, amount, 0.5), 160));
       familyLob(key, k, 'seed', to, radius, 0.42, (e, z) => hit(e, power, false, z), i * 0.09);
     }
-  }, { reach: 420 });
+  }, 420);
 
-catalogMove('family', 'icicleSpear', 'Icicle Spear', 'ICE', 'shot', 12, 2,
-  'Um leque de lanças de gelo perde velocidade no ar e atrasa os inimigos atingidos.',
+catalogMove('family', 'icicleSpear', 'Icicle Spear', 'ICE', 'shot', 'Um leque de lanças de gelo perde velocidade no ar e atrasa os inimigos atingidos.',
   ({ fire, amount, a, duration }) => {
     for (let i = 0; i < amount; i++)
       movingShot(fire, [shotAngle(a, i, amount, 0.2), 1, 520, Infinity, 10], (b) => {
@@ -1340,11 +1269,9 @@ catalogMove('family', 'icicleSpear', 'Icicle Spear', 'ICE', 'shot', 12, 2,
         b.nextHits = new Map();
         b.len = duration;
       });
-  }, { reach: 170, paths: 'rear guide burst cruel',
-    stats: { amount: [5, [3, 1], [8, 2]], knockback: 30, duration: 0.75, ...familyStatus('slow', 0.6, 1.4, 0.3, 0.2) } });
+  }, 170);
 
-catalogMove('family', 'headSmash', 'Head Smash', 'ROCK', 'dash', 30, 3.2,
-  'Uma investida rochosa rompe a linha inimiga. Acertar custa 4% dos PV máximos, sem consumir o último PV.',
+catalogMove('family', 'headSmash', 'Head Smash', 'ROCK', 'dash', 'Uma investida rochosa rompe a linha inimiga. Acertar custa 4% dos PV máximos, sem consumir o último PV.',
   ({ k, hit, size, a }) => {
     const recoil = familyRecoil(0.04);
     effect('beam', p, k, 240, 0.31, a, 16);
@@ -1354,10 +1281,9 @@ catalogMove('family', 'headSmash', 'Head Smash', 'ROCK', 'dash', 30, 3.2,
       recoil();
       burst(e.x, e.y, k, 20, 7);
     } });
-  }, { reach: 340, paths: 'trail arc burst hunter', stats: { knockback: 150 } });
+  }, 340);
 
-catalogMove('family', 'ironDefense', 'Iron Defense', 'STEEL', 'guard', 20, 5.5,
-  'Uma barreira metálica fere ao contato. Bloqueia um golpe e revida com uma onda que cresce em força com a armadura.',
+catalogMove('family', 'ironDefense', 'Iron Defense', 'STEEL', 'guard', 'Uma barreira metálica fere ao contato. Bloqueia um golpe e revida com uma onda que cresce em força com a armadura.',
   ({ key, k, size, hit, duration, stats }) => {
     if (p.legendShield?.until > clock || p.flight || p.protectUntil > clock || p.thornsUntil > clock) {
       p.cooldowns[key] = clock + 0.5;
@@ -1382,10 +1308,9 @@ catalogMove('family', 'ironDefense', 'Iron Defense', 'STEEL', 'guard', 20, 5.5,
       },
     };
     p.legendShield = shield;
-  }, { reach: familyRange(123) });
+  }, familyRange(123));
 
-catalogMove('family', 'dualWingbeat', 'Dual Wingbeat', 'FLYING', 'slash', 10, 1.1,
-  'Bate as asas em sequência no mesmo lugar e ganha 22% de velocidade por 1,1 s.',
+catalogMove('family', 'dualWingbeat', 'Dual Wingbeat', 'FLYING', 'slash', 'Bate as asas em sequência no mesmo lugar e ganha 22% de velocidade por 1,1 s.',
   ({ key, k, amount, size, hit }) => {
     const target = nearby(1, p, 200)[0];
     if (!target) return;
@@ -1397,10 +1322,9 @@ catalogMove('family', 'dualWingbeat', 'Dual Wingbeat', 'FLYING', 'slash', 10, 1.
       earlyField(key, k, 'dex_wave', at, 24 * size, 0.2, (e, z) => hit(e, 1, false, z),
         { delay, angle: side * 1.1, endHit: clock + delay + 0.06 });
     }
-  }, { reach: 200 });
+  }, 200);
 
-catalogMove('family', 'bite', 'Bite', 'DARK', 'fang', 10, 0.95,
-  'A mordida marca o alvo. Cada marca que já estava nele acrescenta 40% de dano, até três marcas.',
+catalogMove('family', 'bite', 'Bite', 'DARK', 'fang', 'A mordida marca o alvo. Cada marca que já estava nele acrescenta 40% de dano, até três marcas.',
   ({ key, k, size, hit }) => {
     const target = nearby(1, p, 112 * size)[0];
     if (!target) return;
@@ -1423,10 +1347,9 @@ catalogMove('family', 'bite', 'Bite', 'DARK', 'fang', 10, 0.95,
         }
       },
     });
-  }, { reach: familyRange(112) });
+  }, familyRange(112));
 
-catalogMove('family', 'auroraVeil', 'Aurora Veil', 'ICE', 'field', 7, 5,
-  'O véu de aurora acompanha seus passos, atrasa e pode congelar. Na neve, fica 25% maior e causa 30% mais dano.',
+catalogMove('family', 'auroraVeil', 'Aurora Veil', 'ICE', 'field', 'O véu de aurora acompanha seus passos, atrasa e pode congelar. Na neve, fica 25% maior e causa 30% mais dano.',
   ({ key, k, hit, size, duration, stats }) => {
     const snow = sky?.id === 'snow';
     const r = Math.min(208, 124 * size) * (snow ? 1.25 : 1);
@@ -1448,8 +1371,7 @@ catalogMove('family', 'auroraVeil', 'Aurora Veil', 'ICE', 'field', 7, 5,
         rect(g, at.x, at.y - h, 5, h, colors[Math.floor((i + clock * 6) / 5) % 3] + '70');
       }
     } });
-  }, { reach: s => Math.min(208, 124 * s.area) * (sky?.id === 'snow' ? 1.25 : 1), paths: 'vortex arc burst cruel', stats: { duration: [2.6, [5, 0.45]], knockback: 0,
-    ...familyStatus('freeze', 0.14, 0.8, 0, 0.1) } });
+  }, s => Math.min(208, 124 * s.area) * (sky?.id === 'snow' ? 1.25 : 1));
 
 for (const [id, fields] of Object.entries({
   rollout: ['rolloutUntil'], dualWingbeat: ['wingbeatUntil'], wildCharge: ['wildChargeUntil'],

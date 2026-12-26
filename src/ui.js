@@ -269,8 +269,8 @@ function renderOffer() {
       '</div><div class="moves">Seus golpes ' +
       Object.keys(m).map(slot).join('') +
       '</div>' +
-      fusionButton() +
-      (offer.ball ? '<button onclick="passBall()">Esc · ' + (offer.lesson ? 'Voltar ao tutor' : 'Deixar passar') + '</button>' : '') +
+      '<div class="offer-actions">' + fusionButton() +
+      (offer.ball ? '<button onclick="passBall()"><span class="key-tip">Esc · </span>' + (offer.lesson ? 'Voltar ao tutor' : 'Deixar passar') + '</button>' : '') +
       (p.banishes && !offer.initial && !offer.prize
         ? '<button class="redraw" id="banish" onclick="banishCard()"></button>'
         : '') +
@@ -278,10 +278,10 @@ function renderOffer() {
         ? '<button class="redraw" onclick="skipChoice()">Pular (' + p.skips + ')</button>'
         : '') +
       (p.rerolls && !offer.initial && !offer.prize
-        ? '<button class="redraw" onclick="reroll()">R · Trocar cartas (' + p.rerolls + ')</button>'
+        ? '<button class="redraw" onclick="reroll()"><span class="key-tip">R · </span>Trocar cartas (' + p.rerolls + ')</button>'
         : '') +
-      '<div class="help">↑ ↓ escolher　 Enter confirmar　 1 – 3 atalho</div>',
-    'offer',
+      '</div><div class="help">↑ ↓ escolher　 Enter confirmar　 1 – 3 atalho</div>',
+    'offer level-panel',
   );
   highlight(0);
 }
@@ -293,7 +293,8 @@ function highlight(i) {
     const c = offer.cards[i];
     forgetBtn.hidden = !c || c.evolve || c.key === 'hp';
     if (!forgetBtn.hidden)
-      forgetBtn.textContent = 'F · Esquecer ' + info(c.key).name + ' nesta partida (' + p.banishes + ')';
+      forgetBtn.innerHTML = '<span class="key-tip">F · </span>Esquecer ' + info(c.key).name +
+        '<span class="key-tip"> nesta partida</span> (' + p.banishes + ')';
   }
   ui.querySelectorAll('.pick').forEach((b, j) => b.classList.toggle('highlight', j === i));
 }
@@ -350,6 +351,7 @@ function evolution() {
       '<br>Tutor de golpes · +1 aula na pausa' +
       (p.form === 2 ? '<br>Especial · ' + specialName(2) : '') +
       '</p><button class="go" onclick="afterEvolution()">Continuar ▶</button>',
+    'evolution-panel',
   );
 }
 function panel(title, body, cls = '') {
@@ -528,7 +530,7 @@ function end(won) {
   saveBest();
   panel(
     won ? 'Mewtwo foi derrotado!' : monName() + ' desmaiou',
-    '<div class="score">' +
+    '<div class="result-info"><div class="score">' +
       icon(won ? 'star' : 'heart', won ? 6 : 4) +
       '<h3>' +
       modes[difficulty] +
@@ -556,14 +558,16 @@ function end(won) {
           ' missões prontas</p>'
         : '') +
       (won
-        ? '<p>Continue com seus golpes e itens. Arceus chega a partir de 20:00.</p><button class="go" onclick="continueEndless()">Modo sem fim ▶</button>'
-        : lastHits() +
-          '<p>Melhor tempo · ' +
-          fmt(record) +
-          '</p><button class="go" onclick="begin()">Tentar de novo ▶</button>') +
+        ? '<p>Continue com seus golpes e itens. Arceus chega a partir de 20:00.</p>'
+        : lastHits() + '<p>Melhor tempo · ' + fmt(record) + '</p>') +
+      '</div><div class="result-actions">' +
+      (won
+        ? '<button class="go" onclick="continueEndless()">Modo sem fim ▶</button>'
+        : '<button class="go" onclick="begin()">Tentar de novo ▶</button>') +
       '<p><button onclick="openCamp()">Base</button> <button onclick="startPlayback()">Assistir replay</button> <button onclick="begin(mapSeed)">Repetir semente ' +
       mapSeed +
-      '</button> <button onclick="menu()">Escolher parceiro</button></p>',
+      '</button> <button onclick="menu()">Escolher parceiro</button></p></div>',
+    'result-panel',
   );
 }
 function menu() {

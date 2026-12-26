@@ -96,3 +96,191 @@ html:not(.can-expand) .expand-game {
     padding-inline: 4px;
   }
 }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .panel.evolution-panel, .panel.result-panel {
+    display: grid;
+    width: min(760px, 100%);
+    max-height: 100%;
+    grid-template-columns: 35% minmax(0, 1fr);
+    gap: 5px 12px;
+    align-items: center;
+    padding: 12px;
+  }
+  .evolution-panel h2, .evolution-panel h3, .evolution-panel p {
+    margin: 0;
+  }
+  #evolving {
+    width: 100%;
+    max-width: 240px;
+    justify-self: center;
+  }
+  .evolution-panel h3 {
+    font-size: clamp(19px, 5.6dvh, 26px);
+  }
+  .evolution-panel p {
+    grid-area: 1 / 2 / 3;
+    font-size: clamp(17px, 5dvh, 22px);
+    line-height: 1.16;
+    max-height: 54dvh;
+    overflow: auto;
+  }
+  .evolution-panel .go {
+    min-width: 0;
+    justify-self: center;
+    font-size: 21px;
+    padding-block: 7px;
+  }
+  .panel.result-panel {
+    grid-template-columns: minmax(0, 1fr) clamp(168px, 31vw, 224px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .result-panel h2 {
+    margin-bottom: 0;
+  }
+  .result-info {
+    grid-area: 2 / 1;
+    min-height: 0;
+    max-height: 100%;
+    overflow: auto;
+    padding: 0 5px;
+  }
+  .result-info .score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .result-info .score .ico, .result-info .slot {
+    width: 30px;
+    height: 30px;
+  }
+  .result-info .score h3 {
+    font-size: 20px;
+  }
+  .result-info p, .result-info .next, .result-info .stats {
+    font-size: clamp(16px, 4.7dvh, 20px);
+    margin: 7px 0;
+  }
+  .result-info .stats {
+    gap: 6px;
+    justify-content: space-evenly;
+  }
+  .result-info .stats b {
+    font-size: 22px;
+  }
+  .result-info .moves {
+    margin: 10px 0;
+  }
+  .result-actions {
+    grid-area: 1 / 2 / 3;
+    display: grid;
+    gap: clamp(6px, 2.1dvh, 11px);
+  }
+  .result-actions p {
+    display: contents;
+  }
+  .result-actions button {
+    font-size: clamp(17px, 5.3dvh, 21px);
+    min-height: clamp(35px, 11.8dvh, 48px);
+    min-width: 0;
+    padding: 5px 4px;
+  }
+  .offer p, .offer .perk-intro {
+    font-size: 17px;
+    margin: 4px 0 7px;
+  }
+  .offer.perk-panel .picks {
+    margin: 5px 0;
+  }
+  .offer.perk-panel .desc {
+    font-size: clamp(15px, 4.6dvh, 18px);
+  }
+  .offer .trades {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .offer .trades button {
+    padding: 5px;
+    font-size: 16px;
+    gap: 4px;
+  }
+  .offer .trades .slot {
+    width: 27px;
+    height: 27px;
+  }
+  .panel.level-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    padding: 8px 10px 11px;
+  }
+  .level-panel .picks {
+    overflow: auto;
+    padding-bottom: 6px;
+    overscroll-behavior: contain;
+  }
+  .level-panel .picks:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .level-panel .desc {
+    overflow-wrap: anywhere;
+  }
+  .level-panel .moves {
+    margin-top: 4px;
+  }
+  .level-panel .key-tip, .offer-actions .fusion-open b {
+    display: none;
+  }
+  .offer-actions:not(:empty) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+    gap: 5px;
+  }
+  .offer-actions button, .offer-actions .redraw {
+    min-width: 0;
+    min-height: 34px;
+    font-size: 16px;
+    margin: 0;
+    padding: 4px 8px;
+  }
+  .offer-actions #banish {
+    max-width: 45%;
+  }
+  .panel.control-panel .control-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .control-panel .control-set button {
+    padding-inline: 3px;
+  }
+  .panel:has(#status) {
+    font-size: 17px;
+  }
+  .panel:has(#status) p {
+    margin: 7px 0;
+  }
+  .panel:has(#status) button {
+    padding: 6px 11px;
+    font-size: 17px;
+  }
+}
+
+
+@media (orientation: landscape) and (max-height: 304px) {
+  .panel:has(#status), .panel.control-panel, .panel.perk-panel {
+    padding-block: 6px;
+  }
+  .panel:has(#status) p {
+    margin-block: 4px;
+  }
+  .panel.control-panel .control-buttons {
+    margin-top: 6px;
+  }
+  .offer.perk-panel .pick {
+    padding: 5px;
+    gap: 4px;
+  }
+}

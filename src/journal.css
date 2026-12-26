@@ -504,10 +504,11 @@
 }
 @media (max-height: 480px) {
   .jr-overlay {
-    padding: 3px;
+    padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left));
   }
   .jr-book {
-    height: calc(100dvh - 9px);
+    height: 100%;
   }
   .jr-head {
     padding: 4px 9px;
@@ -524,6 +525,7 @@
     padding-top: 4px;
   }
   .jr-tabs button {
+    min-height: 34px;
     padding-block: 5px;
   }
   .jr-scroll {

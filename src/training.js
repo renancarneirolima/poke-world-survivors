@@ -99,7 +99,7 @@ function openTraining() {
   if (playback || !['guide', 'menu', 'camp'].includes(mode)) return;
   panel(
     'Campo de treino',
-    '<div class="lab-controls"><label>Forma<select id="labForm">' +
+    '<div class="lab-settings"><div class="lab-controls"><label>Forma<select id="labForm">' +
       labOptions(
         [names, second, third].map((list, i) => [i, list[starter]]),
         0,
@@ -117,9 +117,9 @@ function openTraining() {
       '</select></label></div>' +
       '<div class="lab-paths"><label>Nv. 4<select id="labFour"></select></label><label>Nv. 7<select id="labSeven"></select></label></div>' +
       '<div class="lab-favorites"><label for="labFavorite">Favoritos</label><select id="labFavorite"></select><button id="labLoad">Carregar</button><button id="labSave">Salvar</button></div>' +
-      '<div class="lab-stage"><canvas id="labArena" width="420" height="174" aria-label="Combate de treino"></canvas><div id="labTime"></div><div id="labBar"></div></div>' +
+      '</div><div class="lab-play"><div class="lab-stage"><canvas id="labArena" width="420" height="174" aria-label="Combate de treino"></canvas><div id="labTime"></div><div id="labBar"></div></div>' +
       '<div class="lab-score"><div><b id="labDps">0</b>Dano/s</div><div><b id="labTotal">0</b>Total</div><div><b id="labDirect">0</b>Direto</div><div><b id="labStatus">0</b>Estados</div></div>' +
-      '<div id="labTargets"></div><div class="help" id="labTip" role="status"></div>' +
+      '<div id="labTargets"></div><div class="help" id="labTip" role="status"></div></div>' +
       '<div class="lab-actions"><button onclick="menu()">Sair</button><button id="labShift">Reposicionar</button><button class="go" id="labReset">Reiniciar</button></div>',
     'lab',
   );

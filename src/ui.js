@@ -487,7 +487,7 @@ function hold() {
       '<p>' +
       specialHint() +
       (sky ? '<br>' + sky.tip : '') +
-      '</p><div class="row mid"><button onclick="confirmExit()">Sair</button><button class="go" onclick="resume()">Continuar ▶</button></div>',
+      '</p><div class="row mid"><button onclick="confirmExit()">Sair</button><button class="expand-game">Tela cheia</button><button class="go" onclick="resume()">Continuar ▶</button></div>',
     'build-panel',
   );
 }

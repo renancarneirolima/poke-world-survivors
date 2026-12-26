@@ -1,3 +1,26 @@
+html:not(.can-expand) .expand-game {
+  display: none;
+}
+#rotationHint {
+  position: fixed;
+  z-index: 10;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94vw;
+  padding: 9px 14px;
+  border: 2px solid #ffda7a;
+  border-radius: 9px;
+  background: #1d233f;
+  font-size: 20px;
+  pointer-events: none;
+}
+@media (orientation: landscape) {
+  #rotationHint {
+    display: none;
+  }
+}
 .panel.control-panel {
   width: min(770px, 100%);
   padding: clamp(10px, 3dvh, 24px);

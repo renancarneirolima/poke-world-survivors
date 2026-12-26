@@ -507,6 +507,7 @@ ids.forEach(preload);
 [25, 613, 220, 363].forEach(preload);
 onresize = resize;
 window.visualViewport?.addEventListener('resize', resize);
+setupPhoneDisplay();
 resize();
 menu();
 restore();

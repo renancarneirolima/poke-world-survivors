@@ -1,3 +1,61 @@
+// O Chrome exige um gesto para ocultar as barras e só aceita a rotação após entrar em tela cheia.
+function setupPhoneDisplay() {
+  const phone = navigator.userAgentData?.mobile ||
+    (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 600);
+  if (!phone) return;
+
+  const root = document.documentElement;
+  const installed = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  const active = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const supported = request && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true);
+  const orientation = window.screen.orientation;
+  function rotationHint() {
+    if (innerWidth >= innerHeight || document.getElementById('rotationHint')) return;
+    const hint = document.createElement('div');
+    hint.id = 'rotationHint';
+    hint.setAttribute('role', 'status');
+    hint.textContent = 'Gire o celular para jogar na horizontal';
+    document.body.appendChild(hint);
+    setTimeout(() => hint.remove(), 3600);
+  }
+  async function landscape() {
+    if (!orientation?.lock) return rotationHint();
+    try {
+      await orientation.lock('landscape');
+    } catch {
+      rotationHint();
+    }
+  }
+  if (installed) {
+    landscape();
+    return;
+  }
+  if (!supported) {
+    rotationHint();
+    return;
+  }
+
+  root.classList.add('can-expand');
+  document.addEventListener(root.requestFullscreen ? 'fullscreenchange' : 'webkitfullscreenchange', () => {
+    root.classList.toggle('can-expand', !active());
+    if (active()) landscape();
+    else orientation?.unlock?.();
+    resize();
+  });
+  // Depois de sair pelo sistema, só o botão da pausa volta a pedir tela cheia.
+  let firstTap = true;
+  document.addEventListener('click', async (event) => {
+    if (!event.isTrusted || active() || (!firstTap && !event.target.closest('.expand-game'))) return;
+    firstTap = false;
+    try {
+      await request.call(root, { navigationUI: 'hide' });
+    } catch {
+      rotationHint();
+    }
+  }, true);
+}
+
 // A preferência muda só a apresentação e a origem do gesto, nunca a simulação.
 const controlOptions = {
   hand: ['Mão do direcional', 'Esquerda', 'Direita'],

@@ -90,8 +90,9 @@ function district(i, j) {
         const margin = Math.floor((districtSize - tunnelSpan) / 2) - 72;
         const left = i * districtSize - Math.floor(tunnelSpan / 2) + jitter(margin);
         const right = left + tunnelSpan;
-        Object.assign(points[0], { x: left, toX: right });
-        points.push({ ...points[0], key: id + '/exit', x: right, toX: left, exit: true });
+        const exitKey = id + '/exit';
+        Object.assign(points[0], { x: left, toX: right, toKey: exitKey });
+        points.push({ ...points[0], key: exitKey, x: right, toX: left, toKey: points[0].key, exit: true });
       }
     } else if (random() < 0.5) {
       points.push({ key: id + '/beacon', kind: -2, x: i * districtSize + jitter(244), y: j * districtSize + jitter(244) });

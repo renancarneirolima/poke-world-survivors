@@ -64,6 +64,8 @@ function visitCabin(dt) {
         p.buddy.y = p.y + 12;
       }
       burst(p.x, p.y, 6, 22, 9);
+      spent.add(transit.from.key);
+      spent.add(transit.from.toKey);
       transit = null;
       journalMission('tunnel');
     }
@@ -298,10 +300,15 @@ function drawSite(g, o) {
     }
     disk(g, 0, -10, 16, ink);
     b(-16, -11, 32, 15, ink);
-    b(-12, 2, 24, 4, '#e9bc79');
-    if (near && !transit) {
-      label(g, 'Atalho seguro · 2 s', 0, -72, '#ffe587', 17, 2);
-      label(g, 'Pare na entrada por 0,4 s', 0, -55, '#fff', 15, 2);
+    if (used) {
+      // Pedras nas duas bocas sinalizam que a passagem se fechou.
+      for (const [x, y, w] of [[-7, -23, 14], [-13, -15, 15], [3, -15, 11], [-18, -7, 11], [-6, -7, 14], [9, -7, 10]]) {
+        b(x, y, w, 10, ink);
+        b(x + 1, y + 1, w - 2, 7, '#786965');
+        b(x + 2, y + 1, w - 5, 2, '#b2a08e');
+      }
+    } else b(-12, 2, 24, 4, '#e9bc79');
+    if (near && !used && !transit) {
       const way = o.exit ? -1 : 1;
       for (let i = 0; i < 3; i++) {
         const bright = Math.floor(clock * 5) % 3 === i;
@@ -392,9 +399,7 @@ function paintCabin(g, h) {
       box(x - 3, 3, 5, 4, j === 1 ? '#ffd450' : '#ff7891');
     }
   }
-  let near = dist(p, h) < 150,
-    inside = insideCabin(h);
-  if (!inside) {
+  if (!insideCabin(h)) {
     const behind = (o) => Math.abs(o.x - h.x) < 71 && o.y < h.y && o.y > h.y - 121;
     g.globalAlpha = behind(p)
       ? 0.29
@@ -425,7 +430,6 @@ function paintCabin(g, h) {
         box(-6, y - 2, 12, 4, 'white');
         box(-2, y - 6, 4, 12, 'white');
       } else stamp(g, 'star', 6, 0, y, 17);
-      if (near) label(g, (h.clinic ? 'Enfermaria' : 'Casa do baú') + ' · Entre pela porta', 0, -131, '#fff3ba', 16, 2);
     }
   } else {
     box(-58, -100, 116, 104, '#321e38');

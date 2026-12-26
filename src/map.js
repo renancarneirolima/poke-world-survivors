@@ -383,7 +383,7 @@ function paintRadar(g, b, large) {
     g.strokeStyle = '#ffe28b';
     g.lineWidth = 2;
     for (const o of fieldPoints) {
-      if (o.site !== 'tunnel' || o.exit) continue;
+      if (o.site !== 'tunnel' || o.exit || spent.has(o.key)) continue;
       const start = mapCoord(b, o);
       g.beginPath();
       g.moveTo(start.x, start.y);

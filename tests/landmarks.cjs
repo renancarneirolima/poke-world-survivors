@@ -90,6 +90,7 @@ module.exports = (run) => {
       pairs++
       assert(b.exit && b.x-a.x===497 && a.y===b.y)
       assert.equal(a.toX,b.x);assert.equal(b.toX,a.x)
+      assert.equal(a.toKey,b.key);assert.equal(b.toKey,a.key)
       for (const h of [a,b]){
         assert(Math.abs(h.x-i*districtSize)+72<=districtSize/2)
         assert(landmarkSpace(h.x,h.y+14))
@@ -98,6 +99,6 @@ module.exports = (run) => {
   }
   assert(pairs>500)
   `);
-  console.log('OK · túneis bidirecionais com 497 unidades e saídas livres em 64 sementes');
+  console.log('OK · túneis de uso único com 497 unidades e duas entradas livres em 64 sementes');
   console.log('OK · entrada pela porta, farol aceso e apagado, dash, mira, tiros e dano nos seis labirintos');
 };

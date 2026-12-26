@@ -496,10 +496,16 @@ const exit=fieldPoints.find(o=>o.exit&&o.x===tunnel.toX&&o.y===tunnel.y)
 assert(exit&&exit.toX===tunnel.x);assert.equal(exit.x-tunnel.x,497)
 updateField(.99);assert(transit);updateField(.01);assert.equal(transit,null)
 assert.equal(p.x,exit.x);assert.equal(p.y,exit.y+14)
-updateField(.5);assert(!transit)
-p.y=exit.y;updateField(.4);assert(transit)
+assert(spent.has(tunnel.key)&&spent.has(exit.key))
+p.y=exit.y;updateField(.5);assert(!transit&&!visit)
+siteCache.clear();fieldArea=''
+p.x=tunnel.x;updateField(.5);assert(!transit&&!visit)
+resetField()
+p.x=exit.x;p.y=exit.y;updateField(.4);assert(transit)
 for(let i=0;i<180;i++)visitCabin(1/90)
 assert(!transit);assert.equal(p.x,tunnel.x);assert.equal(p.y,tunnel.y+14)
+p.y=tunnel.y;updateField(.5);assert(!transit&&!visit)
+p.x=exit.x;updateField(.5);assert(!transit&&!visit)
 assert.equal(mazeWalls(maze).length,27)
 assert.equal(supplyWeight(7,0,450),5.5);gift(10);p.hp=0;assert(tryRevive());assert.equal(p.hp,50);assert.equal(p.inv,2)`);
 console.log('OK · objetos, probabilidades, túneis, labirintos e Revive');

@@ -38,7 +38,17 @@ const scripts = files.map(n=>read('src/'+n+'.js')).join('\n')
   .replace('PWS_CREDITS',()=>JSON.stringify(read('assets/credits.txt')).replaceAll('<','\\u003c'))
 const css=['layout','journal','perks','training','camp','mobile'].map(n=>read('src/'+n+'.css')).join('\n').replace('__FONT__',()=>fs.readFileSync('assets/pixel.woff2').toString('base64'))
 const license=['Jersey10','fflate','audio'].map(n=>read('vendor/LICENSE-'+n+'.txt')).join('\n')
-const html=read('src/page.html').replace('__STYLE__',()=>css)
+// A instalação usa a pasta publicada no Pages. O HTML local continua em um único arquivo.
+if (pages) fs.cpSync('assets/app', 'dist', { recursive: true })
+const app = pages ? [
+  '<link rel="manifest" href="./manifest.webmanifest">',
+  '<link rel="icon" type="image/png" href="./icon-192.png">',
+  '<link rel="apple-touch-icon" href="./icon-192.png">',
+  '<meta name="mobile-web-app-capable" content="yes">',
+  '<meta name="apple-mobile-web-app-capable" content="yes">',
+  '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
+].join('') : ''
+const html=read('src/page.html').replace('__APP__',app).replace('__STYLE__',()=>css)
   .replace('__VENDOR__',()=>read('vendor/fflate.js'))
   .replace('__GAME__',()=>scripts)
 const version = pages && /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA) ? '<!-- '+process.env.GITHUB_SHA+' -->' : ''

@@ -55,11 +55,22 @@ const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     assert.deepEqual(await denied.evaluate(() => [requests, mode]), [1, 'pick']);
     await denied.close();
 
+    // Simula a abertura pelo ícone. A orientação deve ser pedida mesmo sem interação.
+    const app = await open(phone, () => {
+      const media = window.matchMedia.bind(window);
+      window.matchMedia = query => query.includes('display-mode: fullscreen') ? { matches: true } : media(query);
+      window.locks = [];
+      screen.orientation.lock = async direction => locks.push(direction);
+    });
+    await app.locator('.card.type2').first().tap();
+    assert.deepEqual(await app.evaluate(() => [locks, !!document.fullscreenElement]), [['landscape'], false]);
+    await app.close();
+
     const desktop = await open({ viewport: { width: 1280, height: 720 } });
     await desktop.locator('.card.type1').first().click();
     assert.equal(await desktop.evaluate(() => !!document.fullscreenElement), false);
     assert.deepEqual(errors, []);
-    console.log('OK · tela cheia no primeiro toque, orientação, retorno pela pausa, recusa e desktop');
+    console.log('OK · tela cheia no primeiro toque, orientação, retorno pela pausa, recusa, abertura pelo ícone e desktop');
   } finally {
     await browser.close();
   }

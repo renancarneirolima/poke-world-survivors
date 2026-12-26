@@ -12,7 +12,11 @@ node build.cjs
 
 Abra **Poke World Survivors.html** no Chrome ou no Edge. O arquivo gerado reúne o jogo e seus recursos. Não é necessário instalar pacotes nem iniciar um servidor.
 
-Use **WASD** ou as setas para andar e **Espaço** para o especial. A mira é automática. No celular, jogue na horizontal. Arraste um pouco para andar devagar ou afaste o dedo do centro para correr. Com o outro dedo, toque no botão circular à direita para ativar o especial. O minimapa abre o mapa completo.
+Use **WASD** ou as setas para andar e **Espaço** para o especial. A mira é automática. No celular, o primeiro toque pede tela cheia e orientação horizontal. Se a barra voltar durante a partida, use **Pausa → Tela cheia**. Se o navegador bloquear a rotação, gire o aparelho manualmente.
+
+Para entrar direto pelo ícone no Android, abra a [versão publicada](https://renancarneirolima.github.io/poke-world-survivors/) no Chrome, selecione **Adicionar à tela inicial → Instalar** e abra o jogo pelo ícone. Essa versão depende de conexão para carregar os recursos.
+
+Arraste um pouco para andar devagar ou afaste o dedo do centro para correr. Com o outro dedo, toque no botão circular à direita para ativar o especial. O minimapa abre o mapa completo.
 
 ## Personalizar a partida
 

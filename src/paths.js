@@ -136,17 +136,17 @@ function projectedStats(card, path) {
 function statPreview(key, s, up) {
   const multiplier = hitMultiplier(moveType(key));
   const row = {
-    'Dano/acerto': s.damage * multiplier,
+    'Dano/acerto': key === 'dex_spore' ? 0 : s.damage * multiplier,
     'Recarga (s)': s.cooldown,
     Quantidade: s.amount,
     'Área ×': s.area,
     'Duração (s)': s.duration,
-    Perfuração: s.pierce,
+    Perfuração: key === 'wisp' ? 1 : s.pierce,
     Velocidade: s.speed,
   };
   if (s.status) {
     row['Chance (%)'] = Math.min(1, s.chance) * 100;
-    row['Estado (s)'] = s.time;
+    row['Estado (s)'] = key === 'dex_spore' ? s.duration : s.time;
     if (s.status === 'burn' || s.status === 'poison')
       row[s.status === 'burn' ? 'Queimadura/s' : 'Veneno/s'] =
         s.power > 0 ? 2 * Math.max(1, Math.round(s.damage * s.power * 0.5 * (1 + 0.2 * (p.toxin || 0)))) : 0;
@@ -179,6 +179,10 @@ function activeStats() {
   const temp = Object.entries(p.buffs)
     .filter(([, until]) => until > clock)
     .map(([key, until]) => supplies[key][0] + ' ' + Math.ceil(until - clock) + ' s');
+  for (const [key, buff] of Object.entries(p.legendBuffs || {})) {
+    if (!p.moves[key] || buff.until <= clock) continue;
+    temp.push(techniques[key].name + ' ' + Math.ceil(buff.until - clock) + ' s');
+  }
   if (sky) temp.push(sky.name + ' ' + Math.ceil(sky.until - clock) + ' s');
   if (p.guardUntil > clock) temp.push('Guarda ' + Math.ceil(p.guardUntil - clock) + ' s');
   return (

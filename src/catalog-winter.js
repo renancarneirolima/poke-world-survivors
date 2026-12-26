@@ -1,5 +1,14 @@
 // Golpes ensináveis aos parceiros da campanha, sem exigir passivos de uma família específica.
 ;(() => {
+  extraIcons.dex_boulder = [
+    '     aaaaa', '   aadddcbaa', '  adeedcccbaa', ' aeedddcacbba',
+    ' adddccaaccbba', 'acddaabbcccbba', 'acccabbdccbaaa',
+    'abcccbcccabbaa', ' abcccbcaabbba', ' abbbcaabbbba', '  abbaabbbba', '   aaaaaaaa',
+  ];
+  extraIcons.dex_hailstone = [
+    '    aaa', '   aedda', '  aeecdda', ' aedcccdda',
+    ' addcccbba', 'aeeccbbbcba', 'acdddbcdbba', ' abccccbba', '  abbbbba', '   aaaaa',
+  ];
   function winter(id, name, type, shape, reach, text, cast) {
     const s = catalogBalance[id].stats;
     catalogMove('winter', id, name, type, shape, s.damage[0], s.cooldown[0], text, cast, { reach });
@@ -54,7 +63,7 @@
             const left = z.until - clock;
             for (let j = 2; j >= 0; j--) {
               const h = left * 490 + j * 10;
-              stamp(g, j ? 'gem' : 'dex_star', 2, z.x - h * 0.18, z.y - h, (29 - j * 9) * c.size, left * 12);
+              stamp(g, j ? 'gem' : 'dex_hailstone', 2, z.x - h * 0.18, z.y - h, (29 - j * 9) * c.size, left * 12);
             }
           },
         });
@@ -82,6 +91,14 @@
   winter('bodyPress', 'Body Press', 'FIGHTING', 'wave', s => 76 * s.area,
     'Prepara o salto e cai com força. O choque se espalha a partir do ponto de aterrissagem.',
     (c) => {
+      // A sombra continua nos pés. Se Bounce já controla a altura, preserve o salto em curso.
+      if (!p.moves.bounce) {
+        const start = p.pressStart = clock;
+        ongoingMove(c.key, 0.2, (_, age) => {
+          if (p.pressStart !== start || p.moves.bounce) return false;
+          p.lift = age >= 0.2 ? 0 : 32 * Math.sin(Math.PI * age / 0.2);
+        });
+      }
       earlyField(c.key, c.k, null, p, 76 * c.size, 0.2, null, {
         startHit: Infinity, motion(z) { Object.assign(z, movePoint(p)); },
         paint(g, z) {
@@ -97,6 +114,10 @@
         shake = Math.max(shake, 2.8);
       });
     });
+  extraMoves.dex_bodyPress.onForget = () => {
+    if (!p.moves.bounce) p.lift = 0;
+    delete p.pressStart;
+  };
 
   extraIcons.winterGift = [
     '   aa aa', '  adcacda', '  aabcbaa', 'aaaaaaaaaaa', 'adcdcecddca', 'adddcecddda',
@@ -224,8 +245,10 @@
         const side = (i - (c.amount - 1) / 2) * 36;
         const at = movePoint(foes[i] || offsetAt(center, c.a + Math.PI / 2, side));
         const t = 0.5 + i * 0.14;
-        catalogLob(c, at, t, 'coal', 81, () => {}, 6, 32 + i % 3 * 3);
+        catalogLob(c, at, t, 'dex_boulder', 81, () => {}, 6, 34 + i % 3 * 3);
         land(c, at, 34, t, 1, 1, 1.5);
       }
     });
+  techniques.dex_hail.icon = 'dex_hailstone';
+  techniques.dex_rockThrow.icon = 'dex_boulder';
 })();

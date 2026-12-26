@@ -149,9 +149,11 @@ assert(Math.abs(en[0].hits[0].d - attackStats(current).damage * 0.7) < 1e-6);
 setup('bleakwindStorm');
 castNow();
 assert.equal(legendBonus('speed'),14);
+assert(activeStats().includes('Bleakwind Storm'));
 assert.equal(legendBonus('cooldown'),-0.06);
 step(280);
 assert.equal(legendBonus('speed'),0);
+assert(!activeStats().includes('Bleakwind Storm'));
 for (const rain of [false,true]) {
   setup('nastyPlot',4,0);
   if (rain) sky = { id: 'rain' };

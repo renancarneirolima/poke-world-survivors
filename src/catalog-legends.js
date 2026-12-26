@@ -12,6 +12,11 @@ function legendBonus(stat) {
 // Os lançamentos mantêm a posição do primeiro aviso quando o parceiro continua andando.
 // Toda a sequência usa o relógio da partida para também funcionar no treino e no replay.
 ;(() => {
+  extraIcons.dex_knuckle = [
+    '    aaaa', '  aadeeda aa', ' aeeddddaadea', ' adcccddaadda',
+    ' aacccaacdda', 'aeeaccddccca', 'addacccaabba', 'accaaaaccbba',
+    'abbdddcacbba', ' abccccbbba', '  abbbbbba', '   aaaaaa',
+  ];
   function empower(c, stats, time = c.duration) {
     (p.legendBuffs ??= {})[c.key] = { stats, until: clock + time };
   }
@@ -38,6 +43,9 @@ function legendBonus(stat) {
     extraMoves['dex_' + id].onForget = () => {
       if (p.legendBuffs) delete p.legendBuffs['dex_' + id];
       if (id === 'metalBurst') p.receivedHits = 0;
+      if (id === 'telekinesis') {
+        for (const z of p.moveFields || []) if (z.key === 'dex_telekinesis') z.release?.();
+      }
     };
   }
 
@@ -87,7 +95,7 @@ function legendBonus(stat) {
   function sweep({ key, k, a, size, hit }, span, range, width, duration, repeat, direction, power = 1) {
     const arc = span * (direction ?? countCastDirection(key));
     earlyField(key, k, 'star', p, width * size, duration, (e, z) => hit(e, power, false, z), {
-      span: range,
+      span: range, angle: a - arc / 2,
       interval: repeat,
       motion(z, t) {
         z.x = p.x;
@@ -402,7 +410,7 @@ function legendBonus(stat) {
   legend('ancientPower', 'Ancient Power', 'ROCK', 'orb',
     'Rochas flutuam e partem em rajada. Há 30% de chance de melhorar força, área, recarga, velocidade e defesa. O primeiro caminho dobra essa chance.',
     (c) => {
-      launchHalo(c, 'coal', 60 * c.size, 14, 0.5, 0.04, 1.2, 0);
+      launchHalo(c, 'dex_boulder', 60 * c.size, 14, 0.5, 0.04, 1.2, 0);
       if (runRandom() < (fork(c, 0) ? 0.6 : 0.3)) {
         empower(c, { might: 0.12, area: 0.08, cooldown: -0.06, speed: 8, armor: 1 });
         effect('root', p, 6, 65);
@@ -684,15 +692,15 @@ function legendBonus(stat) {
       sites(c, 180, 460).forEach((at, i) => {
         const dir = angle(origin, at), delay = 0.55 + i * 0.2;
         effect('mark', at, c.k, 72 * c.size, delay);
-        catalogLob(c, at, 0.55, 'coal', 102, () => {
+        catalogLob(c, at, 0.55, 'dex_boulder', 102, () => {
           c.circle(at, 72);
           shake = Math.max(shake, 3);
           fracture(c, at, 72 * c.size);
-          earlyField(c.key, 6, 'coal', at, 34 * c.size, c.duration, (e, z) =>
+          earlyField(c.key, 6, 'dex_boulder', at, 34 * c.size, c.duration, (e, z) =>
             c.hit(e, 0.55, false, z), {
               interval: 0.6,
               motion(z, t) { Object.assign(z, offsetAt(at, dir, t * c.stats.speed * unitScale)); },
-              paint(g, z) { stamp(g, 'coal', 6, z.x, z.y, z.r * 2, (clock - z.born) * 6); },
+              paint(g, z) { stamp(g, 'dex_boulder', 6, z.x, z.y, z.r * 2, (clock - z.born) * 6); },
             });
         }, 6, 68, origin, i * 0.2);
       });
@@ -754,15 +762,25 @@ function legendBonus(stat) {
       for (const e of nearby(c.amount, p, 420)) {
         c.hit(e, 0.2);
         freezeFoe(e, c.duration + 0.15);
-        earlyField(c.key, 3, null, e, e.r + 13, c.duration, null, {
-          startHit: Infinity, motion(z) { z.dead = e.hp <= 0; Object.assign(z, movePoint(e)); },
+        const lift = earlyField(c.key, 3, null, e, e.r + 13, c.duration, null, {
+          startHit: Infinity,
+          release() {
+            if (!e.big) e.flyLift = 0;
+            this.dead = true;
+          },
+          motion(z, t) {
+            if (e.hp <= 0) return z.release();
+            Object.assign(z, movePoint(e));
+            if (!e.big) e.flyLift = Math.max(0, 32 * Math.sin(Math.PI * t / c.duration));
+          },
           paint(g, z) {
-            const h = 32 * Math.sin(Math.PI * (clock - z.born) / c.duration);
+            const h = e.flyLift || 0;
             for (let j = 0; j < 3; j++)
               oval(g, z.x, z.y - h - j * 7, z.r, 5, j === 1 ? '#e451ee6e' : '#dfbaff61');
           },
         });
         later(c.duration - 0.05, () => {
+          lift.release();
           if (e.hp <= 0 || !en.includes(e)) return;
           const at = movePoint(e), dir = angle(p, e);
           impact(c, at, Math.max(44, e.r + 12) / c.size, foe => foe.big ? 1.8 : 1);
@@ -877,10 +895,14 @@ function legendBonus(stat) {
   function fist(c, at, dir, delay, radius) {
     const from = offsetAt(at, dir, -52);
     effect('mark', at, c.k, radius * c.size, Math.max(0.04, delay));
-    earlyField(c.key, c.k, 'dex_strike', from, 20, 0.14, null, {
+    earlyField(c.key, c.k, 'dex_knuckle', from, 20, 0.22, null, {
       delay: Math.max(0, delay - 0.12), startHit: Infinity,
       motion(z, t) { Object.assign(z, offsetAt(from, dir, 52 * Math.min(1, t / 0.12))); },
-      paint(g, z) { stamp(g, 'dex_strike', c.k, z.x, z.y, radius * c.size * 1.4, dir); },
+      paint(g, z) {
+        const at = offsetAt(z, dir, -21);
+        stamp(g, 'dex_dash', c.k, at.x, at.y, radius * c.size * 1.3, dir);
+        stamp(g, 'dex_knuckle', c.k, z.x, z.y, radius * c.size * 1.5, dir + Math.PI / 2);
+      },
     });
     later(delay, () => {
       burst(at.x, at.y, c.k, radius, 10);

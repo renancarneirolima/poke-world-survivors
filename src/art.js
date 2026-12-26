@@ -11,6 +11,65 @@ const tones = [
 const mudPalette = ['#432432', '#744031', '#ad633b', '#e49b57', '#ffe4a1'];
 const drawings = {
   ...extraIcons,
+  iceLance: [
+    '  aa',
+    ' aedaaaa',
+    'aceeddddaaa',
+    ' addeeeeeeeddcaa',
+    'abcdddddccca',
+    ' acbccca',
+    '  abaa',
+  ],
+  barb: [
+    'aa',
+    'acaaa  aa',
+    ' acecaaedaaa',
+    '  acdddeeeeeedaa',
+    '  abcccddca',
+    ' abbaa aba',
+    'aa',
+  ],
+  crescent: [
+    ' aa',
+    '  aca',
+    '   aeda',
+    '    aecca',
+    '     aedca',
+    '     acedca',
+    '      aedca',
+    '      aedda',
+    '     acedca',
+    '     aedca',
+    '    aecca',
+    '   aeda',
+    '  aca',
+    ' aa',
+  ],
+  drillCone: [
+    ' aaa',
+    ' adca aa',
+    ' acddaedaaa',
+    'acccdeccedcaaa',
+    'addeebdeebdeedaa',
+    'abccdbccdbccca',
+    ' acccaccaaa',
+    ' abca aa',
+    ' aaa',
+  ],
+  auraPalm: [
+    '     aaaa',
+    '   aacddca',
+    '  aceddaaaaa',
+    ' acccaacdddca',
+    ' acddccaaaaa',
+    'aadedddcdddeca',
+    'acdedeeccaaaa',
+    'acdeeedccddca',
+    ' acdedccaaaa',
+    '  acccccddca',
+    '   abbcaaaa',
+    '    aaa',
+  ],
   quake: [
     '       aa',
     '   aa  aca  aa',
@@ -463,9 +522,64 @@ function paintMudShot(g, b) {
   }
   g.restore();
 }
+// A ponta acompanha a velocidade instantânea, inclusive depois de perseguir ou ricochetear.
+const aimedShots = {
+  dex_icicleSpear: ['iceLance', 2],
+  dex_poisonSting: ['barb', 3],
+  dex_fellStinger: ['barb', 0],
+  dex_spikeCannon: ['barb', 6],
+  dex_skitterSmack: ['crescent', 0],
+  dex_psychoCut: ['crescent', 3],
+  dex_airCutter: ['crescent', 5],
+  dex_razorWind: ['crescent', 2],
+  dex_magicalLeaf: ['leaf', 0],
+  dex_forcePalm: ['auraPalm', 2],
+  needles: ['barb', 0],
+  drill: ['drillCone', 5],
+};
+function paintAimedShot(g, b, [shape, k]) {
+  const a = b.vx || b.vy ? Math.atan2(b.vy, b.vx) : b.angle;
+  const r = Math.max(6, b.r), t = tones[k];
+  const flutter = Math.sin(20 * b.age);
+  g.save();
+  g.translate(Math.round(b.x), Math.round(b.y));
+  g.rotate(a);
+  glow(g, 0, 0, r * 2.6, k, 0.52);
+  if (shape === 'crescent') {
+    for (let i = 2; i >= 1; i--) {
+      g.globalAlpha = 0.48 / i;
+      stamp(g, shape, k, -i * r * 0.58, 0, r * (2.5 - i * 0.32));
+    }
+  } else if (shape === 'leaf') {
+    for (let i = 1; i <= 6; i++) {
+      const y = Math.sin(16 * b.age + i) * i;
+      const x = -i * 6;
+      rect(g, x - 2, y, 5, 1, t[3]);
+      rect(g, x, y - 2, 1, 5, i % 2 ? '#fff1ac' : '#aaffbb');
+    }
+  } else if (shape === 'auraPalm') {
+    pulseArc(g, 0, 0, r * (0.84 + 0.25 * flutter), 0, TAU, '#bafaff', 2);
+  } else {
+    for (let i = 1; i <= 6; i++) {
+      const h = Math.max(1, Math.round(r * (7 - i) / 16));
+      const x = -r * (0.5 + i * 0.48);
+      g.globalAlpha = 1 - i / 7;
+      rect(g, x, -h / 2, Math.ceil(r * 0.5), h, t[2]);
+      if (shape === 'iceLance') rect(g, x, Math.sin(i + b.age * 26) * r * 0.6, 3, 3, t[4]);
+    }
+  }
+  g.globalAlpha = 1;
+  const turn = shape === 'leaf' ? Math.PI / 4 + 0.24 * flutter : 0;
+  stamp(g, shape, k, 0, 0, r * (shape === 'barb' ? 2.94 : 2.5), turn);
+  if (shape === 'drillCone') {
+    for (let i = -1; i <= 1; i++) rect(g, i * r * 0.4, flutter * r * 0.22, 3, 2, t[4]);
+  }
+  g.restore();
+}
 function paintBullet(g, b) {
   if (b.drawMachine) return b.drawMachine(g, b);
   if (b.moveKey === 'mud') return paintMudShot(g, b);
+  if (!b.bad && aimedShots[b.moveKey]) return paintAimedShot(g, b, aimedShots[b.moveKey]);
   if (b.growth && b.k === 3 && !b.icon) return paintBreath(g, b);
   let a = b.angle,
     k = b.k,

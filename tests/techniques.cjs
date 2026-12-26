@@ -41,6 +41,18 @@ const { pathToFileURL } = require('node:url');
       paintBullet(ink, wave);
       if (mud.toDataURL() === facing || art('mud', 6).toDataURL() === art('coal', 6).toDataURL())
         throw Error('Mud Shot precisa de uma frente orientada e de um ícone próprio');
+      // Mantém o ângulo original mesmo ao inverter a velocidade. A arte precisa seguir o voo.
+      for (const moveKey of Object.keys(aimedShots)) {
+        const shot = { ...wave, moveKey, r: 14, angle: 0, vx: 1, vy: 0 };
+        const frame = () => {
+          ink.clearRect(0, 0, 120, 120);
+          paintBullet(ink, shot);
+          return mud.toDataURL();
+        };
+        const right = frame();
+        shot.vx = -1;
+        if (right === frame()) throw Error('Direção de voo ignorada em ' + moveKey);
+      }
       async function play(key, up, fusion) {
         begin(1951, true);
         const id = ids[starter] + 2;

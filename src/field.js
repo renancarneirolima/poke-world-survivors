@@ -40,7 +40,6 @@ function resetField() {
   p.coins = 0;
   p.revive = false;
   transit = null;
-  namedSites.clear();
   resetProps();
   refreshField();
   refreshProps();

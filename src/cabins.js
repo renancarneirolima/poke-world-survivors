@@ -1,7 +1,6 @@
 // Os marcos e a geometria que os acompanha são estáveis para a semente.
 let visit = null,
   transit = null;
-const namedSites = new Set();
 const tunnelWait = 0.4, tunnelTime = 2, diveTime = 0.2;
 const siteNames = {
   cottage: 'Casa do baú',
@@ -74,10 +73,6 @@ function visitCabin(dt) {
   let h = null;
   for (const o of fieldPoints) {
     if (o.kind !== -1 || spent.has(o.key) || Math.abs(p.x - o.x) > 150 || dist(p, o) > 150) continue;
-    if (!namedSites.has(o.key)) {
-      namedSites.add(o.key);
-      if (o.site !== 'tunnel' && !o.tutorial) say(siteName(o), 1.2);
-    }
     const d = Math.hypot(p.x - o.x, p.y - o.y + (o.site === 'cottage' ? 37 : 0));
     if (d <= (o.site === 'tunnel' ? 12 : 20)) {
       h = o;
@@ -348,13 +343,14 @@ function drawSite(g, o) {
       b(-9, -6, 18, 4, '#ffa929');
       b(-2, -6, 4, 8, '#fffe9b');
     } else b(-9, -10, 18, 9, '#321f32');
-    if (near && !used) label(g, siteName(o), 0, o.site === 'maze' ? -102 : -70, '#fff4c2', 16, 2);
-  }
-  if (visit?.key === o.key) {
-    b(-22, 10, 44, 6, ink);
-    b(-21, 11, (42 * visit.t) / (o.site === 'tunnel' ? tunnelWait : 0.6), 4, '#ffe768');
   }
   g.restore();
+  const visiting = visit?.key === o.key;
+  if (o.site === 'tunnel') {
+    if (visiting) siteProgress(g, o.x, o.y - 61, visit.t / tunnelWait);
+  } else if (near && !used) {
+    siteCaption(g, o, siteName(o), o.site === 'maze' ? 106 : 70, '#fff4c2', visiting ? visit.t / 0.6 : null);
+  }
 }
 const roofs = new Map();
 function roofImage(snow) {
@@ -465,7 +461,7 @@ function paintCabin(g, h) {
       box(-5, y - 2, 10, 4, '#fd384a');
       box(-2, y - 5, 4, 10, '#fd384a');
     } else box(-2, y - 2, 5, 6, '#fff682');
-    label(g, used ? 'Visitada' : h.clinic ? 'Restaurar PV' : 'Abrir baú', 0, -111, '#fff2b5', 16, 2);
+    label(g, siteName(h), 0, -111, '#fff2b5', 16, 2);
     if (!used) {
       box(-24, -102, 48, 6, '#23213a');
       box(-23, -101, ((visit?.t || 0) * 46) / 0.6, 4, '#fbde59');

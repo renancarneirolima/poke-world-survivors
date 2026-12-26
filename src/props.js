@@ -132,6 +132,7 @@ function itemBall(g, x, y) {
   disk(g, x, y, 4, '#191933');
   disk(g, x, y, 2, 'white');
 }
+const propNames = ['Bola de item', 'Árvore de frutas', 'Mato alto'];
 function paintProps(g) {
   for (const o of props) {
     if (!o.hp || Math.abs(o.x - p.x) > W / 2 + 26 || Math.abs(o.y - p.y) > H / 2 + 36) continue;
@@ -170,6 +171,9 @@ function paintProps(g) {
       }
     }
     stamp(g, 'star', 6, x + 9, y - (o.kind === 1 ? 28 : 14), 7 + 3 * Math.sin(4 * clock + x));
-    if (dist(o, p) < 76) label(g, 'Acerte ' + o.hp + '×', x, y - (o.kind === 1 ? 37 : 26), '#fff1b0', 14, 2);
+    if (dist(o, p) < 76) {
+      const progress = o.kind === 1 && o.hp < 3 ? 1 - o.hp / 3 : null;
+      siteCaption(g, o, propNames[o.kind], o.kind === 1 ? 53 : 31, '#fff1b0', progress);
+    }
   }
 }

@@ -35,10 +35,9 @@ function mapCoord(b, o, pin = false) {
 function mapName(o) {
   if (o.xpAnchor) return 'Grupo de doces · ' + Math.round(o.value) + ' XP';
   if (o.eventLabel) return o.eventLabel;
-  if (o.kind === -2) return 'Farol · defenda por 7 s';
-  if (o.site === 'tunnel') return 'Atalho de 2 s ' + (o.exit ? 'para oeste' : 'para leste');
+  if (o.kind === -2) return 'Farol';
   if (o.kind === -1) return siteName(o);
-  if (o.key?.startsWith('prop/')) return ['Bola de item', 'Árvore de frutas', 'Mato alto'][o.kind];
+  if (o.key?.startsWith('prop/')) return propNames[o.kind];
   if (o.kind === 19) return 'MT · ' + techniques[o.value].name;
   if (o.kind >= 0) return supplies[o.kind][0];
   return biomeAt(o.x, o.y).name;
@@ -460,11 +459,7 @@ function openMap() {
         ' · ' +
         Math.round(dist(waypoint, p) / 10) +
         ' m' +
-        (waypoint.key?.startsWith('prop/')
-          ? ' · Acerte ' + waypoint.hp + '×'
-          : waypoint.kind >= 0
-            ? ' · ' + supplies[waypoint.kind][3]
-            : '')
+        (waypoint.kind >= 0 && !waypoint.key?.startsWith('prop/') ? ' · ' + supplies[waypoint.kind][3] : '')
       : 'Toque no mapa para marcar seu destino.';
     $('#erasePin').disabled = !waypoint;
   }

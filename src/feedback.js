@@ -29,6 +29,26 @@ function say(text, seconds = 2) {
   }
   tickMessages();
 }
+function siteProgress(g, x, y, fraction, color = '#ffe768') {
+  rect(g, x - 22, y, 44, 6, '#20203c');
+  rect(g, x - 21, y + 1, 42 * clamp(fraction, 0, 1), 4, color);
+}
+// A barra fica sob o nome, acima do parceiro mesmo quando ele chega pelo norte.
+function siteCaption(g, o, name, height, color, fraction) {
+  let y = o.y - height;
+  if (fraction != null && Math.abs(p.x - o.x) < 48) y = Math.min(y, p.y - 64);
+  label(g, name, o.x, y, color, 15, 2);
+  if (fraction != null) siteProgress(g, o.x, y + 8, fraction, color);
+}
+// Um único painel para o objetivo em curso. A cor indica perda de progresso ou perigo.
+function objectiveHud(g, name, fraction, color, direction) {
+  const { x, y } = touchSkill?.objective || { x: W / 2 + (W < 680 ? 29 : 0), y: H - (W < 545 ? 109 : 38) };
+  hudBox(g, x - 74, y - 16, 148, 32, 5);
+  if (direction != null) arrowOnMap(g, x - 60, y - 4, direction, 1.1, color);
+  label(g, name, x, y - 4, '#fff5cd', 16, 1);
+  rect(g, x - 65, y + 6, 130, 5, '#111632');
+  rect(g, x - 65, y + 6, 130 * clamp(fraction, 0, 1), 5, color);
+}
 function paintMessages(g, sm, span = W, radarSpace = 0) {
   const y = boss ? (sm ? 104 : 91) : sm ? 81 : 70;
   const line = (text, py, ink) => {

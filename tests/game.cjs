@@ -374,7 +374,7 @@ W=900;H=500;function burst(){};function spawnWild(){let e={s:1};en.push(e);retur
 resetField()
 const tower=district(0,0).find(o=>o.kind===-2)
 assert(tower&&landmarkSpace(tower.x,tower.y))
-pinAt(tower);assert(mapName(waypoint).includes('Farol'))
+pinAt(tower);assert.equal(mapName(waypoint),'Farol')
 p.x=tower.x;p.y=tower.y
 chargeBeacon(.5);p.x+=190;chargeBeacon(.5);assert.equal(defense,null)
 p.x=tower.x;boss={};chargeBeacon(5);assert.equal(defense,null);boss=null

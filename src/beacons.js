@@ -130,24 +130,11 @@ function paintBeacon(g, o) {
     g.restore();
   } else if (!boss) {
     stamp(g, 'star', 6, x, y - 137 + Math.sin(clock * 4) * 2, 18);
-    if (dist(o, p) < 222 && !defense) label(g, 'Fique no círculo · 7 s', x, y + 31, '#fff1b9', 16, 2);
+    if (dist(o, p) < 222 && !defense) label(g, 'Farol', x, y + 31, '#fff1b9', 16, 2);
   }
 }
 function defenseHud(g) {
   if (!defense) return;
-  const fraction = defense.t / beaconTime,
-    inside = dist(defense.site, p) <= beaconRadius;
-  const { x, y } = touchSkill?.objective || { x: W / 2, y: H - (W < 545 ? 86 : 42) };
-  hudBox(g, x - 98, y - 15, 196, 33);
-  label(
-    g,
-    (inside ? 'Defenda o farol' : 'Volte ao círculo') + ' · ' + Math.ceil(beaconTime - defense.t) + ' s',
-    x,
-    y - 3,
-    '#ffeb95',
-    16,
-    1,
-  );
-  rect(g, x - 88, y + 7, 176, 5, '#111632');
-  rect(g, x - 88, y + 7, 176 * fraction, 5, inside ? '#ffc131' : '#ff664a');
+  const inside = dist(defense.site, p) <= beaconRadius;
+  objectiveHud(g, 'Farol', defense.t / beaconTime, inside ? '#ffc131' : '#ff664a');
 }

@@ -50,7 +50,7 @@ function levelOf(key) {
 }
 function capFor(key) {
   if (key === 'fusion') return 5;
-  return ranks[key] || (p.evolved[key] ? 12 : moveLimit);
+  return ranks[key] || (p.evolved[key] ? 12 : extraMoves[key]?.maxLevel ?? moveLimit);
 }
 function learnableMoves() {
   return families[starter].sets.slice(0, p.form + 1).flat();

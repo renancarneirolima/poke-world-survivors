@@ -33,6 +33,8 @@ function setupTrainingFavorites() {
       (choice.gear !== '' && !gear.includes(choice.gear))
     )
       return null;
+    // Os favoritos da versão anterior podiam guardar lendários no nível 8.
+    if (!evolved && extraMoves[move]) choice.rank = Math.min(choice.rank, extraMoves[move].maxLevel);
     return choice;
   });
   function refresh(i) {
@@ -171,7 +173,7 @@ function resetTraining(field = '', favorite = null) {
     evolved = selected.endsWith('*');
   const rankSel = $('#labRank');
   rankSel.innerHTML = labOptions(
-    Array.from({ length: evolved ? 5 : 8 }, (_, i) => [i + 1, i + 1]),
+    Array.from({ length: evolved ? 5 : capFor(key) }, (_, i) => [i + 1, i + 1]),
     wanted !== selected || field === 'labMove' ? 1 : (favorite?.rank ?? rankSel.value),
   );
   const rank = +rankSel.value + (evolved ? 7 : 0);
@@ -190,7 +192,7 @@ function resetTraining(field = '', favorite = null) {
   ]) {
     const choices = forkChoices(key, level);
     const canDrain = choices.some(([id]) => id === 'drain');
-    sel.parentElement.hidden = rank < level || (evolved && !canDrain);
+    sel.parentElement.hidden = !choices.length || rank < level || (evolved && !canDrain);
     const options =
       evolved && canDrain
         ? [

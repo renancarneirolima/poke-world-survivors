@@ -61,8 +61,8 @@ const { chromium } = require('playwright-core');
           dice: 1,
         });
         for (const [i, k] of keys.entries()) {
-          p.moves[k] = 8;
-          p.mods[k] = [forkChoices(k, 4)[i % 2][0], forkChoices(k, 7)[(i >> 1) % 2][0]];
+          p.moves[k] = capFor(k);
+          p.mods[k] = [forkChoices(k, 4)[i % 2][0], forkChoices(k, 7)[(i >> 1) % 2]?.[0]].filter(Boolean);
         }
         lab = { key: keys[0], frames: 0, total: 0, status: 0 };
         for (let i = 0; i < 12; i++) {

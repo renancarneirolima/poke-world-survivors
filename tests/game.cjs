@@ -47,6 +47,7 @@ files.push(
   'shop-moves',
   'climate-moves',
   'pulses',
+  'catalog-balance',
   'catalog',
   'catalog-winter',
   'catalog-regional',
@@ -125,13 +126,24 @@ console.log('OK · receitas, prioridade, requisitos e itens preservados');
 
 run(`
 for(let key of ['basic','orbit','ball','trail','wisp','dragon','bolt','ice',...Object.keys(techniques)]){
- p={moves:{[key]:2},mods:{},evolved:{}}
+ p={moves:{[key]:2},mods:{},evolved:{},form:1,lv:20,hp:100,max:100}
  let card={key,gain:2}
  assert.equal(unlockAt(card),4)
  applyCard(card,forkChoices(key,4)[0][0])
  assert.equal(levelOf(key),4)
  assert.equal(unlockAt(card),0)
  applyCard(card)
+ if(['legend','ultra'].includes(extraMoves[key]?.group)) {
+   assert.equal(levelOf(key),5)
+   assert.equal(capFor(key),5)
+   assert.equal(unlockAt(card),0)
+   assert.equal(forkChoices(key,7).length,0)
+   assert.equal(p.mods[key].length,1)
+   assert.equal(forkChoices(key,4).length,2)
+   assert.notEqual(forkChoices(key,4)[0][1],forkChoices(key,4)[1][1])
+   assert(!cardPool().some(([candidate])=>candidate===key))
+   continue
+ }
  assert.equal(unlockAt(card),7)
  applyCard(card,forkChoices(key,7)[1][0])
  assert.equal(paceOf(key),1)
@@ -550,9 +562,9 @@ for(starter=0;starter<27;starter++){
  for(const key of [...learnableMoves(),...(starter ? [] : extraKeys())]){
   for(const up of [false,true]){
    if(up&&!recipeItems[key])continue
-   for(let rank=up?8:1;rank<=(up?12:8);rank++){
-    for(let variant=0;variant<4;variant++){
-     p.mods[key]=[forkChoices(key,4)[variant%2][0],forkChoices(key,7)[variant>>1][0]]
+   for(let rank=up?8:1;rank<=(up?12:capFor(key));rank++){
+    for(let variant=0;variant<(capFor(key)===5?2:4);variant++){
+     p.mods[key]=[forkChoices(key,4)[variant%2][0],forkChoices(key,7)[variant>>1]?.[0]].filter(Boolean)
      const stats=attackStats(key,rank,up)
      for(const field of ['cooldown','damage','area','duration','amount','speed'])
        assert(Number.isFinite(stats[field])&&stats[field]>=0,[starter,key,up,rank,field].join('/'))
@@ -1885,7 +1897,7 @@ for (const id of Object.keys(specializations)) {
   let k = ['leaf', 'ember', 'gun'].includes(id) ? 'basic' : id === 'whirl' ? 'orbit' : id;
   starter = id === 'leaf' ? 0 : ['gun', 'whirl'].includes(id) ? 2 : 1;
   for (const up of recipeItems[k] ? [false, true] : [false])
-    for (const m of [0, 1, 2, 3]) {
+    for (const m of (extraMoves[k]?.maxLevel === 5 ? [0, 1] : [0, 1, 2, 3])) {
       clock = 0;
       shots = [];
       effects = [];
@@ -1895,7 +1907,7 @@ for (const id of Object.keys(specializations)) {
       zones = [];
       wisps = [];
       resetStreams(1717);
-      const mods = [forkChoices(k, 4)[m % 2][0], forkChoices(k, 7)[m >> 1][0]];
+      const mods = [forkChoices(k, 4)[m % 2][0], forkChoices(k, 7)[m >> 1]?.[0]].filter(Boolean);
       p = {
         x: 0,
         y: 0,
@@ -1913,7 +1925,7 @@ for (const id of Object.keys(specializations)) {
         cd: 0,
         cooldowns: {},
         buffs: {},
-        moves: { [k]: 8 },
+        moves: { [k]: extraMoves[k]?.maxLevel ?? 8 },
         mods: { [k]: up ? [] : mods },
         inherited: { [k]: up && mods.includes('drain') ? .2 : 0 },
         evolved: { [k]: up },
@@ -1935,7 +1947,7 @@ for (const id of Object.keys(specializations)) {
         hits: 0,
         types: [],
       }));
-      for (let j = 0; j < 126; j++) {
+      for (let j = 0; j < (k === 'dex_perishSong' ? 180 : 126); j++) {
         clock += 1 / 45;
         p.cd -= 1 / 45;
         tickActions(1/45);
@@ -1945,14 +1957,14 @@ for (const id of Object.keys(specializations)) {
         if (!shots.every((b) => Number.isFinite(b.x + b.y + b.vx + b.vy + b.d)))
           throw Error(id + ' ' + mods + ' ' + clock);
       }
-      if (!en.some((e) => e.hits)) missing.push([id, m, up]);
+      if (!en.some((e) => e.hits || (k === 'dex_spore' && e.sleepUntil > 0))) missing.push([id, m, up]);
       count++;
     }
 }
-assert.equal(count, 636 + 4 * catalogSize);
+assert.equal(count, 636 + 4 * catalogSize - 2 * (catalog.ultra.length + catalog.legend.length));
 assert.deepEqual(missing, []);
 `);
-console.log('OK ·',636 + 4 * catalogSize,'combinações das especializações em combate antes e depois de evoluir');
+console.log('OK ·',636 + 4 * catalogSize - 2 * (catalog.ultra.length + catalog.legend.length),'combinações das especializações em combate antes e depois de evoluir');
 require('./combat.cjs')(run);
 require('./secret.cjs')(run);
 run(`

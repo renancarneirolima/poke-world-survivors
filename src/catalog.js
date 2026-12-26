@@ -47,24 +47,20 @@ function catalogMove(group, id, name, type, shape, damage, cooldown, text, cast,
   if (!Object.hasOwn(moveGroups, group) || !/^[a-z][a-zA-Z0-9]*$/.test(id) ||
       !catalogShapes[shape] || !name || !text || typeof cast !== 'function' || !(damage > 0 && cooldown > 0))
     throw Error('Dados do catálogo inválidos para ' + key);
-  const [cue, paths, pixels] = catalogShapes[shape];
+  const [cue, , pixels] = catalogShapes[shape];
   const icon = 'dex_' + shape;
   extraIcons[icon] = pixels;
   castCues[key] = [cue, 155];
-  // As opções da direita trocam potência por frequência ou alcance.
-  const boost = Math.max(1, Math.round(damage * 0.24));
-  const stats = {
-    damage: [damage, [2, boost], [4, boost, 0], [5, boost], [7, 0, boost], [8, boost]],
-    area: [1, [3, 0.12], [7, 0.15, 0]],
-    cooldown: [cooldown, [4, 0, -0.1 * cooldown], [6, -0.12 * cooldown]],
-    knockback: 18,
-    ...options.stats,
-  };
-  extraMove({
-    key, name, type, icon, text, stats, paths: options.paths || paths, reach: options.reach,
-    tags: options.tags || (shape === 'slash' ? ['slice'] : shape === 'fang' ? ['bite'] : []),
-  }, cast);
-  Object.assign(extraMoves[key], { group, id, shape });
+  const profile = catalogBalance[id];
+  if (!profile) throw Error('Golpe sem parâmetros ' + id);
+  const { stats, paths, tags = [], labels, min } = profile;
+  extraMove({ key, name, type, icon, text, stats, paths, tags, reach: options.reach }, cast);
+  if (labels) {
+    for (const choice of pathsByMove[key][0]) {
+      if (labels[choice[0]]) choice[1] = labels[choice[0]];
+    }
+  }
+  Object.assign(extraMoves[key], { group, id, shape, minCooldown: min });
 }
 function moveGroup(key) {
   return extraMoves[key].group || (extraMoves[key].boss ? 'boss' : 'tutor');

@@ -1,6 +1,11 @@
 // Cada par corresponde às alternativas da curva numérica nos níveis 4 e 7.
 // A evolução substitui as duas escolhas. Só a maior drenagem acompanha o novo golpe.
 const pathEffects = {
+  statA: ['Atributos', 'Aprimora os atributos indicados abaixo.'],
+  statB: ['Atributos', 'Aprimora os atributos indicados abaixo.'],
+  sporePoison: ['Esporo tóxico', 'Envenena os alvos que adormecem.'],
+  sporeSlow: ['Esporo pesado', 'A lentidão continua quando o alvo acorda.'],
+  sporeMark: ['Pó dos sonhos', 'Marca os inimigos adormecidos para aumentar o dano recebido.'],
   guide: ['Mira guiada', 'O disparo faz curvas para perseguir os alvos próximos.'],
   trail: ['Rastro', 'Deixa no chão o elemento do golpe por 1,4 s. Cada pulso causa 30% do dano.'],
   split: ['Fragmentação', 'No primeiro impacto, lança dois fragmentos com 55% do dano.'],
@@ -108,7 +113,7 @@ function forkChoices(key, rank) {
 function unlockAt(card) {
   if (card.evolve || !forkChoices(card.key, 4)) return 0;
   let rank = levelOf(card.key);
-  return [4, 7].find((n) => rank < n && rank + card.gain >= n) || 0;
+  return [4, 7].find((n) => rank < n && rank + card.gain >= n && forkChoices(card.key, n)?.length) || 0;
 }
 function hasPath(key, id, preview) {
   return (preview !== undefined && preview === id) || !!p.mods?.[key]?.includes(id);

@@ -388,7 +388,8 @@ function buildRow(key) {
     .filter(Boolean);
   if (evo && moveDrain(key)) choices.push('Drenagem de ' + Math.round(100 * moveDrain(key)) + '%');
   let detail = !item
-    ? (key === opening() ? 'Assinatura · ' : '') + a.lv + '/8 · Especializações'
+    ? (key === opening() ? 'Assinatura · ' : '') + a.lv + '/' + capFor(key) +
+      (capFor(key) === 5 ? ' · Especialização no Nv. 4' : ' · Especializações')
     : evo
       ? '★ Evoluído · ' + (a.lv - 7) + '/5'
       : readyFor(key)
@@ -700,7 +701,7 @@ function guide() {
       third[starter] +
       ' (Nv. ' +
       formLevels[2] +
-      ')</p><p>Os golpes ganham especializações nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><p>No nível ' +
+      ')</p><p>Lendários e Ultra vão até o nível 5 e ganham uma especialização no 4. Os demais golpes básicos oferecem escolhas nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><p>No nível ' +
       firstEvolution() +
       ', escolha uma habilidade. Com dois golpes compatíveis no nível 8 ou evoluídos, use U ou a pausa para conferir a fusão. Você só pode confirmar uma por partida.</p><p>Na seleção, T abre o treino de 10 s e J abre o diário. Depois da partida, assista ao replay ou repita a semente.</p><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button>',
   );

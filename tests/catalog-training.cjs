@@ -55,7 +55,7 @@ const assert = require('node:assert/strict');
           if (f === 30 || f === 85 || f === 170) playfield(lab.context);
           if (!Number.isFinite(lab.total + p.x + p.y + p.hp)) throw Error('Valor inválido em ' + key);
         }
-        if (!lab.total) misses.push(key);
+        if (!lab.total && !(key === 'dex_spore' && en.some(e => e.sleepUntil > 0))) misses.push(key);
       }
       return { misses, counts, total: all.length };
     });

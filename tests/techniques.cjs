@@ -46,7 +46,7 @@ const { pathToFileURL } = require('node:url');
         const id = ids[starter] + 2;
         await load(id);
         const name = fusion?.id || moveVariant(key) + (up ? ' evoluído' : '');
-        const rank = fusion ? 5 : up ? 12 : 8;
+        const rank = fusion ? 5 : up ? 12 : capFor(key);
         Object.assign(p, {
           id,
           form: 2,
@@ -61,7 +61,7 @@ const { pathToFileURL } = require('node:url');
         });
         if (fusion) p.fusion = { ...fusion, fields: [], next: clock, consumed: [], drain: 0 };
         else if (up) equipmentRank(recipeItems[key], 1);
-        else p.mods[key] = [forkChoices(key, 4)[0][0], forkChoices(key, 7)[1][0]];
+        else p.mods[key] = [forkChoices(key, 4)[0][0], forkChoices(key, 7)[1]?.[0]].filter(Boolean);
         lab = { key, frames: 0, total: 0, status: 0 };
         for (let i = 0; i < 12; i++) {
           const e = spawnWild(false, 0, 1, 613, true);
@@ -79,7 +79,7 @@ const { pathToFileURL } = require('node:url');
           });
         }
         try {
-          for (let f = 0; f < 270; f++) {
+          for (let f = 0; f < (key === 'dex_perishSong' ? 360 : 270); f++) {
             trainingStep();
             if (fusion) tickFusion(nearest(p), 1 / 90);
             if (f === 9 || f === 35 || f === 64 || f === 105 || f === 196 || f === 260) playfield(arena);
@@ -89,7 +89,7 @@ const { pathToFileURL } = require('node:url');
             )
               throw Error('valor inválido no quadro ' + f);
           }
-          if (!(lab.total > 0)) misses.push(name);
+          if (!(lab.total > 0 || (key === 'dex_spore' && en.some(e => e.sleepUntil > 0)))) misses.push(name);
         } catch (e) {
           throw Error(name + ' ' + e.stack);
         }
@@ -109,7 +109,7 @@ const { pathToFileURL } = require('node:url');
       }
       starter = 1;
       for (const fusion of fusionList) await play('fusion', false, fusion);
-      if (misses.length) throw Error('Sem impacto em 3 s para ' + misses.join(', '));
+      if (misses.length) throw Error('Sem impacto dentro do prazo para ' + misses.join(', '));
       return count;
     });
     if (errors.length) throw Error(errors.join('\n'));

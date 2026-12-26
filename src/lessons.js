@@ -6,14 +6,14 @@ function extraMove(config, cast) {
   if (moveTuning[key] || gear.includes(key) || !!recipe !== !!upgrade)
     throw Error('Cadastro de golpe inválido para ' + key);
   const chips = paths.split(' ');
-  if (chips.length !== 4 || new Set(chips).size !== 4 || chips.some((id) => !pathEffects[id]))
+  if (![2, 4].includes(chips.length) || new Set(chips).size !== chips.length || chips.some((id) => !pathEffects[id]))
     throw Error('Especializações inválidas para ' + key);
   specializations[key] = paths;
   pathsByMove[key] = movePaths(paths);
   moveTuning[key] = stats;
   if (upgrade) moveTuning['super' + key] = upgrade;
   defineMove(key, name, type, icon, stats.cooldown[0] ?? stats.cooldown, text, recipe, cast);
-  extraMoves[key] = { reach, tags: tags || [], upTags: upTags ?? tags ?? [] };
+  extraMoves[key] = { reach, maxLevel: chips.length === 2 ? 5 : 8, tags: tags || [], upTags: upTags ?? tags ?? [] };
 }
 function extraKeys() {
   return Object.keys(extraMoves);
@@ -101,7 +101,9 @@ function extraGuide() {
           const recipe = recipeItems[key];
           const detail = recipe
             ? 'Nv. 8 + ' + info(recipe).name + ' → ' + resultName(key)
-            : 'Especializações nos níveis 4 e 7';
+            : extraMoves[key].maxLevel === 5
+              ? 'Máximo Nv. 5 · Especialização no nível 4'
+              : 'Máximo Nv. 8 · Especializações nos níveis 4 e 7';
           const bossId = extraMoves[key].boss;
           return `<details data-move="${skill.name} ${tags[moveType(key)]} ${recipe ? resultName(key) : ''}"><summary>${icon(skill.symbol, skill.type)}<span>${skill.name}</span></summary><div>
         ${bossId ? '<strong>' + journalName(bossId) + '</strong><br>' : ''}${tags[moveType(key)]} · ${skill.description}<br><strong>${detail}</strong>

@@ -1084,15 +1084,14 @@ const moveTuning = {
 // Os tempos e o dano usam unidades de combate. A velocidade dos projéteis
 // é convertida para a escala do mundo da beta somente no lançamento.
 const shotScale = unitScale;
-function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], preview) {
+function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], preview, id = moveVariant(key)) {
   if (key === 'fusion') return fusionStatsFor(rank);
-  const id = moveVariant(key);
   const row = moveTuning[(up ? 'super' : '') + id];
   if (!row) throw Error('Golpe sem parâmetros: ' + id);
   const stage = up ? Math.max(1, rank - 7) : Math.max(1, rank);
-  const stats = { area: 1, amount: 1, duration: 1, pierce: Infinity, speed: 0 };
-  const branch4 = forkChoices(key, 4)[1][0],
-    branch7 = forkChoices(key, 7)[1][0];
+  const stats = { area: 1, amount: 1, duration: 1, pierce: Infinity, speed: 0, knockback: 0 };
+  const branch4 = pathsByMove[id][0][1][0],
+    branch7 = pathsByMove[id][1][1]?.[0];
   for (const field in row) {
     const curve = row[field];
     if (!Array.isArray(curve)) {
@@ -1113,7 +1112,8 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
   stats.damage = affinity ? base * (1 + affinity / (1 + damageBonus(moveType(key)))) : base;
   stats.amount = Math.max(1, stats.amount) + (p.amount || 0);
   stats.area = Math.max(0.35, stats.area) * areaScale();
-  const minimum = key === 'fly' ? 2 : ['quick', 'turn', 'self'].includes(key) ? 1.5 : 0.1;
+  const minimum = extraMoves[key]?.minCooldown ??
+    (key === 'fly' ? 2 : ['quick', 'turn', 'self'].includes(key) ? 1.5 : 0.1);
   stats.cooldown = Math.max(minimum, stats.cooldown * paceOf());
   stats.duration *= durationScale();
   if (stats.status) {

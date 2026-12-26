@@ -28,7 +28,7 @@ const url = process.env.PWS_URL || pathToFileURL(path.resolve(__dirname, '../Pok
             const nodes = ui.querySelectorAll(selector);
             check(nodes.length, selector);
             for (const el of nodes) {
-              if (el.hidden) continue;
+              if (el.hidden || el.matches('html:not(.can-expand) .expand-game')) continue;
               const { x, y, width, height, right, bottom } = el.getBoundingClientRect();
               check(x >= -1 && y >= -1 && right <= innerWidth + 1 && bottom <= innerHeight + 1, selector);
               check(width >= 28 && height >= 28, selector + ' pequeno');
@@ -75,6 +75,59 @@ const url = process.env.PWS_URL || pathToFileURL(path.resolve(__dirname, '../Pok
         begin(123); take(0); end(true); fit('.result-actions button');
         return 'OK · ' + innerWidth + ' × ' + innerHeight + ' · seleção, guias, treino, Base, Diário, partida e resultados';
       }));
+      // Meça as caixas desenhadas no canvas depois das transformações. O toque
+      // de teste usa o centro visível, sem reaproveitar a fórmula da entrada.
+      for (const hand of [0, 1]) {
+        const button = await page.evaluate((hand) => {
+          const style = document.documentElement.style;
+          style.setProperty('--safe-left', '16px');
+          style.setProperty('--safe-right', '28px');
+          style.setProperty('--safe-bottom', '14px');
+          const prefs = { ...mobilePrefs };
+          Object.assign(mobilePrefs, { hand, stick: 1, skill: 1, radar: 0 });
+          resize();
+          begin(42); take(0);
+          p.coins = 125; p.revive = 1; p.fusionAvailable = true;
+          p.buffs = { 1: 60, 2: 70, 4: 80, 9: 90 };
+          waypoint = { x: 600, y: 180 };
+          const { anchor, x, y, r } = touchSkill;
+          const radar = radarBounds();
+          const boxes = [];
+          const add = (name, x, y, w, h) => {
+            const hit = boxes.find(b => x < b.right && x + w > b.x && y < b.bottom && y + h > b.y);
+            if (hit) throw Error([innerWidth, hand, name, hit.name].join(' · '));
+            boxes.push({ name, x, y, right: x + w, bottom: y + h });
+          };
+          const radius = 36 * anchor.unit;
+          add('direcional', anchor.x - radius, anchor.y - radius, radius * 2, radius * 2);
+          add('especial', x - r, y - r, 2 * r, 2 * r);
+          add('mapa', radar.x, radar.y, radar.w, radar.h + 15 * touchSkill.hudScale);
+          let point;
+          const original = hudBox;
+          hudBox = (g, x, y, w, h, ...rest) => {
+            if (g === ctx && [54, 60, 83, 166].includes(w)) {
+              const m = g.getTransform();
+              const box = new DOMPoint(x, y).matrixTransform(m);
+              add('painel ' + w, box.x, box.y, w * m.a, h * m.d);
+              if (w === 60) {
+                const rect = world.getBoundingClientRect();
+                point = [rect.left + (box.x + w * m.a / 2) * rect.width / W,
+                         rect.top + (box.y + h * m.d / 2) * rect.height / H];
+              }
+            }
+            return original(g, x, y, w, h, ...rest);
+          };
+          try { playfield(ctx); } finally { hudBox = original; }
+          Object.assign(mobilePrefs, prefs);
+          for (const side of ['left', 'right', 'bottom']) style.removeProperty('--safe-' + side);
+          if (!point || boxes.length < 10) throw Error('painéis de combate ausentes');
+          return point;
+        }, hand);
+        await page.touchscreen.tap(...button);
+        if (await page.evaluate(() => mode !== 'fusions')) throw Error('toque em Fusão · ' + width + ' · ' + hand);
+        await page.evaluate(() => { closeFusions(); end(false); });
+      }
+      console.log('OK · ' + width + ' · direcional nos dois lados, especial alto, mapa, bônus e toque em Fusão');
     }
   } finally {
     await browser.close();

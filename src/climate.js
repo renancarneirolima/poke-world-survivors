@@ -159,21 +159,21 @@ function paintClimate(g) {
   }
   g.restore();
 }
-function climateHud(g) {
+function climateHud(g, span = W) {
   if (!sky) return;
-  const sm = W < 670;
+  const sm = span < 670;
   if (sm) {
-    stamp(g, sky.symbol, sky.k, W / 2 + 46, 28, 17);
-    label(g, Math.ceil(sky.until - clock) + 's', W / 2 + 46, 42, 'white', 12, 1);
+    stamp(g, sky.symbol, sky.k, span / 2 + 46, 28, 17);
+    label(g, Math.ceil(sky.until - clock) + 's', span / 2 + 46, 42, 'white', 12, 1);
   } else {
-    const x = W / 2 - 63;
+    const x = span / 2 - 63;
     stamp(g, sky.symbol, sky.k, x, 29, 21);
     label(g, Math.ceil(sky.until - clock) + 's', x - 13, 29, 'white', 14, 1, 'right');
   }
   if (!urgent && clock - sky.start < 3.2 && clock >= (msgUntil || 0)) {
     const y = boss ? 105 : sm ? 96 : 79;
-    hudBox(g, W / 2 - 99, y - 14, 198, 42);
-    label(g, sky.name, W / 2, y, tones[sky.k][3], 19, 1);
-    label(g, climateImmune(p) ? 'Seu parceiro é imune' : sky.tip, W / 2, y + 16, '#eef4ff', 16, 1);
+    hudBox(g, span / 2 - 99, y - 14, 198, 42);
+    label(g, sky.name, span / 2, y, tones[sky.k][3], 19, 1);
+    label(g, climateImmune(p) ? 'Seu parceiro é imune' : sky.tip, span / 2, y + 16, '#eef4ff', 16, 1);
   }
 }

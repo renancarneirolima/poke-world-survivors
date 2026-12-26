@@ -454,8 +454,8 @@ function paintPassive(g, x, y) {
     g.globalAlpha = 1;
   }
   if (p.fusionAvailable && !p.fusion) {
-    hudBox(g, x + 116, y - 29, 60, 18, 4, '#41345f');
-    label(g, 'U · Fusão', x + 146, y - 20, '#ffe796', 14, 1);
+    hudBox(g, x + 116, y - (touchSkill ? 33 : 29), 60, touchSkill ? 26 : 18, 4, '#41345f');
+    label(g, touchSkill ? 'Fusão' : 'U · Fusão', x + 146, y - 20, '#ffe796', touchSkill ? 17 : 14, 1);
   }
 }
 function passiveRow() {

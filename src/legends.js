@@ -57,9 +57,9 @@ function legendDamage(e, amount) {
   return Math.min(amount, e.hp - floor);
 }
 
-function legendBar(g, e, w, y) {
+function legendBar(g, e, w, y, span = W) {
   const f = e.legend;
-  const left = W / 2 - w / 2;
+  const left = span / 2 - w / 2;
   for (const t of f.gates) {
     const x = Math.round(left + (w * t) / 100);
     rect(g, x - 2, y - 1, 4, 7, '#161837');

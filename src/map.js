@@ -2,15 +2,18 @@
 let waypoint = null;
 function radarBounds(large = false) {
   const compact = mobilePrefs.radar !== 0 || W < 545 || touchSkill?.stickRight;
-  const w = large ? 580 : compact ? 75 : 102,
-    h = large ? 396 : mobilePrefs.radar === 2 ? 32 : w;
+  const unit = touchSkill?.hudScale || 1;
+  const side = Math.min((compact ? 75 : 102) * unit, touchSkill?.radarLimit ?? Infinity);
+  const w = large ? 580 : Math.round(side / 3) * 3,
+    h = large ? 396 : mobilePrefs.radar === 2 ? Math.round(32 * unit) : w;
   const x = large ? 0 : Math.round(W - w - 10 - (touchSkill?.right || 0)),
     y = large ? 0 : Math.round(touchSkill?.radarY || 61);
   return { x, y, w, h, X: x + w / 2, Y: y + h / 2, scale: large ? 5 : Math.max(1664, W * 1.3, H * 1.2) / w };
 }
 function radarHit(x, y) {
   const b = radarBounds();
-  return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h + 14;
+  const bottom = b.y + b.h + 14 * (touchSkill?.hudScale || 1);
+  return x >= b.x && x <= b.x + b.w && y >= b.y && y <= bottom;
 }
 function mapCoord(b, o, pin = false) {
   let x = (o.x - p.x) / b.scale,
@@ -383,8 +386,24 @@ function paintRadar(g, b, large) {
   g.restore();
   if (large) return;
   label(g, 'N', X, y, 'white', 13);
+  if (touchSkill) {
+    const size = Math.min(touchSkill.hudScale, w / 66);
+    g.save();
+    g.translate(X, y + h);
+    g.scale(size, size);
+    if (waypoint) {
+      hudBox(g, -33, -3, 66, 18, 5);
+      arrowOnMap(g, -24, 6, angle(p, waypoint), 1, '#ffe36c');
+      label(g, Math.round(dist(waypoint, p) / 10) + ' m', 6, 6, '#ffe36c', 15, 1);
+    } else {
+      hudBox(g, -25, -3, 50, 16, 4);
+      label(g, 'MAPA', 0, 5, '#dae3ff', 14, 1);
+    }
+    g.restore();
+    return;
+  }
   hudBox(g, X - 25, y + h - 3, 50, 15, 4);
-  label(g, touchSkill ? 'MAPA' : 'M · MAPA', X, y + h + 5, '#dae3ff', 12, 1);
+  label(g, 'M · MAPA', X, y + h + 5, '#dae3ff', 12, 1);
   if (waypoint) {
     const cy = y + h + 26;
     hudBox(g, x, cy - 9, w, 18, 5);

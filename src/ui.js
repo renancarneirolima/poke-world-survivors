@@ -809,9 +809,10 @@ world.onpointerdown = (e) => {
   const bounds = world.getBoundingClientRect();
   let x = ((e.clientX - bounds.left) * W) / bounds.width,
     y = ((e.clientY - bounds.top) * H) / bounds.height;
-  const fx = x - (touchSkill?.panelX || 0),
-    fy = y + (touchSkill?.bottom || 0);
-  if (p.fusionAvailable && !p.fusion && fx >= 121 && fx <= 190 && fy >= H - 95 && fy <= H - 67)
+  const scale = touchSkill?.hudScale || 1;
+  const fx = (x - (touchSkill?.panelX || 0)) / scale,
+    fy = (y + (touchSkill?.bottom || 0) - H) / scale;
+  if (p.fusionAvailable && !p.fusion && fx >= 121 && fx <= 190 && fy >= -95 && fy <= -67)
     return openFusions();
   if (radarHit(x, y)) return openMap();
   if (

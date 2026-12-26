@@ -285,9 +285,7 @@ function eventHud(g) {
   if (!activeMission) return secretArea.hud(g);
   const m = activeMission;
   if (defense) return;
-  const small = W < 545;
-  const x = W / 2 + (W < 680 ? 29 : 0),
-    y = H - (small ? 109 : 33);
+  const { x, y } = touchSkill?.objective || { x: W / 2 + (W < 680 ? 29 : 0), y: H - (W < 545 ? 109 : 33) };
   let target = missionGoal(m),
     d = dist(p, target);
   let link = m.joined && m.kind === 'escort' && d <= 110;

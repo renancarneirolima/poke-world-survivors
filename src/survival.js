@@ -371,7 +371,11 @@ function bossDirection(g) {
   let x = boss.x - p.x,
     y = boss.y - p.y;
   if (Math.abs(x) < W / 2 - 26 && Math.abs(y) < H / 2 - 26) return;
-  let d = Math.min((W / 2 - 35) / Math.abs(x), (H / 2 - 64) / Math.abs(y));
+  // A seta não pode encobrir os PV da missão ou a barra do chefe.
+  const inset = touchSkill
+    ? (y > 0 ? touchSkill.bottom + 80 * touchSkill.hudScale : 94 * touchSkill.hudScale)
+    : 64;
+  let d = Math.min((W / 2 - 35) / Math.abs(x), (H / 2 - inset) / Math.abs(y));
   let a = Math.atan2(y, x);
   g.save();
   g.translate(W / 2 + x * d, H / 2 + y * d);

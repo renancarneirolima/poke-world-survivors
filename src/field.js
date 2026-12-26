@@ -332,13 +332,27 @@ function paintField(g) {
     g.stroke();
   }
 }
-function buffHud(g) {
-  let y = H - 81;
+function buffHud(g, tall = H) {
+  let y = tall - 81;
   if (p.coins || p.revive) {
     hudBox(g, 10, y - 9, 83, 18, 4);
     label(g, '₽ ' + p.coins + ' / 250', 49, y, '#ffde6b', 14, 1);
     if (p.revive) stamp(g, 'gem', 6, 107, y, 19);
     y -= 23;
+  }
+  if (touchSkill?.anchor) {
+    // Os bônus ficam na borda externa, fora do percurso do direcional.
+    const x = touchSkill.stickRight ? 126 : 4;
+    y = tall - 110;
+    for (const kind of [1, 2, 4, 9]) {
+      if (!(p.buffs[kind] > clock)) continue;
+      const [, symbol, k] = supplies[kind];
+      hudBox(g, x, y - 10, 54, 20, 4);
+      stamp(g, symbol, k, x + 11, y, 16);
+      label(g, Math.ceil(p.buffs[kind] - clock) + 's', x + 49, y, '#ffe068', 15, 1, 'right');
+      y -= 23;
+    }
+    return;
   }
   for (let kind of [1, 2, 4, 9]) {
     if (!(p.buffs[kind] > clock)) continue;

@@ -381,8 +381,7 @@ const secretArea = (() => {
   }
   function hud(g) {
     if (!gate?.inside || defense || boss) return;
-    const x = W / 2 + (W < 680 ? 29 : 0),
-      y = H - (W < 545 ? 109 : 33);
+    const { x, y } = touchSkill?.objective || { x: W / 2 + (W < 680 ? 29 : 0), y: H - (W < 545 ? 109 : 33) };
     const leaving = dist(p, gate) > radius - 55;
     const text = leaving ? 'Saindo da zona' : gate.place.name;
     hudBox(g, x - 103, y - 16, 206, 32, 5);

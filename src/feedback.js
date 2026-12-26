@@ -29,17 +29,18 @@ function say(text, seconds = 2) {
   }
   tickMessages();
 }
-function paintMessages(g, sm) {
+function paintMessages(g, sm, span = W) {
   const y = boss ? (sm ? 104 : 91) : sm ? 81 : 70;
   const line = (text, py, ink) => {
     const letter = sm ? 16 : 18;
     g.font = letter + 'px pixel,monospace';
     const width = g.measureText(text).width,
-      max = Math.max(170, W - (sm ? 190 : 240));
+      margin = touchSkill ? 131 + Math.max(touchSkill.left, touchSkill.right) / touchSkill.hudScale : sm ? 95 : 120,
+      max = Math.max(170, span - 2 * margin);
     const size = Math.max(11, Math.min(letter, Math.floor((letter * max) / Math.max(1, width))));
     const w = Math.round((width * size) / letter) + 19;
-    hudBox(g, W / 2 - w / 2, py - 11, w, 23, 6, '#151a33eb');
-    label(g, text, W / 2, py, ink, size, 1);
+    hudBox(g, span / 2 - w / 2, py - 11, w, 23, 6, '#151a33eb');
+    label(g, text, span / 2, py, ink, size, 1);
   };
   if (urgent) line(urgent.text, y, '#ffab91');
   if (clock < msgUntil) line(msg, y + (urgent ? 26 : 0), '#ffecb3');

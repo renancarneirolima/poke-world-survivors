@@ -14,22 +14,45 @@ function fitTouchControl(cssScale) {
   const handInset = stickRight ? right : left;
   const edge = (stickRight ? left : right) + (mobilePrefs.skill === 2 ? 3.4 : 2) * r;
   const high = mobilePrefs.skill === 1;
+  // A câmera encaixa pixels inteiros da arte. Os painéis seguem a área útil
+  // em CSS, para não encolherem junto com o mapa em telas de alta densidade.
+  const usable = innerWidth - left - right;
+  const size = Math.min(1.2, innerHeight / 355, usable / 560);
+  const hudScale = size / cssScale;
+  const panelX = stickRight ? W - right / cssScale - 184 * hudScale : left / cssScale;
+  const stickY = H - (bottom + 44) / cssScale - 100 * hudScale;
+  const radarY = Math.max(61 * hudScale, 56 / cssScale);
+  // Se o direcional chegar à altura do minimapa, deixe espaço ao lado dele.
+  const cramped = stickRight && stickY - 46 / cssScale < radarY + 94 * hudScale;
+  const reach = handInset + 48 + (cramped ? 94 : 62) * size;
+  const skillY = H - (bottom + (high ? 3.4 : 1.85) * r) / cssScale;
+  // Reserve a legenda e o espaço dos bônus ou do botão especial, mesmo
+  // quando o usuário escolhe manter esse botão mais alto.
+  const radarBottom = stickRight
+    ? H - bottom / cssScale - 190 * hudScale
+    : skillY - (r + 7) / cssScale;
+  const radarLimit = Math.max(40 / cssScale, radarBottom - radarY - 20 * hudScale);
+  const middle = (W + (left - right) / cssScale) / (2 * hudScale);
+  const shift = Math.max(0, 300 - usable / (2 * size));
   touchSkill = {
     stickRight,
-    panelX: stickRight ? W - right / cssScale - 184 : left / cssScale,
+    hudScale,
+    panelX,
+    objective: { x: middle + (stickRight ? -shift : shift), y: H / hudScale - 35 },
     anchor: mobilePrefs.stick
       ? {
-          x: stickRight ? W - (handInset + 82) / cssScale : (handInset + 82) / cssScale,
-          y: H - (bottom + 46) / cssScale - 98,
+          x: stickRight ? W - reach / cssScale : reach / cssScale,
+          y: stickY,
           unit: 1 / cssScale,
         }
       : null,
     left: left / cssScale,
     right: right / cssScale,
     bottom: bottom / cssScale,
-    radarY: Math.max(61, 56 / cssScale),
+    radarY,
+    radarLimit,
     x: stickRight ? edge / cssScale : W - edge / cssScale,
-    y: H - (bottom + (high ? 3.4 : 1.85) * r) / cssScale,
+    y: skillY,
     r: r / cssScale,
   };
 }
@@ -95,18 +118,20 @@ function hudBox(g, x, y, w, h, r = 6, c = '#1d233ff2') {
   g.roundRect(x, y, w, h, r);
   g.fill();
 }
-function hud(g) {
-  let k = starter % 3,
-    sm = W < 545;
-  rect(g, 0, 0, W, 11, '#1a203e');
-  let xpW = Math.floor((W - 37) * Math.min(1, p.xp / needXP()));
+function drawPanels(g, span, tall, scale) {
+  const k = starter % 3,
+    sm = span < 545;
+  rect(g, 0, 0, span, 11, '#1a203e');
+  const levelEdge = span - (touchSkill ? touchSkill.right / scale + 5 : 0);
+  let xpW = Math.floor((levelEdge - (touchSkill ? 44 : 37)) * Math.min(1, p.xp / needXP()));
   rect(g, 0, 0, xpW, 9, '#59adec');
   rect(g, 0, 0, xpW, 4, '#95edff');
-  label(g, 'Nv ' + p.lv, W - 18, 7, '#fff', 15);
+  if (touchSkill) label(g, 'Nv ' + p.lv, levelEdge, 7, '#fff', 15, 2, 'right');
+  else label(g, 'Nv ' + p.lv, span - 18, 7, '#fff', 15);
   g.save();
-  g.translate(touchSkill?.left || 0, 0);
+  g.translate((touchSkill?.left || 0) / scale, 0);
   let skills = Object.keys(p.moves),
-    sz = W < 375 ? 16 : sm ? 21 : 26;
+    sz = span < 375 ? 16 : sm ? 21 : touchSkill && span < 670 ? 22 : 26;
   for (let i = 0; i < 6; i++) {
     let x = 7 + i * (sz + 2);
     hudBox(g, x, 18, sz - 1, sz - 1, 5, '#333957d9');
@@ -128,8 +153,7 @@ function hud(g) {
   }
   g.restore();
   const sx = specialX();
-  if (touchSkill) thumbSpecial(g, k);
-  else {
+  if (!touchSkill) {
     const dy = sm ? 33 : 37;
     hudBox(g, sx - 16, dy - 17, 32, 34, 6, p.ult > 0 ? '#353954' : '#efac25');
     rect(g, sx - 14, dy - 15, 28, 30, '#171a33');
@@ -148,18 +172,18 @@ function hud(g) {
   label(
     g,
     fmt(clock),
-    W < 450 ? Math.max(W / 2, sx + 51) : W / 2,
+    span < 450 ? Math.max(span / 2, sx + 51) : span / 2,
     30,
     '#fff',
-    W < 375 ? 20 : sm ? 26 : 31,
+    span < 375 ? 20 : sm ? 26 : 31,
     4,
   );
-  let cx = W - (touchSkill ? touchSkill.right + Math.max(85, 2 * touchSkill.r + 23) : W < 375 ? 53 : 75);
+  let cx = span - (touchSkill ? touchSkill.right / scale + Math.max(85, (2 * touchSkill.r) / scale + 23) : span < 375 ? 53 : 75);
   stamp(g, 'star', 6, cx - 31, 26, 16);
   label(g, kills, cx, 26, 'white', 18);
   label(g, endless ? 'Sem fim' : modes[difficulty], cx - 10, 45, '#ffe289', 16);
   if (boss) {
-    let w = Math.min(290, W * 0.35);
+    let w = Math.min(290, span * 0.35);
     const duel = boss.duel;
     const phase = boss.legend
       ? 'Fase ' + (1 + boss.legend.stage) + '/3'
@@ -169,21 +193,21 @@ function hud(g) {
           : 'Corpo a corpo'
         : '';
     const title = phase ? boss.name + ' · ' + phase + (duel?.rage ? ' · Fúria' : '') : boss.name;
-    label(g, title, W / 2, sm ? 65 : 54, boss.shiny ? '#ffe573' : duel?.rage ? '#ffd285' : 'white', 19);
-    rect(g, W / 2 - w / 2 - 1, sm ? 76 : 66, w + 2, 7, '#191932');
-    rect(g, W / 2 - w / 2, sm ? 77 : 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
-    if (boss.legend) legendBar(g, boss, w, sm ? 77 : 67);
+    label(g, title, span / 2, sm ? 65 : 54, boss.shiny ? '#ffe573' : duel?.rage ? '#ffd285' : 'white', 19);
+    rect(g, span / 2 - w / 2 - 1, sm ? 76 : 66, w + 2, 7, '#191932');
+    rect(g, span / 2 - w / 2, sm ? 77 : 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
+    if (boss.legend) legendBar(g, boss, w, sm ? 77 : 67, span);
   }
-  paintMessages(g, sm);
+  paintMessages(g, sm, span);
   if (!urgent && clock >= msgUntil && !boss) {
     let countdown = nextBoss - clock;
-    if (countdown <= 10)
-      label(g, 'Chefe em ' + Math.ceil(countdown) + ' s', W / 2, sm ? 73 : 56, '#ffdc83', 18);
-    else label(g, endless ? 'Sem fim' : 'Meta 15:00', W / 2, sm ? 73 : 50, '#f1f3ff', 14, 2);
+    if (countdown >= 0 && countdown <= 10)
+      label(g, 'Chefe em ' + Math.ceil(countdown) + ' s', span / 2, sm ? 73 : 56, '#ffdc83', 18);
+    else label(g, endless ? 'Sem fim' : 'Meta 15:00', span / 2, sm ? 73 : 50, '#f1f3ff', 14, 2);
   }
   g.save();
-  g.translate(touchSkill?.panelX || 0, -(touchSkill?.bottom || 0));
-  let y = H - 61,
+  g.translate((touchSkill?.panelX || 0) / scale, -(touchSkill?.bottom || 0) / scale);
+  let y = tall - 61,
     hp = clamp(p.hp / p.max, 0, 1);
   hudBox(g, 9, y, 166, 51, 8, '#293150ee');
   rect(g, 15, y + 8, 37, 37, '#151830');
@@ -195,17 +219,28 @@ function hud(g) {
   rect(g, 76, y + 23, 92, 7, '#151b31');
   rect(g, 77, y + 24, 90 * hp, 5, hp > 0.5 ? '#5fd85d' : hp > 0.25 ? '#f1bb2d' : '#f64d44');
   label(g, Math.max(0, Math.ceil(p.hp)) + ' / ' + p.max, 59, y + 41, 'white', 15, 1, 'left');
+  buffHud(g, tall);
+  paintPassive(g, 9, tall - 61);
+  g.restore();
+  climateHud(g, span);
   g.save();
-  if (touchSkill?.anchor) g.translate(touchSkill.stickRight ? -118 : 169, 0);
-  buffHud(g);
-  g.restore();
-  paintPassive(g, 9, H - 61);
-  g.restore();
-  drawRadar(g, false, true);
-  climateHud(g);
+  g.translate(0, -(touchSkill?.bottom || 0) / scale);
   defenseHud(g);
   eventHud(g);
+  g.restore();
+  g.save();
+  g.translate((touchSkill?.left || 0) / scale, 0);
   journalHud(g);
+  g.restore();
+}
+function hud(g) {
+  const scale = touchSkill?.hudScale || 1;
+  g.save();
+  g.scale(scale, scale);
+  drawPanels(g, W / scale, H / scale, scale);
+  g.restore();
+  drawRadar(g, false, true);
+  if (touchSkill) thumbSpecial(g, starter % 3);
   if (boss) bossDirection(g);
   if (!stick && touchSkill?.anchor && !playback) {
     const { x, y, unit } = touchSkill.anchor;

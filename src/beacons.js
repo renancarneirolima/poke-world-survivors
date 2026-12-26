@@ -136,8 +136,7 @@ function defenseHud(g) {
   if (!defense) return;
   const fraction = defense.t / beaconTime,
     inside = dist(defense.site, p) <= beaconRadius;
-  const x = W / 2,
-    y = H - (W < 545 ? 86 : 42);
+  const { x, y } = touchSkill?.objective || { x: W / 2, y: H - (W < 545 ? 86 : 42) };
   hudBox(g, x - 98, y - 15, 196, 33);
   label(
     g,

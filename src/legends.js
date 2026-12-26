@@ -438,7 +438,7 @@ function stepLegend(e) {
     legendSpecial(e);
   for (const item of f.queue) if (item.at <= clock) item.cast();
   if (f.queue.length) f.queue = f.queue.filter((item) => item.at > clock);
-  const ice = e.id === 144 && difficulty === 2 && !e.duel?.far;
+  const ice = e.id === 144 && difficulty >= 2 && !e.duel?.far;
   if ((e.id === 146 || e.id === 244 || ice) && clock >= f.nextTrail && e.moving && !e.leap) {
     f.nextTrail = clock + (ice ? 0.25 : f.stage === 1 ? 0.2 : 0.16);
     legendZone(e, 'trail', ice ? 'Gelo' : 'Rastro de fogo', ice ? 12 : 14, 0, ice ? 2.4 : 3.2, {

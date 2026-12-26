@@ -14,7 +14,7 @@ function validRecording(run) {
     run?.version !== replayVersion ||
     !int(run.key, 0xffffffff) ||
     !int(run.starter, ids.length - 1) ||
-    !int(run.difficulty, 2) ||
+    !int(run.difficulty, modes.length - 1) ||
     !camera(run.width, run.height) ||
     !int(run.steps, 1e7) ||
     !Array.isArray(run.commands) ||

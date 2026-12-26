@@ -215,7 +215,7 @@ const camp = (() => {
       chest: [0.1, 0.85, 0.15],
       boss: [0.15, 0.7, 0.25],
       legend: [0.4, 0, 0.65],
-      defense: [[0.25, 0.5, 0.7][difficulty], 0.6, 0.35],
+      defense: [[0.25, 0.5, 0.7, 0.85][difficulty], 0.6, 0.35],
       final: [1, 0, 0.7],
       endless: [1, 0, 0],
       amber: [1, 0, 0],

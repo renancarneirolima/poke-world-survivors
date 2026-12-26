@@ -123,6 +123,7 @@ const nestRules = [
   { reach: 50, hold: 25, bite: 5, interval: 3.5, count: 4, growth: 0.5, elites: 0, limit: 36 },
   { reach: 42, hold: 28, bite: 7.5, interval: 2.7, count: 5, growth: 0.7, elites: 2, limit: 50 },
   { reach: 40, hold: 30, bite: 9, interval: 2.4, count: 6, growth: 1, elites: 3, limit: 56 },
+  { reach: 38, hold: 30, bite: 10, interval: 2.1, count: 7, growth: 1, elites: 4, limit: 60 },
 ];
 function nestWave(m, cfg, alive) {
   const count = Math.min(cfg.limit - alive, cfg.count + Math.floor((clock / 60) * cfg.growth));

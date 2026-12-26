@@ -212,6 +212,7 @@ const spitDifficulty = [
   { from: 180, chance: 0.06, limit: 4, delay: 5, power: 0.8, min: 1, max: 1 },
   { from: 150, chance: 0.09, limit: 7, delay: 3.8, power: 1.15, min: 1, max: 2 },
   { from: 120, chance: 0.13, limit: 10, delay: 2.6, power: 1.15, min: 2, max: 3 },
+  { from: 105, chance: 0.15, limit: 12, delay: 2.3, power: 1.2, min: 2, max: 4 },
 ];
 function countSpitters() {
   let n = 0;

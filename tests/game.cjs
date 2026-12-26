@@ -64,7 +64,7 @@ const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).joi
 const run = (code) =>
   vm.runInNewContext(source + '\n' + code, { assert, catalog, catalogSize, world: { getContext: () => null }, console });
 run(`
-for(let d=0;d<3;d++)for(let level=1;level<100;level++)
+for(let d=0;d<modes.length;d++)for(let level=1;level<100;level++)
   assert(costFor(level+1,d)>costFor(level,d))
 function burst(){}
 let screen=''
@@ -398,9 +398,21 @@ let main={big:true,hp:60,max:60};rarityOfWild(main,0);assert(!main.shiny)
 console.log('OK · patamares da horda e probabilidades de shiny');
 
 run(`
+assert.deepEqual(modes,['Fácil','Normal','Difícil','Pesadelo'])
+assert.deepEqual(difficultySettings.slice(0,3),[
+ {life:1,hit:1,rate:1,speed:1,ramp:1,heal:1,inv:.5},
+ {life:1.4,hit:1.45,rate:1.25,speed:1.1,ramp:1.12,heal:1,inv:.4},
+ {life:1.8,hit:2,rate:1.5,speed:1.2,ramp:1.25,heal:.5,inv:.3}
+])
+for(const table of [difficultySettings,tensionGains,finalPushResistance,alphaRules,spitDifficulty,nestRules]){
+ assert.equal(table.length,modes.length)
+ for(const row of table)assert((typeof row==='number'?[row]:Object.values(row)).every(Number.isFinite))
+}
+for(const key of ['life','hit','speed','rate','ramp'])assert(difficultySettings[3][key]>difficultySettings[2][key])
+for(const key of ['heal','inv'])assert(difficultySettings[3][key]<difficultySettings[2][key])
 for(const id of Object.keys(wildProfiles)){
  const r=wildProfiles[id];assert(r,id)
- for(difficulty=0;difficulty<3;difficulty++)for(let t of [0,60,480,540,900,1800,1860]){
+ for(difficulty=0;difficulty<modes.length;difficulty++)for(let t of [0,60,480,540,900,1800,1860]){
   let e=statsAt(id,t,false,rules(),.5)
   let m=t/60, extra=Math.max(0,m-8), scale=1.08**Math.max(m-30,0)
   assert.equal(e.max,Math.round(r[1]*rules().life*scale*(1+(m*.24+extra*.60)*rules().ramp)))
@@ -421,7 +433,7 @@ assert.equal(typeFactor(1,[2]),.75)
 console.log('OK · curvatura de PV e dano, tipos, tempo, dificuldades e chefes');
 
 run(`
-for(let d=0;d<3;d++){
+for(let d=0;d<modes.length;d++){
  difficulty=d
  for(let lv=1;lv<=200;lv++)assert.equal(costFor(lv),5+9*(lv-1)+6*Math.max(0,lv-20)+10*Math.max(0,lv-40))
 }
@@ -437,7 +449,7 @@ for(starter=0;starter<27;starter++){
  }
 }
 `);
-console.log('OK · 200 níveis nas três dificuldades e bônus das 81 formas');
+console.log('OK · 200 níveis nas quatro dificuldades e bônus das 81 formas');
 
 run(`
 mapSeed=331;p={x:0,y:0,types:[1],pace:0};
@@ -511,13 +523,13 @@ run(`
 const events=[];let at=0;mapSeed=127;clock=0;W=800;H=506;p={x:0,y:0,hp:100,max:100}
 for(let i=0;i<8;i++){
  clock=at;assert.equal(activeGrades(),stageGrades[i]);for(let j=0;j<100;j++)assert(activeGrades().includes(wildProfiles[habitat(0,0)][0]))
- for(difficulty=0;difficulty<3;difficulty++)assert.equal(hordeBudget().cap,stages[i][2]*[1,1.25,1.5][difficulty])
+ for(difficulty=0;difficulty<modes.length;difficulty++)assert.equal(hordeBudget().cap,stages[i][2]*[1,1.25,1.5,1.75][difficulty])
  at=stages[i][0];
 }
-for(difficulty=0;difficulty<3;difficulty++){
+for(difficulty=0;difficulty<modes.length;difficulty++){
  resetTension();clock=601;tension.reach=1;p.hp=100
  for(let i=0;i<182;i++)tickTension(.5)
- assert.equal(tension.rate,[1.25,1.6,2.5][difficulty]);assert.equal(lootShare({})*tension.rate,1);assert.equal(lootShare({big:true}),1)
+ assert.equal(tension.rate,[1.25,1.6,2.5,2.75][difficulty]);assert.equal(lootShare({})*tension.rate,1);assert.equal(lootShare({big:true}),1)
  p.hp=40;for(let i=0;i<62;i++)tickTension(.5)
  assert.equal(tension.level,0)
 }
@@ -860,8 +872,8 @@ run(`
 const approx=(x,y)=>assert(Math.abs(x-y)<1e-7,x+' != '+y)
 W=900;H=500;en=[];p={x:0,y:0,hp:100,max:100};boss=null
 const perSecond=[1.4,2.2,3,3.6,4.2,5,7,9],limit=[40,70,100,130,160,200,250,300]
-for(difficulty=0;difficulty<3;difficulty++){
- const more=[1,1.25,1.5][difficulty]
+for(difficulty=0;difficulty<modes.length;difficulty++){
+ const more=[1,1.25,1.5,1.75][difficulty]
  for(const [i,t] of [0,60,120,180,300,420,600,780].entries()){
   clock=t
   for(p.lv of [1,12,28,70]){
@@ -1333,7 +1345,7 @@ bossTurn(b,0);assert.equal(traps.length,4);assert(traps.every(z=>z.life>=.8))
 bossTurn(b,0);tickPose(b,.7);assert(!shots.length)
 tickPose(b,.3);assert.equal(shots.length,4);assert(shots.every(s=>s.bad))
 `);
-console.log('OK · chefes alternam aproximação e distância, furiosos aceleram e o Pesadelo acrescenta uma salva');
+console.log('OK · chefes alternam aproximação e distância, furiosos aceleram e o Difícil acrescenta uma salva');
 
 run(`
 function burst(){}function journalMission(){}
@@ -1380,9 +1392,9 @@ function impulse(t,kind){
   knockBack(e,0,100)
   return e.push.x
 }
-for(difficulty=0;difficulty<3;difficulty++){
+for(difficulty=0;difficulty<modes.length;difficulty++){
   assert.equal(impulse(0),22);assert.equal(impulse(300),22)
-  const limit=[2.5,3,3.5][difficulty]
+  const limit=[2.5,3,3.5,4][difficulty]
   assert.equal(impulse(600),44/(1+limit))
   assert.equal(impulse(900),22/limit)
   assert.equal(impulse(1500),impulse(900))
@@ -1396,7 +1408,7 @@ run(`
 p={training:false}
 const mass=[20,30,30,30,30,50,999]
 const expected=[[1100,18,50],[2800,24,90],[5200,26,150],[8000,30,200],[11500,34,250],[22000,45,0],[300000,90,0]]
-for(difficulty=0;difficulty<3;difficulty++)for(const [i,spec] of threats.entries()){
+for(difficulty=0;difficulty<modes.length;difficulty++)for(const [i,spec] of threats.entries()){
   clock=bossTimes[i]||1200
   const o={...spec,...statsAt(spec.id,clock,true,rules(),.5),big:true}
   const [hp,hit,xp]=expected[i]
@@ -1405,7 +1417,7 @@ for(difficulty=0;difficulty<3;difficulty++)for(const [i,spec] of threats.entries
   assert(Math.abs(o.push.x-22/mass[i])<1e-8)
 }
 `);
-console.log('OK · PV, contato, XP e massa dos sete chefes nas três dificuldades');
+console.log('OK · PV, contato, XP e massa dos sete chefes nas quatro dificuldades');
 
 run(`
 for (const id of Object.keys(wildProfiles)) {
@@ -1440,14 +1452,14 @@ assert(Math.abs(recoil(114)-11/2.8)<1e-7);assert.equal(recoil(50,{big:true,mass:
 console.log('OK · o recuo usa a massa da espécie mesmo quando o selvagem é elite');
 
 run(`
-const normal=[1100,2800,4420,6800,9775,18700,255000]
+const easy=[1100,2800,4420,6800,9775,18700,255000]
 const raw=[1100,2800,5200,8000,11500,22000,300000]
-for(difficulty=0;difficulty<3;difficulty++){
+for(difficulty=0;difficulty<modes.length;difficulty++){
  for(const [index,chief] of threats.entries()){
   const base=statsAt(chief.id,900,true,rules(),.5)
   const expected=Math.round(Math.round(raw[index]*rules().life)*(index>=2 ? .85 : 1))
   assert.equal(arrivalHP(index,base.max),expected)
-  if(!difficulty)assert.equal(expected,normal[index])
+  if(!difficulty)assert.equal(expected,easy[index])
  }
 }
 difficulty=0;assert.equal(arrivalHP(6,300000,1),382500)
@@ -1495,7 +1507,7 @@ clock=1280;overtimeWave(1)
 const hasFast=currentRound().plain.some(([id])=>canFly(id)||wildProfiles[id][3]>=40)
 assert.equal(crowd[1].kind,hasFast?'swarm':'ring')
 assert(crowd.every(row=>ordinary(row.id)))
-for(difficulty=0;difficulty<3;difficulty++){
+for(difficulty=0;difficulty<modes.length;difficulty++){
   const flow=hordeBudget(9000)
   assert.equal(flow.cap,1200);assert(flow.weight>1)
   assert(Math.abs(flow.rate*flow.weight-9*(1+.25*difficulty)*(1+.12*135))<1e-7)
@@ -1505,7 +1517,7 @@ console.log('OK · horda na entrada de Mewtwo e Arceus, shinies, ondas e teto do
 
 run(`
 function evolution(){}function burst(){}
-for(difficulty=0;difficulty<3;difficulty++)for(starter=0;starter<27;starter++){
+for(difficulty=0;difficulty<modes.length;difficulty++)for(starter=0;starter<27;starter++){
  for(const full of [false,true]){
   p={lv:11,form:0,pace:0,power:1,hp:1,max:100,banishes:3,inv:.14,x:0,y:0}
   addFormStats()
@@ -1513,10 +1525,10 @@ for(difficulty=0;difficulty<3;difficulty++)for(starter=0;starter<27;starter++){
    p.lv=level-1;p.xp=needXP()+.375;p.hp=full?p.max:1
    const before=p.max,rest=p.pendingHeal||0
    assert(advanceLevel());assert.equal(p.xp,.375)
-   const recovery=p.max*(difficulty===2?.25:.5)
+   const recovery=p.max*([.5,.5,.25,.2][difficulty])
    assert.equal(p.hp,full?p.max:1+p.max-before+Math.floor(recovery+rest))
    assert.equal(p.banishes,3+p.form);assert.equal(p.inv,.14)
-   assert(formSummary().includes(difficulty===2?'25%':'50%'))
+   assert(formSummary().includes(['50%','50%','25%','20%'][difficulty]))
   }
  }
 }
@@ -1807,12 +1819,12 @@ en=[{x:0,y:0,r:6,hp:500,max:500,big:true}]
 clock=23.7;tickEncounter(o,.01);assert.equal(o.phase,1);assert.equal(p.hp,100)
 clock=24.25;tickEncounter(o,.01);assert.equal(p.hp,92);assert.equal(en[0].hp,495)
 p.inv=0;tickEncounter(o,.01);assert.equal(p.hp,92);assert.equal(en[0].hp,495)
-for(difficulty=0;difficulty<3;difficulty++){
+for(difficulty=0;difficulty<modes.length;difficulty++){
  clock=200;en=[];transit=null
  const nest={x:0,y:0,kind:'defense'}
  const m=activeMission={kind:'defense',points:[nest],value:0,until:250,waves:0,hp:100}
  tickMissions(1)
- const hold=[25,28,30][difficulty]
+ const hold=[25,28,30,30][difficulty]
  assert.equal(m.value,1/hold)
  assert.equal(m.until,Infinity)
  assert(en.length>0&&en.every(e=>e.nest===nest))
@@ -1821,9 +1833,9 @@ for(difficulty=0;difficulty<3;difficulty++){
  p.x=0;en=[];tickMissions(hold-1.02);assert(activeMission)
  tickMissions(.03);assert.equal(activeMission,null)
 }
-assert.equal(p.prizes,3)
+assert.equal(p.prizes,modes.length)
 `);
-console.log('OK · 60% de altar, 40% de espinhos, um impacto por ciclo e defesa de 25/28/30 segundos');
+console.log('OK · 60% de altar, 40% de espinhos, um impacto por ciclo e defesa de 25/28/30/30 segundos');
 
 run(`
 function damage(e,d){e.hp-=d;e.hits=(e.hits||0)+1}

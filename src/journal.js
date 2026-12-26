@@ -173,7 +173,7 @@ const fieldJournal = (() => {
     ['fusion', 'Combinação perfeita', 1, 'Descubra uma fusão.', 'Alquimista', 'ring', 3],
     ['weather', 'Vento a favor', 8, 'Presencie 8 mudanças de clima.', 'Meteorologista', 'drop', 5],
     ['pack', 'Sempre preparado', 40, 'Recolha 40 consumíveis.', 'Colecionador', 'orb', 6],
-    ['night', 'Pesadelo', 300, 'Sobreviva 5 min no Pesadelo.', 'Destemido', 'flame', 3],
+    ['night', 'Sem medo', 300, 'Sobreviva 5 min no Difícil ou no Pesadelo.', 'Destemido', 'flame', 3],
     ['win', 'Batalha decisiva', 1, 'Vença Mewtwo.', 'Campeão', 'star', 4],
     ['dexall', 'Coleção completa', all.length, 'Registre todos os Pokémon disponíveis.', 'Mestre', 'gem', 6],
   ];
@@ -187,7 +187,7 @@ const fieldJournal = (() => {
       recipes: [],
       fusions: [],
       counts: Object.fromEntries(eventList.map((key) => [key, 0])),
-      records: [0, 0, 0],
+      records: Array(modes.length).fill(0),
     };
   }
   // Cada entrada contém avistamentos, vitórias, shinies vistos, shinies vencidos,
@@ -216,7 +216,7 @@ const fieldJournal = (() => {
       fusion: data.fusions.length,
       weather: data.counts.weather,
       pack: data.counts.supply,
-      night: data.records[2],
+      night: Math.max(data.records[2], data.records[3]),
       win: data.counts.wins,
     };
   }
@@ -264,7 +264,9 @@ const fieldJournal = (() => {
       result.dex[id] = r;
     }
     result.biomes = tuple(source.biomes, biomes.length);
-    result.records = tuple(source.records, 3);
+    // Os diários antigos guardam as três dificuldades originais, na mesma ordem.
+    const records = tuple(source.records, source.records?.length === 3 ? 3 : modes.length);
+    result.records.splice(0, records.length, ...records);
     result.recipes = checkedList(
       source.recipes,
       cookbook().map((o) => o.id),

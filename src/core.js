@@ -712,7 +712,7 @@ function collect(dt) {
       if (tape) tape.xp += gained;
     } else if (l.kind === 1) {
       sfx('chat');
-      heal([14, 10, 8][difficulty]);
+      heal([14, 10, 8, 7][difficulty]);
     } else {
       sfx('whoosh');
       magnet = 0;

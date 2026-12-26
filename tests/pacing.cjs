@@ -37,7 +37,7 @@ const pw = require('playwright-core'),
       return;
     }
     const runs = process.argv.includes('--rotas')
-      ? [0, 2].flatMap((d) =>
+      ? [0, 1, 2, 3].flatMap((d) =>
           [0, 1, 2].flatMap((id) => ['explorar', 'defender', 'fugir'].map((route) => [d, 1934, id, route])),
         )
       : Array.from({ length: 14 }, (_, n) => [0, 1921 + n, 1, 'controle']);

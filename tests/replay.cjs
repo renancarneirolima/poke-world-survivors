@@ -23,6 +23,7 @@ process.chdir(path.join(__dirname, '..'));
       camp.buy('item', 1);
       camp.arm(1);
       starter = 1;
+      setDifficulty(3);
       begin(44435);
       take(0);
       skipChoice();
@@ -35,6 +36,7 @@ process.chdir(path.join(__dirname, '..'));
       if (!validRecording(savedRun) || !savedRun.commands.some(([, k]) => k === 'skipChoice'))
         throw Error('Fita incompleta');
       if (
+        validRecording({ ...savedRun, difficulty: 4 }) ||
         validRecording({ ...savedRun, version: 0 }) ||
         validRecording({ ...savedRun, width: -1 }) ||
         validRecording({ ...savedRun, commands: [[0, 'unknown', [], 'play']] })
@@ -61,6 +63,7 @@ process.chdir(path.join(__dirname, '..'));
     await page.reload();
     await page.evaluate(async () => {
       await replayReady;
+      if (difficulty !== 3 || savedRun?.difficulty !== 3) throw Error('Pesadelo após recarga');
       const stored = JSON.stringify(localStorage);
       starter = 2;
       openTraining();
@@ -124,6 +127,30 @@ process.chdir(path.join(__dirname, '..'));
     console.log(
       'OK · favoritos por parceiro, replay após recarga, compras preservadas, fita longa e recuperação',
     );
+    await page.evaluate(() => {
+      const old = JSON.parse(localStorage.getItem('pws.diario.v1'));
+      old.records = [103, 215, 342];
+      old.title = 'night';
+      localStorage.setItem('pws.diario.v1', JSON.stringify(old));
+      old.records.forEach((t, i) => { localStorage['bestSurvival' + i] = t; });
+      localStorage.worldDifficulty = 2;
+    });
+    await page.reload();
+    await page.evaluate(() => {
+      if (difficulty !== 2 || modes[difficulty] !== 'Difícil' || record !== 342) throw Error('Modo antigo');
+      for (const [i, time] of [103, 215, 342, 0].entries()) {
+        setDifficulty(i);
+        if (record !== time) throw Error('Recorde do modo ' + i);
+      }
+      begin(7);
+      clock = 47;
+      saveBest();
+      journalEnd(false);
+      const diary = JSON.parse(localStorage.getItem('pws.diario.v1'));
+      if (diary.title !== 'night' || diary.records.join() !== '103,215,342,47' || bestTime() !== 47)
+        throw Error('Migração dos tempos do Diário e do título Destemido');
+    });
+    console.log('OK · migração dos três recordes, título preservado e quarto recorde independente');
   } finally {
     await browser.close();
   }

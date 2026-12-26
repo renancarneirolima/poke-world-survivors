@@ -71,6 +71,10 @@ const path = require('node:path'),
         }),
         'cabeçalho ' + width,
       );
+      for (const i of [1, 2, 3, 0]) {
+        await tap('.difficulty button:nth-child(' + (i + 1) + ')');
+        assert.equal(await page.evaluate(() => difficulty), i);
+      }
       await tap('.card.type1');
       await tap('#confirm');
       await settle();

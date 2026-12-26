@@ -36,7 +36,8 @@ function mythicalGuest() {
   if (seed(mapSeed, 702) >= 0.1) return null;
   return mythicals[Math.floor(seed(mapSeed, 703) * mythicals.length)];
 }
-const modes = ['Normal', 'Difícil', 'Pesadelo'];
+// A posição também identifica as preferências, os recordes e os replays das versões anteriores.
+const modes = ['Fácil', 'Normal', 'Difícil', 'Pesadelo'];
 const bossTimes = [150, 300, 420, 570, 720, 900];
 let difficulty = 0,
   nextBoss,
@@ -47,7 +48,7 @@ let difficulty = 0,
   mapSeed,
   record = 0;
 try {
-  difficulty = clamp(parseInt(localStorage.worldDifficulty ?? '0') || 0, 0, 2);
+  difficulty = clamp(parseInt(localStorage.worldDifficulty ?? '0') || 0, 0, modes.length - 1);
 } catch {}
 function bestTime() {
   try {
@@ -238,7 +239,7 @@ function heavyTurn(e, a) {
   const vx = p.glideX || 0, vy = p.glideY || 0;
   const lead = Math.min(0.75 + difficulty * 0.12, 144 / Math.max(1, Math.hypot(vx, vy)));
   const aim = { x: p.x + lead * vx, y: p.y + lead * vy };
-  const count = (n) => Math.round(n * [1, 1.15, 1.25][difficulty]);
+  const count = (n) => Math.round(n * [1, 1.15, 1.25, 1.4][difficulty]);
 
   if (d > 110 * unitScale && clock >= state.leap) {
     const name = rock ? 'Dig' : 'Heavy Slam';
@@ -252,7 +253,7 @@ function heavyTurn(e, a) {
     call(name, time);
     return;
   }
-  if (clock >= state.ring && (rock ? state.rage : !state.far && difficulty === 2)) {
+  if (clock >= state.ring && (rock ? state.rage : !state.far && difficulty >= 2)) {
     state.ring = clock + 4.5 * pressure;
     call(rock ? 'Rock Blast' : 'Rock Slide', 0.9);
     const n = count(rock ? 8 : 10);
@@ -294,7 +295,7 @@ function heavyTurn(e, a) {
       mark(name, spot, rock ? 26 : 30, time + i * (rock ? 0.06 : 0.12), rock ? 14 : 18);
     }
     call(name, time);
-  } else if (rock && difficulty === 2 && clock >= state.volley) {
+  } else if (rock && difficulty >= 2 && clock >= state.volley) {
     state.volley = clock + 5 * pressure;
     const time = delay(0.95);
     call('Stone Edge', time);

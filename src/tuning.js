@@ -23,15 +23,16 @@ const DASH_CD = 10;
 const DASH_CLAW_STEP = 0.6; // 10 s sem Quick Claw, 7 s no quinto nível.
 const legendShinyChance = 0.1;
 
-// Nas tabelas de dificuldade, a ordem é Normal, Difícil e Pesadelo.
+// Nas tabelas de dificuldade, a ordem é Fácil, Normal, Difícil e Pesadelo.
 // life, hit e speed ajustam PV, dano e velocidade. rate ajusta a taxa e o limite.
 // ramp controla o aumento com o tempo. heal altera a cura e inv é a proteção após dano.
 // Resistência ao empurrão ao fim da partida. Cresce desde os 5 min.
-const finalPushResistance = [2.5, 3, 3.5];
+const finalPushResistance = [2.5, 3, 3.5, 4];
 const difficultySettings = [
   { life: 1, hit: 1, rate: 1, speed: 1, ramp: 1, heal: 1, inv: 0.5 },
   { life: 1.4, hit: 1.45, rate: 1.25, speed: 1.1, ramp: 1.12, heal: 1, inv: 0.4 },
   { life: 1.8, hit: 2, rate: 1.5, speed: 1.2, ramp: 1.25, heal: 0.5, inv: 0.3 },
+  { life: 2.2, hit: 2.5, rate: 1.75, speed: 1.3, ramp: 1.38, heal: 0.4, inv: 0.25 },
 ];
 
 // Crescimento por minuto. Os valores extra somam-se ao crescimento após afterMinute.
@@ -85,6 +86,7 @@ const tensionGains = [
   { rate: 0.25, cap: 0.05, near: 0.5, speed: 0.05, elite: 0.05, period: 60 },
   { rate: 0.6, cap: 0.1, near: 0.75, speed: 0.12, elite: 0.12, period: 30 },
   { rate: 1.5, cap: 0.15, near: 1, speed: 0.2, elite: 0.2, period: 20 },
+  { rate: 1.75, cap: 0.18, near: 1, speed: 0.23, elite: 0.24, period: 16 },
 ];
 
 // Alfas. interval é a espera mínima e quiet cobre os primeiros segundos de um chefe.
@@ -94,4 +96,5 @@ const alphaRules = [
   { interval: 85, quiet: 45, max: 1, hp: 1, damage: 1.2, charge: 1 },
   { interval: 75, quiet: 30, max: 1, hp: 1, damage: 2, charge: 1.4 },
   { interval: 60, quiet: 0, max: 2, hp: 0.7, damage: 2, charge: 1.6 },
+  { interval: 50, quiet: 0, max: 2, hp: 0.75, damage: 2.1, charge: 1.7 },
 ];

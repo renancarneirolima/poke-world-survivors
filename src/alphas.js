@@ -32,7 +32,7 @@ function scheduleAlpha() {
 }
 function alphaStep(e, dt) {
   const state = e.alpha;
-  if (difficulty === 2 && !state.rage && e.hp < e.max * 0.5) {
+  if (difficulty >= 2 && !state.rage && e.hp < e.max * 0.5) {
     state.rage = true;
     e.s *= 1.2;
     burst(e.x, e.y, 1, 50, 15);
@@ -58,7 +58,7 @@ function alphaStep(e, dt) {
         e.dash = null;
         state.rest = 0.6;
         state.wait = (4 + wildRandom()) * (state.rage ? 0.6 : 1);
-        if (difficulty === 2)
+        if (difficulty >= 2)
           danger(e.x, e.y, 44 * unitScale, 0.3, 4, hitSource(e, 'Impacto'), bodyDamage(e) * 1.2);
       }
     }

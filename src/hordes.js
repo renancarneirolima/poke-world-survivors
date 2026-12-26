@@ -319,7 +319,7 @@ function windUpRush(e, d) {
     dy = p.y + lead * Math.sin(p.angle) - e.y;
   e.dash = {
     a: Math.atan2(dy, dx),
-    delay: [0.76, 0.65, 0.55][difficulty],
+    delay: [0.76, 0.65, 0.55, 0.48][difficulty],
     life: Math.min(0.45, (Math.hypot(dx, dy) + 43) / 610),
   };
 }

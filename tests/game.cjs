@@ -1854,7 +1854,7 @@ row('basic',['echo']);starter=0;en=[]
 basicVolley(0,{x:50,y:0,hp:10},{...attackStats('basic'),amount:1},false)
 advance(26);assert.equal(shots.length,1);advance(2)
 assert.equal(shots.length,2);assert.equal(shots[1].d,.5*shots[0].d);assert.equal(delayed.length,0)
-row('ice',['halo','execute']);coldWave(7,0,false);advance(5)
+row('ice',['halo','execute']);coldWave(7,0);advance(5)
 assert(shots.every(b=>Math.abs(dist(b,p)-38*unitScale)<.01))
 row('orbit',['twin','echo']);orbitHits(1)
 const count=p.orbitState.amount;assert.equal(orbCount(),count*2);assert.equal(orbitRadius(count),orbitRadius()*1.65)

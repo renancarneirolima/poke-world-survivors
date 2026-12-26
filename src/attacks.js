@@ -1480,32 +1480,32 @@ function auto(target, dt) {
   if (m.trail) wheelTrail(k, dt);
   if (m.orbit) orbitHits(k);
 }
-function fireBlastStar(s) {
+function fireBlastStar(s, key = 'orbit', aim = p.angle) {
   const targets = earlyTargets(s.amount, 460);
   for (let i = 0; i < s.amount; i++) {
-    const center = targets[i] || offsetAt(p, p.angle + (runRandom() - 0.5) * 2, 160);
+    const center = targets[i] || offsetAt(p, aim + (runRandom() - 0.5) * 2, 160);
     const delay = 0.42 + i * 0.12;
-    earlyDrop('orbit', 1, 'flame', center, 44 * s.area, delay, (e, z) => moveImpact('orbit', s, 1, e, z));
+    earlyDrop(key, 1, 'flame', center, 44 * s.area, delay, (e, z) => moveImpact(key, s, 1, e, z));
     for (let arm = 0; arm < 5; arm++)
       for (let j = 1; j <= 2; j++) {
         const at = offsetAt(center, (arm * TAU) / 5 - Math.PI / 2, 30 * s.area * j);
         at.y = center.y + (at.y - center.y) * 0.8;
         earlyField(
-          'orbit',
+          key,
           1,
           'flame',
           at,
           16 * s.area,
           s.duration - 0.035 * j,
-          (e, z) => moveImpact('orbit', s, 1, e, z, 0.5),
+          (e, z) => moveImpact(key, s, 1, e, z, 0.5),
           { delay: delay + 0.035 * j, interval: 0.5, pool: true },
         );
       }
   }
 }
-function surfWaves(s) {
+function surfWaves(s, key = 'orbit', aim = p.angle) {
   for (let i = 0; i < s.amount; i++) {
-    const dir = p.angle + (i * TAU) / s.amount;
+    const dir = aim + (i * TAU) / s.amount;
     // A frente curva usa sete discos que compartilham uma lista de colisões.
     const hits = new WeakMap();
     for (let j = -3; j <= 3; j++) {
@@ -1514,13 +1514,13 @@ function surfWaves(s) {
       const start = offsetAt(side, dir, 20 + 18 * s.area * (1 - 4 * off * off));
       start.y -= 12;
       earlyField(
-        'orbit',
+        key,
         2,
         'drop',
         start,
         26 * s.area,
         s.duration,
-        (e, z) => moveImpact('orbit', s, 2, e, z),
+        (e, z) => moveImpact(key, s, 2, e, z),
         {
           delay: i * 0.1,
           hits,
@@ -1596,32 +1596,31 @@ function orbitRadius(j = 0) {
   const r = (starter % 3 === 2 ? 68 : 72) * (p.orbitState?.area || 1);
   return r * (outerOrb(j) ? 1.65 : 1);
 }
-function coldWave(rank, offset) {
-  const s = attackStats('ice', rank);
-  if (p.evolved.ice) {
+function coldWave(rank, offset, key = 'ice', s = attackStats(key, rank), up = p.evolved[key]) {
+  if (up) {
     const options = earlyTargets(Infinity, 300).filter((e) => inFieldView(e));
     for (let i = 0; i < s.amount; i++) {
       const target = earlyAim(options) || offsetAt(p, runRandom() * TAU, runRandom() * 300);
       const spot = { x: target.x + (runRandom() - 0.5) * 24, y: target.y + (runRandom() - 0.5) * 16 };
       const delay = 0.38 + i * 0.07;
-      earlyDrop('ice', 2, 'star', spot, 26 * s.area, delay, (e, z) => moveImpact('ice', s, 2, e, z, 1, 9));
+      earlyDrop(key, 2, 'star', spot, 26 * s.area, delay, (e, z) => moveImpact(key, s, 2, e, z, 1, 9));
       earlyField(
-        'ice',
+        key,
         2,
         'star',
         spot,
         14 * s.area,
         s.duration - 0.12,
-        (e, z) => moveImpact('ice', s, 2, e, z, 0.35, 9, 0),
+        (e, z) => moveImpact(key, s, 2, e, z, 0.35, 9, 0),
         { delay: delay + 0.12, pool: true, interval: 0.6 },
       );
     }
     return;
   }
-  const n = s.amount * (hasPath('ice', 'rear') ? 2 : 1);
+  const n = s.amount * (hasPath(key, 'rear') ? 2 : 1);
   for (let i = 0; i < n; i++) {
     const dir = shotAngle(offset + (i >= s.amount ? Math.PI : 0), i % s.amount, s.amount, 0.32);
-    const b = attackShot(p, dir, 2, s, 10, 9, 'ice');
+    const b = attackShot(p, dir, 2, s, 10, 9, key);
     b.drag = 3.4;
     b.repeat = 0.5;
     b.len = s.duration;

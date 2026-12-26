@@ -79,8 +79,10 @@ const { pathToFileURL } = require('node:url');
           });
         }
         try {
+          let putToSleep = false;
           for (let f = 0; f < (key === 'dex_perishSong' ? 360 : 270); f++) {
             trainingStep();
+            if (key === 'dex_spore' && en.some(e => e.sleepUntil > clock)) putToSleep = true;
             if (fusion) tickFusion(nearest(p), 1 / 90);
             if (f === 9 || f === 35 || f === 64 || f === 105 || f === 196 || f === 260) playfield(arena);
             if (
@@ -89,7 +91,7 @@ const { pathToFileURL } = require('node:url');
             )
               throw Error('valor inválido no quadro ' + f);
           }
-          if (!(lab.total > 0 || (key === 'dex_spore' && en.some(e => e.sleepUntil > 0)))) misses.push(name);
+          if (key === 'dex_spore' ? !putToSleep : !(lab.total > 0)) misses.push(name);
         } catch (e) {
           throw Error(name + ' ' + e.stack);
         }

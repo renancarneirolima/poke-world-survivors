@@ -26,14 +26,15 @@ function multiple(count, spacing, fn) {
 function act(key, target, echo = false) {
   return castAs(key, () => performTechnique(key, target, echo));
 }
-function performTechnique(key, target, echo) {
-  let rank = levelOf(key);
+function performTechnique(key, target, echo, invoked) {
+  const rank = invoked?.rank ?? levelOf(key);
   if (!rank) return;
-  if (!echo && key !== 'focus' && castCues[key]) sfx(...castCues[key]);
-  const skill = techniques[key],
+  if (!invoked && !echo && key !== 'focus' && castCues[key]) sfx(...castCues[key]);
+  // Um sorteio de Metronome usa o golpe escolhido sem alterar o inventário ou o dono das colisões.
+  const skill = invoked?.skill ?? techniques[key],
     k = skill.k,
-    up = !!p.evolved[key];
-  const stats = attackStats(key, rank, up);
+    up = invoked?.up ?? !!p.evolved[key];
+  const stats = invoked?.stats ?? attackStats(key, rank, up);
   const size = stats.area,
     a = angle(p, target),
     force = stats.damage * (echo ? 0.5 : 1);
@@ -166,7 +167,7 @@ function performTechnique(key, target, echo) {
     a,
     echo,
   });
-  if (!echo)
+  if (!invoked && !echo)
     echoCast(key, () => {
       let t = nearest(p);
       if (t) act(key, t, true);

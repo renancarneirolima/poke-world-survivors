@@ -50,12 +50,14 @@ const assert = require('node:assert/strict');
         select.value = key;
         resetTraining('labMove');
         if (!p.moves[key]) throw Error('Seleção de ' + key);
+        let putToSleep = false;
         for (let f = 0; f < 450; f++) {
           trainingStep();
+          if (key === 'dex_spore' && en.some(e => e.sleepUntil > clock)) putToSleep = true;
           if (f === 30 || f === 85 || f === 170) playfield(lab.context);
           if (!Number.isFinite(lab.total + p.x + p.y + p.hp)) throw Error('Valor inválido em ' + key);
         }
-        if (!lab.total && !(key === 'dex_spore' && en.some(e => e.sleepUntil > 0))) misses.push(key);
+        if (key === 'dex_spore' ? !putToSleep : !(lab.total > 0)) misses.push(key);
       }
       return { misses, counts, total: all.length };
     });

@@ -92,12 +92,10 @@ function newEncounter(kind) {
     ? 'Altar · ' + supplies[buff][0]
     : kind === 'fountain'
       ? 'Fonte de cura'
-      : 'Arca · defenda por 3 s';
+      : 'Arca';
   const e = eventMarker(kind, spot.x, spot.y, name);
   Object.assign(e, { charges: 6, time: 0, until: clock + (buff ? 50 : 60), buff });
   fieldEvents.push(e);
-  if (!boss && !defense && !activeMission)
-    say(kind === 'chest' ? 'Arca no mapa · risco de emboscada' : name + ' no mapa', 1.75);
   return true;
 }
 function eventAmbush(origin, count, distance) {
@@ -181,7 +179,7 @@ function tickEncounter(e, dt) {
     if (inside && !e.ambushed) {
       e.ambushed = true;
       eventAmbush(e, 8 + Math.floor(clock / 60), 140);
-      say('Emboscada! Defenda a arca por 3 s', 1.65);
+      say('Emboscada!', 1.25);
     }
     e.time = clamp(e.time + dt * (inside ? 1 : -0.5), 0, 3);
     if (e.time > 0) e.until = Math.max(e.until ?? 0, clock + 4);
@@ -315,43 +313,20 @@ function paintEvents(g) {
     if (o.kind === 'altar') {
       eventRing(g, o, 12 + p.r, 3);
       altarArt(g, o);
-      if (dist(p, o) < 122)
-        label(
-          g,
-          supplies[o.buff][0] + ' · ' + boostSeconds[o.buff] * 1.5 + ' s',
-          o.x,
-          o.y - 54,
-          '#ffec93',
-          15,
-          2,
-        );
+      if (dist(p, o) < 122) label(g, o.eventLabel, o.x, o.y - 54, '#ffec93', 15, 2);
       continue;
     }
     const d = dist(o, p),
       fountain = o.kind === 'fountain';
-    eventRing(
-      g,
-      o,
-      fountain ? 18 + p.r : 36,
-      fountain ? 2 : 6,
-      fountain ? (o.time ? 1 - o.time / 0.45 : 0) : o.time / 3,
-    );
+    eventRing(g, o, fountain ? 18 + p.r : 36, fountain ? 2 : 6);
     if (fountain) fountainArt(g, o);
     else {
       chestArt(g, o.x, o.y);
       stamp(g, 'star', 6, o.x + 10, o.y - 23, 10 + 3 * Math.sin(clock * 5));
     }
     if (d < 122) {
-      const hint = fountain
-        ? p.hp >= p.max
-          ? 'PV cheios'
-          : 'Cura · ' + o.charges + '/6'
-        : o.time
-          ? 'Fique · ' + (3 - o.time).toFixed(1) + ' s'
-          : o.ambushed
-            ? 'Arca · defenda por 3 s'
-            : 'Arca · emboscada';
-      label(g, hint, o.x, o.y - (fountain ? 49 : 37), fountain ? '#c5faff' : '#ffea83', 15, 2);
+      const progress = fountain ? o.charges / 6 : o.time / 3;
+      siteCaption(g, o, o.eventLabel, 64, fountain ? '#c5faff' : '#ffea83', progress);
     }
   }
   paintMission(g);

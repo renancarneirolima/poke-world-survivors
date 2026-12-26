@@ -50,13 +50,51 @@ const path = require('node:path'),
         begin(2);
         take(0);
         check(p.max === max && p.buddy.id === 10 && dist(p, p.buddy) > 30, 'acompanhante');
+        // Registre só o texto e a barra do local, sem o restante do HUD.
+        function checkSite(name, paint) {
+          const names = [], bars = [];
+          const originalLabel = label, localBar = siteProgress, panel = objectiveHud;
+          label = (g, text) => names.push(text);
+          siteProgress = (g, x, y, fraction) => {
+            check(y < p.y - 40, 'barra sobre o parceiro em ' + name);
+            bars.push(fraction);
+          };
+          objectiveHud = (g, title, fraction, ...args) => {
+            bars.push(fraction);
+            panel(g, title, fraction, ...args);
+          };
+          try {
+            paint();
+          } finally {
+            label = originalLabel;
+            siteProgress = localBar;
+            objectiveHud = panel;
+          }
+          check(names.length === 1 && names[0] === name, 'nome do local ' + name);
+          check(bars.length === 1 && bars[0] === 0.5, 'progresso em ' + name);
+        }
+        for (const [site, name] of [['camp', 'Acampamento'], ['maze', 'Labirinto'], ['ruins', 'Ruínas antigas']]) {
+          const point = { x: p.x, y: p.y, key: 'test', site };
+          visit = { key: point.key, t: 0.3 };
+          checkSite(name, () => drawSite(ctx, point));
+        }
+        visit = null;
+        defense = { site: { x: p.x, y: p.y }, t: beaconTime / 2 };
+        checkSite('Farol', () => defenseHud(ctx));
+        defense = null;
+        check(newEncounter('chest'), 'geração da arca');
+        const chest = fieldEvents.pop();
+        fieldEvents.push({ ...chest, x: p.x, y: p.y, time: 1.5 });
+        checkSite('Arca', () => paintEvents(ctx));
+        fieldEvents.pop();
         clock = secretArea.due(mapSeed) + 0.1;
         secretArea.tick(0.1);
         const door = secretArea.marks()[0];
         check(door, 'entrada secreta');
         p.x = door.x;
         p.y = door.y;
-        secretArea.tick(0.1);
+        secretArea.tick(0.3);
+        checkSite(door.place.name, () => secretArea.paint(ctx));
         for (let n = 0; n < 1080; n++) {
           clock += 1 / 90;
           secretArea.tick(1 / 90);

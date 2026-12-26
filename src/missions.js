@@ -47,7 +47,7 @@ function planMission(kind) {
     if (kind === 'defense') {
       const ring = Array.from({ length: 8 }, (_, i) => pointAlong(point, (TAU * i) / 8, 40));
       if (ring.some((o) => !walkableEventSpot(o.x, o.y, 12))) continue;
-      return [eventMarker(kind, x, y, 'Ninho · defenda por ' + nestRules[difficulty].hold + ' s')];
+      return [eventMarker(kind, x, y, 'Ninho')];
     }
     if (kind === 'collect') {
       const sites = [point];
@@ -55,12 +55,11 @@ function planMission(kind) {
         const next = pickEventSpot(point, 128, 240, sites);
         if (next) sites.push(next);
       }
-      if (sites.length === 3)
-        return sites.map((o, i) => eventMarker(kind, o.x, o.y, 'Fragmento ' + (i + 1) + ' de 3'));
+      if (sites.length === 3) return sites.map((o) => eventMarker(kind, o.x, o.y, 'Fragmento'));
     } else {
       const end = escortRoute(point);
       if (!end) continue;
-      const cub = eventMarker(kind, x, y, 'Cubchoo · acompanhe até o abrigo');
+      const cub = eventMarker(kind, x, y, 'Cubchoo');
       Object.assign(cub, { angle: angle(cub, end), moving: false, walk: 0, uid: -1 });
       return [cub, eventMarker('finish', end.x, end.y, 'Abrigo de Cubchoo')];
     }
@@ -83,11 +82,6 @@ function startMission(kind) {
   };
   if (kind === 'escort') preload(613);
   missionDue = clock + 120 + 50 * runRandom();
-  say(
-    { collect: 'Recolha os 3 fragmentos', defense: 'Proteja o ninho', escort: 'Acompanhe Cubchoo' }[kind] +
-      ' · opcional',
-    2,
-  );
   return true;
 }
 function closeMission(m, done) {
@@ -154,7 +148,6 @@ function tickNest(m, dt) {
     m.joined = true;
     m.until = Infinity;
     m.nextRaid = clock;
-    say('Proteja o ovo · ' + cfg.hold + ' s');
   }
   let biting = 0,
     alive = 0;
@@ -250,8 +243,7 @@ function paintMission(g) {
   for (const o of m.points) {
     if (o.kind === 'finish' || !inFieldView(o, 70)) continue;
     const { x, y } = o;
-    let hint = '',
-      height = 42;
+    let height = 42;
     if (o.kind === 'defense') {
       eventRing(g, o, nestRadius, 6, m.value);
       if (m.joined) {
@@ -260,20 +252,19 @@ function paintMission(g) {
         height = 48;
       }
       nestArt(g, x, y);
-      hint = 'Defenda o ninho';
     } else if (o.kind === 'collect') {
       eventRing(g, o, 19, 3);
       glow(g, x, y - 6, 25, 3, 0.82);
       stamp(g, 'gem', 3, x, y - 9 + 2 * Math.sin(clock * 4), 26);
-      hint = 'Fragmento';
     } else {
       eventRing(g, o, m.joined ? 20 : 42, 2);
       oval(g, x, y + 5, 15, 4, '#19234645');
       draw(g, 613, x, y - 9, 29, o);
-      hint = m.joined ? (o.moving ? 'Cubchoo' : 'Volte para perto') : 'Aproxime-se';
     }
-    if (dist(o, p) < 137) label(g, hint, x, y - height, '#fff5af', 16, 2);
-    else {
+    if (dist(o, p) < 137) {
+      // O painel já identifica o ninho ou o parceiro que está esperando.
+      if (defense || o.kind === 'collect' || o.moving) label(g, o.eventLabel, x, y - height, '#fff5af', 16, 2);
+    } else {
       const y1 = y - height + Math.sin(clock * 4) * 2;
       disk(g, x, y1, 9, '#212342');
       disk(g, x, y1, 7, '#ffd157');
@@ -285,36 +276,10 @@ function eventHud(g) {
   if (!activeMission) return secretArea.hud(g);
   const m = activeMission;
   if (defense) return;
-  const { x, y } = touchSkill?.objective || { x: W / 2 + (W < 680 ? 29 : 0), y: H - (W < 545 ? 109 : 33) };
-  let target = missionGoal(m),
-    d = dist(p, target);
-  let link = m.joined && m.kind === 'escort' && d <= 110;
-  if (link) target = m.points[1];
-  let caption;
-  if (m.kind === 'collect') caption = 'Fragmentos ' + (3 - m.points.length) + '/3';
-  else if (m.kind === 'defense')
-    caption =
-      d > nestRadius
-        ? 'Proteja o ninho'
-        : 'Defenda · ' + Math.ceil((1 - m.value) * nestRules[difficulty].hold) + ' s';
-  else caption = link ? 'Ao abrigo' : m.joined ? 'Volte a Cubchoo' : 'Escolte Cubchoo';
-  const defending = m.kind === 'defense' && m.joined;
-  const danger = defending ? m.hp < 35 : m.until - clock < 10;
-  const color = danger ? '#ff9c82' : '#ffde74';
-  hudBox(g, x - 111, y - 17, 222, 34, 5);
-  arrowOnMap(g, x - 98, y - 3, angle(p, target), 1.2, color);
-  label(g, caption, x - 85, y - 4, '#fffaf1', 15, 1, 'left');
-  label(g, Math.round(dist(p, target) / 10) + ' m', x + 49, y - 4, '#95ecff', 14, 1, 'right');
-  label(
-    g,
-    defending ? Math.ceil(m.hp) + ' PV' : Math.ceil(m.until - clock) + ' s',
-    x + 102,
-    y - 4,
-    color,
-    15,
-    1,
-    'right',
-  );
-  rect(g, x - 102, y + 8, 204, 4, '#10152e');
-  if (m.value > 0) rect(g, x - 102, y + 8, 204 * clamp(m.value, 0, 1), 4, color);
+  const goal = missionGoal(m);
+  const target = m.kind === 'escort' && goal.moving ? m.points[1] : goal;
+  const name = m.kind === 'collect' ? 'Fragmentos' : target.eventLabel;
+  const danger = m.kind === 'defense' && m.joined ? m.hp < 35 : m.until - clock < 10;
+  const direction = dist(p, target) > 60 ? angle(p, target) : null;
+  objectiveHud(g, name, m.value, danger ? '#ff9c82' : '#ffde74', direction);
 }

@@ -130,7 +130,7 @@ const secretArea = (() => {
     const count = digs ? 6 : 1;
     for (let i = 0; i < Math.min(count, spots.length); i++) {
       const { x, y } = spots[i];
-      const mark = eventMarker('secretFind', x, y, digs ? 'Escavar' : 'Item na grama');
+      const mark = eventMarker('secretFind', x, y, digs ? 'Cristal' : 'Item na grama');
       mark.hold = 0;
       o.finds.push(mark);
     }
@@ -149,7 +149,6 @@ const secretArea = (() => {
     journalMission('event');
     p.inv = Math.max(p.inv || 0, 1.4);
     burst(o.x, o.y - 12, o.place.tint, 75, 24);
-    say(o.place.name + (digs ? ' · Escave os cristais' : ' · Explore a grama'), 1.6);
     sfx('whoosh');
   }
   function treasure(o, site) {
@@ -291,7 +290,6 @@ const secretArea = (() => {
       }
       if (!o.found && distance <= 60 * unitScale) {
         o.found = true;
-        say(o.place.name + ' · Pare no portal', 1.7);
         sfx('chat');
       }
       o.hold = distance <= 10 * unitScale + p.r ? o.hold + dt : 0;
@@ -315,7 +313,7 @@ const secretArea = (() => {
       k = o.place.tint,
       c = tones[k];
     const open = !boss && ahead() - clock > 5;
-    eventRing(g, o, 10 * unitScale + p.r, k, o.hold / 0.6);
+    eventRing(g, o, 10 * unitScale + p.r, k);
     pixoval(g, x, y, 31, 7, '#15214091');
     for (let i = 0; i < 4; i++) {
       rect(g, x - 27 + i * 5, y - 9 - i * 8, 54 - i * 10, 10, '#1e2644');
@@ -330,7 +328,8 @@ const secretArea = (() => {
     }
     glow(g, x, y - 9, 27, k, 0.6);
     stamp(g, 'star', 6, x, y - 36, 14 + 3 * Math.sin(clock * 6));
-    if (dist(p, o) < 120) label(g, open ? 'Pare por 0,6 s' : 'Aguarde o chefe', x, y - 58, '#fff4b8', 15, 2);
+    if (dist(p, o) < 120)
+      siteCaption(g, o, o.place.name, 66, open ? '#fff4b8' : '#abaabb', o.hold ? o.hold / 0.6 : null);
   }
   function paint(g) {
     const o = gate;
@@ -369,10 +368,11 @@ const secretArea = (() => {
     }
     for (const point of o.finds) {
       const { x, y } = point;
-      eventRing(g, point, 16 * unitScale, 6, point.hold / 1.1);
+      eventRing(g, point, 16 * unitScale, 6);
       stamp(g, dig ? 'gem' : 'orb', 6, x, y - 12, 20);
       stamp(g, 'star', 6, x + 8, y - 20, 9 + 3 * Math.sin(clock * 7));
-      if (dist(p, point) < 80) label(g, dig ? 'Escavar · −2 s' : 'Coletar', x, y - 35, '#fff4b8', 14, 2);
+      if (dist(p, point) < 80)
+        siteCaption(g, point, point.eventLabel, 48, '#fff4b8', point.hold ? point.hold / 1.1 : null);
     }
     for (const foe of o.wild) {
       if (!foe.patch) continue;
@@ -381,14 +381,9 @@ const secretArea = (() => {
   }
   function hud(g) {
     if (!gate?.inside || defense || boss) return;
-    const { x, y } = touchSkill?.objective || { x: W / 2 + (W < 680 ? 29 : 0), y: H - (W < 545 ? 109 : 33) };
     const leaving = dist(p, gate) > radius - 55;
-    const text = leaving ? 'Saindo da zona' : gate.place.name;
-    hudBox(g, x - 103, y - 16, 206, 32, 5);
-    label(g, text, x - 89, y - 3, '#ffffff', 15, 1, 'left');
-    label(g, Math.ceil(gate.until - clock) + ' s', x + 90, y - 3, '#ffe583', 15, 1, 'right');
-    rect(g, x - 90, y + 8, 180, 3, '#0f1735');
-    rect(g, x - 90, y + 8, 180 * clamp((gate.until - clock) / 45, 0, 1), 3, tones[gate.place.tint][3]);
+    const color = leaving ? '#ff9c82' : tones[gate.place.tint][3];
+    objectiveHud(g, gate.place.name, (gate.until - clock) / 45, color);
   }
   return {
     due,

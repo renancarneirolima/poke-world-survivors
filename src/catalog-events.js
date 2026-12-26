@@ -12,6 +12,7 @@ const eventKit = (() => {
     dualChop: 'chopDance',
     dive: 'lastDive',
     beatUp: 'packHunt',
+    falseSurrender: 'mischief',
     poisonJab: 'poisonSacs',
     teatime: 'teaSip',
     transform: 'eventCopy',
@@ -798,19 +799,25 @@ const eventKit = (() => {
     'fang',
     10,
     1.3,
-    'Cada abate com a mordida aumenta seu dano em 8%. A sequência perde força após quatro segundos sem abates.',
+    'Cada abate fortalece a mordida em 8%. A sequência perde força após quatro segundos sem abates.',
     (c) => {
-      const prior = p.tripChain;
-      const cap = [5, 8, 12][p.form] || 5;
-      const faded = prior ? Math.max(0, Math.floor((clock - prior.at - 4) / 0.8)) : 0;
-      const stacks = Math.max(0, (prior?.count || 0) - faded);
-      let count = stacks;
-      jab(c, 40, 26, {
-        power: 1 + stacks * 0.08,
-        after(e) {
-          if (e.hp <= 0) p.tripChain = { count: Math.min(cap, ++count), at: clock };
-        },
-      });
+      if (!p.tripChain) {
+        const chain = p.tripChain = { kills: kills || 0, count: 0, next: Infinity };
+        // Os abates contam para a sequência mesmo quando outra técnica deu o último golpe.
+        ongoingMove(c.key, Infinity, () => {
+          if ((kills || 0) > chain.kills) {
+            const cap = [5, 8, 12][p.form] || 5;
+            chain.count = Math.min(cap, chain.count + kills - chain.kills);
+            chain.kills = kills;
+            chain.next = clock + 4.8;
+          }
+          while (clock >= chain.next && chain.count > 0) {
+            chain.count--;
+            chain.next += 0.8;
+          }
+        });
+      }
+      jab(c, 40, 26, { power: 1 + p.tripChain.count * 0.08 });
     },
     { range: 66, push: 34 },
   );
@@ -1043,13 +1050,18 @@ const eventArea = (() => {
     1.5,
     'Duas garras golpeiam em sequência. Cada três abates rápidos acrescentam um golpe, até cinco no total.',
     (c) => {
-      const hunt = p.packHunt ??= { kills: kills || 0, streak: 0, at: clock };
-      if (clock - hunt.at > 2.2) hunt.streak = 0;
-      if ((kills || 0) > hunt.kills) {
-        hunt.streak = Math.min(p.form ? 10 : 6, hunt.streak + kills - hunt.kills);
-        hunt.kills = kills;
-        hunt.at = clock;
+      if (!p.packHunt) {
+        const pack = p.packHunt = { kills: kills || 0, streak: 0, at: clock };
+        ongoingMove(c.key, Infinity, () => {
+          if (clock - pack.at > 2.2) pack.streak = 0;
+          if ((kills || 0) > pack.kills) {
+            pack.streak = Math.min(p.form ? 10 : 6, pack.streak + kills - pack.kills);
+            pack.kills = kills;
+            pack.at = clock;
+          }
+        });
       }
+      const hunt = p.packHunt;
       const count = Math.min(5, 2 + Math.floor(hunt.streak / 3));
       const foes = earlyTargets(count, 260);
       for (let i = 0; i < count; i++) {
@@ -1204,9 +1216,21 @@ const eventArea = (() => {
     1.7,
     'Finge se render e golpeia o local marcado após 0,22 s. Pode confundir os inimigos que estiverem na área.',
     (c) => {
-      const foes = earlyTargets(2, 240);
-      const vexed = foes.some((e) => e.confusedUntil > clock || e.weaken?.until > clock);
-      foes.slice(0, vexed ? 2 : 1).forEach((e, i) => {
+      if (!p.mischief) {
+        const stage = p.mischief = { meter: 0, next: clock, until: 0 };
+        ongoingMove(c.key, Infinity, () => {
+          if (clock < stage.next) return;
+          stage.next += 0.5;
+          const vexed = en.filter((e) => e.hp > 0 && dist(e, p) <= 260 &&
+            (e.confusedUntil > clock || e.weaken?.until > clock));
+          stage.meter += Math.min(4, vexed.length);
+          if (stage.meter < 30) return;
+          stage.until = clock + 8;
+          stage.next = stage.until + 10;
+          stage.meter = 0;
+        });
+      }
+      earlyTargets(p.mischief.until > clock ? 2 : 1, 240).forEach((e, i) => {
         impact(c, movePoint(e), 20, 0.22 + i * 0.1, { icon: 'dex_slash', active: 0.06, style: 'cut' });
       });
     },
@@ -1687,9 +1711,23 @@ const eventArea = (() => {
       const reach = (48 + 56 * force) * size;
       const point = movePoint(p);
       const riftSize = (reach - 16) / 144;
-      earlyField(key, k, null, point, reach, 0.64, null, {
+      earlyField(key, k, null, point, reach, 0.5, null, {
         startHit: Infinity,
-        paint: paintRift,
+        paint(g, z) {
+          g.save();
+          paintRift(g, z);
+          g.restore();
+          const front = 16 + (reach - 16) * Math.min(1, (clock - z.born) / 0.2);
+          const color = level >= 8 ? '#ff8249' : level >= 6 ? '#ffcb62' : '#d3b78c';
+          for (let i = 0; i <= Math.floor((level - 4) / 2); i++) {
+            const radius = front - i * 8;
+            if (radius < 3) continue;
+            for (let j = 0; j < 8; j++) {
+              const angle = j * TAU / 8 + i * 0.4;
+              pulseArc(g, point.x, point.y, radius, angle, angle + 0.6, color, 2);
+            }
+          }
+        },
         size: riftSize,
         duration: 0.2,
         count: 1,
@@ -1765,12 +1803,9 @@ const eventArea = (() => {
       const origin = movePoint(b);
       const progress = () => clamp((dist(b, origin) - 80) / 360, 0, 1);
       b.icon = 'drop';
-      earlyField(c.key, c.k, null, origin, 1, b.len, null, {
-        startHit: Infinity,
-        motion(z) {
-          if (!b.len || b.age >= b.len) { z.dead = true; return; }
-          b.r = (10 + 6 * progress()) * c.size;
-        },
+      ongoingMove(c.key, b.len, () => {
+        if (!b.len || b.age >= b.len) return false;
+        b.r = (10 + 6 * progress()) * c.size;
       });
       b.impact = (e) => {
         const f = progress();
@@ -1897,7 +1932,15 @@ const eventArea = (() => {
     1.25,
     'Atira um raio que volta ao parceiro. Na volta ele pode atingir novamente os alvos da ida.',
     (c) => fan(c, 0.45, 12, 6, (b) => {
+      // O percurso de volta libera os alvos, mas não repõe perfurações gastas na ida.
+      const outbound = b.impact;
       Object.assign(b, { pathKey: c.key, returnAt: 130 / c.stats.speed, recall: true });
+      b.impact = (e) => {
+        outbound(e);
+        if (b.returning || b.bounces) return;
+        if (b.pierce > 1) b.pierce--;
+        else b.recall = false;
+      };
       b.drawMachine = (g, shot) => {
         const tail = offsetAt(shot, shot.angle, -32);
         fusionArc(g, tail, shot, '#ffe850');

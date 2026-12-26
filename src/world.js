@@ -940,15 +940,27 @@ function drawCottage(g, x, y, k, lights = [], chimneys = [], snow = true) {
     box(i, -29 + (i % 4), 2, 3, ['#ff906a', '#fff389', '#59ffe0'][((i + 36) / 6) % 3]);
   g.restore();
 }
-function village(w, h) {
+// Cores do céu ao horizonte, reflexos do rio e dupla que passeia na vila, na ordem dos biomas.
+const villageStyles = [
+  ['101735 304487 9469be ff9ba8 ffe2bb', '193f85 285fa6 2975b5 94eaff', [220, 613]],
+  ['134384 207cbb 58cbc8 ffc77c fff0ac', '126493 1c92bb 27bcca a4ffec', [98, 54]],
+  ['17204c 39427a 75609c e98b79 ffd065', '184163 287999 4d99ae fde599', [25, 179]],
+  ['142459 317aa0 67c3bb b9e393 ffee95', '0b4b60 0e7585 31a394 9affe5', [43, 10]],
+  ['211538 492866 883f94 d270a3 ffa48c', '322d61 513d79 715795 eea7ff', [92, 88]],
+  ['100e3f 282474 584eb8 969de7 c2f5ff', '201c67 39398d 6765ca b9d9ff', [35, 74]],
+  ['32132b 742444 c2413a ff7733 ffd569', '8a282d df4522 ff8429 fff484', [58, 37]],
+  ['31214c 774262 cd725a ffae55 fff18d', '34415c 376673 5f9492 ffdfa1', [27, 104]],
+].map(([sky, river, walkers]) => ({ sky: ramp(sky), river: ramp(river), walkers }));
+function village(w, h, m) {
   const back = cv(w, h),
     front = cv(w, h),
     g = back.getContext('2d'),
     f = front.getContext('2d');
-  const r = rng(905),
+  const r = rng(905 + 617 * m.id),
     lights = [],
     chimneys = [],
-    snow = biomes[0];
+    snow = m.id === 0 || m.id === 5,
+    { sky, river: water, walkers } = villageStyles[m.id];
   let edge = Math.max(58, Math.min(140, w * 0.12)),
     z = clamp(edge / 94, 0.68, 1.4);
   let road = Math.round(h * 0.654),
@@ -960,38 +972,49 @@ function village(w, h) {
     stops.forEach(([at, c]) => t.addColorStop(at, c));
     rect(g, 0, y, w, b - y, t);
   };
-  gradient(0, h * 0.48, [
-    [0, '#101735'],
-    [0.33, '#304487'],
-    [0.67, '#9469be'],
-    [0.86, '#ff9ba8'],
-    [1, '#ffe2bb'],
-  ]);
-  // Narrow ribbons of light and a scattering of pixel stars.
-  for (let x = 0; x < w; x += 2) {
-    let y = h * (0.1 + 0.04 * Math.sin(x * 0.016) + 0.035 * Math.sin(x * 0.037));
-    let b = y + 18 + r() * 12,
-      grad = g.createLinearGradient(0, b - 55, 0, b);
-    grad.addColorStop(0, '#3da5d000');
-    grad.addColorStop(0.83, '#31ebdb42');
-    grad.addColorStop(1, '#5affd000');
-    rect(g, x, b - 55, 2, 56, grad);
+  gradient(0, h * 0.48, [0, 0.33, 0.67, 0.86, 1].map((at, i) => [at, sky[i]]));
+  if (snow) {
+    for (let x = 0; x < w; x += 2) {
+      const y = h * (0.1 + 0.04 * Math.sin(x * 0.016) + 0.035 * Math.sin(x * 0.037));
+      const b = y + 18 + r() * 12, grad = g.createLinearGradient(0, b - 55, 0, b);
+      grad.addColorStop(0, m.a + '00');
+      grad.addColorStop(0.83, m.id === 0 ? '#31ebdb42' : '#a780ff85');
+      grad.addColorStop(1, m.a + '00');
+      rect(g, x, b - 55, 2, 56, grad);
+    }
+  } else {
+    for (let n = 0; n < w / 44; n++) {
+      const x = r() * w, y = h * (0.09 + 0.21 * r());
+      for (let j = 0; j < 4; j++)
+        rect(g, x + 12 * j, y - (j % 3) * 3, 18 + 34 * r(), 4, sky[4] + '26');
+    }
   }
-  for (let j = 0; j < w * 0.29; j++) {
-    let x = r() * w,
-      y = r() * h * 0.31;
-    rect(g, x, y, 1, 1, '#d5edff');
-    if (j % 12 === 0) {
-      rect(g, x - 2, y, 5, 1, '#e6f5ff');
-      rect(g, x, y - 2, 1, 5, '#fff');
+  if (snow || m.id === 4) {
+    for (let j = 0; j < w * 0.29; j++) {
+      let x = r() * w,
+        y = r() * h * 0.31;
+      rect(g, x, y, 1, 1, '#d5edff');
+      if (j % 12 === 0) {
+        rect(g, x - 2, y, 5, 1, '#e6f5ff');
+        rect(g, x, y - 2, 1, 5, '#fff');
+      }
     }
   }
   let mx = Math.floor(edge * 0.5),
     my = Math.round(h * 0.173);
-  for (let n of [31, 25, 20]) pixoval(g, mx, my, n, n, '#c8faff10');
-  for (let j = -14; j <= 14; j++)
-    for (let i = -14; i <= 14; i++)
-      if (i * i + j * j <= 190 && (i - 6) ** 2 + (j + 5) ** 2 > 153) rect(g, mx + i, my + j, 1, 1, '#fff9d3');
+  for (let n of [31, 25, 20]) pixoval(g, mx, my, n, n, sky[4] + '1c');
+  if (m.id === 0 || m.id === 4) {
+    for (let j = -14; j <= 14; j++)
+      for (let i = -14; i <= 14; i++)
+        if (i * i + j * j <= 190 && (i - 6) ** 2 + (j + 5) ** 2 > 153) rect(g, mx + i, my + j, 1, 1, '#fff9d3');
+  } else {
+    pixoval(g, mx, my, 15, 15, m.id === 5 ? '#e2f7ff' : '#fff3ad');
+    if (m.id === 5) {
+      for (const [x,y] of [[-8,-3],[4,5],[-2,8]]) pixoval(g, mx + x, my + y, 3, 3, '#badcff');
+    } else {
+      for (let j = 0; j < 3; j++) rect(g, mx - 18 + 4 * j, my + 4 * j + 3, 36 - 8 * j, 2, sky[2]);
+    }
+  }
   for (let layer = 0; layer < 2; layer++) {
     let far = layer === 0;
     for (let x = -50; x < w + 95; x += 36 + r() * 35) {
@@ -1000,11 +1023,11 @@ function village(w, h) {
       for (let y = 0; y < base - top; y += 2) {
         let l = 1 + Math.floor((y * 0.81 + r() * 4) / 2) * 2,
           x0 = x - l;
-        rect(g, x0, top + y, 2 * l, 2, far ? '#59599c' : '#384984');
-        rect(g, x0, top + y, l + Math.sin(y * 0.18) * y * 0.24, 2, far ? '#857bbd' : '#5369a6');
+        rect(g, x0, top + y, 2 * l, 2, far ? sky[1] : m.b[0]);
+        rect(g, x0, top + y, l + Math.sin(y * 0.18) * y * 0.24, 2, far ? sky[2] : m.b[1]);
         if (y < 16 + r() * 11) {
-          rect(g, x0, top + y, 2 * l, 2, far ? '#b692cf' : '#8f9adc');
-          rect(g, x0, top + y, l * 0.94, 2, far ? '#f5bad6' : '#d1cef7');
+          rect(g, x0, top + y, 2 * l, 2, snow ? sky[3] : m.b[2]);
+          rect(g, x0, top + y, l * 0.94, 2, snow ? '#dbdfff' : m.b[3]);
         }
       }
     }
@@ -1015,41 +1038,41 @@ function village(w, h) {
         size = 12 + r() ** 2 * 33;
       for (let j = 0; j < size; j += 2) {
         let b = Math.floor(0.24 * j * (1 - 0.24 * Math.sin(j * 0.6)));
-        rect(g, x - b, y - size + j, 2 * b + 1, size - j + 1, layer ? '#1f3460' : '#36467f');
+        rect(g, x - b, y - size + j, 2 * b + 1, size - j + 1, layer ? m.b[0] : m.b[1]);
       }
     }
   gradient(h * 0.467, h, [
-    [0, '#8faadd'],
-    [0.2, '#7798d3'],
-    [0.48, '#acc8ed'],
-    [0.92, '#647fb8'],
-    [1, '#3b5793'],
+    [0, m.g[1]],
+    [0.2, m.g[0]],
+    [0.48, m.g[3]],
+    [0.92, m.g[1]],
+    [1, m.g[0]],
   ]);
   for (let i = 0; i < w * 0.7; i++) {
     let x = r() * w,
       y = h * (0.48 + r() * 0.53);
-    pixoval(g, x, y, 4 + ~~(r() * 23), 1 + ~~(r() * 3), i % 2 ? '#d6f7ff25' : '#3c59a126');
-    rect(g, x, y, 2, 1, '#e0fbffab');
+    pixoval(g, x, y, 4 + ~~(r() * 23), 1 + ~~(r() * 3), i % 2 ? m.g[4] + '63' : m.b[0] + '26');
+    rect(g, x, y, 2, 1, m.a + 'ab');
   }
   for (let x = 0; x < w; x += 2) {
     let y = road + Math.sin(x * 0.025) * 2;
-    rect(g, x, y - 20 + r() * 4, 2, 36 + r() * 3, '#667fbb');
-    rect(g, x, y - 16 + r() * 4, 2, 31 + r() * 3, '#ccb3bf');
-    rect(g, x, y - 12 + r() * 3, 2, 23 + r() * 3, '#e6cad1');
-    for (let j = 0; j < 3; j++) rect(g, x, y - 12 + r() * 24, 2 + 3 * r(), 1, r() > 0.5 ? '#f2deda' : '#bca5b7');
+    rect(g, x, y - 20 + r() * 4, 2, 36 + r() * 3, m.g[0]);
+    rect(g, x, y - 16 + r() * 4, 2, 31 + r() * 3, m.p[0]);
+    rect(g, x, y - 12 + r() * 3, 2, 23 + r() * 3, m.p[1]);
+    for (let j = 0; j < 3; j++) rect(g, x, y - 12 + r() * 24, 2 + 3 * r(), 1, r() > 0.5 ? '#ffe5bd70' : m.p[0]);
   }
   for (let y = Math.floor(h * 0.469); y < h; y += 2) {
     let x = river(y);
     for (let [b, c] of [
-      [rw + 8, '#d4eaff'],
-      [rw + 6, '#648ac4'],
-      [rw + 4, '#365899'],
-      [rw, '#193f85'],
-      [rw - 2, '#285fa6'],
-      [rw - 6, '#2975b5'],
+      [rw + 8, m.g[4]],
+      [rw + 6, m.g[0]],
+      [rw + 4, m.b[0]],
+      [rw, water[0]],
+      [rw - 2, water[1]],
+      [rw - 6, water[2]],
     ])
       rect(g, x - b, y, 2 * b, 2, c);
-    rect(g, x - rw + r() * (2 * rw - 12), y, 5 + r() * 10, 1, r() > 0.6 ? '#6ec3e2' : '#225592');
+    rect(g, x - rw + r() * (2 * rw - 12), y, 5 + r() * 10, 1, r() > 0.6 ? water[3] : water[1]);
   }
   function lamp(x, y) {
     rect(g, x - 2, y - 28, 5, 28, '#30294c');
@@ -1058,20 +1081,20 @@ function village(w, h) {
     rect(g, x - 3, y - 34, 7, 9, '#ff9d42');
     rect(g, x - 2, y - 33, 4, 7, '#fff3b0');
     rect(g, x - 6, y - 36, 13, 3, '#342950');
-    pixoval(g, x, y - 37, 6, 2, '#d5edff');
+    pixoval(g, x, y - 37, 6, 2, snow ? '#d5edff' : '#ab6955');
     lights.push([x, y - 29, 26]);
   }
-  const cottage = (x, y, k) => drawCottage(g, x, y, k, lights, chimneys);
+  const cottage = (x, y, k) => drawCottage(g, x, y, k, lights, chimneys, snow);
   for (let i = 0; i < w; i += 14 + ~~(r() * 14)) {
     if (Math.abs(i - river(h * 0.5)) < rw + 16) continue;
-    tree(g, i, h * (0.49 + r() * 0.036), snow, 0.47 + r() * 0.44, i % 5);
+    tree(g, i, h * (0.49 + r() * 0.036), m, 0.47 + r() * 0.44, i % 5);
   }
-  tree(g, 0, h * 0.538, snow, 1.07, 4);
-  tree(g, edge * 0.99, h * 0.55, snow, 0.91, 1);
+  tree(g, 0, h * 0.538, m, 1.07, 4);
+  tree(g, edge * 0.99, h * 0.55, m, 0.91, 1);
   cottage(Math.round(edge * 0.5), Math.round(h * 0.56), z);
   cottage(Math.round(w - edge * 1.42), Math.round(h * 0.534), z * 0.91);
-  tree(g, w - edge * 1.12, h * 0.567, snow, 1.1, 3);
-  tree(g, w, h * 0.541, snow, 0.88, 2);
+  tree(g, w - edge * 1.12, h * 0.567, m, 1.1, 3);
+  tree(g, w, h * 0.541, m, 0.88, 2);
   const bridge = rw + 16;
   rect(g, riverX - bridge, road - 16, 2 * bridge, 39, '#392b4e');
   for (let n = -bridge; n < bridge; n += 6) {
@@ -1084,7 +1107,7 @@ function village(w, h) {
     for (let n = -bridge; n <= bridge; n += bridge / 2) {
       rect(c, riverX + n - 3, y - 9, 6, 17, '#4d3349');
       rect(c, riverX + n - 2, y - 8, 2, 15, '#996553');
-      rect(c, riverX + n - 4, y - 10, 8, 3, '#d8e9ff');
+      rect(c, riverX + n - 4, y - 10, 8, 3, snow ? '#d8e9ff' : '#efa877');
     }
   }
   rail(g, road - 20);
@@ -1097,7 +1120,7 @@ function village(w, h) {
       let x = n === 0 ? r() * edge * 1.45 : w - edge * 1.5 + r() * edge * 1.55,
         y = h * (0.75 + r() * 0.22);
       if (Math.abs(x - river(y)) < rw + 11) continue;
-      rock(f, x, y, snow, 0.48 + r() * 0.5);
+      rock(f, x, y, m, 0.48 + r() * 0.5);
     }
   }
   for (let [x, y, k] of [
@@ -1106,10 +1129,10 @@ function village(w, h) {
     [0.27, 0.94, 1.45],
     [1.2, 0.988, 1.4],
   ]) {
-    tree(f, x * edge, h * y, snow, z * k, 1);
-    tree(f, w - x * edge, h * (y + 0.01), snow, z * k, 2);
+    tree(f, x * edge, h * y, m, z * k, 1);
+    tree(f, w - x * edge, h * (y + 0.01), m, z * k, 2);
   }
-  return { back, front, road, lights, chimneys, edge, rw, river, riverX, z };
+  return { back, front, road, lights, chimneys, edge, rw, river, riverX, z, walkers, ripple: water[3] + 'af' };
 }
 function paintVillage(g, v, time) {
   const { back, front, road, lights, chimneys, edge, rw, river, riverX, z } = v;
@@ -1132,7 +1155,7 @@ function paintVillage(g, v, time) {
   for (let j = 0; j < 18; j++) {
     let y = H * (0.49 + ((seed(j, 84) * 0.5 + time * 0.036) % 0.5));
     if (Math.abs(y - road) < 31) continue;
-    rect(g, river(y) + (seed(j, 4) - 0.5) * rw * 1.3, y, 2 + seed(j, 2) * 7, 1, '#b0ecffaf');
+    rect(g, river(y) + (seed(j, 4) - 0.5) * rw * 1.3, y, 2 + seed(j, 2) * 7, 1, v.ripple);
   }
   // Turn around at the ends of each clear stretch, with a short idle at each end.
   function walk(id, cx, span, speed, phase, sz) {
@@ -1144,7 +1167,7 @@ function paintVillage(g, v, time) {
     oval(g, x, road + 3, 0.4 * s, 0.108 * s, '#36254b66');
     draw(g, id, x, road + 2 - s * 0.39, s, { moving: u < 1, walk: time * 0.84, angle: flip ? Math.PI : 0 }, phase);
   }
-  walk(25, edge * 0.53, edge * 0.335, 0.22, 0, 27);
-  walk(613, riverX, edge * 0.365, 0.17, 1.23, 27);
+  walk(v.walkers[0], edge * 0.53, edge * 0.335, 0.22, 0, 27);
+  walk(v.walkers[1], riverX, edge * 0.365, 0.17, 1.23, 27);
   g.drawImage(front, 0, 0);
 }

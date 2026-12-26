@@ -492,6 +492,36 @@ const pw = require('playwright-core'),
         }
       }),
     );
+    const previous = await a.evaluate(() => {
+      menu();
+      lobby();
+      const first = menuBiome;
+      if (skyCache.walkers !== villageStyles[first.id].walkers) throw Error('Dupla do menu');
+      resize();
+      guide();
+      lobby();
+      menu();
+      lobby();
+      if (first !== menuBiome) throw Error('A vila mudou fora de uma partida');
+      begin(123);
+      take(0);
+      const counters = JSON.stringify(streams);
+      menu();
+      lobby();
+      if (first === menuBiome || counters !== JSON.stringify(streams)) throw Error('Vila após partida');
+      return menuBiome.id;
+    });
+    await a.reload();
+    await a.evaluate(last => {
+      lobby();
+      if (menuBiome.id === last) throw Error('Vila repetida na abertura');
+      for (const m of biomes) {
+        const scene = village(640, 360, m);
+        if (!scene.walkers.every(id => motion(id)?.walk)) throw Error(m.name);
+        paintVillage(ctx, scene, 0.5);
+      }
+    }, previous);
+    console.log('OK · vila dos oito biomas, navegação, troca por partida e recarga');
   } finally {
     await browser.close();
   }

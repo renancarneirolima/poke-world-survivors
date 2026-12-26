@@ -66,7 +66,22 @@ function thumbSpecial(g, element) {
       2,
     );
 }
-let skyCache = null;
+let skyCache = null, menuBiome = null;
+// Só registra o cenário quando a vila aparece. Redimensionar ou abrir o Diário mantém a escolha.
+function nextMenuBiome(previous) {
+  const key = 'pws.menuBiome';
+  if (!previous) {
+    try {
+      previous = biomes[localStorage.getItem(key)];
+    } catch {}
+  }
+  const pool = biomes.filter(m => m !== previous);
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  try {
+    localStorage.setItem(key, String(chosen.id));
+  } catch {}
+  return chosen;
+}
 function specialX() {
   return W < 375 ? 138 : W < 545 ? 168 : 200;
 }
@@ -442,9 +457,14 @@ function preview(c, id, s, t, card = false) {
   );
 }
 function lobby() {
-  if (!skyCache) skyCache = village(W, H);
+  if (villagePending) {
+    menuBiome = nextMenuBiome(menuBiome);
+    villagePending = false;
+    skyCache = null;
+  }
+  if (!skyCache) skyCache = village(W, H, menuBiome);
   paintVillage(ctx, skyCache, wall);
-  weather(ctx, W, H, biomes[0], wall, 128);
+  weather(ctx, W, H, menuBiome, wall, menuBiome.id === 0 ? 128 : 54);
   if (mode === 'menu')
     ui.querySelectorAll('.card canvas').forEach((c, i) => preview(c, ids[i], 70, i * 0.19, true));
 

@@ -42,6 +42,7 @@ let W,
   H,
   starter = 1,
   mode = 'menu',
+  villagePending = true,
   wall = 0,
   clock = 0,
   p,
@@ -187,6 +188,7 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
     keys = {};
     return;
   }
+  if (!playback) villagePending = true;
   resume();
   say(biome.name + '  ·  ' + modes[difficulty], 1.75);
   draft(true);

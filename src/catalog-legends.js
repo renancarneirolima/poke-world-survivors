@@ -1094,19 +1094,30 @@ function legendBonus(stat) {
     });
 
   legend('thunderCage', 'Thunder Cage', 'ELECTRIC', 'field',
-    'Grades elétricas prendem o grupo e podem paralisar. Quanto maior sua velocidade de movimento, mais forte a descarga.',
+    'Grades elétricas atraem inimigos e podem paralisá-los. Sua velocidade fortalece as descargas em até 80%. Ao andar, você deixa faíscas no chão.',
     (c) => {
-      const power = clamp(walkSpeed() / (baseWalk * unitScale), 0.75, 2.1);
-      for (const center of groups(c.target, c.amount)) {
-        earlyField(c.key, c.k, 'ring', center, 78 * c.size, c.duration, (e, z) => {
-          c.hit(e, power, false, z);
-          if (dist(e, z) > 10) knockBack(e, angle(e, z), 114);
-        }, {
-          pull: 112 * c.size, interval: 0.36,
+      const power = 1 + clamp((walkSpeed() / unitScale - 68) * 0.012, 0, 0.8);
+      let last = p.expedition?.distance ?? p.trainingWalked ?? 0;
+      ongoingMove(c.key, fork(c, 1) ? 4 : 2, () => {
+        const d = p.expedition?.distance ?? p.trainingWalked ?? 0;
+        if (d - last < 28) return;
+        last = d - (d - last) % 28;
+        earlyField(c.key, 6, 'star', movePoint(p), 14 * c.size, 0.9,
+          (e, z) => c.hit(e, 0.6 * power, false, z), { interval: 0.4, pool: true });
+      });
+      for (const center of sites(c, 160, 440)) {
+        const radius = 68 * c.size;
+        ongoingMove(c.key, c.duration, (dt) => {
+          for (const e of en) if (dist(center, e) <= e.r + radius) pullToCenter(e, center, 70, dt);
+        });
+        earlyField(c.key, c.k, 'ring', center, radius, c.duration, (e, z) =>
+          c.hit(e, power, false, z), {
+          interval: 0.35,
           paint(g, z) {
+            disk(g, z.x, z.y, z.r, '#f6c62329');
             pulseArc(g, z.x, z.y, z.r, 0, TAU, '#eabb46', 3);
-            for (let i = -3; i <= 3; i++) {
-              const dx = i * z.r * 0.28, length = Math.sqrt(z.r * z.r - dx * dx);
+            for (let i = 0; i < 10; i++) {
+              const dx = (i - 4.5) * z.r * 0.2, length = Math.sqrt(z.r * z.r - dx * dx);
               g.beginPath();
               for (let j = 0; j <= 10; j++) {
                 const x = z.x + dx + 5 * Math.sin(j * 7.9 + i + Math.floor(clock * 17));
@@ -1124,109 +1135,133 @@ function legendBonus(stat) {
     });
 
   legend('dragonEnergy', 'Dragon Energy', 'DRAGON', 'beam',
-    'Canhões de dragão disparam na direção do grupo. Com os PV cheios, o raio causa o dobro do dano mínimo.',
+    'Concentra um feixe sobre a multidão. Com poucos PV, a potência cai até 40%. No segundo caminho, uma mordida atinge a ponta do feixe.',
     (c) => {
-      const power = 0.8 + 0.8 * clamp(p.hp / p.max, 0, 1);
-      const dir = angle(p, groups(c.target, 1)[0]);
+      const power = 0.4 + 0.6 * clamp(p.hp / p.max, 0, 1);
+      const origin = movePoint(p), dir = angle(origin, groups(c.target, 1, 0, 520)[0]);
+      const reach = 420 * c.size;
       for (let i = 0; i < c.amount; i++) {
-        const a = dir + (i - (c.amount - 1) / 2) * 0.17;
-        c.line(a, 535, 29, power);
-        const at = offsetAt(p, a, 174 * c.size);
-        for (const side of [-1, 1]) effect('cut', at, c.k, 51, 0.3, a + side * 1.48, 15);
+        const a = dir + (i - (c.amount - 1) / 2) * 0.32;
+        const at = offsetAt(origin, a, reach);
+        effect('beam', origin, c.k, reach, 0.32, a, 2);
+        earlyBeam(c.key, c.k, 'gem', offsetAt(origin, a, 36), a, reach - 36, 26 * c.size, 0.12,
+          (e) => c.hit(e, power, false, origin), { delay: 0.32 });
+        later(0.32, () => {
+          effect('beam', origin, c.k, reach, 0.3, a, 26 * c.size);
+          shake = Math.max(shake, 3);
+        });
+        if (fork(c, 1)) later(0.42, () => {
+          c.circle(at, 68, 0.8 * power);
+          for (const side of [-1, 1]) effect('cut', at, c.k, 54 * c.size, 0.3, a + side * 1.48, 15);
+        });
       }
     });
 
   legend('bleakwindStorm', 'Bleakwind Storm', 'FLYING', 'shot',
-    'Rajadas geladas atravessam a horda, empurram e podem desacelerar. O vento a favor acelera você e seus golpes.',
+    'Rajadas geladas atravessam a horda, empurram e podem desacelerar. O vento a favor acelera você e reduz a recarga dos golpes.',
     (c) => {
-      addBoost(9, 1.15);
+      const origin = movePoint(p);
+      empower(c, { speed: 14, cooldown: -0.06 });
       for (let i = 0; i < c.amount; i++) {
-        const b = c.fire(c.a + (i - (c.amount - 1) / 2) * 0.19, 1, 475, Infinity, 14);
-        b.icon = 'wing';
-        b.k = 2;
+        const dir = c.a + (i - (c.amount - 1) / 2) * 1.3 / Math.max(1, c.amount - 1);
+        later(i % 2 * 0.05, () => {
+          const b = c.fire(dir, 1, 480, Infinity, 18, null, origin);
+          b.len = 1.1;
+          b.drawMachine = (g, z) => {
+            const q = offsetAt(z, dir, -19);
+            stamp(g, 'wing', 2, z.x, z.y, z.r * 2.1, dir);
+            stamp(g, 'gem', 5, q.x, q.y, z.r * 0.72, z.age * 8);
+          };
+        });
       }
     });
 
   legend('nastyPlot', 'Nasty Plot', 'ELECTRIC', 'storm',
-    'Concentra força e chama uma nuvem sobre o grupo. A chuva dobra o número de raios lançados.',
+    'Aumenta a força em 12% por três segundos e chama nuvens de raios. Na chuva caem o dobro de raios, em intervalos menores.',
     (c) => {
-      const amount = sky?.id === 'rain' ? 8 : 4;
-      const at = groups(c.target, 1)[0];
-      addBoost(1, 1.1);
-      earlyField(c.key, 5, 'orb', at, 79 * c.size, 1.58, null, {
-        startHit: Infinity,
-        paint(g, z) {
-          for (let i = -2; i <= 2; i++)
-            stamp(g, 'orb', 5, z.x + i * 19, z.y - 125 + Math.abs(i) * 5 + 4 * Math.cos(clock * 4 + i), 44);
-        },
-      });
-      multiple(amount, 1.48 / amount, () => {
-        const strike = nearby(1, at, 91 * c.size)[0] || at;
-        lightning(c, strike, 45);
+      const wet = sky?.id === 'rain';
+      const count = Math.round(c.duration) * (wet ? 2 : 1), beat = wet ? 0.175 : 0.28;
+      empower(c, { might: 0.12 }, 3);
+      sites(c, 180, 480).forEach((at, j) => {
+        earlyField(c.key, 5, 'orb', at, 88, 0.95 + count * beat, null, {
+          startHit: Infinity,
+          paint(g, z) {
+            for (let i = -2; i <= 2; i++)
+              stamp(g, 'orb', wet ? 3 : 5, z.x + i * 19, z.y - 130 + Math.abs(i) * 5 + 4 * Math.cos(clock * 4 + i), 49);
+          },
+        });
+        for (let i = 0; i < count; i++) {
+          const q = offsetAt(at, 2.4 * i + j, 18 + (5 * i % 7) * 8);
+          q.y = at.y + (q.y - at.y) * 0.7;
+          later(0.45 + i * beat, () => lightning(c, q, 26));
+        }
       });
     });
 
   legend('sandsearStorm', 'Sandsear Storm', 'GROUND', 'storm',
-    'Braços de areia ardente saem em espiral. Cada braço deixa três ondas de grãos que podem queimar.',
+    'Dispara rajadas de areia ardente em espiral. Cada braço solta seis projéteis, ou nove no segundo caminho.',
     (c) => {
-      const start = movePoint(p);
-      for (let i = 0; i < c.amount; i++) {
-        const dir = c.a + i * TAU / c.amount;
-        for (let j = 0; j < 3; j++) {
-          earlyField(c.key, c.k, 'coal', start, 18 * c.size, 1.4, (e, z) => c.hit(e, 1, false, z), {
-            delay: 0.09 * j,
-            motion(z, t) {
-              z.angle = dir + t * 1.86 + 0.18 * j;
-              Object.assign(z, offsetAt(start, z.angle, (t + 0.025) * 305));
-            },
-            paint(g, z) {
-              stamp(g, 'flame', 1, z.x, z.y, z.r * 2.2, z.angle + 1.57);
-              stamp(g, 'coal', 6, z.x, z.y, z.r * 1.4, z.angle + clock * 6);
-            },
-          });
+      const start = movePoint(p), angle0 = c.a + (countCast(c) % 8) * 0.4;
+      multiple(fork(c, 1) ? 9 : 6, 0.07, (j) => {
+        for (let i = 0; i < c.amount; i++) {
+          const dir = angle0 + i * TAU / c.amount + j * 0.42;
+          const b = c.fire(dir, 1, 300, Infinity, 14, null, start);
+          b.len = 1.6;
+          b.drawMachine = (g, z) => {
+            stamp(g, 'flame', 1, z.x, z.y, z.r * 2.2, z.angle + Math.PI / 2);
+            stamp(g, 'coal', 6, z.x, z.y, z.r * 1.4, z.angle + clock * 6);
+          };
         }
-      }
+      });
     });
 
   legend('springtideStorm', 'Springtide Storm', 'FAIRY', 'orb',
-    'Corações e pétalas confundem e marcam. Repetir em até quatro segundos soma 20% de dano, até +40%.',
+    'Pétalas giram ao redor de você e podem confundir. Cada uso seguido soma 3% de força, até cinco vezes ou oito no segundo caminho.',
     (c) => {
       const counters = (p.legendCounts ??= {});
-      const previous = counters[c.key];
-      const level = previous?.until > clock ? Math.min(3, previous.level + 1) : 1;
-      counters[c.key] = { level, until: clock + 4 };
+      const active = p.legendBuffs?.[c.key]?.until > clock;
+      const stacks = active ? Math.min(fork(c, 1) ? 8 : 5, (counters[c.key] || 0) + 1) : 1;
+      counters[c.key] = stacks;
+      empower(c, { might: stacks * 0.03 }, c.duration + c.stats.cooldown);
       const hits = new WeakMap();
       for (let i = 0; i < c.amount; i++)
-        earlyOrb(c.key, c.k, i % 2 ? 'leaf' : 'heart', i * TAU / c.amount, 52 * c.size, 3.35, 21 * c.size,
-          c.duration, 0.42, (e, z) => {
-            c.hit(e, 1 + (level - 1) * 0.2, false, z);
-            setModifier(e, { status: 'mark', power: 0.07, time: 2 });
-          }, { hits });
+        earlyOrb(c.key, c.k, i % 2 ? 'leaf' : 'heart', clock + i * TAU / c.amount, 88 * c.size, 3.2, 16 * c.size,
+          c.duration, 0.4, (e, z) => c.hit(e, 1, false, z), { hits });
     });
 
   legend('iceBurn', 'Ice Burn', 'ICE', 'wave',
-    'Um sopro de fogo gelado deixa o chão ardendo. Alvos já resfriados sofrem dano extra.',
+    'Carrega um sopro de fogo gelado que deixa três focos ardendo no chão. O sopro causa 30% a mais em inimigos resfriados ou congelados.',
     (c) => {
       const origin = movePoint(p);
-      const dir = angle(origin, groups(c.target, 1)[0]);
-      effect('mark', p, 2, 32, 0.35);
-      later(0.35, () => {
+      const aim = angle(origin, groups(c.target, 1, 0, 480)[0]);
+      effect('mark', origin, 2, 52 * c.size, 0.42);
+      for (let j = 0; j < c.amount; j++) {
+        const dir = aim + (j - (c.amount - 1) / 2) * 0.7;
         const hits = new WeakMap();
-        for (let i = 0; i < 6; i++) {
-          const at = offsetAt(origin, dir, 26 + 65 * i);
-          const radius = (37 + 12 * i) * c.size;
-          earlyField(c.key, c.k, 'flame', at, radius, c.duration, (e, z, age) => {
+        for (let i = 0; i < 7; i++) {
+          const at = offsetAt(origin, dir, 32 + (300 * c.size - 32) * i / 6);
+          const r = (22 + 38 * i / 6) * c.size;
+          const delay = 0.42 + i * 0.03;
+          earlyField(c.key, c.k, null, at, r, 0.3, (e) => {
             const chilled = e.chill > clock || e.frozen > clock;
-            c.hit(e, (age < 0.16 ? 1 : 0.19) * (chilled ? 1.45 : 1), false, origin);
+            c.hit(e, chilled ? 1.3 : 1, false, origin);
           }, {
-            delay: i * 0.06, interval: 0.52, hits,
+            delay, hits, endHit: clock + delay + 0.12,
             paint(g, z) {
-              disk(g, z.x, z.y, z.r, '#72dcff38');
-              crown(g, z, 'flame', 2, z.r * 0.78, 6, z.born + clock, 21);
-              crown(g, z, 'gem', 5, z.r * 0.43, 4, -clock, 15);
+              disk(g, z.x, z.y, z.r, '#72dcff4a');
+              crown(g, z, 'gem', 5, z.r * 0.72, 5, -clock * 3, 17);
+              stamp(g, 'flame', 2, z.x, z.y, z.r * 1.5, dir + Math.PI / 2);
             },
           });
+          if (i % 2) earlyField(c.key, c.k, 'flame', at, 32 * c.size, c.duration,
+            (e, z) => c.hit(e, 0.16, false, z, false, { knockback: 0 }), {
+              delay, interval: 0.5,
+              paint(g, z) {
+                disk(g, z.x, z.y, z.r, '#a2e4ff52');
+                crown(g, z, 'flame', 2, z.r * 0.68, 5, z.born + clock, 19);
+              },
+            });
         }
-      });
+      }
     });
 })();

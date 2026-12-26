@@ -198,7 +198,7 @@ function specialHint() {
 }
 
 function superMove() {
-  if (mode !== 'play' || p.dash) return;
+  if (mode !== 'play' || p.dash || transit) return;
   if (p.ult > 0.25 || p.specialCharge) return;
   recordAction('special', heading());
   if (p.ult > 0 || p.bladeChain?.jumping || (specialKind() === 3 && p.lunge)) {

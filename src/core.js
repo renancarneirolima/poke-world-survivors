@@ -238,7 +238,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   if (o !== p && !attacker && mazeBlocks(o)) return;
   const shatter = o !== p && o.frozen > clock && element !== null && !o.draining;
   if (o === p) {
-    if (p.protectUntil > clock) return;
+    if (transit || p.protectUntil > clock) return;
     const weather = element === 'Neve' || element === 'Areia';
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
     if (!weather && passiveImmune(element, attacker)) return;
@@ -758,10 +758,12 @@ function step(dt) {
   schedule(dt);
   journalTick();
   opponents(dt);
-  let tar = nearest(p);
-  if (boss && dist(boss, p) < 266 && tar && dist(tar, p) > 69 && !mazeBlocks(boss)) tar = boss;
-  auto(targetInRange(tar), dt);
-  tickFusion(targetInRange(tar), dt);
+  if (!transit) {
+    let tar = nearest(p);
+    if (boss && dist(boss, p) < 266 && tar && dist(tar, p) > 69 && !mazeBlocks(boss)) tar = boss;
+    auto(targetInRange(tar), dt);
+    tickFusion(targetInRange(tar), dt);
+  }
   project(dt);
   en = en.filter((e) => e.hp > 0);
   if (p.hp <= 0) return end(false);

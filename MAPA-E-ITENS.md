@@ -16,9 +16,13 @@ O mapa não tem largura total fixa. A semente da partida determina o terreno de 
 | Janela do minimapa | Pelo menos 1.664 px por lado |
 | Janela do mapa pausado | 2.900 × 1.980 px |
 
-O jogador começa na neve. Perto do ponto inicial há X Attack a oeste, casa de baú a leste e farol a sudeste. O bloco vizinho a leste tem uma enfermaria. Os demais blocos sorteiam um marco em 80% dos casos. Os pesos relativos são 3 para casa, 3 para acampamento e 2 para cada um de túnel, labirinto e ruína. Nos blocos restantes há 50% de chance de farol, o que representa 10% de todos os blocos comuns.
+A semente define o bioma e as posições da casa do baú e do farol perto do início. Um dos quatro blocos vizinhos tem uma enfermaria. Os demais blocos sorteiam um marco em 80% dos casos. Os pesos relativos são 3 para casa, 3 para acampamento e 2 para cada um de túnel, labirinto e ruína. Nos blocos restantes há 50% de chance de farol, o que representa 10% de todos os blocos comuns.
 
-Aproxime-se a até 20 px do tesouro e fique ali 0,6 s. Um túnel exige 0,4 s junto à entrada e leva 1,3 s para atravessar. Árvores e rochas barram tiros hostis. Água reduz a velocidade em 38%, favorece aquáticos em 15% e permite passagem normal de voadores. Gelo conserva o impulso e dá 10% de velocidade ao tipo gelo.
+Entre pela porta da frente das casas e enfermarias. Aproxime-se a até 20 px do tesouro e fique ali 0,6 s. O farol tem uma base sólida. No labirinto, entre pela abertura ao sul. A investida para na primeira parede, e quem está dentro só pode atacar alvos visíveis no mesmo labirinto.
+
+Os túneis ligam dois pontos separados por 497 unidades. A linha pontilhada no mapa liga as duas entradas. Pare 0,4 s na boca indicada pelas setas para atravessar em 2 s com proteção. A passagem funciona nos dois sentidos.
+
+Árvores e rochas barram tiros hostis. Água reduz a velocidade em 38%, favorece aquáticos em 15% e permite passagem normal de voadores. Gelo conserva o impulso e dá 10% de velocidade ao tipo gelo.
 
 Compare a [geração de biomas](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/biomeMap.ts), o [terreno](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/terrain.ts) e os [marcos](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/game/landmarks.ts) com [world.js](src/world.js), [field.js](src/field.js) e [cabins.js](src/cabins.js). Traçado, arte, pontos iniciais e defesa dos faróis são escolhas da beta.
 

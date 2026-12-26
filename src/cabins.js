@@ -2,6 +2,7 @@
 let visit = null,
   transit = null;
 const namedSites = new Set();
+const tunnelWait = 0.4, tunnelTime = 2, diveTime = 0.2;
 const siteNames = {
   cottage: 'Casa do baú',
   camp: 'Acampamento',
@@ -49,13 +50,20 @@ function openSite(h) {
 function visitCabin(dt) {
   if (transit) {
     transit.t += dt;
-    const t = Math.min(1, transit.t / 1.3);
-    p.x = transit.from.x + (transit.to.x - transit.from.x) * t;
-    p.y = transit.from.y + 14 * t;
+    const t = Math.min(1, (transit.t + 1e-9) / tunnelTime);
+    const progress = clamp((transit.t - diveTime) / (tunnelTime - 2 * diveTime), 0, 1);
+    const rise = clamp((transit.t - tunnelTime + diveTime) / diveTime, 0, 1);
+    p.x = transit.from.x + (transit.to.x - transit.from.x) * progress;
+    p.y = transit.from.y + 14 * (t === 1 ? 1 : rise);
+    if (rise > 0) p.angle = Math.PI / 2;
     p.inv = Math.max(0.15, p.inv || 0);
     p.glideX = p.glideY = 0;
     if (t >= 1) {
-      burst(p.x, p.y, 2, 22, 9);
+      if (p.buddy) {
+        p.buddy.x = p.x;
+        p.buddy.y = p.y + 12;
+      }
+      burst(p.x, p.y, 6, 22, 9);
       transit = null;
       journalMission('tunnel');
     }
@@ -66,7 +74,7 @@ function visitCabin(dt) {
     if (o.kind !== -1 || spent.has(o.key) || Math.abs(p.x - o.x) > 150 || dist(p, o) > 150) continue;
     if (!namedSites.has(o.key)) {
       namedSites.add(o.key);
-      if (!o.exit && !o.tutorial) say(siteName(o), 1.2);
+      if (o.site !== 'tunnel' && !o.tutorial) say(siteName(o), 1.2);
     }
     const d = Math.hypot(p.x - o.x, p.y - o.y + (o.site === 'cottage' ? 37 : 0));
     if (d <= (o.site === 'tunnel' ? 12 : 20)) {
@@ -74,20 +82,80 @@ function visitCabin(dt) {
       break;
     }
   }
-  if (!h || p.dash) {
+  if (!h || p.dash || (h.site === 'tunnel' && (p.lunge || p.flight || p.specialCharge))) {
     visit = null;
     return;
   }
   if (visit?.key !== h.key) visit = { key: h.key, t: 0 };
   visit.t += dt;
-  if (visit.t + 1e-8 < (h.site === 'tunnel' ? 0.4 : 0.6)) return;
+  if (visit.t + 1e-8 < (h.site === 'tunnel' ? tunnelWait : 0.6)) return;
   visit = null;
   if (h.site === 'tunnel') {
-    transit = { from: h, to: { x: h.x + (h.exit ? -142 : 142), y: h.y }, t: 0 };
-    p.inv = Math.max(p.inv || 0, 1.4);
+    transit = { from: h, to: { x: h.toX, y: h.y }, t: 0 };
+    p.inv = Math.max(p.inv || 0, tunnelTime + 0.15);
+    p.x = h.x;
+    p.y = h.y;
+    p.angle = -Math.PI / 2;
+    p.cast = p.specialBuffered = null;
     p.moving = false;
-    burst(p.x, p.y, 2, 22, 9);
+    p.glideX = p.glideY = 0;
+    burst(p.x, p.y, 6, 22, 9);
   } else openSite(h);
+}
+// O rastro fica no chão enquanto a câmera acompanha o deslocamento.
+// As pedras seguem arcos locais sem consumir números aleatórios da partida.
+function paintBurrow(g) {
+  const { t, from } = transit;
+  const dir = from.exit ? -1 : 1;
+  const distance = Math.abs(p.x - from.x);
+  const depth = clamp(Math.min(t, tunnelTime - t) / diveTime, 0, 1);
+  const x = Math.round(p.x), y = Math.round(p.y);
+  g.save();
+  const head = Math.floor(distance / 9);
+  for (let i = Math.max(0, head - 15); i <= head; i++) {
+    const age = (distance - i * 9) / 144;
+    const fade = (1 - age) * depth;
+    const sx = from.x + dir * i * 9;
+    const sy = from.y + Math.round(4 * Math.sin(2.3 * i));
+    g.globalAlpha = fade;
+    pixoval(g, sx, sy, 10, 4, '#482b21');
+    rect(g, sx - 5, sy - 3, 10, 3, '#271a20');
+    const side = i % 2 === 0 ? 1 : -1;
+    const edge = sy + side * Math.round(6 + 6 * age);
+    pixoval(g, sx, edge, 6, 3, '#75402b');
+    rect(g, sx - 4, edge - 3, 7, 2, '#e2a456');
+  }
+  g.globalAlpha = 1;
+  pixoval(g, x, y + 1, 20, 7, '#332139aa');
+  pixoval(g, x, y - 1, 17, 6, '#613221');
+  pixoval(g, x, y - 2, 15, 5, '#271824');
+  // O parceiro afunda e reaparece aos poucos, atrás da borda da terra.
+  if (depth < 1) {
+    const size = Math.max(...fieldBody(p.id)) * fieldScale(p);
+    g.save();
+    g.beginPath();
+    g.rect(x - size, y - 2 * size, size * 2, size * 2);
+    g.clip();
+    draw(g, p.id, x, y + depth * (size + 6), size, p);
+    g.restore();
+  }
+  for (let i = 0; i < 7; i++) {
+    const sx = x + (i - 3) * 5;
+    const sy = y + (i % 2 ? 6 : 4) - Math.round(depth * (8 - 2 * Math.abs(i - 3) + Math.sin(t * 40 + i) * 3));
+    pixoval(g, sx, sy, 6, 5, '#4a291f');
+    pixoval(g, sx, sy - 1, 5, 4, i % 2 ? '#ac6031' : '#c98244');
+    rect(g, sx - 3, sy - 4, 5, 2, '#f4c470');
+  }
+  for (let i = 0; i < 12; i++) {
+    const f = (t * 3.6 + i * 0.37) % 1;
+    const size = 3 + i % 4;
+    const sx = x + dir * (10 - f * (23 + 5 * (i % 5)));
+    const sy = y - 4 - 4 * f * (1 - f) * (13 + i % 4 * 4) + (i % 2 ? 1 : -1) * 11 * f;
+    g.globalAlpha = (1 - f * f) * depth;
+    rect(g, sx, sy, size, size, '#603523');
+    rect(g, sx, sy, size - 1, 2, '#ffc579');
+  }
+  g.restore();
 }
 // Caminho único da entrada sul até cada célula. Seis traçados de 5x5.
 function mazeWalls(h) {
@@ -231,7 +299,15 @@ function drawSite(g, o) {
     disk(g, 0, -10, 16, ink);
     b(-16, -11, 32, 15, ink);
     b(-12, 2, 24, 4, '#e9bc79');
-    if (near) label(g, 'Entre no túnel', 0, -55, '#fff4c2', 15, 2);
+    if (near && !transit) {
+      label(g, 'Atalho seguro · 2 s', 0, -72, '#ffe587', 17, 2);
+      label(g, 'Pare na entrada por 0,4 s', 0, -55, '#fff', 15, 2);
+      const way = o.exit ? -1 : 1;
+      for (let i = 0; i < 3; i++) {
+        const bright = Math.floor(clock * 5) % 3 === i;
+        arrowOnMap(g, way * (26 + 11 * i), -8, o.exit ? Math.PI : 0, 0.85, bright ? '#fff6ac' : '#d7994e');
+      }
+    }
   } else if (o.site === 'camp') {
     pixoval(g, 0, -8, 66, 35, '#dec48d');
     for (let r = 0; r < 20; r++) {
@@ -269,7 +345,7 @@ function drawSite(g, o) {
   }
   if (visit?.key === o.key) {
     b(-22, 10, 44, 6, ink);
-    b(-21, 11, (42 * visit.t) / (o.site === 'tunnel' ? 0.4 : 0.6), 4, '#ffe768');
+    b(-21, 11, (42 * visit.t) / (o.site === 'tunnel' ? tunnelWait : 0.6), 4, '#ffe768');
   }
   g.restore();
 }

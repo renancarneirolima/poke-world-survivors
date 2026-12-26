@@ -25,6 +25,7 @@ function mapName(o) {
   if (o.xpAnchor) return 'Grupo de doces · ' + Math.round(o.value) + ' XP';
   if (o.eventLabel) return o.eventLabel;
   if (o.kind === -2) return 'Farol · defenda por 7 s';
+  if (o.site === 'tunnel') return 'Atalho de 2 s ' + (o.exit ? 'para oeste' : 'para leste');
   if (o.kind === -1) return siteName(o);
   if (o.key?.startsWith('prop/')) return ['Bola de item', 'Árvore de frutas', 'Mato alto'][o.kind];
   if (o.kind === 19) return 'MT · ' + techniques[o.value].name;
@@ -349,6 +350,21 @@ function paintRadar(g, b, large) {
   g.strokeStyle = '#f6fdffa6';
   g.lineWidth = 1;
   g.strokeRect(X - W / (scale * 2), Y - H / (scale * 2), W / scale, H / scale);
+  if (large) {
+    g.save();
+    g.setLineDash([5, 4]);
+    g.strokeStyle = '#ffe28b';
+    g.lineWidth = 2;
+    for (const o of fieldPoints) {
+      if (o.site !== 'tunnel' || o.exit) continue;
+      const start = mapCoord(b, o);
+      g.beginPath();
+      g.moveTo(start.x, start.y);
+      g.lineTo(start.x + (o.toX - o.x) / b.scale, start.y);
+      g.stroke();
+    }
+    g.restore();
+  }
   for (const cluster of xpGroups(large)) {
     const pos = mapCoord(b, cluster);
     disk(g, pos.x, pos.y, large ? 10 : 5, '#171735');

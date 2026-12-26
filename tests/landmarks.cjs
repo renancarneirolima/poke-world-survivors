@@ -81,5 +81,23 @@ module.exports = (run) => {
   }
   assert.equal(shapes.size,6)
   `);
+  run(`
+  let pairs=0
+  for(mapSeed=0;mapSeed<64;mapSeed++){
+    for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+      const [a,b]=district(i,j)
+      if(a?.site!=='tunnel')continue
+      pairs++
+      assert(b.exit && b.x-a.x===497 && a.y===b.y)
+      assert.equal(a.toX,b.x);assert.equal(b.toX,a.x)
+      for (const h of [a,b]){
+        assert(Math.abs(h.x-i*districtSize)+72<=districtSize/2)
+        assert(landmarkSpace(h.x,h.y+14))
+      }
+    }
+  }
+  assert(pairs>500)
+  `);
+  console.log('OK · túneis bidirecionais com 497 unidades e saídas livres em 64 sementes');
   console.log('OK · entrada pela porta, farol aceso e apagado, dash, mira, tiros e dano nos seis labirintos');
 };

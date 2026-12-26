@@ -487,7 +487,19 @@ for(let i=0;i<200&&!(tunnel&&maze);i++){
  if(h?.site==='tunnel')tunnel=h
 }
 assert(tunnel&&maze)
-p.x=tunnel.x;p.y=tunnel.y;updateField(.4);assert(transit);updateField(1.3);assert.equal(transit,null);assert.equal(p.x,tunnel.x+142);assert.equal(p.y,tunnel.y+14)
+p.x=tunnel.x;p.y=tunnel.y
+updateField(.39);assert(!transit);updateField(.01);assert(transit)
+updateField(1);assert.equal(p.x,tunnel.x+248.5)
+const beforeTrip=p.hp
+damage(p,90,4,false,false,'Areia');assert.equal(p.hp,beforeTrip)
+const exit=fieldPoints.find(o=>o.exit&&o.x===tunnel.toX&&o.y===tunnel.y)
+assert(exit&&exit.toX===tunnel.x);assert.equal(exit.x-tunnel.x,497)
+updateField(.99);assert(transit);updateField(.01);assert.equal(transit,null)
+assert.equal(p.x,exit.x);assert.equal(p.y,exit.y+14)
+updateField(.5);assert(!transit)
+p.y=exit.y;updateField(.4);assert(transit)
+for(let i=0;i<180;i++)visitCabin(1/90)
+assert(!transit);assert.equal(p.x,tunnel.x);assert.equal(p.y,tunnel.y+14)
 assert.equal(mazeWalls(maze).length,27)
 assert.equal(supplyWeight(7,0,450),5.5);gift(10);p.hp=0;assert(tryRevive());assert.equal(p.hp,50);assert.equal(p.inv,2)`);
 console.log('OK · objetos, probabilidades, túneis, labirintos e Revive');

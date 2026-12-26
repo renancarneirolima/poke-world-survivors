@@ -22,6 +22,7 @@ const supplies = [
   ['MT', 'ring', 2, 'Aprenda o golpe do chefe derrotado'],
 ];
 const districtSize = 864;
+const tunnelSpan = 497; // 142 × 3,5. As duas entradas ficam no mesmo distrito.
 let spent = new Set(),
   fieldPoints = [],
   fieldArea = '',
@@ -85,8 +86,12 @@ function district(i, j) {
       const site = clinic || r < 3 ? 'cottage' : r < 5 ? 'tunnel' : r < 7 ? 'maze' : r < 9 ? 'ruins' : 'camp';
       points.push({ key: id + '/cabin', kind: -1, x, y, site, clinic });
       if (site === 'tunnel') {
-        points[0].x = x - 71;
-        points.push({ ...points[0], key: id + '/exit', x: x + 71, exit: true });
+        // Reserve o espaço livre de 72 unidades em torno de cada boca.
+        const margin = Math.floor((districtSize - tunnelSpan) / 2) - 72;
+        const left = i * districtSize - Math.floor(tunnelSpan / 2) + jitter(margin);
+        const right = left + tunnelSpan;
+        Object.assign(points[0], { x: left, toX: right });
+        points.push({ ...points[0], key: id + '/exit', x: right, toX: left, exit: true });
       }
     } else if (random() < 0.5) {
       points.push({ key: id + '/beacon', kind: -2, x: i * districtSize + jitter(244), y: j * districtSize + jitter(244) });

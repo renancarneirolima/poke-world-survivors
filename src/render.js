@@ -387,7 +387,8 @@ function playfield(g) {
   paintSpecialMoves(g);
   paintFusion(g);
   for (const e of en) if (e.legend) paintLegendZones(g, e);
-  let actors = [...en, p, ...(p.buddy ? [p.buddy] : []), ...trees].sort(
+  const party = transit ? [] : p.buddy ? [p, p.buddy] : [p];
+  let actors = [...en, ...party, ...trees].sort(
     (a, b) => a.y + (a.r || 0) - (b.y + (b.r || 0)),
   );
   for (let e of actors) {
@@ -470,7 +471,8 @@ function playfield(g) {
     else if (e.mythical) guestBar(g, e, e.y - h - 10);
     else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8 - (e.lift || 0), 18);
   }
-  paintOrbit(g);
+  if (transit) paintBurrow(g);
+  else paintOrbit(g);
   for (let b of shots) paintBullet(g, b);
   paintFX(g);
   g.restore();

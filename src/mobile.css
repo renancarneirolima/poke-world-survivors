@@ -270,6 +270,13 @@ html:not(.can-expand) .expand-game {
 
 
 @media (orientation: landscape) and (max-height: 304px) {
+  .panel.result-panel {
+    padding-block: 6px;
+    row-gap: 2px;
+  }
+  .result-info p, .result-info .next, .result-info .stats, .result-info .moves {
+    margin-block: 4px;
+  }
   .panel:has(#status), .panel.control-panel, .panel.perk-panel {
     padding-block: 6px;
   }

@@ -71,7 +71,12 @@ const url = process.env.PWS_URL || pathToFileURL(path.resolve(__dirname, '../Pok
         resume(); hold();
         fit('.build-panel > .row button');
         check($('.panel-scroll').getBoundingClientRect().bottom <= $('.build-panel > .row').getBoundingClientRect().top + 1, 'rodapé da pausa');
-        resume(); end(false); fit('.result-actions button');
+        resume();
+        p.recentHits = [{ source: 'Espinhos' }, { source: 'Voltorb · Self-Destruct' }];
+        end(false); fit('.result-actions button');
+        const result = $('.result-info');
+        check(result.querySelector('.last-hit')?.textContent === 'Voltorb · Self-Destruct', 'acerto fatal');
+        check(result.scrollHeight <= result.clientHeight + 1, 'resultado cortado');
         begin(123); take(0); end(true); fit('.result-actions button');
         return 'OK · ' + innerWidth + ' × ' + innerHeight + ' · seleção, guias, treino, Base, Diário, partida e resultados';
       }));

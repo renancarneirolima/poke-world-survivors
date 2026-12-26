@@ -1,291 +1,231 @@
-// Os efeitos de inverno já funcionam fora da neve e ganham interações com alvos gelados.
-catalogMove(
-  'winter',
-  'uproar',
-  'Uproar',
-  'NORMAL',
-  'wave',
-  8,
-  1.8,
-  'Emite ondas sonoras sucessivas. A primeira acorda os alvos e causa o dobro de dano em quem estava dormindo.',
-  (c) =>
-    multiple(c.amount, 0.22, (index) => {
-      earlyRing(c.key, c.k, 8, 100 * c.size, 0.31, (e) => {
-        const asleep = index === 0 && e.sleepUntil > clock;
-        c.hit(e, asleep ? 2 : 1, asleep);
-      });
-    }),
-  { reach: (s) => 94 * s.area, tags: ['sound'], stats: { amount: [2, [5, 1]], knockback: 30 } },
-);
+// Golpes ensináveis aos parceiros da campanha, sem exigir passivos de uma família específica.
+;(() => {
+  function winter(id, name, type, shape, reach, text, cast) {
+    const s = catalogBalance[id].stats;
+    catalogMove('winter', id, name, type, shape, s.damage[0], s.cooldown[0], text, cast, { reach });
+  }
 
-catalogMove(
-  'winter',
-  'hail',
-  'Hail',
-  'ICE',
-  'storm',
-  9,
-  1.7,
-  'Faz granizo cair sobre inimigos próximos. Cada pedra deixa lascas de gelo no ponto de impacto.',
-  (c) => {
-    const foes = nearby(c.amount, p, 424);
-    if (!foes.length) return;
-    multiple(c.amount, 0.077, (i) => {
-      const spot = movePoint(foes[i % foes.length]);
-      earlyField(c.key, c.k, 'dex_star', spot, 0, 0.36, () => {}, {
-        checked: true,
-        next: Infinity,
+  // A área marcada e a área de dano coincidem mesmo se o parceiro se deslocar durante o voo.
+  function land(c, at, radius, delay, scale = 1, push = 1, force = 0) {
+    const r = radius * c.size;
+    effect('mark', at, c.k, r, delay);
+    later(delay, () => {
+      burst(at.x, at.y, c.k, r, 10);
+      effect('ring', at, c.k, r, 0.34);
+      let first = true;
+      earlyField(c.key, c.k, null, at, r, 0.08, (e, z) => {
+        c.hit(e, scale, false, z, false, { knockback: c.stats.knockback * push });
+        if (first) shake = Math.max(shake, force);
+        first = false;
+      });
+    });
+  }
+
+  winter('uproar', 'Uproar', 'NORMAL', 'wave', s => 92 * s.area,
+    'Ondas sonoras se expandem em volta de você. Os pulsos acompanham o seu movimento.',
+    (c) => {
+      multiple(c.amount, 0.22, (i) => {
+        earlyRing(c.key, c.k, 12, 92 * c.size, 0.3, (e, z) => c.hit(e, 1, false, z), {
+          paint(g, z) {
+            for (let j = 0; j < 3; j++) {
+              const r = z.r - j * 9;
+              if (r > 0) pulseArc(g, z.x, z.y, r, 0, TAU, ['#fff7ad', '#ffc545ae', '#fff8c075'][j], 3 - j);
+            }
+            for (let j = 0; j < 6; j++) {
+              const at = offsetAt(z, (j + i / 2) * TAU / 6, z.r);
+              stamp(g, 'star', 6, at.x, at.y, 11, clock * 3);
+            }
+          },
+        });
+      });
+    });
+
+  winter('hail', 'Hail', 'ICE', 'storm', 420,
+    'Pedras de granizo caem em pontos marcados e se estilhaçam. Cada pedra procura um alvo diferente.',
+    (c) => {
+      const foes = nearby(c.amount, p, 420);
+      for (let i = 0; i < c.amount; i++) {
+        const at = foes[i] ? movePoint(foes[i]) : offsetAt(p, c.a + (i - (c.amount - 1) / 2) * 0.5, 128);
+        const delay = 0.07 * i;
+        land(c, at, 34, 0.36 + delay);
+        earlyField(c.key, c.k, null, at, 34 * c.size, 0.36, null, {
+          delay, startHit: Infinity,
+          paint(g, z) {
+            const left = z.until - clock;
+            for (let j = 2; j >= 0; j--) {
+              const h = left * 490 + j * 10;
+              stamp(g, j ? 'gem' : 'dex_star', 2, z.x - h * 0.18, z.y - h, (29 - j * 9) * c.size, left * 12);
+            }
+          },
+        });
+      }
+    });
+
+  function winterDash(c, seconds, radius, hit, paint) {
+    moveLunge(c.a, c.stats.speed * unitScale * seconds, { time: seconds, inv: 0.3, radius, hit });
+    earlyField(c.key, c.k, null, p, radius, 0.26, null, {
+      startHit: Infinity, motion(z) { Object.assign(z, movePoint(p)); }, paint,
+    });
+  }
+
+  winter('iceSpinner', 'Ice Spinner', 'ICE', 'dash', s => (s.speed * 0.2 + 12 * s.area) * unitScale,
+    'Gira em uma investida curta, atingindo cada inimigo no caminho uma vez.',
+    (c) => winterDash(c, 0.2, 24 * c.size, (e) => c.hit(e), (g, z) => {
+      for (let j = 0; j < 5; j++) {
+        const dir = (clock - z.born) * 19 + TAU * j / 5;
+        const at = offsetAt(z, dir, z.r);
+        pulseArc(g, z.x, z.y, z.r, dir - 0.89, dir, '#99f6ff', 4);
+        stamp(g, 'gem', 2, at.x, at.y, 16 * c.size, dir);
+      }
+    }));
+
+  winter('bodyPress', 'Body Press', 'FIGHTING', 'wave', s => 76 * s.area,
+    'Prepara o salto e cai com força. O choque se espalha a partir do ponto de aterrissagem.',
+    (c) => {
+      earlyField(c.key, c.k, null, p, 76 * c.size, 0.2, null, {
+        startHit: Infinity, motion(z) { Object.assign(z, movePoint(p)); },
         paint(g, z) {
-          const delta = z.until - clock;
-          stamp(g, 'ring', z.k, z.x, z.y, 39 * c.size);
-          stamp(g, 'dex_star', z.k, z.x - delta * 80, z.y - delta * 460, 26 * c.size, delta * 11);
+          const t = (clock - z.born) / 0.2;
+          oval(g, z.x, z.y + 5, z.r * 0.55, z.r * 0.19, '#43355d55');
+          for (const side of [-1, 1])
+            stamp(g, 'dex_strike', c.k, z.x + side * 19, z.y - 42 * Math.sin(Math.PI * t), 21, t);
         },
       });
-      later(0.36, () => {
-        c.circle(spot, 34);
-        burst(spot.x, spot.y, 2, 27, 8);
-        earlyField(c.key, c.k, 'dex_star', spot, 25 * c.size, 0.38, (e) => c.hit(e, 0.3), { pool: true });
+      later(0.2, () => {
+        burst(p.x, p.y, 6, 52, 14);
+        earlyRing(c.key, c.k, 16, 76 * c.size, 0.16, (e, z) => c.hit(e, 1, false, z));
+        shake = Math.max(shake, 2.8);
       });
     });
-  },
-  { reach: 420, stats: { amount: [2, [3, 1], [6, 1]], status: 'slow', chance: 1, time: 1.4, power: 0.4 } },
-);
 
-catalogMove(
-  'winter',
-  'iceSpinner',
-  'Ice Spinner',
-  'ICE',
-  'dash',
-  13,
-  2.4,
-  'Gira em direção ao alvo acumulando neve. A cada quatro investidas, a bola explode ao tocar o primeiro inimigo.',
-  (c) => {
-    if (!c.echo) p.snowSpin = ((p.snowSpin || 0) % 4) + 1;
-    const tier = p.snowSpin || 1;
-    let full = tier === 4;
-    earlyField(c.key, c.k, 'ring', p, 0, 0.28, () => {}, {
-      next: Infinity,
-      checked: true,
+  extraIcons.winterGift = [
+    '   aa aa', '  adcacda', '  aabcbaa', 'aaaaaaaaaaa', 'adcdcecddca', 'adddcecddda',
+    'aaaaaaaaaaa', ' accceccca', ' accceccba', ' abbcecbba', ' aaaaaaaaa',
+  ];
+
+  function dropGift(c, flight) {
+    const at = offsetAt(p, runRandom() * TAU, 36 + 32 * runRandom());
+    catalogLob(c, at, flight, 'winterGift', 66, () => {}, 0, 27);
+    earlyField(c.key, 0, 'winterGift', at, 24, 14, null, {
+      gift: true, delay: flight, startHit: Infinity,
+      motion(z) {
+        if (p.hp >= p.max || p.hp <= 0 || dist(p, z) > z.r + p.r) return;
+        z.dead = true;
+        heal(p.max * 0.08);
+        effect('ring', z, 0, 42, 0.37);
+        burst(z.x, z.y, 0, 31, 8);
+      },
       paint(g, z) {
-        const t = (clock - z.born) * 14,
-          r = (19 + 5 * tier) * c.size;
-        stamp(g, 'ring', 2, p.x, p.y, r * 2.5, t);
-        for (let i = 0; i < tier + 2; i++) {
-          const q = offsetAt(p, t + (TAU * i) / (tier + 2), r);
-          stamp(g, 'dex_star', 2, q.x, q.y, 19, t);
+        stamp(g, 'winterGift', 0, z.x, z.y, 27);
+        stamp(g, 'heart', 4, z.x, z.y - 18 + 3 * Math.cos(clock * 6), 12);
+      },
+    });
+  }
+  winter('present', 'Present', 'NORMAL', 'star', 420,
+    'Arremessa caixas explosivas de três tamanhos. Cada caixa tem 13% de chance de virar um presente que recupera 8% dos PV máximos ao ser recolhido.',
+    (c) => {
+      const foes = nearby(c.amount, p, 420);
+      let gifts = p.moveFields?.filter(z => z.gift && !z.dead && z.until > clock).length || 0;
+      for (let i = 0; i < c.amount; i++) {
+        const roll = runRandom(), flight = 0.5 + i * 0.08;
+        if (roll >= 0.87 && gifts < 3) {
+          dropGift(c, flight);
+          gifts++;
+          continue;
         }
-      },
+        const at = movePoint(foes.shift() || offsetAt(p, c.a, 140));
+        const big = roll >= 0.75 && roll < 0.87;
+        const [r, mult, push] = big ? [66, 2.2, 2] : roll < 0.45 ? [34, 0.8, 0.6] : [46, 1.3, 1];
+        catalogLob(c, at, flight, 'winterGift', 66, () => {}, big ? 6 : 1, r * 0.55);
+        land(c, at, r, flight, mult, push, big ? 3 : 0);
+      }
     });
-    moveLunge(c.a, Math.min(293, dist(p, c.target) + 40), {
-      radius: (20 + tier * 5) * c.size,
-      time: 0.2,
-      hit(e) {
-        c.hit(e, 1 + 0.15 * tier);
-        if (full) {
-          full = false;
-          c.circle(e, 78, 1.3, 'ring', (foe) => freezeFoe(foe, 0.65));
-        }
-      },
+  techniques.dex_present.icon = 'winterGift';
+
+  winter('psyshieldBash', 'Psyshield Bash', 'PSYCHIC', 'dash', s => (s.speed * 0.18 + 13 * s.area) * unitScale,
+    'Investe com uma barreira psíquica. Pode confundir e causa 60% a mais em inimigos dormindo.',
+    (c) => winterDash(c, 0.18, 26 * c.size, (e) => {
+      c.hit(e, e.sleepUntil > clock ? 1.6 : 1);
+      effect('ring', e, c.k, 28 * c.size, 0.22);
+    }, (g, z) => {
+      disk(g, z.x, z.y - 6, z.r, '#ec9dff36');
+      for (let i = 0; i < 3; i++)
+        pulseArc(g, z.x, z.y - 6, z.r + i * 5, c.a - 1.15, c.a + 1.15, i ? '#ff9cf98c' : '#fff5ff', 3);
+    }));
+
+  winter('mirrorShot', 'Mirror Shot', 'STEEL', 'shot', 500,
+    'Dispara reflexos de luz que atravessam inimigos. Alvos resfriados ou congelados sofrem 30% de dano extra.',
+    (c) => {
+      const from = movePoint(p);
+      multiple(c.amount, 0.05, (i) => {
+        const b = c.fire(c.a + (i - (c.amount - 1) / 2) * 0.26, 1, 500, 3, 10, null, from);
+        b.len = 1;
+        b.drawMachine = (g, s) => {
+          for (let j = 3; j >= 0; j--) {
+            const q = offsetAt(s, s.angle, -j * 8);
+            stamp(g, j ? 'gem' : 'dex_star', j % 2 ? 2 : s.k, q.x, q.y, s.r * (2.6 - j * 0.6), s.age * 10);
+          }
+        };
+        b.impact = (e) => c.hit(e, e.frozen > clock || e.chill > clock ? 1.3 : 1, false, b, true);
+      });
     });
-  },
-  { reach: 300, stats: { knockback: 66 } },
-);
 
-catalogMove(
-  'winter',
-  'bodyPress',
-  'Body Press',
-  'FIGHTING',
-  'wave',
-  14,
-  2.3,
-  'Pula e golpeia o chão com o corpo. Cada ponto de defesa aumenta o dano em 8%.',
-  (c) => {
-    effect('mark', p, c.k, 70 * c.size, 0.2);
-    later(0.2, () => {
-      const armor = (p.armor || 0) + (p.vest || 0) + passiveStat('armor');
-      burst(p.x, p.y, 6, 52, 14);
-      earlyRing(c.key, c.k, 20, 86 * c.size, 0.18, (e) => c.hit(e, 1 + 0.08 * armor));
-      shake = Math.max(shake, 2.8);
+  winter('headbutt', 'Headbutt', 'NORMAL', 'strike', s => 44 + 36 * s.area,
+    'Uma cabeçada com um bloco de gelo atinge a área à frente, empurra os inimigos e pode congelá-los.',
+    (c) => {
+      const at = offsetAt(p, c.a, 44);
+      earlyField(c.key, 2, 'gem', at, 36 * c.size, 0.26, (e) => {
+        c.hit(e, 1.5, false, p, false, { knockback: c.stats.knockback * 1.7, k: 2, tag: 9 });
+        burst(e.x, e.y, 2, 26, 7);
+      }, {
+        endHit: clock + 0.1,
+        motion(z) { Object.assign(z, offsetAt(p, c.a, 44)); },
+        paint(g, z) {
+          g.translate(z.x, z.y - 6);
+          g.rotate(c.a);
+          const d = z.r * 0.72;
+          rect(g, -d, -d, d * 2, d * 2, '#5398cf88');
+          g.lineWidth = 3;
+          g.strokeStyle = '#dfffff';
+          g.strokeRect(-d, -d, d * 2, d * 2);
+          stamp(g, 'dex_star', 2, d / 2, -d / 2, d);
+        },
+      });
     });
-  },
-  { reach: (s) => 78 * s.area, stats: { knockback: 80 } },
-);
 
-extraIcons.winterGift = [
-  '   aa aa',
-  '  adcacda',
-  '  aabcbaa',
-  'aaaaaaaaaaa',
-  'adcdcecddca',
-  'adddcecddda',
-  'aaaaaaaaaaa',
-  ' accceccca',
-  ' accceccba',
-  ' abbcecbba',
-  ' aaaaaaaaa',
-];
-catalogMove(
-  'winter',
-  'present',
-  'Present',
-  'NORMAL',
-  'star',
-  10,
-  1.7,
-  'Arremessa presentes explosivos de três tamanhos. Há 13% de chance de um presente curativo devolver 6% dos PV no lugar da explosão.',
-  (c) => {
-    const roll = runRandom();
-    const healGift = roll >= 0.87 && p.hp < p.max;
-    const [r, mul] = roll < 0.45 ? [34, 0.8] : roll < 0.75 ? [46, 1.3] : [66, 2.2];
-    const at = healGift ? p : c.target;
-    catalogLob(
-      c,
-      at,
-      0.44,
-      'winterGift',
-      66,
-      (pos) => {
-        if (healGift) {
-          heal(p.max * 0.06);
-          effect('ring', p, 0, 46, 0.4);
-        } else {
-          burst(pos.x, pos.y, c.k, r * c.size, 12);
-          c.circle(pos, r, mul);
-        }
-      },
-      healGift ? 0 : 1,
-      30,
-    );
-  },
-  { reach: 355, stats: { knockback: 50 } },
-);
-techniques.dex_present.icon = 'winterGift';
-
-catalogMove(
-  'winter',
-  'psyshieldBash',
-  'Psyshield Bash',
-  'PSYCHIC',
-  'dash',
-  13,
-  1.7,
-  'Avança protegido por uma barreira psíquica. Causa o dobro de dano contra alvos adormecidos.',
-  (c) => {
-    effect('beam', p, c.k, Math.min(275, dist(p, c.target)), 0.21, c.a, 23);
-    moveLunge(c.a, Math.min(270, dist(p, c.target) + 26), {
-      time: 0.21,
-      inv: 0.44,
-      radius: 22 * c.size,
-      hit(e) {
-        const asleep = e.sleepUntil > clock;
-        c.hit(e, asleep ? 2 : 1, asleep);
-        effect('ring', e, c.k, 28 * c.size, 0.22);
-      },
-    });
-  },
-  { reach: 275, stats: { knockback: 60 } },
-);
-
-catalogMove(
-  'winter',
-  'mirrorShot',
-  'Mirror Shot',
-  'STEEL',
-  'shot',
-  8,
-  1.35,
-  'Reflete um feixe prateado que atravessa até três alvos. A luz causa 50% a mais contra alvos com frio ou congelados.',
-  (c) => {
-    for (let i = 0; i < c.amount; i++)
-      movingShot(c.fire, [shotAngle(c.a, i, c.amount, 0.18), 1, 490, 3, 9], (b) => {
-        b.icon = 'dex_star';
-        b.impact = (e) => {
-          const chilled = e.frozen > clock || e.chill > clock;
-          c.hit(e, chilled ? 1.5 : 1, chilled, b, true);
+  winter('chillingWater', 'Chilling Water', 'WATER', 'wave', 270,
+    'Um jato de água fria faz você recuar. Os pulsos ficam mais rápidos, se alargam e podem desacelerar os alvos.',
+    (c) => {
+      const from = offsetAt(p, c.a, 18);
+      multiple(c.amount, 0.035, (i) => {
+        const f = c.amount === 1 ? 1 : i / (c.amount - 1);
+        const a = c.a + (i % 2 ? -1 : 1) * (1 - f) * 0.07;
+        const b = c.fire(a, 1, 560, Infinity, 10, null, from);
+        b.vx *= 0.6 + f * 0.5;
+        b.vy *= 0.6 + f * 0.5;
+        b.growth = 52 * c.size;
+        b.len = 0.42;
+        b.drawMachine = (g, z) => {
+          disk(g, z.x, z.y, z.r, '#82d6ff40');
+          pulseArc(g, z.x, z.y, z.r, z.angle - 1.4, z.angle + 1.4, '#caffff', 3);
+          stamp(g, 'drop', 2, z.x, z.y, z.r * 1.5, z.angle + Math.PI / 2);
         };
       });
-  },
-  { stats: { amount: [1, [5, 1]], knockback: 16 } },
-);
-
-catalogMove(
-  'winter',
-  'headbutt',
-  'Headbutt',
-  'NORMAL',
-  'strike',
-  15,
-  1.5,
-  'Com a cabeça coberta de gelo, bate mais forte e empurra. Sem o bloco de gelo, dá duas cabeçadas rápidas. O bloco volta a cada três ataques.',
-  (c) => {
-    const block = !p.headBlock;
-    if (!c.echo) p.headBlock = ((p.headBlock || 0) + 1) % 3;
-    multiple(block ? 1 : 2, 0.14, () => {
-      const t = closeTarget(c.target, 89 * c.size);
-      if (!t) return;
-      c.hit(t, block ? 1.5 : 0.66, block, p, false, { knockback: block ? 103 : 27 });
-      effect('ring', t, block ? 2 : c.k, (block ? 36 : 21) * c.size, 0.2);
-      if (block) burst(t.x, t.y, 2, 26, 7);
+      moveLunge(c.a + Math.PI, 60, { time: 0.16, inv: 0 });
+      burst(from.x, from.y, 2, 22, 6);
     });
-  },
-  { reach: (s) => 89 * s.area, stats: { knockback: 60 } },
-);
 
-catalogMove(
-  'winter',
-  'chillingWater',
-  'Chilling Water',
-  'WATER',
-  'wave',
-  8,
-  1.7,
-  'Dispara pulsos de água cada vez mais rápidos. O jato esfria os inimigos e o último pulso pode congelá-los.',
-  (c) =>
-    multiple(c.amount, 0.065, (i) => {
-      const last = i === c.amount - 1;
-      c.fire(c.a, 1, 420 + 65 * i, 1, 8 + i, (e) => {
-        slowFoe(e, 1.35, 0.42);
-        if (last && runRandom() < 0.35) freezeFoe(e, 0.75);
-      });
-    }),
-  { paths: 'guide split burst arc', stats: { amount: [4, [6, 1]], knockback: 28 } },
-);
-
-catalogMove(
-  'winter',
-  'rockThrow',
-  'Rock Throw',
-  'ROCK',
-  'storm',
-  13,
-  1.9,
-  'Atira pedras em arco em alvos próximos. A pancada levanta poeira e empurra os vizinhos.',
-  (c) => {
-    const foes = nearby(c.amount, p, 410);
-    if (!foes.length) return;
-    multiple(c.amount, 0.15, (i) =>
-      catalogLob(
-        c,
-        foes[i % foes.length],
-        0.51,
-        'coal',
-        81,
-        (at) => {
-          burst(at.x, at.y, c.k, 33, 9);
-          c.circle(at, 42);
-        },
-        6,
-        34,
-      ),
-    );
-  },
-  { reach: 410, stats: { amount: [1, [3, 1], [8, 1]], knockback: 70 } },
-);
-extraMoves.dex_headbutt.onForget = () => {
-  p.headBlock = 0;
-};
-extraMoves.dex_iceSpinner.onForget = () => {
-  p.snowSpin = 0;
-};
+  winter('rockThrow', 'Rock Throw', 'ROCK', 'storm', 400,
+    'Lança rochas em arco sobre inimigos diferentes. Uma marca indica onde cada rocha vai cair.',
+    (c) => {
+      const foes = nearby(c.amount, p, 400);
+      const center = offsetAt(p, c.a, 120);
+      for (let i = 0; i < c.amount; i++) {
+        const side = (i - (c.amount - 1) / 2) * 36;
+        const at = movePoint(foes[i] || offsetAt(center, c.a + Math.PI / 2, side));
+        const t = 0.5 + i * 0.14;
+        catalogLob(c, at, t, 'coal', 81, () => {}, 6, 32 + i % 3 * 3);
+        land(c, at, 34, t, 1, 1, 1.5);
+      }
+    });
+})();

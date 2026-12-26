@@ -268,8 +268,10 @@ async function checkCombat(a) {
               updateFire(1 / 90);
               project(1 / 90);
             }
-            // O sopro expira e o gelo desacelera antes do alvo distante.
-            const short = (key === 'dragon' || key === 'ice') && range === 220;
+            // Até no nível 8 a folha vira antes de 175 px. Verifique os dois lados do limite:
+            // precisa atingir a 125 px e deixar intacto o alvo a 220 px durante a ida.
+            const leaf = i === 0 && key === 'basic';
+            const short = (leaf || key === 'dragon' || key === 'ice') && range === 220;
             check((short ? e.hp === 1e5 : e.hp < 1e5) && p.angle === Math.PI, 'Mira ' + [i, key, rank, range]);
             count++;
           }

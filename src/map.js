@@ -13,7 +13,8 @@ function fitRadar(cssScale) {
 function radarBounds(large = false) {
   const unit = touchSkill?.hudScale || 1;
   const compact = mobilePrefs.radar !== 0 || W / unit < 670 || touchSkill?.stickRight;
-  const side = Math.min((W / unit < 385 ? 54 : compact ? 75 : 102) * unit, touchSkill?.radarLimit ?? Infinity);
+  const mobileScale = touchSkill && mobilePrefs.radar !== 2 ? 0.85 : 1;
+  const side = Math.min((W / unit < 385 ? 54 : compact ? 75 : 102) * unit * mobileScale, touchSkill?.radarLimit ?? Infinity);
   const w = large ? 580 : Math.round(side / 3) * 3,
     h = large ? 396 : mobilePrefs.radar === 2 ? Math.round(32 * unit) : w;
   const x = large ? 0 : W - w - radarRight,

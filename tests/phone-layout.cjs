@@ -96,6 +96,11 @@ const url = process.env.PWS_URL || pathToFileURL(path.resolve(__dirname, '../Pok
           p.buffs = { 1: 60, 2: 70, 4: 80, 9: 90 };
           const { anchor, x, y, r } = touchSkill;
           const radar = radarBounds();
+          const { hudScale, radarLimit } = touchSkill;
+          const base = hand || W / hudScale < 670 ? 75 : 102;
+          const expected = Math.min(base * hudScale * 0.85, radarLimit);
+          if (Math.abs(radar.w - expected) > 1.5 || radar.h !== radar.w)
+            throw Error('tamanho do minimapa no celular');
           const canvas = world.getBoundingClientRect();
           const pauseButton = pause.getBoundingClientRect();
           const top = canvas.top + radar.y * canvas.height / H;

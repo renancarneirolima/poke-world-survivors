@@ -31,10 +31,10 @@ const finalPushResistance = [2.5, 3, 3.5, 4];
 // Bônus exclusivo de PV, dano e geração dos selvagens. Não afeta chefes nem armadilhas.
 const wildBoost = 1.16;
 const difficultySettings = [
-  { wild: 1, life: 1, hit: 1, rate: 1, speed: 1, ramp: 1, heal: 1, inv: 0.5 },
-  { wild: wildBoost, life: 1.4, hit: 1.45, rate: 1.25, speed: 1.1, ramp: 1.12, heal: 1, inv: 0.4 },
-  { wild: wildBoost, life: 1.8, hit: 2, rate: 1.5, speed: 1.2, ramp: 1.25, heal: 0.5, inv: 0.3 },
-  { wild: wildBoost, life: 2.2, hit: 2.5, rate: 1.75, speed: 1.3, ramp: 1.38, heal: 0.4, inv: 0.25 },
+  { wild: 1, life: 1, hit: 1, rate: 1, speed: 1, ramp: 1, heal: 1, inv: 0.45 },
+  { wild: wildBoost, life: 1.4, hit: 1.45, rate: 1.25, speed: 1.1, ramp: 1.12, heal: 1, inv: 0.36 },
+  { wild: wildBoost, life: 1.8, hit: 2, rate: 1.5, speed: 1.2, ramp: 1.25, heal: 0.5, inv: 0.27 },
+  { wild: wildBoost, life: 2.2, hit: 2.5, rate: 1.75, speed: 1.3, ramp: 1.38, heal: 0.4, inv: 0.225 },
 ];
 
 // Crescimento por minuto. Os valores extra somam-se ao crescimento após afterMinute.

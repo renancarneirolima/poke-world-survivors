@@ -401,10 +401,11 @@ run(`
 assert.deepEqual(modes,['Fácil','Normal','Difícil','Pesadelo'])
 assert.equal(modes[difficulty],'Normal')
 assert.deepEqual(difficultySettings.slice(0,3),[
- {wild:1,life:1,hit:1,rate:1,speed:1,ramp:1,heal:1,inv:.5},
- {wild:1.16,life:1.4,hit:1.45,rate:1.25,speed:1.1,ramp:1.12,heal:1,inv:.4},
- {wild:1.16,life:1.8,hit:2,rate:1.5,speed:1.2,ramp:1.25,heal:.5,inv:.3}
+ {wild:1,life:1,hit:1,rate:1,speed:1,ramp:1,heal:1,inv:.45},
+ {wild:1.16,life:1.4,hit:1.45,rate:1.25,speed:1.1,ramp:1.12,heal:1,inv:.36},
+ {wild:1.16,life:1.8,hit:2,rate:1.5,speed:1.2,ramp:1.25,heal:.5,inv:.27}
 ])
+assert.deepEqual(difficultySettings.map(d=>d.inv),[.45,.36,.27,.225])
 for(const table of [difficultySettings,tensionGains,finalPushResistance,alphaRules,spitDifficulty,nestRules]){
  assert.equal(table.length,modes.length)
  for(const row of table)assert((typeof row==='number'?[row]:Object.values(row)).every(Number.isFinite))
@@ -571,7 +572,7 @@ function motion(){return null}
 clock=1;difficulty=1;resetTension()
 p={x:0,y:0,hp:100,max:100,r:12,inv:0}
 const e={x:18,y:0,contact:10,r:11}
-basicHit(e);assert.equal(e.x,23);assert.equal(p.hp,85);assert.equal(p.inv,.4)
+basicHit(e);assert.equal(e.x,23);assert.equal(p.hp,85);assert.equal(p.inv,.36)
 e.x=18;basicHit(e);assert.equal(p.hp,85)
 for(let i=0;i<4;i++){p.inv=0;clock++;e.x=19;basicHit(e)}
 assert.equal(p.recentHits.length,3);assert.equal(p.recentHits[0].at,3)
@@ -728,10 +729,10 @@ p={x:0,y:0,hp:250,max:250,r:12,inv:0,buffs:{}}
 const wild=()=>({x:18,y:0,r:11,contact:5})
 const a=wild(),b=wild(),bossFoe={...wild(),big:true},elite={...wild(),elite:true}
 function touch(foe,time){clock=time;foe.x=18;basicHit(foe);assert.equal(foe.x,23)}
-touch(a,0);assert.equal(p.hp,240);assert.equal(p.inv,.3)
+touch(a,0);assert.equal(p.hp,240);assert.equal(p.inv,.27)
 touch(b,.1);assert.equal(p.hp,240)
 assert(Math.abs(a.push.x - 120/9)<1e-6);assert(!b.push)
-p.inv=0;touch(a,.31);assert.equal(p.hp,230);assert.equal(p.inv,.3)
+p.inv=0;touch(a,.31);assert.equal(p.hp,230);assert.equal(p.inv,.27)
 touch(b,.31);assert.equal(p.hp,230);assert(!b.push)
 p.inv=0;touch(b,.62);assert.equal(p.hp,220)
 assert(Math.abs(b.push.x - 120/9)<1e-6)

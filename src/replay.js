@@ -157,7 +157,7 @@ function startTape(practice) {
   }
   tape = {
     version: replayVersion,
-    wildRevision: 1,
+    balanceRevision: 2,
     key: streams.key,
     starter,
     difficulty,
@@ -239,8 +239,15 @@ function startPlayback() {
   starter = run.starter;
   difficulty = run.difficulty;
   playback = { run, previous, step: 0, index: 0, angle: null, speed: 1, paused: false, dt: 1 / 90, bank: 0 };
-  // Replays antigos dependem da quantidade e dos atributos originais da horda.
-  if (!run.wildRevision) playback.classicRules = { ...difficultySettings[difficulty], wild: 1 };
+  // A geração e as janelas de dano precisam coincidir com a partida gravada.
+  if (!run.balanceRevision) {
+    const original = difficultySettings[difficulty];
+    playback.classicRules = {
+      ...original,
+      wild: run.wildRevision ? original.wild : 1,
+      inv: [0.5, 0.4, 0.3, 0.25][difficulty],
+    };
+  }
   document.body.classList.add('watching');
   setReplayCamera(run.width, run.height);
   begin(run.key);

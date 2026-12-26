@@ -109,12 +109,15 @@ O tempo de combate na hora de nascer determina os atributos de um selvagem. Subi
 
 | Modo | PV | Dano recebido | Geração e limite | Velocidade comum | Crescimento | Cura | Proteção após acerto |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Normal | 1 | 1 | 1 | 1 | 1 | 1 | 0,5 s |
-| Difícil | 1,4 | 1,45 | 1,25 | 1,1 | 1,12 | 1 | 0,4 s |
-| Pesadelo | 1,8 | 2 | 1,5 | 1,2 | 1,25 | 0,5 | 0,3 s |
+| Fácil | 1 | 1 | 1 | 1 | 1 | 1 | 0,45 s |
+| Normal | 1,4 | 1,45 | 1,25 | 1,1 | 1,12 | 1 | 0,36 s |
+| Difícil | 1,8 | 2 | 1,5 | 1,2 | 1,25 | 0,5 | 0,27 s |
+| Pesadelo | 2,2 | 2,5 | 1,75 | 1,3 | 1,38 | 0,4 | 0,225 s |
+
+Do Normal em diante, os selvagens recebem mais 16% de PV, dano, geração e limite sobre os valores da tabela. A proteção após acerto vale para a horda inteira.
 
 - Com `m` minutos e `a = max(0, m − 8)`, o multiplicador de PV é `1 + (0,24m + 0,60a) × crescimento`. O de dano é `1 + (0,07m + 0,12a) × crescimento`. A partir do minuto 30 ambos recebem mais 8% compostos por minuto, com fator máximo de 10.000. Chefes usam seus próprios valores sem a curva por tempo.
-- Depois que um selvagem comum causa dano de contato, ele precisa esperar 0,72 s antes de repetir o acerto. Outros inimigos podem atingir o parceiro assim que a proteção da tabela terminar. Chefes e elites seguem suas regras de ataque.
+- Um acerto de contato afasta o agressor. Outro inimigo pode atingir o parceiro assim que a proteção da tabela terminar.
 - A defesa reduz no máximo metade do acerto. O dano é arredondado com mínimo de 1. Queimadura reduz pela metade o dano de contato. Os ataques do parceiro consideram tipo, equipamentos, clima e sorteio entre 90% e 110%. A [tabela de tipos](https://github.com/pedrobarretto/pokemon-survivors/blob/947211d0ce8f67d16b85901a7805cd2635e6a878/src/data/types.ts) limita os extremos a ×0,5 e ×2.
 - A primeira mudança do [clima local](src/climate.js) acontece aos 40 s. A previsão seguinte dura entre 50 e 85 s. A troca de bioma substitui o clima se ele for incompatível. Golpes que chamam sol ou chuva suspendem a previsão local. Sol e chuva aumentam o tipo favorecido em 50% e reduzem o oposto em 25%.
 - Neve e areia atingem os vulneráveis a cada 2,5 s. O parceiro perde cerca de 1,2% dos PV máximos por pulso, sem passar de 30% de vida restante. O dano é de 4% nos selvagens e 0,5% nos chefes. Gelo é imune à neve. Terra, Pedra e Aço são imunes à areia. A neblina afeta a visibilidade nas bordas.

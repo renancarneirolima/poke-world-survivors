@@ -130,7 +130,7 @@ function tickSpikes(o) {
         (minutes * wildGrowth.life + Math.max(0, minutes - wildGrowth.afterMinute) * wildGrowth.extraLife));
   for (const e of en) {
     if (e.hp <= 0 || dist(o, e) > spikeReach + e.r) continue;
-    damage(e, e.big ? e.max * 0.01 : 22 * life, 4, false, false, null);
+    damage(e, e.big ? e.max * 0.01 : 22 * life, 4, false, false, null, o);
     knockBack(e, angle(o, e), 160);
   }
   burst(o.x, o.y, 4, spikeReach, 8);

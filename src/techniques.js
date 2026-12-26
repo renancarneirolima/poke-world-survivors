@@ -1,7 +1,7 @@
 // O tempo de ataque e o alvo são independentes da direção de caminhada.
 function nearby(count = 1, o = p, reach = 440) {
   return en
-    .filter((e) => e.hp > 0 && dist(o, e) < reach + e.r)
+    .filter((e) => e.hp > 0 && dist(o, e) < reach + e.r && !mazeBlocks(e))
     .sort((l, r) => dist(l, o) - dist(r, o))
     .slice(0, count);
 }

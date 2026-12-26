@@ -91,7 +91,7 @@ function addDot(e, kind, duration, power) {
   } else e[key] = { until: clock + duration, pulse: clock + 0.5, power, stacks: 1 };
 }
 function inflict(e, kind, guaranteed = false) {
-  if (e.hp <= 0 || kind > 2) return;
+  if (e.hp <= 0 || kind > 2 || mazeBlocks(e)) return;
   if (!guaranteed && runRandom() > [0.26, 0.33, 0.32][kind]) return;
   if (kind === 2) {
     e.chill = Math.max(e.chill || 0, clock + 0.82);

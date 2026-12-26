@@ -170,6 +170,22 @@ function wallFraction(h, from, to, pad = 0) {
   }
   return first;
 }
+// Só o distrito atual pode conter o jogador. Não procure cercas pelo mapa
+// a cada alvo. A abertura sul serve para passar, não para atacar de dentro.
+function mazeBlocks(target) {
+  const h = p?.sectorMaze;
+  if (!h || p.training) return false;
+  const inside = Math.abs(p.x - h.x) < 80 && Math.abs(p.y - h.y) < 80;
+  const otherInside = Math.abs(target.x - h.x) < 80 && Math.abs(target.y - h.y) < 80;
+  if (inside !== otherInside) return true;
+  return inside && wallFraction(h, p, target) < 1;
+}
+function shotHitsMaze(x, y, shot) {
+  const h = p.sectorMaze;
+  if (!h || p.training || Math.min(x, shot.x) > h.x + 85 || Math.max(x, shot.x) < h.x - 85 ||
+      Math.min(y, shot.y) > h.y + 85 || Math.max(y, shot.y) < h.y - 85) return false;
+  return wallFraction(h, { x, y }, shot) < 1;
+}
 function rushTo(to) {
   let fraction = 1;
   if (!p.training) {

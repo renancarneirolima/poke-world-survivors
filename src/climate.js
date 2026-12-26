@@ -56,7 +56,7 @@ function weatherDamage() {
   }
   for (const e of en) {
     if (e.hp <= 0 || climateImmune(e)) continue;
-    damage(e, Math.max(1, Math.round(e.max * (e.big ? 0.005 : 0.04))), sky.k, false, false, null);
+    damage(e, Math.max(1, Math.round(e.max * (e.big ? 0.005 : 0.04))), sky.k, false, false, null, sky);
   }
 }
 function updateClimate() {

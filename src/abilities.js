@@ -57,7 +57,7 @@ function stepMotion(dt) {
       burst(p.x, p.y, 1, radius, 43);
       burst(p.x, p.y, 6, 48, 17);
       for (let e of en)
-        if (dist(p, e) < radius + e.r) {
+        if (dist(p, e) < radius + e.r && !mazeBlocks(e)) {
           damage(e, z.power * 1.2, 1, false, true);
           if (p.form === 2) inflict(e, 1, true);
           if (e.hp > 0 && !e.big) {

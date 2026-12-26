@@ -49,14 +49,37 @@ module.exports = (run) => {
       }
     }
     place(h,0,110);walk(0,-2,23);assert.equal(p.y-h.y,64)
+    assert.equal(p.sectorMaze.key,h.key)
+    const beyond={x:h.x,y:h.y+110,hp:120,max:120,r:8,uid:2}
+    const here={x:p.x+2,y:p.y,hp:120,max:120,r:6,uid:3}
+    en=[beyond]
+    assert(mazeBlocks(beyond));assert.equal(nearest(p),null);assert.equal(targetInRange(beyond),null)
+    assert.equal(nearby(3).length,0)
+    damage(beyond,80,1,false,true);inflict(beyond,1,true);knockBack(beyond,0,40)
+    assert.equal(beyond.hp,120);assert(!beyond.burning&&!beyond.push)
+    en.push(here);assert.equal(nearest(p),here)
+    damage(here,17,1,false,false,null);assert.equal(here.hp,103)
+    place(h,-64,0)
+    assert(shotHitsMaze(p.x,p.y,{x:h.x-130,y:p.y}))
+    shots=[false,true].map(bad=>({bad,x:p.x,y:p.y,r:3,vx:-600,vy:0,len:1,age:0,hit:new Set()}))
+    project(.1);assert.equal(shots.length,0)
+    p.angle=Math.PI;en=[beyond];beyond.x=h.x-105;beyond.y=h.y
+    launchDash();stepMotion(.3);assert.equal(beyond.hp,120);assert.equal(beyond.x,h.x-105)
+    place(h,-115,0);assert(!mazeBlocks(beyond))
+    damage(beyond,20,1,false,false,null);assert.equal(beyond.hp,100)
+    en=[]
     // A entrada aberta continua transitável e nenhuma parede interna pode ser pulada.
     for(const [x,y,w,v] of mazeWalls(h)){
       const from={x:h.x+x-(w<v?16:0),y:h.y+y-(v<w?16:0)}
       const to={x:2*(h.x+x)-from.x,y:2*(h.y+y)-from.y}
       assert(wallFraction(h,from,to,7)<1)
+      if(Math.max(Math.abs(x),Math.abs(y))<80){
+        place(h,from.x-h.x,from.y-h.y)
+        assert(mazeBlocks(to))
+      }
     }
   }
   assert.equal(shapes.size,6)
   `);
-  console.log('OK · entrada pela porta, farol aceso e apagado, dash nos seis labirintos');
+  console.log('OK · entrada pela porta, farol aceso e apagado, dash, mira, tiros e dano nos seis labirintos');
 };

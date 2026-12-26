@@ -102,6 +102,7 @@ function refreshField() {
   let tag = i + ',' + j;
   if (fieldArea === tag) return;
   fieldArea = tag;
+  p.sectorMaze = district(i, j).find(h => h.site === 'maze');
   fieldPoints = [];
   for (let y = j - 2; y <= j + 2; y++)
     for (let x = i - 2; x <= i + 2; x++) fieldPoints.push(...district(x, y));

@@ -206,7 +206,7 @@ function voltStep(e, dt) {
   if (dist(e, p) < fuseRadius + 0.7 * p.r) damage(p, power, 1, false, false, hitSource(e, 'Self-Destruct'));
   for (const other of en) {
     if (other.hp <= 0 || dist(e, other) >= fuseRadius + other.r) continue;
-    damage(other, other.big ? power : Math.ceil(other.max * 0.6), 1, false, false, null);
+    damage(other, other.big ? power : Math.ceil(other.max * 0.6), 1, false, false, null, e);
     knockBack(other, angle(e, other), 140);
   }
   return true;

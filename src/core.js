@@ -234,6 +234,8 @@ function hitMultiplier(element, o) {
 }
 function damage(o, d, k, crit = false, special = false, element = k, attacker = null) {
   if (o.hp <= 0) return;
+  // Inclui golpes em área, efeitos atrasados e ataques que não usam projéteis.
+  if (o !== p && !attacker && mazeBlocks(o)) return;
   const shatter = o !== p && o.frozen > clock && element !== null && !o.draining;
   if (o === p) {
     if (p.protectUntil > clock) return;
@@ -399,7 +401,7 @@ function nearest(o, skip = null) {
   let d = 1e9,
     b = null;
   for (let e of en)
-    if (e.hp > 0 && e !== skip) {
+    if (e.hp > 0 && e !== skip && !mazeBlocks(e)) {
       let u = dist(o, e);
       if (u < d) {
         d = u;
@@ -409,7 +411,7 @@ function nearest(o, skip = null) {
   return b;
 }
 function targetInRange(e) {
-  if (!e) return null;
+  if (!e || mazeBlocks(e)) return null;
   const range = (e.big ? 390 : 291) + p.form * 24;
   return dist(e, p) <= range + e.r ? e : null;
 }
@@ -417,6 +419,7 @@ function targetInRange(e) {
 function project(dt) {
   for (let b of shots) {
     if (b.len <= 0) continue;
+    const fromX = b.x, fromY = b.y;
     b.age += dt;
     if (b.growth) b.r += b.growth * dt;
     if (b.drag) {
@@ -459,6 +462,11 @@ function project(dt) {
       b.y += b.vy * dt;
     }
     if (b.drift) updateDrift(b);
+    if (p.sectorMaze && !b.displayOnly && shotHitsMaze(fromX, fromY, b)) {
+      if (b.puddle) tension.puddles = tension.puddles.filter(o => o !== b.puddle);
+      b.len = 0;
+      continue;
+    }
     if (b.arc) {
       if (b.displayOnly) continue;
       if (b.age >= b.arc) {
@@ -468,7 +476,7 @@ function project(dt) {
         let last = null;
         if (b.ballStats && hasPath('ball', 'trail')) pathPatch('ball', b, b.d, b.k, b.k, b.ballStats);
         for (let e of en)
-          if (dist(e, b) < radius + e.r) {
+          if (dist(e, b) < radius + e.r && !mazeBlocks(e)) {
             if (b.ballStats) pathHit('ball', e, b.d, b.k, b.k, false, b, b);
             else damage(e, b.d, b.k);
             knockBack(e, angle(b, e), b.knockback);
@@ -515,7 +523,7 @@ function project(dt) {
     }
     sliceProps(b.x - b.vx * dt, b.y - b.vy * dt, b.x, b.y, b.r);
     for (let e of en)
-      if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r) {
+      if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r && !mazeBlocks(e)) {
         b.hit.add(e.uid);
         b.nextHits?.set(e.uid, b.age + (b.repeat || 0.45));
         if (b.split) splitOnHit(b, e);
@@ -751,7 +759,7 @@ function step(dt) {
   journalTick();
   opponents(dt);
   let tar = nearest(p);
-  if (boss && dist(boss, p) < 266 && tar && dist(tar, p) > 69) tar = boss;
+  if (boss && dist(boss, p) < 266 && tar && dist(tar, p) > 69 && !mazeBlocks(boss)) tar = boss;
   auto(targetInRange(tar), dt);
   tickFusion(targetInRange(tar), dt);
   project(dt);

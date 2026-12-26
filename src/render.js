@@ -430,8 +430,10 @@ function playfield(g) {
     if (me) oval(g, e.x, e.y, w * 0.75, 10, '#ffffff33');
     if (e.elite || e.shiny) {
       glow(g, e.x, center, 34, 4, 0.65);
-      rect(g, e.x - 15, e.y - h - 11, 30, 5, '#232342');
-      rect(g, e.x - 14, e.y - h - 10, (28 * e.hp) / e.max, 3, '#ff5252');
+      if (!me) {
+        rect(g, e.x - 15, e.y - h - 11, 30, 5, '#232342');
+        rect(g, e.x - 14, e.y - h - 10, (28 * e.hp) / e.max, 3, '#ff5252');
+      }
     }
     if (e.chill > clock) glow(g, e.x, center, 24, 2, 0.83);
     if (e.big) glow(g, e.x, center - (e.lift || 0), 51, e.brace ? 2 : 4);

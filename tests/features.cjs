@@ -389,5 +389,42 @@ async function checkCombat(a) {
     delete window.voltTest;
   });
   await a.keyboard.up('a');
+  await a.evaluate(() => {
+    begin(49);
+    take(0);
+    en = [];
+    p.hp = p.max * 0.4;
+    const wild = spawnWild(false, 0, 90, 613, true);
+    const originalRect = rect, originalStamp = stamp;
+    function measure(shiny) {
+      p.shiny = shiny;
+      let red = 0, lower = 0, stars = 0;
+      rect = (g, x, y, w, h, color) => {
+        if (color === '#ff5252') red++;
+        if (x === p.x - 18 && y === p.y + 10 && color === '#ffcb40') lower++;
+        originalRect(g, x, y, w, h, color);
+      };
+      stamp = (g, symbol, type, x, y, ...args) => {
+        if (g === ctx && symbol === 'star' && Math.abs(x - p.x) < 50 && Math.abs(y - p.y) < 80) stars++;
+        originalStamp(g, symbol, type, x, y, ...args);
+      };
+      try {
+        playfield(ctx);
+      } finally {
+        rect = originalRect;
+        stamp = originalStamp;
+      }
+      return { red, lower, stars };
+    }
+    wild.shiny = true;
+    const normal = measure(false), shiny = measure(true);
+    if (normal.red !== 1 || shiny.red !== 1 || shiny.lower !== 1 || shiny.stars !== normal.stars + 4)
+      throw Error('Barras ou estrelas do parceiro shiny ' + JSON.stringify({ normal, shiny }));
+    wild.shiny = false;
+    if (measure(true).red !== 0) throw Error('Barra vermelha no parceiro');
+    wild.elite = true;
+    if (measure(true).red !== 1) throw Error('Barra da elite ausente');
+  });
+  console.log('OK · parceiro shiny com quatro estrelas e uma barra, barras dos selvagens shiny e elite preservadas');
   console.log('OK · mira sem girar o parceiro, recuo dos jatos e fuga de Voltorb pelo teclado · seis pulsos na silhueta do Voltorb, sem área nem texto · espinhos sem aviso');
 }

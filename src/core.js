@@ -312,6 +312,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     o === p || crit,
   );
   if (o !== p && o.hp <= 0) {
+    if (o.poison?.toxic) spreadToxic(o);
     kills++;
     sfx(o.big ? 'explosion' : 'kill', 65);
     senseKill(o);

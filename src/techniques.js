@@ -49,6 +49,7 @@ function performTechnique(key, target, echo, invoked) {
     knockBack(e, direction, options.knockback ?? stats.knockback);
   }
 
+  let shotIndex = 0;
   function fire(dir = a, mul = 1, speed = 300, count = 1, r = 6, after = null, origin = p, mirror = false) {
     if (!mirror && hasPath(key, 'rear')) fire(dir + Math.PI, mul, speed, count, r, after, origin, true);
     if (stats.speed > 30) speed = stats.speed * shotScale;
@@ -60,7 +61,7 @@ function performTechnique(key, target, echo, invoked) {
       hit(e, mul, false, b, true);
       if (after) after(e, b);
     };
-    return prepareShot(b, key, skill.tag, stats);
+    return prepareShot(b, key, skill.tag, stats, shotIndex++, echo);
   }
   function circle(o, r, mul = 1, style = 'ring', after = null) {
     r *= size;

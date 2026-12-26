@@ -958,7 +958,6 @@ const moveTuning = {
     area: [1, [3, 0.2]],
   },
   superwisp: {
-    pierce: 1,
     damage: [22, [2, 6]],
     cooldown: [4.5, [5, -1]],
     amount: [3, [3, 1]],
@@ -1066,7 +1065,6 @@ const moveTuning = {
     area: [1, [2, 0.2], [5, 0.2], [8, 0.25]],
   },
   wisp: {
-    pierce: 1,
     damage: [9, [2, 3], [4, 6, -2], [6, 4], [7, 0, 4], [8, 3]],
     cooldown: [6.5, [5, -1]],
     amount: [1, [4, 1, 1], [8, 1]],
@@ -1183,7 +1181,7 @@ function tickPush(e, dt) {
   }
   if (!f) e.push = null;
 }
-function attackShot(o, a, k, s, r, tag = k, key = 'basic') {
+function attackShot(o, a, k, s, r, tag = k, key = 'basic', index = 0) {
   shoot(o, a, k, s.damage, s.speed * shotScale, r * s.area, s.pierce);
   const b = shots.at(-1);
   b.impact = (e) => {
@@ -1192,7 +1190,7 @@ function attackShot(o, a, k, s, r, tag = k, key = 'basic') {
     if (b.wave) waterImpact(e, b, s);
     else knockBack(e, b.angle, s.knockback);
   };
-  return prepareShot(b, key, tag, s);
+  return prepareShot(b, key, tag, s, index);
 }
 function shotAngle(a, j, count, step) {
   // Em leques pares, alinhe um dos dois tiros internos com o alvo.
@@ -1271,7 +1269,11 @@ function basicVolley(k, target, s, up, echo = false) {
         : shotAngle(a + (back ? Math.PI : 0), j, n, k === 1 ? 0.2 : 0.45);
     const b = attackShot(p, dir, k, s, [12, 8, 10][k]);
     if (wave) b.wave = wave;
-    if (k === 0) b.returnAt = 0.67;
+    if (k === 0) {
+      b.x = p.x;
+      b.y = p.y - 6 * unitScale;
+      boomerangShot(b, 1.5, 0.6);
+    }
     b.len = k === 0 ? 2.2 * s.duration : k === 1 ? 1.6 : 0.9;
     if (b.seeking && !back) b.target = foe;
   }
@@ -1620,7 +1622,8 @@ function coldWave(rank, offset, key = 'ice', s = attackStats(key, rank), up = p.
   const n = s.amount * (hasPath(key, 'rear') ? 2 : 1);
   for (let i = 0; i < n; i++) {
     const dir = shotAngle(offset + (i >= s.amount ? Math.PI : 0), i % s.amount, s.amount, 0.32);
-    const b = attackShot(p, dir, 2, s, 10, 9, key);
+    const b = attackShot(p, dir, 2, s, 10, 9, key, i);
+    if (b.halo !== undefined) continue;
     b.drag = 3.4;
     b.repeat = 0.5;
     b.len = s.duration;

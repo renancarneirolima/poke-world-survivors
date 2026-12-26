@@ -71,8 +71,12 @@ function afflicted(e) {
     e.poison?.until > clock ||
     heldStill(e) ||
     e.chill > clock ||
+    e.slowUntil > clock ||
     e.paralyzedUntil > clock ||
-    e.confusedUntil > clock
+    e.confusedUntil > clock ||
+    e.mark?.until > clock ||
+    e.weaken?.until > clock ||
+    e.bud?.until > clock
   );
 }
 

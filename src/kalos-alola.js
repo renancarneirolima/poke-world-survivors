@@ -99,15 +99,7 @@ defineMove(
       const b = fire(clock * 1.7 + (i * TAU) / amount, 1, 0, Infinity, 6 * unitScale);
       if (b.halo !== undefined) continue;
       b.len = duration * 1.8;
-      const ax = -1.6 * b.vx,
-        ay = -1.6 * b.vy;
-      const unlock = repeatTargets(b, 0.5);
-      ongoingMove('psyshock', b.len, (dt) => {
-        unlock();
-        b.vx += ax * dt;
-        b.vy += ay * dt;
-        b.angle = Math.atan2(b.vy, b.vx);
-      });
+      boomerangShot(b, 1.6, 0.5);
     }
   },
 );

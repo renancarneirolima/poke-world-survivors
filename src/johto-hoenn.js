@@ -98,7 +98,10 @@ defineMove(
   ({ key, k, hit, size, fire, amount, a, up, duration }) => {
     for (let i = 0; i < amount; i++) {
       if (up) earlyRing(key, k, 16, 16 + 236 * size, duration, (e) => hit(e), { delay: i * 0.2 });
-      else fire(a + (TAU * i) / amount, 1, 300, 1, 10).len = 1.1;
+      else {
+        const b = fire(a + (TAU * i) / amount, 1, 300, 1, 10);
+        if (b.halo === undefined) b.len = 1.1;
+      }
     }
   },
 );
@@ -175,6 +178,7 @@ defineMove(
       const t = targets[i];
       if (!up) {
         const b = fire(runRandom() * TAU, 1, 340, 1, 10);
+        if (b.halo !== undefined) continue;
         b.target = t;
         b.turnRate = 7;
         b.len = 2.5;

@@ -429,6 +429,13 @@ function project(dt) {
           b.hit.delete(id);
         }
     }
+    if (b.pull) {
+      b.vx += b.pull.x * dt;
+      b.vy += b.pull.y * dt;
+      b.returning = b.vx * b.pull.x + b.vy * b.pull.y > 0;
+      b.angle = Math.atan2(b.vy, b.vx);
+      if (b.pull.minLife) b.len = Math.max(b.len, b.pull.minLife);
+    }
     if (b.returnAt && b.age >= b.returnAt) {
       b.returnAt = 0;
       b.returning = true;

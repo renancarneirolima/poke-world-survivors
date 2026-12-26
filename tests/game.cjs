@@ -1997,3 +1997,5 @@ require('./catalog-events.cjs')(run);
 require('./catalog-family.cjs')(run);
 require('./catalog-balance.cjs')(run);
 require('./catalog-special.cjs')(run);
+require('./arc.cjs')(run);
+require('./flight.cjs')(run);

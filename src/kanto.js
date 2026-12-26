@@ -273,7 +273,7 @@ defineMove(
         : a + (i % 2 ? -1 : 1) * (0.9 + 0.15 * Math.floor(i / 2));
       const b = fire(dir, 1, 382, up ? Infinity : 1, up ? 16 : 6);
       b.len = up ? 1.5 : 1;
-      if (up) b.returnAt = 2 / 3;
+      if (up) boomerangShot(b, 1.5, 0.5);
       else {
         b.target = target;
         b.turnRate = 9;
@@ -650,7 +650,13 @@ function tickEarlyMoves() {
       if (e.hp <= 0 || z.hits.get(e) > clock) continue;
       if (z.touch ? !z.touch(e, z, t) : dist(e, z) > z.r + e.r) continue;
       z.hits.set(e, z.interval ? clock + z.interval : Infinity);
-      z.strike(e, z, t);
+      const prior = activePathField;
+      activePathField = z;
+      try {
+        z.strike(e, z, t);
+      } finally {
+        activePathField = prior;
+      }
       if (z.dead) break;
     }
   }

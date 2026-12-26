@@ -104,6 +104,7 @@ function fireWisp(w) {
   for (let i = 0; i < s.amount; i++) {
     const heading = aim + (i - (s.amount - 1) / 2) * 0.22;
     const shot = attackShot(w, heading, bonfire ? 1 : 5, s, 4 * unitScale, 1, 'wisp');
+    shot.pierce = 1;
     shot.len = 1.2;
   }
 }

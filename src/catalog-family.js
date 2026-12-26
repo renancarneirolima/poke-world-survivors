@@ -452,7 +452,7 @@ function familyBasic({ key, a, hit, k, up, amount, size, fire, duration, stats }
     multiple(amount, k === 2 ? 0.08 : 0, i => {
       const heading = k === 2 ? a + (runRandom() - 0.5) * 0.16 : shotAngle(a, i, amount, k ? 0.2 : 0.45);
       const b = fire(heading, 1, 300, Infinity, [12, 8, 10][k], null, from);
-      if (!k) b.returnAt = 0.67;
+      if (!k) boomerangShot(b, 1.5, 0.6);
       b.len = [2.2 * duration, 1.6, 0.9][k];
     });
     return;

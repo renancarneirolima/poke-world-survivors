@@ -275,19 +275,39 @@ function healFromHit(key, amount, share) {
   if (value > 0) heal(value);
 }
 
-// Efeitos secundários infligem dano diretamente. Não voltam a acionar a especialização.
+// Cada área ou projétil tem seu próprio limite de descargas, mesmo quando o golpe
+// compartilha os atributos entre todas as partes da animação.
+let activePathField = null;
+
+// O dano secundário conserva o estado do golpe sem acionar outra especialização.
+// A lista registra também os alvos atingidos no primeiro quadro.
+function pathSplash(key, source, point, radius, span, power, k, tag, stats, push = 0) {
+  const at = { x: point.x, y: point.y };
+  const strike = foe => {
+    damage(foe, power, k, false, false, tag);
+    if (stats?.status) attackStatus(foe, stats, power);
+    if (push) knockBack(foe, angle(at, foe), push);
+  };
+  const field = earlyField(key, k, null, at, radius, span, strike, { checked: true });
+  field.hits.set(source, Infinity);
+  hitProps(at.x, at.y, radius);
+  for (const foe of en) {
+    if (foe === source || foe.hp <= 0 || dist(at, foe) > radius + foe.r) continue;
+    field.hits.set(foe, Infinity);
+    strike(foe);
+  }
+}
+
 function pathHit(key, e, d, k, tag = k, crit = false, center = p, cast = null) {
   if (!e || e.hp <= 0) return;
   const mods = p.mods?.[key] || [];
   const share = moveDrain(key);
   if (!mods.length && !share) return damage(e, d, k, crit, false, tag);
+  const base = d;
+  const stats = cast?.spec || cast?.ballStats || cast;
   const tough = e.big || e.elite || e.alpha || e.legend;
   if (tough && mods.includes('hunter')) d *= 1.5;
-  if (
-    mods.includes('cruel') &&
-    (afflicted(e) || e.mark?.until > clock || e.weaken?.until > clock || e.bud?.until > clock)
-  )
-    d *= 1.35;
+  if (mods.includes('cruel') && afflicted(e)) d *= 1.35;
   const before = e.hp;
   damage(e, d, k, crit, false, tag);
   if (e.hp >= before) return;
@@ -297,29 +317,34 @@ function pathHit(key, e, d, k, tag = k, crit = false, center = p, cast = null) {
   if (e.hp <= 0 && mods.includes('burst')) {
     const r = 26 * unitScale;
     effect('ring', e, k, r, 0.34);
-    explode(e.x, e.y, r, d * 0.6, k, tag);
+    burst(e.x, e.y, k, r, 9);
+    pathSplash(key, e, e, r, 0.05, base * 0.6, k, tag, stats, 60);
   }
   if (mods.includes('vortex') && e.hp > 0 && dist(e, center) > 2)
     knockBack(e, angle(e, center), Math.min(90, dist(e, center) / 0.22));
-  if (!mods.includes('arc') || cast?.arcs >= 3) return;
-  if (cast) cast.arcs = (cast.arcs || 0) + 1;
+  if (!mods.includes('arc') || e.hp <= 0) return;
+  const owner = activePathField?.key === key ? activePathField : center?.moveKey === key ? center : cast;
+  if (owner?.arcs >= 3) return;
+  if (owner) owner.arcs = (owner.arcs || 0) + 1;
   let origin = e;
+  const chain = [];
   for (let i = 0; i < 2; i++) {
     let foe = null,
       reach = 72 * unitScale;
     for (const target of en) {
       if (target === origin || target === e || target.hp <= 0) continue;
       const range = dist(origin, target);
-      if (range <= reach) {
+      if (range < reach || (range === reach && (!foe || target.uid < foe.uid))) {
         foe = target;
         reach = range;
       }
     }
-    if (!foe || dist(origin, foe) > 72 * unitScale) break;
+    if (!foe) break;
     links.push({ x: origin.x, y: origin.y, bx: foe.x, by: foe.y, t: clock });
-    damage(foe, d * 0.5, k, false, false, tag);
+    chain.push(foe);
     origin = foe;
   }
+  for (const foe of chain) pathSplash(key, e, foe, 3 * unitScale, 0.02, base * 0.5, k, tag, stats);
 }
 function pathPatch(key, o, d, k, tag, s) {
   const patches = (p.patches ??= []);
@@ -357,8 +382,16 @@ function echoCast(key, fn) {
     );
 }
 
+// A aceleração fica presa ao lançamento. Desviar o parceiro não muda a trajetória de volta.
+function boomerangShot(b, pull, gap, minLife = 0) {
+  b.pull = { x: -pull * b.vx, y: -pull * b.vy, minLife };
+  b.pierce = Infinity;
+  b.repeat = gap;
+  b.nextHits = new Map();
+  return b;
+}
 // O tiro carrega a própria lista de alvos. Fragmentos não geram outras cópias.
-function prepareShot(b, key, tag, s, dir = b.angle) {
+function prepareShot(b, key, tag, s, index = 0, echo = false) {
   b.moveKey = key;
   if (!p.mods?.[key]?.length) return b;
   b.pathKey = key;
@@ -367,18 +400,24 @@ function prepareShot(b, key, tag, s, dir = b.angle) {
   if (hasPath(key, 'split')) b.split = true;
   if (hasPath(key, 'bounce')) b.bounces = 2;
   if (hasPath(key, 'guide')) b.seeking = true;
-  if (hasPath(key, 'boomerang')) {
-    b.returnAt = 0.55;
-    b.recall = true;
-  }
   if (hasPath(key, 'halo')) {
-    b.halo = dir;
-    b.len = Math.max(b.len, s.duration || 1);
+    b.halo = ((index + (echo ? 0.5 : 0)) * TAU) / (s.amount || 1);
+    if (s.cooldown != null) b.len = s.cooldown + 0.02;
     b.pierce = Infinity;
     b.nextHits = new Map();
-    b.returnAt = 0;
+    b.seeking = false;
+    positionHalo(b);
+  } else if (!b.seeking && hasPath(key, 'boomerang')) {
+    boomerangShot(b, 1.8, 0.5, 1.35);
   }
   return b;
+}
+function positionHalo(b) {
+  const theta = b.halo + 3.6 * clock;
+  const r = 38 * unitScale * b.spec.area;
+  b.x = p.x + Math.cos(theta) * r;
+  b.y = p.y + Math.sin(theta) * r;
+  b.angle = theta + Math.PI / 2;
 }
 function advancePathShot(b, dt) {
   if (b.seeking && !b.returning) {
@@ -396,11 +435,7 @@ function advancePathShot(b, dt) {
     }
   }
   if (b.halo !== undefined) {
-    const theta = b.halo + 3.6 * b.age;
-    const r = 38 * unitScale * (b.spec?.area || 1);
-    b.x = p.x + Math.cos(theta) * r;
-    b.y = p.y + Math.sin(theta) * r;
-    b.angle = theta + Math.PI / 2;
+    positionHalo(b);
     for (const [id, t] of b.nextHits)
       if (t <= b.age) {
         b.nextHits.delete(id);

@@ -285,8 +285,9 @@ extraMove(
         const dir = angle(from, foe) + side * Math.min(0.9, dist(from, foe) / (78 * unitScale));
         const release = () => {
           const b = fire(dir, 1, 0, 1, 4 * unitScale, null, from);
-          Object.assign(b, from, { len: 1.6, pathKey: key, drawMachine: drawDragonDart });
-          if (b.halo === undefined) Object.assign(b, { turnRate: 9, seeking: true, target: foe });
+          b.drawMachine = drawDragonDart;
+          if (b.halo === undefined)
+            Object.assign(b, from, { len: 1.6, pathKey: key, turnRate: 9, seeking: true, target: foe });
         };
         if (!index) release();
         else later(0.07 * index, release);

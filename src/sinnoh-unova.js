@@ -230,15 +230,17 @@ defineMove(
     for (let i = 0; i < amount; i++) {
       const dir = a + (i - (amount - 1) / 2) * 0.7;
       const b = fire(dir, 1, 0, Infinity, 16 * unitScale);
-      b.x = p.x + b.vx * 0.25;
-      b.y = p.y + b.vy * 0.25;
-      b.len = duration;
-      const unlock = repeatTargets(b, 0.3);
-      ongoingMove(key, duration, (dt) => {
-        unlock();
+      if (b.halo === undefined) {
+        b.x = p.x + b.vx * 0.25;
+        b.y = p.y + b.vy * 0.25;
+        b.len = duration;
+        b.repeat = 0.3;
+        b.nextHits = new Map();
+      }
+      ongoingMove(key, b.len, (dt) => {
         for (const e of en) if (dist(e, b) < b.r + e.r) pullToCenter(e, b, 150, dt);
       });
-      later(duration, () => {
+      later(b.len, () => {
         for (let j = 0; j < 6; j++) {
           const theta = dir + (j * TAU) / 6;
           // A rajada já nasce no redemoinho. As folhas seguem em linha

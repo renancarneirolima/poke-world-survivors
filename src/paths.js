@@ -120,7 +120,7 @@ function hasPath(key, id, preview) {
 }
 function paceOf() {
   const gear = 0.08 * (p.speed || 0) + (p.buffs?.[9] > clock ? 0.15 : 0);
-  const cd = 1 + (p.cooldown || 0) + passiveStat('cooldown') - gear;
+  const cd = 1 + (p.cooldown || 0) + passiveStat('cooldown') + legendBonus('cooldown') - gear;
   return cd >= 0.7 ? cd : 0.7 + 0.5 * (cd - 0.7);
 }
 
@@ -259,7 +259,7 @@ function splitOnHit(b, e) {
 function moveDrain(key) {
   if (key === 'drainPunch') return 0.35 + (attackStats(key).statusChance || 0);
   if (key === 'fusion') return p.fusion?.drain || 0;
-  const intrinsic = p.evolved?.[key] ? { drum: 0.35, roost: 0.5 }[key] || 0 : 0;
+  const intrinsic = { dex_wish: 0.25, dex_aquaRing: 0.12 }[key] || (p.evolved?.[key] ? { drum: 0.35, roost: 0.5 }[key] || 0 : 0);
   return Math.max(intrinsic, p.inherited?.[key] || 0, hasPath(key, 'drain') ? 0.2 : 0);
 }
 // Cada golpe repõe separadamente até 10% dos PV máximos por segundo.

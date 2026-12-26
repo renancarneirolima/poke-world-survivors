@@ -145,10 +145,10 @@ function applyCard(card, choice) {
   else p.moves[key] = Math.min(capFor(key), levelOf(key) + gain);
 }
 function areaScale() {
-  return 1 + (p.area || 0) + (p.wideLens || 0) * 0.1;
+  return 1 + (p.area || 0) + legendBonus('area') + (p.wideLens || 0) * 0.1;
 }
 function durationScale() {
-  return 1 + (p.duration || 0) + (p.clay || 0) * 0.12;
+  return 1 + (p.duration || 0) + legendBonus('duration') + (p.clay || 0) * 0.12;
 }
 
 function remainingChoices(cards, chosenIndex) {

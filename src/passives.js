@@ -327,7 +327,7 @@ function attackPower() {
     + (p.moves?.dex_fieryDance && p.danceMightUntil > clock ? 0.15 : 0)
     + (p.moves?.dex_chargeBeam && p.chargeMightUntil > clock ? 0.10 : 0);
   const extra = typeof extraMight === 'function' ? extraMight() : 0;
-  return p.power + 0.1 * (p.band || 0) + passiveStat('might') + (p.buffs?.[1] > clock ? 0.5 : 0) + extra + bonus;
+  return p.power + 0.1 * (p.band || 0) + passiveStat('might') + legendBonus('might') + (p.buffs?.[1] > clock ? 0.5 : 0) + extra + bonus;
 }
 function passiveDamage(element, e) {
   const trait = abilityBook[p.passive];

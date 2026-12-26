@@ -255,6 +255,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker));
     }
     if (d > 0) {
+      if (!weather) p.receivedHits = (p.receivedHits || 0) + 1;
       if (p.pumpHits) p.pumpHits = 0;
       if (p.metalClawHits) p.metalClawHits = 0;
     }

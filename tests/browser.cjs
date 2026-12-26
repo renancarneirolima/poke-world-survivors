@@ -103,15 +103,16 @@ const pw = require('playwright-core'),
     const map = a.locator('#atlasView');
     await map.waitFor({ timeout: 2500 });
     let b = await map.boundingBox();
-    await a.mouse.click(b.x + b.width * (0.5 + 197 / 2900), b.y + b.height * (0.5 - 18 / 1980));
+    const cabin = await a.evaluate(() => mapCoord(radarBounds(true), fieldPoints.find(o => o.tutorial)));
+    await a.mouse.click(b.x + b.width * cabin.x / 580, b.y + b.height * cabin.y / 396);
     await a.evaluate(() => anim());
     ok((await a.evaluate(() => clock)) === t, 'O mapa precisa pausar a partida.');
     ok(await a.evaluate(() => waypoint?.kind === -1), 'pin');
     await a.keyboard.press('Escape');
     await a.evaluate(() => anim());
     await a.evaluate(() => {
-      p.x = 197;
-      p.y = -43;
+      p.x = waypoint.x;
+      p.y = waypoint.y - 37;
       for (let i = 0; i < 25 && mode === 'play'; i++) step(0.025);
     });
     ok(

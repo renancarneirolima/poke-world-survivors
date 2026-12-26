@@ -247,7 +247,7 @@ p={x:0,y:0,hp:15,max:100,lv:3,xp:0,ult:4,prizes:0}
 clock=1
 function burst(){}
 resetField()
-const site=fieldPoints.find(o=>o.x===-176)
+const site=fieldPoints.find(o=>o.key==='0,0/0')
 p.x=site.x;p.y=site.y
 updateField(.01)
 assert.equal(p.buffs[1],21)
@@ -261,8 +261,7 @@ run(`
 function burst(){}
 mapSeed=284;clock=2;p={x:0,y:0,prizes:0,hp:4,max:100,ult:4}
 resetField()
-for(let i=0;i<2;i++){
- let h=district(i,0).find(o=>o.kind===-1)
+for(const h of [fieldPoints.find(o=>o.tutorial),fieldPoints.find(o=>o.clinic)]){
  assert(landmarkSpace(h.x,h.y))
  p.x=h.x;p.y=h.y-32
  p.dash={};updateField(1);assert(!spent.has(h.key))
@@ -285,7 +284,7 @@ for(let full of [true,false]){
  assert(mapCoord(b,{x:-8000,y:7000},true).x>=b.x)
  if(!full)assert(radarHit(b.X,b.Y))
 }
-pinAt({x:210,y:-24});assert.equal(mapName(waypoint),'Casa do baú')
+const cabin=fieldPoints.find(o=>o.tutorial);pinAt({x:cabin.x+13,y:cabin.y-6});assert.equal(mapName(waypoint),'Casa do baú')
 spent.add(waypoint.key);checkPin();assert.equal(waypoint,null)
 pinAt({x:-170,y:91});assert.equal(mapName(waypoint),'X Attack');resetField();assert.equal(waypoint,null)
 `);
@@ -1999,3 +1998,4 @@ require('./catalog-balance.cjs')(run);
 require('./catalog-special.cjs')(run);
 require('./arc.cjs')(run);
 require('./flight.cjs')(run);
+require('./sites.cjs')(run);

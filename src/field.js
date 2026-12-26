@@ -45,33 +45,55 @@ function resetField() {
   refreshProps();
 }
 
+// A abertura usa seu próprio sorteio. Trocar de direção ou abrir o mapa primeiro
+// nunca altera a posição de um marco nem os sorteios da horda.
+function startingSites(random, id) {
+  const supply = { key: id + '/0', x: -176, y: 86, kind: 1 };
+  const points = [supply];
+  const place = (site, radius) => {
+    const start = random() * TAU;
+    // Há sempre espaço no arco oposto aos pontos já escolhidos.
+    for (let i = 0; i < 32; i++) {
+      const a = start + i * TAU * 13 / 32;
+      const x = Math.round(radius * Math.cos(a)), y = Math.round(radius * Math.sin(a));
+      if (points.some(o => Math.hypot(x - o.x, y - o.y) < (o === supply ? 184 : 290))) continue;
+      points.push({ ...site, x, y });
+      return;
+    }
+  };
+  place({ key: id + '/cabin', kind: -1, site: 'cottage', tutorial: true }, 201 + random() * 56);
+  place({ key: id + '/beacon', kind: -2 }, 250 + random() * 22);
+  return points;
+}
+
 function district(i, j) {
   const id = i + ',' + j;
-  if (siteCache.has(id)) return siteCache.get(id);
+  const cacheKey = mapSeed + ':' + id;
+  if (siteCache.has(cacheKey)) return siteCache.get(cacheKey);
   const random = rng(Math.floor(seed(mapSeed + i * 4187, j * 719 - 97) * 4294967296));
-  const points = [];
-  if (!i && !j) {
-    points.push(
-      { key: id + '/0', x: -176, y: 86, kind: 1 },
-      { key: id + '/cabin', kind: -1, x: 197, y: -18, site: 'cottage', tutorial: true },
-      { key: id + '/beacon', kind: -2, x: 291, y: 185 },
-    );
-  } else if ((i === 1 && !j) || random() < 0.8) {
-    const x = i * districtSize + 288 * (Math.floor(random() * 3) - 1),
-      y = j * districtSize + 288 * (Math.floor(random() * 3) - 1);
-    const clinic = i === 1 && !j;
-    const r = random() * 12;
-    const site = clinic || r < 3 ? 'cottage' : r < 5 ? 'tunnel' : r < 7 ? 'maze' : r < 9 ? 'ruins' : 'camp';
-    points.push({ key: id + '/cabin', kind: -1, x, y, site, clinic });
-    if (site === 'tunnel') {
-      points[0].x = x - 71;
-      points.push({ ...points[0], key: id + '/exit', x: x + 71, exit: true });
+  const points = !i && !j ? startingSites(random, id) : [];
+  if (i || j) {
+    // Um dos quatro setores vizinhos sempre tem uma enfermaria.
+    const side = Math.floor(seed(mapSeed, 51949) * 4);
+    const clinic = Math.abs(i) + Math.abs(j) === 1 &&
+      (i === 1 ? 0 : j === 1 ? 1 : i === -1 ? 2 : 3) === side;
+    const jitter = radius => Math.floor(random() * (radius * 2 + 1)) - radius;
+    if (clinic || random() < 0.8) {
+      const x = i * districtSize + jitter(244),
+        y = j * districtSize + jitter(244);
+      const r = random() * 12;
+      const site = clinic || r < 3 ? 'cottage' : r < 5 ? 'tunnel' : r < 7 ? 'maze' : r < 9 ? 'ruins' : 'camp';
+      points.push({ key: id + '/cabin', kind: -1, x, y, site, clinic });
+      if (site === 'tunnel') {
+        points[0].x = x - 71;
+        points.push({ ...points[0], key: id + '/exit', x: x + 71, exit: true });
+      }
+    } else if (random() < 0.5) {
+      points.push({ key: id + '/beacon', kind: -2, x: i * districtSize + jitter(244), y: j * districtSize + jitter(244) });
     }
-  } else if (random() < 0.5) {
-    points.push({ key: id + '/beacon', kind: -2, x: i * districtSize, y: j * districtSize });
   }
   if (siteCache.size > 75) siteCache.delete(siteCache.keys().next().value);
-  siteCache.set(id, points);
+  siteCache.set(cacheKey, points);
   return points;
 }
 function refreshField() {

@@ -2001,3 +2001,4 @@ require('./flight.cjs')(run);
 require('./sites.cjs')(run);
 require('./lakes.cjs')(run);
 require('./roads.cjs')(run);
+require('./biomes.cjs')(run);

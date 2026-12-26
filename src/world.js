@@ -237,7 +237,10 @@ function lattice(x, y, salt) {
   );
 }
 function regionPoint(i, j) {
-  if (!i && !j) return { x: 0, y: 0, bias: 2 * 1100 * 380, id: 0 };
+  if (!i && !j) {
+    const id = Math.floor(seed(mapSeed, 48317) * biomes.length);
+    return { x: 0, y: 0, bias: 2 * 1100 * 380, id };
+  }
   const k = mapSeed + i;
   const x = (i + 0.6 * (seed(k, j + 71) - 0.5)) * 1100;
   const y = (j + 0.6 * (seed(k, j - 27) - 0.5)) * 1100;

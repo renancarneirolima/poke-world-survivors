@@ -294,12 +294,12 @@ function pathAt(x, y) {
 // A primeira tabela determina o grupo principal. A segunda controla as peças
 // isoladas, na ordem arbusto, pedra e árvore. Os pesos não são percentuais.
 const landRules = {
-  route: [{ open: 20, stone: 15, tree: 18, bush: 12, log: 7, cliff: 11, lake: 9, ruin: 4 }, 3, [5, 3, 3]],
-  plains: [{ open: 56, bush: 14, log: 6, stone: 5, tree: 6, lake: 8, cliff: 3, ruin: 2 }, 1, [6, 2, 2]],
-  archipelago: [{ bay: 64, lake: 8, open: 8, tree: 9, stone: 6, bush: 4, ruin: 2 }, 2, [3, 3, 4]],
-  canyon: [{ ridge: 56, cliff: 12, stone: 12, open: 11, log: 3, lake: 2, ruin: 4 }, 2, [2, 6, 1]],
-  forest: [{ thicket: 46, tree: 28, bush: 10, log: 7, open: 4, lake: 3, stone: 2 }, 4, [4, 1, 6]],
-  ruins: [{ columns: 56, open: 8, stone: 11, ruin: 7, bush: 8, tree: 6, cliff: 3, lake: 3 }, 3, [3, 5, 2]],
+  route: [{ open: 29, stone: 15, tree: 18, bush: 12, log: 7, cliff: 11, ruin: 4 }, 3, [5, 3, 3]],
+  plains: [{ open: 64, bush: 14, log: 6, stone: 5, tree: 6, cliff: 3, ruin: 2 }, 1, [6, 2, 2]],
+  archipelago: [{ open: 80, tree: 9, stone: 6, bush: 4, ruin: 2 }, 2, [3, 3, 4]],
+  canyon: [{ ridge: 56, cliff: 12, stone: 12, open: 13, log: 3, ruin: 4 }, 2, [2, 6, 1]],
+  forest: [{ thicket: 46, tree: 28, bush: 10, log: 7, open: 7, stone: 2 }, 4, [4, 1, 6]],
+  ruins: [{ columns: 56, open: 11, stone: 11, ruin: 7, bush: 8, tree: 6, cliff: 3 }, 3, [3, 5, 2]],
 };
 function mapStyle() {
   const draw = seed(mapSeed, 7329) * 13;
@@ -324,6 +324,80 @@ const landFeet = {
   column: [13, 6, 1],
   cliff: [33, 17, 8],
 };
+// Uma tentativa em 32 células, antes de reservar caminhos, construções e
+// margens. O sorteio é local e independe da ordem de exploração.
+const lakeRate = 1 / 32;
+function lakeRoll(i, j) {
+  return seed(mapSeed + i * 7919, j * 3119 + 21487);
+}
+function chooseLake(i, j) {
+  const roll = lakeRoll(i, j);
+  if (roll >= lakeRate) return null;
+  // Se dois blocos vizinhos forem sorteados, apenas o menor valor vence.
+  for (let v = j - 1; v <= j + 1; v++)
+    for (let u = i - 1; u <= i + 1; u++)
+      if (lakeRoll(u, v) < roll) return null;
+  const random = rng(Math.floor(seed(mapSeed + i * 1759, j * 9277 - 112) * 4294967296));
+  // Os grandes perdem mais posições para edifícios e estradas. Com essa
+  // compensação, cerca de um terço dos lagos gerados é grande.
+  const big = random() < 0.385;
+  const size = Math.floor(big ? 109 + random() * 10 : 55 + random() * 14);
+  const x = (i + 0.5) * TILE, cy = (j + 0.5) * TILE;
+  const margin = size + 10;
+  // Os limites incluem os dois caminhos sinuosos de pathAt e a faixa de areia.
+  if (Math.hypot(x, cy) < 490 || (x + margin > 0 && x - margin < 398) ||
+      (cy + margin > -104 && cy - margin < 325)) return null;
+  for (let v = Math.round((cy - margin) / districtSize); v <= Math.round((cy + margin) / districtSize); v++)
+    for (let u = Math.round((x - margin) / districtSize); u <= Math.round((x + margin) / districtSize); u++)
+      if (district(u,v).some(o => Math.abs(x - o.x) < margin + 116 && Math.abs(cy - o.y) < margin + 160))
+        return null;
+  const m = biomeAt(x, cy);
+  return {
+    x, cy, size, big, shape: lakeShapes[Math.floor(random() * lakeShapes.length)], angle: random() * TAU,
+    surface: m.id === 0 || m.id === 5 ? 'ice' : 'water',
+  };
+}
+const lakeShapes = [
+  [[-0.61,-0.33,0.24],[-0.52,0.05,0.32],[-0.25,0.37,0.35],[0.17,0.38,0.44],[0.51,0.04,0.34],[0.62,-0.28,0.2]], // meia-lua
+  [[-0.5,0.22,0.39],[-0.17,0.31,0.31],[0.08,-0.02,0.31],[0.34,-0.27,0.49]], // dois braços
+  [[-0.4,-0.43,0.38],[-0.32,0,0.42],[-0.22,0.4,0.46],[0.23,0.35,0.34],[0.55,0.26,0.29]], // cotovelo
+  [[-0.47,-0.25,0.39],[0.02,-0.12,0.49],[0.49,-0.34,0.35],[0.17,0.25,0.38],[0.02,0.59,0.31]], // três pontas
+  [[-0.59,0.3,0.26],[-0.53,-0.08,0.33],[-0.32,-0.42,0.35],[0.03,-0.17,0.29],[0.13,0.22,0.27],[0.42,0.4,0.36],[0.65,0.08,0.24]], // sinuoso
+];
+// Uma única grade de profundidade serve ao desenho, à física e ao minimapa.
+// As bordas seguem a união suavizada de lobos, com pequenas ondulações por semente.
+const lakeStep = 3, lakeWidth = TILE / lakeStep;
+function lakeMask(lake) {
+  if (lake.mask) return lake.mask;
+  const { angle, shape, size } = lake;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const lobes = shape.map(([x,y,r]) => [(x*cos-y*sin)*size, (x*sin+y*cos)*size, r*size]);
+  const data = lake.mask = new Int8Array(lakeWidth * lakeWidth).fill(-127);
+  const edge = Math.floor((TILE / 2 - size - 12) / lakeStep);
+  const smooth = size * 0.22;
+  for (let row = edge; row < lakeWidth - edge; row++) {
+    const y = (row + 0.5) * lakeStep - TILE / 2;
+    for (let col = edge; col < lakeWidth - edge; col++) {
+      const x = (col + 0.5) * lakeStep - TILE / 2;
+      let d = -TILE;
+      for (const [u,v,r] of lobes) {
+        const depth = r - Math.sqrt((x-u)**2 + (y-v)**2);
+        const blend = Math.max(0, smooth - Math.abs(depth - d));
+        d = Math.max(d, depth) + blend * blend / (4 * smooth);
+      }
+      d += 2.2 * Math.sin(x*0.16+y*0.09+angle) + 1.6 * Math.cos(y*0.21-x*0.08);
+      data[row * lakeWidth + col] = Math.max(-127, Math.floor(d));
+    }
+  }
+  return data;
+}
+function lakeDepth(lake, x, y) {
+  const i = Math.floor((x - lake.x + TILE/2) / lakeStep);
+  const j = Math.floor((y - lake.cy + TILE/2) / lakeStep);
+  if (i < 0 || i >= lakeWidth || j < 0 || j >= lakeWidth) return -127;
+  return lakeMask(lake)[j * lakeWidth + i];
+}
+
 function landCell(i, j) {
   useSeed();
   const key = i + '_' + j;
@@ -336,6 +410,8 @@ function landCell(i, j) {
   if (landCells.size >= 240) landCells.delete(landCells.keys().next().value);
   landCells.set(key, cell);
   if (Math.hypot(clamp(0, X, X + TILE), clamp(0, Y, Y + TILE)) < 320) return cell;
+  cell.lake = chooseLake(i, j);
+  if (cell.lake) return cell;
   const [weights, max, scatter] = landRules[mapStyle()];
   const random = rng(Math.floor(seed(mapSeed + i, j + 149) * 1e8));
   const pick = (a, b) => a + Math.floor(random() * (b - a + 1));
@@ -355,28 +431,13 @@ function landCell(i, j) {
       landmarkSpace(x, y)
     )
       return;
-    if (
-      isScatter &&
-      (stuff.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < 1600 || containsFoot(o, x, y, 22)) ||
-        (cell.lake && containsFoot(cell.lake, x, y, 22)))
-    )
+    if (isScatter && stuff.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < 1600 || containsFoot(o, x, y, 22)))
       return;
     stuff.push({ type, x, y, cy, rx, ry, s, m: biomeAt(x, y), v: pick(0, 4) });
   };
   const x = X + pick(90, 198),
     y = Y + pick(82, 206);
-  if (kind === 'lake' || kind === 'bay') {
-    const bay = kind === 'bay',
-      rx = bay ? pick(95, 121) : pick(42, 80),
-      ry = bay ? pick(88, 116) : pick(28, 55);
-    const cx = X + pick(22 + rx, 266 - rx),
-      cy = Y + pick(22 + ry, 266 - ry);
-    const nearSite = [-rx, 0, rx].some((dx) => [-ry, 0, ry].some((dy) => landmarkSpace(cx + dx, cy + dy)));
-    if (!nearSite) {
-      const m = biomeAt(cx, cy);
-      cell.lake = { x: cx, cy, rx, ry, surface: m.id === 0 || m.id === 5 ? 'ice' : 'water' };
-    }
-  } else if (kind === 'ridge' || kind === 'cliff') {
+  if (kind === 'ridge' || kind === 'cliff') {
     const vertical = random() < 0.5,
       span = kind === 'ridge' ? 2 : 1;
     for (let n = -span; n <= span; n++) {
@@ -426,7 +487,7 @@ function containsFoot(o, x, y, r) {
 }
 function terrainSurface(x, y) {
   const { lake } = terrainCell(x, y);
-  return lake && containsFoot(lake, x, y, 0) ? lake.surface : 'land';
+  return lake && lakeDepth(lake, x, y) >= 0 ? lake.surface : 'land';
 }
 function terrainBlocked(x, y, r = 0) {
   for (const o of terrainCell(x, y).stuff) if (containsFoot(o, x, y, r)) return true;
@@ -538,28 +599,47 @@ function walkTerrain(a, dt, strength = 1) {
   settleTerrain(p);
 }
 function paintLake(g, lake, X, Y, r) {
-  const { rx, ry } = lake;
-  const x = lake.x - X,
-    y = lake.cy - Y,
-    ice = lake.surface === 'ice';
+  const ice = lake.surface === 'ice';
   const colors = ice
-    ? ['#d8f5ff', '#5a8ab3', '#d1ffff', '#80cbdf', '#91e1ee']
-    : ['#ebddaa', '#416e92', '#99efec', '#439fca', '#257ab7'];
-  for (let i = 0; i < 5; i++) {
-    const d = [7, 4, 1, -3, -10][i];
-    pixoval(g, x, y, rx + d, ry + d, colors[i]);
+    ? ['#e4f7ff', '#6188ac', '#cbffff', '#91e0eb', '#77c5e2', '#6ab4db']
+    : ['#ecd59d', '#896f55', '#cbffef', '#62d5d3', '#379fc5', '#267bb3'];
+  const mask = lakeMask(lake);
+  // Agrupe pixels da mesma faixa de profundidade e grave o resultado no bloco.
+  for (let j = 0; j < lakeWidth; j++) {
+    let from = 0, band = -1;
+    for (let i = 0; i <= lakeWidth; i++) {
+      const d = i === lakeWidth ? -127 : mask[j * lakeWidth + i];
+      const next = d < -7 ? -1 : d < -3 ? 0 : d < 0 ? 1 : d < 3 ? 2 : d < 8 ? 3 : d < 18 ? 4 : 5;
+      if (next === band) continue;
+      if (band >= 0) rect(g, from * lakeStep, j * lakeStep, (i - from) * lakeStep, lakeStep, colors[band]);
+      from = i;
+      band = next;
+    }
   }
-  for (let n = 0; n < (rx * ry) / 130; n++) {
-    const angle = r() * TAU,
-      f = Math.sqrt(r());
-    const sx = Math.round(x + (rx - 13) * Math.cos(angle) * f),
-      sy = Math.round(y + (ry - 10) * Math.sin(angle) * f);
-    const len = 4 + Math.floor(r() * 8);
-    if (ice) {
-      for (let j = 0; j < len; j += 2) rect(g, sx + j, sy - j, 4, 2, '#eefeff50');
-    } else {
-      rect(g, sx, sy, len, 2, '#72dbf088');
-      rect(g, sx + 4, sy + 3, 5, 1, '#a8ffff70');
+  const samples = lake.big ? 230 : 85;
+  let pads = 0;
+  for (let n = 0; n < samples; n++) {
+    const x = Math.floor((r() - 0.5) * lake.size * 2) + TILE/2;
+    const y = Math.floor((r() - 0.5) * lake.size * 2) + TILE/2;
+    const d = lakeDepth(lake, X+x, Y+y);
+    if (d >= -8 && d < -3) {
+      rect(g, x, y, 4, 2, ice ? '#a2c8de' : '#bf975e');
+      rect(g, x, y-1, 3, 1, '#fff9db');
+    } else if (d > 12 && ice) {
+      for (let k = -4; k <= 4; k += 2) rect(g, x+k, y-k, 5, 2, '#f1ffff80');
+      rect(g, x+5, y+1, 3, 2, '#dcffff99');
+    } else if (d > 12) {
+      rect(g, x-4, y, 5 + Math.floor(r()*7), 2, '#72dbf080');
+      rect(g, x+1, y+3, 4, 1, '#a8ffff80');
+      if (d < 24 && pads < (lake.big ? 4 : 2) && r() < 0.32) {
+        pixoval(g, x, y+2, 6, 3, '#116f80');
+        pixoval(g, x, y, 6, 3, '#449951');
+        rect(g, x-4, y-2, 6, 2, '#a0dd66');
+        if (pads++ % 2 === 0) {
+          rect(g, x-1, y-4, 5, 3, '#ff9ccc');
+          rect(g, x, y-6, 2, 4, '#fff3da');
+        }
+      }
     }
   }
 }

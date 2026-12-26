@@ -1999,3 +1999,4 @@ require('./catalog-special.cjs')(run);
 require('./arc.cjs')(run);
 require('./flight.cjs')(run);
 require('./sites.cjs')(run);
+require('./lakes.cjs')(run);

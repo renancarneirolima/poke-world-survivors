@@ -10,13 +10,13 @@ const code =
   '\n' +
   src('deck').match(/function weightedDraw\([\s\S]*?\n\}/)[0];
 
-const atlas = require('../assets/atlas.json');
+const atlas = { ...require('../assets/atlas.json'), ...require('../assets/visitors.json') };
 vm.runInNewContext(
   code +
     '\n(' +
     function () {
       const IDs = Object.keys(library);
-      assert.equal(IDs.length, 851);
+      assert.equal(IDs.length, 908);
       let alt = 0;
       for (const k of IDs) {
         const m = motion(+k);

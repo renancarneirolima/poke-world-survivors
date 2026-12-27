@@ -154,6 +154,7 @@ function beginBoss() {
 }
 function finishBoss() {
   let { x, y, name, index } = boss;
+  battleForms.shards(boss);
   if (endless) {
     endless.defeats++;
     nextBoss = clock + 120;

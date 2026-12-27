@@ -59,6 +59,7 @@ function setupTrainingFavorites() {
       move: move.value,
       layout: lab.layout,
       form: p.form,
+      boost: +$('#labForm').value,
       rank: +$('#labRank').value,
       gear: $('#labGear').value,
       count: +$('#labCount').value,
@@ -76,7 +77,8 @@ function setupTrainingFavorites() {
   load.onclick = () => {
     const cfg = favorites[+select.value];
     if (!cfg) return;
-    $('#labForm').value = cfg.form;
+    const selectForm = $('#labForm');
+    selectForm.value = Number.isInteger(cfg.boost) && cfg.boost >= 3 && cfg.boost < selectForm.options.length ? cfg.boost : cfg.form;
     $('#labCount').value = cfg.count;
     resetTraining('load', cfg);
   };
@@ -101,7 +103,7 @@ function openTraining() {
     'Campo de treino',
     '<div class="lab-settings"><div class="lab-controls"><label>Forma<select id="labForm">' +
       labOptions(
-        [names, second, third].map((list, i) => [i, list[starter]]),
+        [names, second, third].map((list, i) => [i, list[starter]]).concat(battleForms.trainingOptions()),
         0,
       ) +
       '</select></label>' +
@@ -134,7 +136,7 @@ function trainingRoute(key) {
   return ['trail', 'highHorsepower', 'dex_powderSnow', 'dex_flareBlitz'].includes(key);
 }
 function resetTraining(field = '', favorite = null) {
-  const form = +$('#labForm').value;
+  const form = Math.min(2, +$('#labForm').value);
   const wanted = favorite?.move ?? $('#labMove').value;
   const count = +$('#labCount').value;
   const oldGear = favorite?.gear ?? $('#labGear').value;
@@ -208,6 +210,7 @@ function resetTraining(field = '', favorite = null) {
     rank < 4 || (evolved && ![4, 7].some((l) => forkChoices(key, l).some(([id]) => id === 'drain')));
   lab = { key, layout, frames: 0, bank: 0, total: 0, status: 0, context: $('#labArena').getContext('2d') };
   lab.context.imageSmoothingEnabled = false;
+  battleForms.lab(+$('#labForm').value);
   const baseRadius =
     key === 'gust' && evolved ? Math.round(hurricaneRadius(attackStats(key).area)) :
     key === 'orbit' ? Math.round(57 * attackStats(key).area) + (evolved ? 20 : 0) : key === 'spin' ? 32 : 58;
@@ -254,6 +257,7 @@ function trainingHit(target, amount, status) {
 function trainingStep() {
   const dt = 1 / 90;
   clock = ++lab.frames / 90;
+  battleForms.tick(dt);
   tickFX(dt);
   for (const key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
   if (trainingRoute(lab.key)) {

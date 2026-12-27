@@ -231,6 +231,7 @@ function spawnWild(big = false, a = wildRandom() * TAU, range, override, event =
 function hitMultiplier(element, o) {
   const strength = attackPower();
   return (
+    battleForms.power(element) *
     incomingFactor(o) *
     passiveDamage(element, o) *
     typeFactor(element, o?.types) *
@@ -268,6 +269,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       p.inv = rules().inv;
       const types = element?.types || [];
       for (const type of types) d *= climateFactor(type);
+      d *= battleForms.guard(types);
       d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker));
     }
     if (d > 0) {
@@ -337,6 +339,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     sfx(o.big ? 'explosion' : 'kill', 65);
     senseKill(o);
     passiveKill(o);
+    battleForms.ko(o);
     journalKO(o);
     camp.knockout(o);
     if (o.big || o.mythical)
@@ -771,6 +774,7 @@ function step(dt) {
   tickFX(dt);
   shake = Math.max(0, shake - dt * 11);
   for (let key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
+  battleForms.tick(dt);
   tickEquipment(dt);
   tickPassive(dt);
   if (!p.lunge || p.dash) stepMotion(dt);

@@ -496,7 +496,7 @@ function hold() {
           '</div>'
         : '') +
       '<p>' +
-      specialHint() +
+      battleForms.summary() + specialHint() +
       (sky ? '<br>' + sky.tip : '') +
       '</p></div><div class="row mid"><button onclick="confirmExit()">Sair</button><button class="expand-game">Tela cheia</button><button class="go" onclick="resume()">Continuar ▶</button></div>',
     'build-panel',
@@ -778,6 +778,7 @@ function keydown(e) {
     if (k === 'p' || k === 'escape' || (k === 'enter' && mode === 'pause')) hold();
     if (k === 'm') openMap();
     if (k === ' ') superMove();
+    if (mode === 'play' && (k === 'e' || k === 't' || k === 'q')) battleForms.activate(k === 'e' ? 0 : k === 't' ? 1 : 2);
   } else if (mode === 'map') {
     if (['m', 'escape', 'enter'].includes(k)) resume();
   } else if (k === 'escape') {
@@ -813,6 +814,7 @@ world.onpointerdown = (e) => {
   if (p.fusionAvailable && !p.fusion && fx >= 121 && fx <= 190 && fy >= -95 && fy <= -67)
     return openFusions();
   if (radarHit(x, y)) return openMap();
+  if (battleForms.tap(x, y)) return;
   if (
     touchSkill
       ? Math.hypot(x - touchSkill.x, y - touchSkill.y) <= touchSkill.r * 1.22

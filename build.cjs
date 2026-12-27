@@ -7,12 +7,12 @@ const read = n => fs.readFileSync(n,'utf8')
 // com conteúdo versionado. O HTML local continua inteiramente offline.
 const pages = process.argv.includes('--pages')
 function spriteSource() {
-  if (!pages) return read('assets/atlas.json')
+  const atlas = { ...JSON.parse(read('assets/atlas.json')), ...JSON.parse(read('assets/visitors.json')) }
+  if (!pages) return JSON.stringify(atlas)
   const {createHash} = require('node:crypto')
   const {runInNewContext} = require('node:vm')
   const ids = runInNewContext(read('src/core.js')+'\nids', {world:{getContext:()=>null}})
   const initial = new Set([...ids, 25, 613, 220, 363])
-  const atlas = JSON.parse(read('assets/atlas.json'))
   const images = new Map()
   fs.mkdirSync('dist/sprites', {recursive:true})
   function asset(value) {
@@ -32,7 +32,7 @@ function spriteSource() {
   console.log('Imagens externas', images.size)
   return JSON.stringify(atlas)
 }
-const files = ['import','tuning','sound','core','streams','camp','replay','feedback','balance','progression','deck','recipes','paths','status','attacks','fire','survival','legends','hordes','navigation','encounters','tension','alphas','climate','events','missions','secret','abilities','specials','families','passives','fusions','techniques','kanto','johto-hoenn','sinnoh-unova','kalos-alola','galar-paldea','lessons','tempest','gallop','quakes','machines','shop-moves','climate-moves','pulses','catalog-balance','catalog','catalog-winter','catalog-regional','catalog-ultra','catalog-legends','catalog-events','catalog-family','family-look','world','props','field','maze-art','cabins','beacons','map','art','pixel-fx','fusion-fx','tutor-fx','field-fx','strike-fx','catalog-fx','catalog-motion','catalog-impact','catalog-field','legend-look','shot-fx','evolved-fx','upgrade-fx','partner-fx','status-fx','sprites','move-icons','ui','journal','training','base','mobile','rifts','render']
+const files = ['import','tuning','sound','core','streams','camp','replay','feedback','balance','progression','deck','recipes','paths','status','attacks','fire','survival','legends','hordes','navigation','encounters','tension','alphas','climate','events','missions','secret','abilities','specials','forms','families','passives','fusions','techniques','kanto','johto-hoenn','sinnoh-unova','kalos-alola','galar-paldea','lessons','tempest','gallop','quakes','machines','shop-moves','climate-moves','pulses','catalog-balance','catalog','catalog-winter','catalog-regional','catalog-ultra','catalog-legends','catalog-events','catalog-family','family-look','world','props','field','maze-art','cabins','beacons','map','art','pixel-fx','fusion-fx','tutor-fx','field-fx','strike-fx','catalog-fx','catalog-motion','catalog-impact','catalog-field','legend-look','shot-fx','evolved-fx','upgrade-fx','partner-fx','status-fx','sprites','move-icons','ui','journal','training','base','mobile','rifts','render']
 const scripts = files.map(n=>read('src/'+n+'.js')).join('\n')
   .replace('PWS_ATLAS',spriteSource)
   .replace('PWS_CREDITS',()=>JSON.stringify(read('assets/credits.txt')).replaceAll('<','\\u003c'))

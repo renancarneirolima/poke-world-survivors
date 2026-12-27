@@ -102,6 +102,8 @@ const rifts = (() => {
       ongoingMoves: [], orbitState: null, roar: null, lastTrail: null, siphons: {},
       fusion: p.fusion ? { ...p.fusion, fields: [] } : null,
     };
+    const amount = Object.getOwnPropertyDescriptor(saved.p, 'amount');
+    if (amount) Object.defineProperty(p, 'amount', amount);
     return saved;
   }
   function restore(saved, fallen) {

@@ -59,6 +59,7 @@ function validRecording(run) {
     confirmFusion: 'fuseConfirm',
     direction: 'play',
     special: 'play',
+    formAction: 'play',
   };
   let last = 0;
   return run.commands.every((command) => {
@@ -83,6 +84,8 @@ function validRecording(run) {
           s >= 0 &&
           s <= 1
         );
+      case 'formAction':
+        return args.length === 1 && int(a, 2);
       case 'special':
         return args.length === 1 && angle(a);
       case 'trade':
@@ -320,6 +323,7 @@ function filmCommand([, action, args, view]) {
     previewFusion,
     cancelFusion,
     closeFusions,
+    formAction: battleForms.activate,
     confirmFusion,
   };
   if (Object.hasOwn(actions, action)) actions[action](...args);

@@ -137,6 +137,8 @@ function specialKind(i = starter) {
   return [6, 24].includes(i) ? 3 : i % 3;
 }
 function specialName(stage = 0, i = starter) {
+  if (mode !== 'guide' && i === starter && typeof battleForms !== 'undefined' && battleForms.title())
+    return battleForms.title();
   return [
     ['Grass Knot', 'Frenzy Plant'],
     ['Flare Blitz', 'Blast Burn'],
@@ -190,6 +192,8 @@ function specialPose() {
   }
 }
 function specialHint() {
+  const form = typeof battleForms !== 'undefined' && battleForms.hint();
+  if (form) return form;
   const stage = mode === 'guide' ? 0 : p?.form || 0;
   const final = stage === 2;
   const text = [
@@ -220,6 +224,7 @@ function superMove() {
 function beginSpecial() {
   const kind = specialKind();
   p.specialBuffered = null;
+  if (typeof battleForms !== 'undefined' && battleForms.special()) return;
   if (kind === 1) {
     journalMission('dash');
     journalMission('special');
@@ -394,6 +399,7 @@ function tickSpecialMoves() {
 }
 
 function paintSpecialMoves(g) {
+  if (typeof battleForms !== 'undefined') battleForms.field(g);
   const charge = p.specialCharge;
   if (charge) {
     const t = clamp((clock - charge.at) / charge.time, 0, 1),
@@ -433,7 +439,7 @@ function paintSpecialMoves(g) {
   if (f?.kind === 0) paintRootRings(g, f);
   const chain = p.bladeChain,
     pose = p.skillPose;
-  if (pose?.kind === 3 && clock - pose.at < 0.18) {
+  if (pose?.kind === 3 && pose.start && clock - pose.at < 0.18) {
     const { start, dir } = pose;
     const reach = dist(p, start);
     g.save();

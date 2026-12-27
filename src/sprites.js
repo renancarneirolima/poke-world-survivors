@@ -173,7 +173,14 @@ function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
     const duration = air ? 0.48 : obj.leap ? len - 0.48 : len;
     cast = { clip: clip || m.melee, age: air ? duration - life : len - life, len: duration };
   }
-  if (p && obj === p) cast = specialPose() || cast;
+  if (p && obj === p) {
+    cast = specialPose() || cast;
+    // Só o desenho usa a nova folha. O instante do disparo permanece o original.
+    if (cast && id !== obj.id) {
+      const melee = cast.clip === motion(obj.id)?.melee || obj.skillPose?.kind === 3;
+      cast = { ...cast, clip: melee ? m.melee : m.attack };
+    }
+  }
   if (obj === p && p?.dash) cast = { clip: m.clips.Strike || m.melee, age: p.dash.t, len: DASH_TIME };
   let action = cast && (cast.clip || m.attack),
     hit = !action && obj?.flash > 0 && m.hurt;

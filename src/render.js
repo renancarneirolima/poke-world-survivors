@@ -80,7 +80,7 @@ function thumbSpecial(g, element) {
   else
     label(
       g,
-      ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()],
+      battleForms.short() || ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()],
       x,
       y + r * 0.58,
       '#ffecb0',
@@ -166,7 +166,7 @@ function drawPanels(g, span, tall, scale) {
       rect(g, sx - 14, dy + 12, 28 * (1 - p.ult / (p.ultDuration || rechargeTime())), 3, '#ffdd67');
       label(g, Math.ceil(p.ult), sx, dy, 'white', 18);
     } else label(g, 'ESPAÇO', sx, dy + 11, '#fff', 10, 2);
-    if (!sm) label(g, ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()], sx, dy + 26, '#ffdf84', 13, 2);
+    if (!sm) label(g, battleForms.short() || ['RAÍZES', 'DASH', 'JATO', 'CORTES'][specialKind()], sx, dy + 26, '#ffdf84', 13, 2);
   }
   const radar = radarBounds();
   const statsRight = radar.x / scale - 10;
@@ -243,6 +243,7 @@ function hud(g) {
   g.restore();
   drawRadar(g, false, true);
   if (touchSkill) thumbSpecial(g, starter % 3);
+  battleForms.hud(g);
   if (boss) bossDirection(g);
   if (!stick && touchSkill?.anchor && !playback) {
     const { x, y, unit } = touchSkill.anchor;
@@ -477,7 +478,8 @@ function playfield(g) {
     }
     const me = e === p,
       k = fieldScale(e),
-      [bw, bh] = fieldBody(e.id);
+      shownId = me ? battleForms.sprite(e.id) : e.id,
+      [bw, bh] = fieldBody(shownId);
     const h = bh * k,
       w = bw * k,
       s = Math.max(w, h),
@@ -497,10 +499,11 @@ function playfield(g) {
     if (e.flash > 0.055 || (me && p.inv > 0.01 && p.inv < 0.8 && Math.sin(clock * 37) < 0))
       g.globalAlpha = 0.55;
     if (e.legend?.opens > clock) g.globalAlpha = 0.58;
-    if (!me || !p.flight?.dig) draw(g, e.id, e.x, e.y - Math.max(e.lift || 0, e.flyLift || 0), s, e);
+    if (!me || !p.flight?.dig) draw(g, shownId, e.x, e.y - Math.max(e.lift || 0, e.flyLift || 0), s, e);
     g.globalAlpha = 1;
     if (e.ward > 0 && e.wardUntil > clock) paintWard(g, e, center, w, h);
     if (me) {
+      battleForms.paint(g, h, w);
       const y = e.y + 9;
 
       rect(g, e.x - 19, y, 38, 6, '#172234');

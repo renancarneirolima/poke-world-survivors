@@ -196,16 +196,39 @@ extraMove(
           startHit,
           endHit: startHit + 0.04,
           paint(g, z) {
-            const progress = clamp((clock - z.born) / 0.16, 0, 1);
-            stamp(
-              g,
-              z.icon,
-              z.k,
-              z.x + (i % 2 ? -1 : 1) * (progress - 0.5) * z.r,
-              z.y - 12 + z.r * (progress - 0.8),
-              2.2 * z.r,
-              i % 2 ? -0.65 : 0.65,
-            );
+            // A mão entra pelo lado oposto a cada novo alvo.
+            const t = clock - z.born;
+            const f = clamp((t - 0.01) / (z.startHit - z.born + 0.04), 0, 1);
+            const r = z.r, trail = Math.max(0, (t - 0.11) * 3.7);
+            g.translate(z.x, z.y - 12);
+            g.scale(i % 2 ? -1 : 1, 1);
+            g.globalAlpha *= 1 - trail;
+            g.rotate(-0.65);
+            for (let j = -1; j <= 1; j++) {
+              const h = r * (1.28 - Math.abs(j) * 0.28);
+              const y = (2 * f - 1) * h;
+              const x = j * 0.45 * r;
+              g.beginPath();
+              g.moveTo(x, h * (-1 + 1.6 * trail));
+              g.quadraticCurveTo(x - r * 0.29, y - f * h, x, y);
+              g.lineCap = 'round';
+              g.lineWidth = 8;
+              g.strokeStyle = '#201536';
+              g.stroke();
+              g.lineWidth = 5;
+              g.strokeStyle = '#8253be';
+              g.stroke();
+              g.lineWidth = 2;
+              g.strokeStyle = '#f6e4ff';
+              g.stroke();
+            }
+            const hit = (clock - z.startHit) / 0.17;
+            if (hit >= 0 && hit < 1) {
+              for (let n = 0; n < (lightEffects() ? 4 : 8); n++) {
+                const a = n * 2.4 + i, d = r * (0.3 + hit * (0.8 + n % 3 * 0.22));
+                rect(g, d * Math.cos(a), d * Math.sin(a), 4, 5 - 3 * hit, n % 2 ? '#f8eaff' : '#5d347a');
+              }
+            }
           },
         },
       );
@@ -241,17 +264,25 @@ extraMove(
         z.y = p.y;
       },
       paint(g, z) {
-        const y = z.y - 12;
-        disk(g, z.x, y, z.r, '#62e1ff38');
-        g.lineWidth = 2;
-        g.strokeStyle = '#ccfbff';
-        g.beginPath();
-        g.arc(z.x, y, z.r, 0, TAU);
-        g.stroke();
-        g.beginPath();
-        g.arc(z.x, y, z.r - 4, 3.7, 4.5);
-        g.stroke();
-        stamp(g, z.icon, z.k, z.x + z.r * 0.7, y + z.r * 0.65, 18);
+        const age = clock - z.born, left = z.until - clock;
+        const flash = Math.max(0, 1 - (clock - (p.protectBlockAt ?? -1)) / 0.14);
+        const r = z.r * (1 - 0.48 * (1 - Math.min(1, age * 10)) ** 2 + flash * 0.04);
+        g.translate(z.x, z.y - 12);
+        // Pulso curto antes do fim, sem ocultar a barreira enquanto ainda defende.
+        if (left < 0.32) g.globalAlpha *= 0.55 + 0.45 * Math.cos(left * 21) ** 2;
+        disk(g, 0, 0, r, flash > 0.45 ? '#cdffdc61' : '#55e79339');
+        pulseArc(g, 0, 0, r + 1, 0, TAU, '#175b54bb', 4);
+        pulseArc(g, 0, 0, r, 0, TAU, flash ? '#ffffff' : '#a6ffb6', 2 + 2 * flash);
+        for (let i = 0; i < 6; i++) {
+          const a = i * TAU / 6 + age * 1.4;
+          pulseArc(g, 0, 0, r - 5, a, a + 0.48, '#bcffd7ac', 2);
+          rect(g, (r - 5) * Math.cos(a) - 1, (r - 5) * Math.sin(a) - 1, 3, 3, '#e3fff5');
+        }
+        const a = age * 3.8 - 2.2;
+        pulseArc(g, 0, 0, r - 1, a - 0.39, a + 0.12, '#fff', 4);
+        const x = r * Math.cos(a), y = r * Math.sin(a);
+        rect(g, x - 5, y - 1, 10, 2, '#fff');
+        rect(g, x - 1, y - 5, 2, 10, '#fff');
       },
     });
   },
@@ -284,9 +315,19 @@ extraMove(
         Object.assign(z, offsetAt(p, a, 16));
       },
       paint(g, z) {
-        const r = (clock - z.born) * 90;
-        glow(g, z.x, z.y, r, k);
-        stamp(g, z.icon, k, z.x, z.y, r, a + Math.PI / 4);
+        const f = (clock - z.born) / (z.until - z.born);
+        const r = 4 + f * 12;
+        g.translate(z.x, z.y - 7);
+        glow(g, 0, 0, 2.6 * r, 1);
+        for (let i = 0; i < (lightEffects() ? 5 : 11); i++) {
+          const u = (2 * f + i * 0.38) % 1;
+          const d = r + (1 - u) ** 2 * 42;
+          const dir = a + i * 2.4 + u * 0.52;
+          rect(g, d * Math.cos(dir), d * Math.sin(dir), 2 + u * 3, 2 + u * 3, i % 2 ? '#ffbd38' : '#fff5ad');
+        }
+        disk(g, 0, 0, r + 2, '#ff7926be');
+        disk(g, 0, 0, r, '#ffce37');
+        disk(g, 0, 0, r * (0.53 + f * 0.26), '#ffffee');
       },
     });
     later(0.4, () => {
@@ -310,7 +351,9 @@ extraMove(
   },
 );
 function paintHyperBeam(g, z) {
-  const radius = z.r * (0.9 + 0.1 * Math.cos((clock - z.born) * 60));
+  const t = clock - z.born;
+  const edge = clamp(Math.min(t / 0.065, (z.until - clock) / 0.16), 0, 1);
+  const radius = Math.max(1, z.r * Math.sqrt(edge) * (0.94 + 0.06 * Math.cos(t * 60)));
   g.translate(z.x, z.y - 7);
   g.rotate(z.angle);
   rect(g, 0, -radius, z.span, 2 * radius, '#ff792683');
@@ -455,13 +498,21 @@ extraMove(
 
 function paintSmog(g, z) {
   const t = clock - z.born;
-  oval(g, z.x, z.y, z.r, z.r * 0.68, '#723faf40');
-  g.globalAlpha *= 0.58;
-  for (let i = 0; i < 7; i++) {
-    const theta = (i * TAU) / 7 + t * 0.8;
-    const x = z.x + Math.cos(theta) * z.r * 0.63,
-      y = z.y + Math.sin(theta) * z.r * 0.42;
-    pixoval(g, x, y - 8 + 4 * Math.cos(i * 7 + t * 4), Math.round(0.39 * z.r), 12, '#a458b8a0');
-    if (i % 2) stamp(g, z.icon, 3, x, y - 16 - 13 * ((i + t) % 1), 20);
+  const f = clamp(Math.min(t * 4.5, (z.until - clock) * 2), 0, 1);
+  const r = z.r * (0.72 + f * 0.28);
+  g.globalAlpha *= f;
+  oval(g, z.x, z.y, r, r * 0.61, '#6921a536');
+  const count = lightEffects() ? 5 : 8;
+  for (let i = 0; i < count; i++) {
+    const phase = (i * 0.38 + t * 0.75) % 1;
+    const a = i * TAU / count + Math.sin(i * 3.3 + t * 1.7) * 0.42;
+    const d = r * (0.47 + 0.18 * Math.sin(3 * t + i));
+    const x = z.x + Math.cos(a) * d;
+    const y = z.y + Math.sin(a) * d * 0.74 - 19 * phase;
+    const w = r * (0.24 + 0.19 * Math.sin(phase * Math.PI));
+    g.globalAlpha = f * (0.32 + 0.42 * Math.sin(phase * Math.PI));
+    pixoval(g, x, y, Math.ceil(w), Math.ceil(w * 0.72), i % 2 ? '#8b44b2' : '#ad65c9');
+    oval(g, x - 3, y - w * 0.32, w * 0.61, w * 0.32, '#e5a3f7a0');
+    if (!lightEffects()) rect(g, x + w * 0.4, y - 1.4 * w, 3, 3, '#fed1ff');
   }
 }

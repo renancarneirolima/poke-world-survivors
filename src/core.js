@@ -244,7 +244,12 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   if (o !== p && !attacker && mazeBlocks(o)) return;
   const shatter = o !== p && o.frozen > clock && element !== null && !o.draining;
   if (o === p) {
-    if (transit || p.protectUntil > clock) return;
+    if (transit) return;
+    if (p.protectUntil > clock) {
+      // Só controla o clarão. Contato contínuo não deve manter a bolha branca.
+      if (clock - (p.protectBlockAt ?? -1) > 0.24) p.protectBlockAt = clock;
+      return;
+    }
     const weather = element === 'Neve' || element === 'Areia';
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
     if (!weather && passiveImmune(element, attacker)) return;

@@ -1487,7 +1487,10 @@ function fireBlastStar(s, key = 'orbit', aim = p.angle) {
   for (let i = 0; i < s.amount; i++) {
     const center = targets[i] || offsetAt(p, aim + (runRandom() - 0.5) * 2, 160);
     const delay = 0.42 + i * 0.12;
-    earlyDrop(key, 1, 'flame', center, 44 * s.area, delay, (e, z) => moveImpact(key, s, 1, e, z));
+    const spot = movePoint(center);
+    earlyField(key, 1, 'flame', spot, 44 * s.area, 0.09, (e, z) => moveImpact(key, s, 1, e, z), {
+      delay, pool: true, fireOrigin: { x: p.x, y: p.y - 16 },
+    });
     for (let arm = 0; arm < 5; arm++)
       for (let j = 1; j <= 2; j++) {
         const at = offsetAt(center, (arm * TAU) / 5 - Math.PI / 2, 30 * s.area * j);
@@ -1527,6 +1530,7 @@ function surfWaves(s, key = 'orbit', aim = p.angle) {
           delay: i * 0.1,
           hits,
           pool: true,
+          surfPart: j,
           motion: (z, t) => Object.assign(z, offsetAt(start, dir, t * 460)),
         },
       );

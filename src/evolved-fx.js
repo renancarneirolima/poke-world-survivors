@@ -310,8 +310,37 @@ const evolvedFx = (() => {
     g.restore();
   }
 
+  function fireFlight(g, z) {
+    const t = clamp(1 - (z.born - clock) / z.delay, 0, 1);
+    const dx = z.x - z.fireOrigin.x, dy = z.y - z.fireOrigin.y;
+    const x = z.fireOrigin.x + dx * t, floor = z.fireOrigin.y + dy * t;
+    const lift = 4 * t * (1 - t) * 95;
+    const size = 23 + t * 21;
+    g.save();
+    g.globalAlpha = 1;
+    oval(g, x, floor + 5, size * 0.38, size * 0.14, '#5a283462');
+    g.translate(x, floor - lift);
+    g.rotate(Math.atan2(dy + 380 * (2 * t - 1), dx));
+    if (!lightEffects()) {
+      glow(g, 0, 0, size * 1.4, 1, 0.8);
+      for (let i = 1; i <= 3; i++) {
+        const d = -size * 0.32 * i;
+        rect(g, d, Math.sin(t * 24 + i * 2) * i * 2, 8 - i, 7 - i, i === 1 ? '#ffd841' : '#ff6929');
+      }
+    }
+    hotBall(g, frame(20), 0, 0, size);
+    g.restore();
+  }
   function starFire(g, z) {
     const age = clock - z.born;
+    if (z.fireOrigin) {
+      const t = age / (z.until - z.born);
+      const r = z.r * (0.42 + 0.65 * t);
+      disk(g, z.x, z.y, r, t < 0.37 ? '#fff9c8' : '#ff7624c2');
+      pulseArc(g, z.x, z.y, r + 3, 0, TAU, '#ffce52', 5);
+      oval(g, z.x, z.y - 3, r * 0.61, r * 0.42, '#fff4b8');
+      return;
+    }
     const r = z.r * Math.min(1, 0.3 + age * 14, (z.until - clock) * 9);
     if (r < 1) return;
     scorch(g, 0, z.x, z.y, r * 1.86);
@@ -410,28 +439,38 @@ const evolvedFx = (() => {
     crown(g, Math.min(9, Math.floor(age * 10)), z.x, z.y - z.r * 0.14, z.r * 2.6);
   }
 
-  const breaker = sheet(32, 36, 6, (c, i, phase) => {
-    for (let y = 0; y < 36; y++) {
-      const a = y * 0.38 + phase, edge = Math.round(25 + 2 * Math.cos(a));
-      const foam = 4 + Math.round(2 * Math.sin(a + phase));
-      rect(c, 0, y, edge, 1, '#0066d53d');
-      rect(c, 5, y, edge - 5, 1, '#1671e2af');
-      rect(c, 10 + Math.sin(a) * 2, y, edge - 11, 1, water[2]);
-      rect(c, edge - 10, y, 10, 1, water[3]);
-      rect(c, edge - foam, y, foam, 1, water[4]);
-      rect(c, edge - 2, y, 3, 1, water[5]);
-      if (Math.cos(a) > 0.3) rect(c, edge - 8 - 3 * Math.sin(a), y, 1, 1, water[4]);
+  // Uma única crista curva acompanha os sete discos de acerto de cada onda.
+  const breaker = sheet(44, 130, 6, (c, i, phase) => {
+    for (let y = 0; y < 130; y++) {
+      const across = (y - 64.5) / 65;
+      const bob = Math.sin(y * 0.27 + phase);
+      const edge = Math.round(40 - 11 * across * across + 1.5 * bob);
+      const foam = 3 + Math.round(1.8 * Math.sin(y * 0.42 - phase));
+      const back = Math.round(7 + 4 * Math.sin(y * 0.17 - phase) + 9 * Math.abs(across) ** 6);
+      rect(c, back - 6, y, edge - back + 6, 1, '#155eb95c');
+      rect(c, back, y, edge - back, 1, '#1564c5b8');
+      rect(c, back + 4, y, edge - back - 4, 1, water[2]);
+      rect(c, edge - 11, y, 11, 1, water[3]);
+      rect(c, edge - foam - 2, y, foam + 2, 1, water[4]);
+      rect(c, edge - foam, y, foam, 1, water[5]);
+      if (bob > 0.48) rect(c, edge - 11 - bob * 4, y, 2, 1, water[4]);
     }
-    for (let j = 0; j < 5; j++)
-      rect(c, 25 + (j * 3 + i) % 6, 3 + j * 7, 2, 2, water[5]);
+    for (let j = 0; j < 24; j++) {
+      const y = 2 + j * 5;
+      rect(c, 21 - (j * 5 + i * 2) % 12, y + Math.cos(j), 2 + j % 2, 1, water[4]);
+    }
   });
   function surf(g, z) {
+    if (z.surfPart !== 0) return;
     const dx = z.x - z.origin.x, dy = z.y - z.origin.y;
     if (dx === 0 && dy === 0) return;
+    const fade = Math.min(1, (clock - z.born) / 0.07, (z.until - clock) / 0.22);
+    const s = z.r / 26;
     g.save();
+    g.globalAlpha *= clamp(fade, 0, 1);
     g.translate(Math.round(z.x), Math.round(z.y));
     g.rotate(Math.atan2(dy, dx));
-    breaker(g, frame(15), 0, 0, z.r * 2, z.r * 1.6);
+    breaker(g, frame(15), -28 * s, 0, 88 * s, 260 * s);
     g.restore();
   }
   function storm(g, z) {
@@ -453,5 +492,5 @@ const evolvedFx = (() => {
     rect(g, x - 1, y - 3, 2, 7, '#fcffca');
     g.restore();
   }
-  return { plume, stream, ground, lantern, wispShot, spin, dash, starFire, jet, splash, surf, storm };
+  return { plume, stream, ground, lantern, wispShot, spin, dash, fireFlight, starFire, jet, splash, surf, storm };
 })();

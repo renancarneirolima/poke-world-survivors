@@ -669,7 +669,12 @@ function paintEarlyMoves(g) {
   if (!p?.moveFields?.length) return;
   g.save();
   for (const z of p.moveFields) {
-    if (z.dead || clock >= z.until || !inFieldView(z, z.r + 10)) continue;
+    if (z.dead || clock >= z.until) continue;
+    if (clock < z.born && z.fireOrigin) {
+      evolvedFx.fireFlight(g, z);
+      continue;
+    }
+    if (!inFieldView(z, z.surfPart === 0 ? z.r * 5 : z.r + 10)) continue;
     if (clock < z.born) {
       if (z.key === 'sludge') fieldFx.flight(g, z);
       else upgradeFx.fall(g, z);

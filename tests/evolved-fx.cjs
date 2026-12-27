@@ -84,6 +84,8 @@ const assert = require('node:assert/strict');
         expectPaint('Fire Spin', 'red', paintOrbit, 0.1, 0.2);
         start(1, 'orbit');
         fireBlastStar(attackStats('orbit'));
+        expectPaint('Arremesso de Fire Blast', 'red', paintEarlyMoves, 0.13, 0.32);
+        if (effects.some(v => v.style === 'mark')) throw Error('Mira genérica sob Fire Blast');
         expectPaint('Fire Blast', 'red', paintEarlyMoves, 0.52, 0.6);
         start(1, 'basic');
         launchDash();
@@ -105,6 +107,9 @@ const assert = require('node:assert/strict');
         expectPaint('Especial de água', 'blue', paintSpecialMoves, 0.17, 0.6);
         start(2, 'orbit');
         surfWaves(attackStats('orbit'));
+        const fronts = p.moveFields.filter(z => z.surfPart === 0);
+        if (!fronts.length || p.moveFields.length !== 7 * fronts.length)
+          throw Error('Surf precisa de uma crista para cada sete áreas de colisão');
         clock = 0.2;
         tickEarlyMoves();
         expectPaint('Surf', 'blue', paintEarlyMoves, 0.2, 0.35);

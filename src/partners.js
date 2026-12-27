@@ -30,7 +30,7 @@ const partners = (() => {
     const i = offset + rows.length;
     if (!bases.some((k) => dex(k) === numbers[0])) bases.push(i);
     const fill = (list) => [0, 1, 2].map((f) => list[Math.min(list.length - 1, f)]);
-    const stages = tier < 0 ? [bossProfiles[numbers[0]][6]] :
+    const stages = tier < 0 ? [bossProfiles[numbers[0]]?.[6] ?? roamers.species[numbers[0]][1]] :
       types.split(' ').map((part) => part.split('/').map(Number));
     const bonuses = partnerStats[model][1];
     const { maxHp = 0, speed = 0, might = 0 } = bonuses[0];
@@ -123,6 +123,20 @@ const partners = (() => {
   line(4, [891, 892], 'Kubfu Urshifu', '11 11/2', 158, 'ironFist steadfast vitalSpirit',
     'mach focus lowKick dex_forcePalm dex_rockThrow dex_powerUpPunch dex_jetPunch waterPulse dex_tripleKick dex_waterfall');
 
+  legend(480, 'Uxie', 7, 'synchronize',
+    'psybeam dex_telekinesis dex_magicCoat swift dex_dreamEater dex_ancientPower psyshock future dex_mysticalPower dex_zenHeadbutt');
+  legend(481, 'Mesprit', 152, 'naturalCure',
+    'psybeam swift dex_wish icyWind dex_dazzlingGleam thunderWave future psyshock dex_mysticalPower dex_moonblast');
+  legend(482, 'Azelf', 4, 'competitive',
+    'psybeam quick dex_nastyPlot dex_flameBurst shadowBall dex_zenHeadbutt psyshock future dex_mysticalPower hyperBeam');
+  legend(641, 'Tornadus', 252, 'speedBoost',
+    'gust dex_twister dex_wingAttack dex_airCutter rainDance icyWind fly dex_dualWingbeat dex_braveBird dex_weatherBall');
+  legend(642, 'Thundurus', 252, 'rain',
+    'bolt thunderWave dex_spark gust rainDance dex_chargeBeam discharge dex_voltSwitch thunder dex_electroweb');
+  legend(645, 'Landorus', 158, 'intimidate',
+    'rock dex_sandTomb dex_dig dex_rockThrow sandstorm dex_hammerArm rockSlide fly quake dex_headSmash');
+  legend(905, 'Enamorus', 152, 'contrary',
+    'dex_fairyWind gust dex_wish dex_playRough dex_airCutter dex_dazzlingGleam fly dex_moonblast dex_hyperVoice dex_mysticalPower');
   function egg(tier, rng, owned = {}) {
     if (!Number.isInteger(tier) || tier < 0 || tier > 3) return 0;
     const choices = bases.map((i) => row(i))
@@ -132,7 +146,7 @@ const partners = (() => {
   }
   function register(creatures, forms) {
     rows.forEach((r, k) => {
-      if (r.tier === -1) return;
+      if (r.tier === -1) { creatures[r.numbers[0]] = r.titles[0]; return; }
       r.numbers.forEach((id, stage) => {
         if (!forms.has(id)) forms.set(id, { i: k + offset, stage });
         creatures[id] = r.titles[stage];
@@ -209,6 +223,7 @@ const partners = (() => {
       let detail = '';
       if (route) detail = enabled ? tags[stats(i)[0][1].at(-1)] : 'Torre de ' + tower(i);
       else if (legends) detail = enabled ? abilityBook[perks(i)[0]].name :
+        roamers.has(id) ? 'Errante · ' + Math.ceil(100 * (camp.data.roamers[id]?.left ?? 1)) + '% PV' :
         'Capturas · ' + (camp.data.seen?.[id] || 0) + '/' + camp.needed(id);
       else if (enabled) detail = id === 133 || id === 891 ? 'Escolher evolução' : title(i, 2) !== label ? '→ ' + title(i, 2) : 'Disponível';
       else detail = tier === 4 ? 'Provas do dojo' : 'Ovo ' + camp.eggNames[tier];

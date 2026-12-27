@@ -260,7 +260,7 @@ function radarEnemies(g, b, large) {
     rangeY = (b.h / 2 + margin) * b.scale;
   if (!large) g.beginPath();
   for (const e of en) {
-    if (e.big || e.elite || e.shiny || Math.abs(e.x - p.x) > rangeX || Math.abs(e.y - p.y) > rangeY) continue;
+    if (e.hunt || e.big || e.elite || e.shiny || Math.abs(e.x - p.x) > rangeX || Math.abs(e.y - p.y) > rangeY) continue;
     const { x, y } = mapCoord(b, e);
     if (large) {
       disk(g, x, y, 3, '#80153a');
@@ -275,8 +275,8 @@ function radarEnemies(g, b, large) {
     g.fill();
   }
   for (const e of en) {
-    if (!e.big && !e.elite && !e.shiny) continue;
-    const { x, y } = mapCoord(b, e, e.big);
+    if ((!e.big && !e.elite && !e.shiny && !e.hunt) || (e.hunt && e.forget > clock)) continue;
+    const { x, y } = mapCoord(b, e, e.big || e.hunt);
     disk(g, x, y, large ? 9 : 5, '#351839');
     stamp(g, 'star', e.shiny ? 6 : e.big ? 4 : 1, x, y, large ? 18 : 10);
   }

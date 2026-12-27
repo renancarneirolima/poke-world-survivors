@@ -43,6 +43,7 @@ const camp = (() => {
       purified: a.purified === true,
       shadowSteps: int(a.shadowSteps, 18000),
       dry: int(a.dry, 20),
+      roamers: typeof roamers === 'undefined' ? {} : roamers.clean(a.roamers),
       looks: counts(a.looks),
       partners: Object.fromEntries(Object.entries(a.partners || {}).filter(([id,v]) =>
         /^[1-9]\d{0,3}$/.test(id) && v === true)),
@@ -357,6 +358,7 @@ const camp = (() => {
         shiny: !!account.shiny[account.buddy],
         partnerShiny: account.looks[id] === 1,
         shadow: id === 150 && account.shadow ? (account.purified ? 2 : 1) : 0,
+        roaming: typeof roamers !== 'undefined' ? roamers.plan(account) : null,
         hunt: { dry: account.dry, missing: [151, 251, 385].filter((n) => !caught(n)) },
       };
       for (const i of items) {
@@ -389,6 +391,7 @@ const camp = (() => {
         if (guest) preload(guest.id);
       }
     }
+    if (cfg?.roaming) roamers.init(cfg.roaming);
     p.shinyCards = cfg?.ranks?.[11] > 0;
     p.shadow = p.id === 150 && cfg?.shadow === 1;
     if (p.shadow) {
@@ -431,7 +434,7 @@ const camp = (() => {
   }
   function knockout(o) {
     const r = p.expedition;
-    if (!r || !Number.isInteger(o.id) || (!wildProfiles[o.id] && !bossProfiles[o.id])) return;
+    if (!r || !Number.isInteger(o.id) || (!wildProfiles[o.id] && !bossProfiles[o.id] && !o.hunt)) return;
     if (o.big || o.mythical) r.bosses++;
     if (r.finale && o.mythical && [151, 251, 385].includes(o.id) && !o.raid) r.guestDown = true;
     r.foes[o.id] = (r.foes[o.id] || 0) + 1;
@@ -443,6 +446,7 @@ const camp = (() => {
     load();
     periods();
     r.won ||= won;
+    if (p.roam) roamers.bank(account);
     if (p.shadowPrize) account.shadow = true;
     if (p.shadow) {
       const steps = Math.floor(r.distance / (16 * unitScale));
@@ -478,7 +482,7 @@ const camp = (() => {
       account.seen[id] = (account.seen[id] || 0) + n;
       if (r.shiny[id]) {
         account.shiny[id] = 1;
-        if (bossProfiles[id]) account.looks[id] ||= 1;
+        if (bossProfiles[id] || (typeof roamers !== 'undefined' && roamers.has(id))) account.looks[id] ||= 1;
       }
       if (!had && caught(id)) captures++;
     }

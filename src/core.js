@@ -316,8 +316,10 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     burst(o.x, o.y - (o.r || 0), 2, 22, 7);
   }
   if (p.training && o !== p) trainingHit(o, d, element === null || o.draining);
+  if (o.hunt) d = Math.min(d, Math.max(0, o.hp - o.floor * o.max));
   if (tape) tape[o === p ? 'hpLost' : 'damage'] += Math.min(o.hp, d);
   o.hp -= d;
+  if (o.hunt && roamers.hit(o)) return;
   if (o !== p && element !== null) sfx(crit || shatter ? 'superHit' : 'hit', 55);
   if (o === p) {
     sfx('hurt', 120);
@@ -624,6 +626,7 @@ function opponents(dt) {
       tickPose(e, dt);
       continue;
     }
+    if (e.hunt) { roamers.move(e, dt); continue; }
     if (wildTraitStep(e, dt)) continue;
     if (!e.big && !rifts.active && Math.abs(e.x - p.x) + Math.abs(e.y - p.y) > diagonal * 0.85 * 1.3) relocate(e);
     if (e.spitter) {
@@ -789,6 +792,7 @@ function step(dt) {
   tickPose(p, dt);
   if (!rifts.active) {
     schedule(dt);
+    if (p.roam) roamers.tick();
     journalTick();
   }
   opponents(dt);

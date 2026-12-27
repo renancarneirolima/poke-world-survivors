@@ -9,6 +9,7 @@ const files = [
   'sound',
   'core',
   'streams',
+  'roamers',
   'camp', 'daily',
   'replay',
   'feedback',

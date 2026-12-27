@@ -305,7 +305,6 @@ function movePass(g, left, top, paint) {
 function foregroundMoves(g) {
   fusionFx.paint(g, true);
   if (!transit) paintOrbit(g);
-  partnerFx.thorns(g);
   for (const shot of shots) if (!shot.bad) paintBullet(g, shot);
   for (const impact of rings) if (impact.shot) shotFx.paint(g, impact);
 }
@@ -333,6 +332,8 @@ function groundMoves(g) {
   paintEarlyMoves(g);
   paintMachineFx(g);
   paintActions(g);
+  // A carapaça fica atrás do parceiro e da barra de vida em todas as opacidades.
+  partnerFx.thorns(g);
   paintSpecialMoves(g);
   fusionFx.paint(g, false);
 }
@@ -504,13 +505,11 @@ function playfield(g) {
   }
   if (transit) paintBurrow(g);
   if (mobilePrefs.opacity) {
-    if (p.fusion || p.moves.orbit || p.thornsUntil > clock || shots.length || rings.length)
-      movePass(g, l, u, foregroundMoves);
+    if (p.fusion || p.moves.orbit || shots.length || rings.length) movePass(g, l, u, foregroundMoves);
     for (const shot of shots) if (shot.bad) paintBullet(g, shot);
   } else {
     fusionFx.paint(g, true);
     if (!transit) paintOrbit(g);
-    partnerFx.thorns(g);
     for (const shot of shots) paintBullet(g, shot);
   }
   paintFX(g, !mobilePrefs.opacity);

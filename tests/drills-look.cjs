@@ -45,6 +45,19 @@ const assert = require('node:assert/strict');
             shots.length = 0;
             const shell = () => partnerFx.thorns(g);
             const first = image(shell);
+            const until = p.thornsUntil;
+            function bar() {
+              playfield(g);
+              return g.getImageData(160 + p.x - 19, 96 + p.y + 9, 38, 6).data.join();
+            }
+            for (const opacity of [0, 1, 2]) {
+              mobilePrefs.opacity = opacity;
+              const shielded = bar();
+              p.thornsUntil = 0;
+              if (shielded !== bar()) throw Error('Espinhos cobriram a barra de vida');
+              p.thornsUntil = until;
+            }
+            mobilePrefs.opacity = 0;
             clock = p.thornsUntil - 0.075;
             if (first === blank || first === image(shell)) throw Error('Carapaça estática');
             clock = p.thornsUntil;

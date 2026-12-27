@@ -630,9 +630,10 @@ const partnerFx = (() => {
     const left = p.thornsUntil - clock;
     const pulse = Math.sin(left * 14);
     const count = lightEffects() ? 10 : 14;
-    const base = Math.max(p.r + 5, 20);
+    const [w, h] = fieldBody(p.id);
+    const base = Math.max(p.r + 5, 20, Math.max(w, h) * fieldScale(p) * 0.45);
     g.save();
-    g.translate(Math.round(p.x), Math.round(p.y) - 13);
+    g.translate(Math.round(p.x), Math.round(p.y - h * fieldScale(p) * 0.5));
     if (left < 0.32) g.globalAlpha *= 0.44 + 0.56 * Math.cos(left * 22) ** 2;
     for (let i = 0; i < count; i++) {
       const a = i * TAU / count + 0.13, c = Math.cos(a), s = Math.sin(a) * 0.86;

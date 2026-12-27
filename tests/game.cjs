@@ -32,7 +32,7 @@ files.push(
   'alphas',
   'tension',
   'families',
-  'passives',
+  'passives', 'plans',
   'fusions',
   'techniques',
   'kanto',

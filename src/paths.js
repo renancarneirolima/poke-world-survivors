@@ -216,7 +216,7 @@ function selectPath(i) {
             '</span>' +
             slot(card.key) +
             '<span class="desc"><strong>' +
-            name +
+            plans.branch(card.key, rank, id) + name +
             '</strong>' +
             desc +
             '<small class="delta">' +

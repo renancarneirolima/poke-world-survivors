@@ -263,7 +263,7 @@ function renderOffer() {
             '</span>' +
             (card.evolve ? evolutionSlot(key) : slot(key)) +
             '<span class="desc"><strong>' +
-            a.name +
+            plans.card(card) + a.name +
             ' <small>' +
             rankText(card) +
             '</small></strong>' +

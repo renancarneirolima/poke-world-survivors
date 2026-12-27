@@ -101,7 +101,7 @@ function openTraining() {
   if (playback || !['guide', 'menu', 'camp'].includes(mode)) return;
   panel(
     'Campo de treino',
-    '<div class="lab-settings"><div class="lab-controls"><label>Forma<select id="labForm">' +
+    '<div class="lab-settings"><div id="labTabs"></div><div id="labPlan" hidden></div><div id="labSingle"><div class="lab-controls"><label>Forma<select id="labForm">' +
       labOptions(
         [0, 1, 2].map((i) => [i, partners.stage(starter, i)]).concat(battleForms.trainingOptions()),
         0,
@@ -119,7 +119,7 @@ function openTraining() {
       '</select></label></div>' +
       '<div class="lab-paths"><label>Nv. 4<select id="labFour"></select></label><label>Nv. 7<select id="labSeven"></select></label></div>' +
       '<div class="lab-favorites"><label for="labFavorite">Favoritos</label><select id="labFavorite"></select><button id="labLoad">Carregar</button><button id="labSave">Salvar</button></div>' +
-      '</div><div class="lab-play"><div class="lab-stage"><canvas id="labArena" width="420" height="174" aria-label="Combate de treino"></canvas><div id="labTime"></div><div id="labBar"></div></div>' +
+      '</div></div><div class="lab-play"><div class="lab-stage"><canvas id="labArena" width="420" height="174" aria-label="Combate de treino"></canvas><div id="labTime"></div><div id="labBar"></div></div>' +
       '<div class="lab-score"><div><b id="labDps">0</b>Dano/s</div><div><b id="labTotal">0</b>Total</div><div><b id="labDirect">0</b>Direto</div><div><b id="labStatus">0</b>Estados</div></div>' +
       '<div id="labTargets"></div><div class="help" id="labTip" role="status"></div></div>' +
       '<div class="lab-actions"><button onclick="menu()">Sair</button><button id="labShift">Reposicionar</button><button class="go" id="labReset">Reiniciar</button></div>',
@@ -131,14 +131,17 @@ function openTraining() {
   $('#labReset').onclick = () => resetTraining();
   $('#labShift').onclick = () => resetTraining('shift');
   resetTraining('open');
+  plans.attach();
 }
 function trainingRoute(key) {
   return ['trail', 'highHorsepower', 'dex_powderSnow', 'dex_flareBlitz'].includes(key);
 }
 function resetTraining(field = '', favorite = null) {
-  const form = Math.min(2, +$('#labForm').value);
+  const setup = field === 'open' ? null : plans.active();
+  const formId = setup?.form ?? +$('#labForm').value;
+  const form = Math.min(2, formId);
   const wanted = favorite?.move ?? $('#labMove').value;
-  const count = +$('#labCount').value;
+  const count = setup?.count ?? +$('#labCount').value;
   const oldGear = favorite?.gear ?? $('#labGear').value;
   const layout =
     favorite?.layout ?? (field === 'open' ? 0 : ((lab?.layout || 0) + (field === 'shift' ? 1 : 0)) % 3);
@@ -156,6 +159,48 @@ function resetTraining(field = '', favorite = null) {
   p.shiny = false;
   preload(p.id);
   resetProps();
+  const { key, evolved } = setup ? plans.equip(setup) : equipSingle(form, field, wanted, oldGear, favorite);
+  lab = { key, layout, frames: 0, bank: 0, total: 0, status: 0, context: $('#labArena').getContext('2d') };
+  lab.context.imageSmoothingEnabled = false;
+  battleForms.lab(formId);
+  const baseRadius =
+    key === 'gust' && evolved ? Math.round(hurricaneRadius(attackStats(key).area)) :
+    key === 'orbit' ? Math.round(57 * attackStats(key).area) + (evolved ? 20 : 0) : key === 'spin' ? 32 : 58;
+  // Alinhe o alvo inicial ao centro da trajetória das pétalas.
+  const closeRange = { ironHead: 26, rockSlide: 52, dex_rollout: 26, dex_wildCharge: 26, dex_ironDefense: 26 };
+  const initial = key === 'dex_springtideStorm' ? Math.round(88 * attackStats(key).area) : closeRange[key] ?? baseRadius;
+  const radius = [initial, 28, 112][layout];
+  for (let i = 0; i < count; i++) {
+    const target = spawnWild(false, 0, 1, 613, true);
+    // Vise Grip cobre a retaguarda. A forma final ganha a segunda mordida à frente.
+    const side = key === 'dex_viseGrip' && (form < 2 || !i) ? -1 : 1;
+    const x = key === 'trail' ? [0, -46, 46][i] : side * (radius + (i && layout === 2 ? i * 33 : 0));
+    const y = key === 'trail' ? layout * 10 : layout === 2 ? 0 : [0, -37, 37][i];
+    Object.assign(target, {
+      hp: 1e6,
+      max: 1e6,
+      x,
+      y,
+      angle: Math.PI,
+      types: [],
+      s: 0,
+      moving: false,
+      practice: { x, y, damage: 0, index: i + 1 },
+    });
+  }
+  $('#labTip').textContent =
+    'Alvos neutros · ' +
+    (trainingRoute(key) ? 'Percurso automático' : ['Distância padrão', 'Curta distância', 'Em linha'][layout]) +
+    ' · ' +
+    (setup ? 'Teste de build' : evolved
+      ? 'Item da receita equipado'
+      : key === 'basic' && form < 2
+        ? 'Escolha a forma final para testar ' + resultName(key)
+        : 'Sem clima ou bônus temporários');
+  updateTrainingScore();
+  playfield(lab.context);
+}
+function equipSingle(form, field, wanted, oldGear, favorite) {
   const choices = [];
   for (const key of learnableMoves()) {
     choices.push([key, info(key).name]);
@@ -208,45 +253,7 @@ function resetTraining(field = '', favorite = null) {
   }
   ui.querySelector('.lab-paths').hidden =
     rank < 4 || (evolved && ![4, 7].some((l) => forkChoices(key, l).some(([id]) => id === 'drain')));
-  lab = { key, layout, frames: 0, bank: 0, total: 0, status: 0, context: $('#labArena').getContext('2d') };
-  lab.context.imageSmoothingEnabled = false;
-  battleForms.lab(+$('#labForm').value);
-  const baseRadius =
-    key === 'gust' && evolved ? Math.round(hurricaneRadius(attackStats(key).area)) :
-    key === 'orbit' ? Math.round(57 * attackStats(key).area) + (evolved ? 20 : 0) : key === 'spin' ? 32 : 58;
-  // Alinhe o alvo inicial ao centro da trajetória das pétalas.
-  const closeRange = { ironHead: 26, rockSlide: 52, dex_rollout: 26, dex_wildCharge: 26, dex_ironDefense: 26 };
-  const initial = key === 'dex_springtideStorm' ? Math.round(88 * attackStats(key).area) : closeRange[key] ?? baseRadius;
-  const radius = [initial, 28, 112][layout];
-  for (let i = 0; i < count; i++) {
-    const target = spawnWild(false, 0, 1, 613, true);
-    // Vise Grip cobre a retaguarda. A forma final ganha a segunda mordida à frente.
-    const side = key === 'dex_viseGrip' && (form < 2 || !i) ? -1 : 1;
-    const x = key === 'trail' ? [0, -46, 46][i] : side * (radius + (i && layout === 2 ? i * 33 : 0));
-    const y = key === 'trail' ? layout * 10 : layout === 2 ? 0 : [0, -37, 37][i];
-    Object.assign(target, {
-      hp: 1e6,
-      max: 1e6,
-      x,
-      y,
-      angle: Math.PI,
-      types: [],
-      s: 0,
-      moving: false,
-      practice: { x, y, damage: 0, index: i + 1 },
-    });
-  }
-  $('#labTip').textContent =
-    'Alvos neutros · ' +
-    (trainingRoute(key) ? 'Percurso automático' : ['Distância padrão', 'Curta distância', 'Em linha'][layout]) +
-    ' · ' +
-    (evolved
-      ? 'Item da receita equipado'
-      : key === 'basic' && form < 2
-        ? 'Escolha a forma final para testar ' + resultName(key)
-        : 'Sem clima ou bônus temporários');
-  updateTrainingScore();
-  playfield(lab.context);
+  return { key, evolved };
 }
 function trainingHit(target, amount, status) {
   if (!target.practice) return;
@@ -258,6 +265,7 @@ function trainingStep() {
   const dt = 1 / 90;
   clock = ++lab.frames / 90;
   battleForms.tick(dt);
+  if (p.passive) tickPassive(dt);
   tickFX(dt);
   for (const key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
   if (trainingRoute(lab.key)) {

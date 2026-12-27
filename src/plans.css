@@ -1,0 +1,150 @@
+.build-mark {
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: 4px;
+  line-height: 1;
+  background: #92f0cf;
+  padding: 1px 4px 2px;
+  font-size: 0.8em;
+  color: #193e40;
+  text-shadow: none;
+  white-space: nowrap;
+}
+#labTabs {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+#labTabs button,
+#labPlan button {
+  flex: 1;
+  font-size: 17px;
+  padding: 5px 4px;
+  min-height: 32px;
+  line-height: 1;
+}
+#labTabs [aria-pressed="true"],
+#labPlan #planSave {
+  background: #216459;
+  color: #dbfff4;
+  border-color: #6ac6b3;
+}
+#labPlan {
+  text-align: left;
+  padding-bottom: 7px;
+}
+#labPlan button:disabled {
+  opacity: .46;
+}
+#labPlan h4 {
+  font-size: 20px;
+  margin: 9px 0 4px;
+  color: #ffdf82;
+}
+#labPlan h4 span {
+  color: #b7c9e4;
+  font-size: 17px;
+}
+#labPlan small, #planStatus {
+  display: block;
+  color: #c2cfee;
+  font-size: 16px;
+  line-height: 1.04;
+}
+#labPlan select, #planName {
+  font-size: 17px;
+  min-width: 0;
+  padding: 4px;
+  min-height: 32px;
+  margin: 0;
+}
+#planName {
+  background: #202642;
+  border: 1px solid #475171;
+  border-radius: 7px;
+  color: #fff;
+  font-family: inherit;
+}
+#planName::placeholder {
+  color: #a5b6cd;
+}
+.plan-header, .plan-line, .plan-setup, .plan-forks {
+  display: grid;
+  gap: 4px;
+  align-items: center;
+}
+.plan-header {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  margin-bottom: 6px;
+}
+#planStatus, #planName, #planSlot, #planAbility, .plan-setup small {
+  grid-column: 1/-1;
+}
+#planStatus {
+  text-align: center;
+  color: #9de9cc;
+}
+.plan-setup {
+  grid-template-columns: minmax(0,1fr) 84px;
+}
+.plan-line {
+  grid-template-columns: 28px 1fr 72px 32px;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+}
+.plan-line .ico {
+  width: 27px;
+  height: 27px;
+}
+.plan-line b {
+  overflow-wrap: anywhere;
+}
+.plan-entry {
+  background: #242b46;
+  border-radius: 8px;
+  padding: 5px;
+  margin-bottom: 4px;
+}
+.plan-forks {
+  margin-top: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
+}
+.plan-entry small {
+  margin-top: 4px;
+  text-align: center;
+}
+#additems, #addmoves {
+  color: #9de9cc;
+}
+@media (min-width: 611px) and (min-height: 561px) {
+  .panel.lab:has(#labPlan:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(300px, 40%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0,1fr) auto;
+    width: min(1000px, 100%);
+    height: min(630px, 100%);
+    gap: 8px 16px;
+  }
+  .lab:has(#labPlan:not([hidden])) .lab-settings {
+    grid-area: 2/1/4;
+    overflow: auto;
+    padding-right: 5px;
+  }
+  .lab:has(#labPlan:not([hidden])) .lab-play {
+    grid-area: 1/2/3;
+    align-content: safe center;
+    overflow: auto;
+  }
+  .lab:has(#labPlan:not([hidden])) .lab-actions {
+    grid-area: 3/2;
+    margin: 0;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px), (max-height: 560px) {
+  #labPlan button, #labPlan select, #labTabs button,
+  #labPlan small, #planStatus {
+    font-size: 16px;
+  }
+}

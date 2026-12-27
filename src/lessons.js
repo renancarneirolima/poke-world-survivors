@@ -61,7 +61,7 @@ function lessonMenu() {
     `<section data-group="${id}"><h4>${moveGroups[id]}</h4><div class="lesson-grid">${keys.map((key) => {
       const a = info(key), type = tags[moveType(key)], result = recipeItems[key] ? resultName(key) : '';
       return `<button onclick="chooseLesson('${key}')" data-move="${a.name} ${type} ${result}">${icon(a.symbol, a.type)}
-        <span>${a.name}<small>${result ? '→ ' + result : type}</small></span></button>`;
+        <span>${plans.card({ key, gain: 1 })}${a.name}<small>${result ? '→ ' + result : type}</small></span></button>`;
     }).join('')}</div></section>`
   ).join('');
   return `<details class="lessons move-list"><summary>Tutor de golpes · ${count === 1 ? '1 aula disponível' : count + ' aulas disponíveis'}</summary>

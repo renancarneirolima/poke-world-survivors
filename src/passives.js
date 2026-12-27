@@ -510,7 +510,7 @@ function afterEvolution() {
         '</span><span class="slot">' +
         icon(a.symbol, a.k) +
         '</span><span class="desc"><strong>' +
-        a.name +
+        plans.ability(id) + a.name +
         '</strong>' +
         a.note +
         '</span></button>'
@@ -533,6 +533,10 @@ function choosePassive(index) {
   const id = passiveOptions()[index];
   if (!id) return;
   recordPerk('choosePassive', index);
+  grantPassive(id);
+  draft(false);
+}
+function grantPassive(id) {
   p.passive = id;
   p.perkStarted = clock;
   if (id === 'heavyMetal') {
@@ -547,7 +551,6 @@ function choosePassive(index) {
     p.magnetBonus = (p.magnetBonus || 0) + 25;
     p.projectileSpeed = (p.projectileSpeed || 0) + 0.15;
   }
-  draft(false);
 }
 function perkKeys(k) {
   if (

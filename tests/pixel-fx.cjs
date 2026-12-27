@@ -20,6 +20,23 @@ const assert = require('node:assert/strict');
       begin(724, true);
       const sample = cv(192, 120), ink = sample.getContext('2d', { willReadFrequently: true });
       const paints = new Set();
+      // A paleta do quadro original não pode ganhar gradientes nem tons por interpolação.
+      for (const [name, width, count] of [
+        ['aura', 21, 8], ['bubble', 13, 6], ['ripple', 11, 8], ['shell', 39, 2], ['jaw', 27, 4],
+      ]) {
+        const frames = new Set();
+        for (let i = 0; i <= count; i++) {
+          ink.imageSmoothingEnabled = false;
+          ink.clearRect(0, 0, sample.width, sample.height);
+          pixelFx[name](ink, i, 96, 60, width * unitScale);
+          const colors = new Set(new Uint32Array(ink.getImageData(0, 0, 192, 120).data.buffer));
+          if (colors.size < 4 || colors.size > 12) throw Error('Paleta inesperada em ' + name);
+          const frame = sample.toDataURL();
+          if (i === count && frame !== frames.values().next().value) throw Error('Ciclo quebrado em ' + name);
+          frames.add(frame);
+        }
+        if (frames.size !== count) throw Error('Quadro repetido em ' + name);
+      }
       function check(choice, draw) {
         const state = JSON.stringify([p.x, p.y, p.hp, streams, clock]);
         ink.clearRect(0, 0, 192, 120);

@@ -437,53 +437,21 @@ function drawWaterPulse(g, b) {
   g.translate(b.x, b.y - 10);
   g.rotate(b.vx || b.vy ? Math.atan2(b.vy, b.vx) : b.angle);
   const fade = g.globalAlpha * clamp((b.len - b.age) / 0.19, 0, 1);
-  g.lineCap = 'round';
   for (let i = 2; i >= 0; i--) {
-    const phase = (b.age * 5 + (3 - i) / 3) % 1;
-    const d = r * (1.32 + phase * 0.23 - i * 0.21);
-    g.globalAlpha = fade * (1 - i * 0.28);
-    const x = -i * 0.99 * r;
-    g.beginPath();
-    g.ellipse(x, 0, d * 0.48, d, 0, 0, TAU);
-    g.strokeStyle = '#1259c5';
-    g.lineWidth = 5;
-    g.stroke();
-    g.strokeStyle = '#54e8ff';
-    g.lineWidth = 3;
-    g.stroke();
-    const spin = b.age * 14 + i;
-    g.setLineDash([5, 3]);
-    g.beginPath();
-    g.ellipse(x, 0, d * 0.48, d, 0, spin, spin + 2);
-    g.strokeStyle = '#f7feff';
-    g.lineWidth = 2;
-    g.stroke();
-    g.setLineDash([]);
+    const phase = b.age * 20 + 2 * i;
+    const h = r * (3.35 - i * 0.4 + Math.cos(phase) * 0.16);
+    g.globalAlpha = fade * (1 - i * 0.23);
+    pixelFx.ripple(g, phase, -i * r * 1.15, 0, h * 0.58, h);
   }
-  disk(g, 2, 0, r * 0.45, '#dfffff');
+  rect(g, 0, -2, 5, 5, '#efffff');
   g.restore();
 }
 
 function drawAuraSphere(g, b) {
-  const r = b.r * (1 + 0.08 * Math.sin(clock * 27));
-  g.save();
-  g.translate(b.x, b.y - 10);
-  glow(g, 0, 0, r * 2.7, 2, 0.68);
-  disk(g, 0, 0, r * 1.1, '#15309f');
-  disk(g, 0, 0, r * 0.94, '#2696ff');
-  disk(g, 0, 0, r * 0.75, '#6bfaff');
-  disk(g, 0, 0, r * 0.51, '#ffffff');
-  for (let i = 0; i < 3; i++) {
-    g.rotate(Math.PI / 3);
-    const a = b.age * 10 + (TAU * i) / 3;
-    g.beginPath();
-    g.ellipse(0, 0, r * 1.48, r * 0.46, 0, a, a + 4.5);
-    g.lineWidth = 1.6;
-    g.strokeStyle = i === 1 ? '#82feff' : '#e4fcff';
-    g.stroke();
-    disk(g, r * 1.48 * Math.cos(a), r * 0.46 * Math.sin(a), 2, '#ffffff');
-  }
-  g.restore();
+  const d = b.r * (3.46 + 0.16 * Math.sin(b.age * 22));
+  const x = b.x, y = b.y - 10;
+  if (!lightEffects()) glow(g, x, y, d * 0.77, 2, 0.44);
+  pixelFx.aura(g, b.age * 24, x, y, d);
 }
 
 function drawShadowClaw(g, z) {
@@ -561,24 +529,7 @@ function drawFireFang(g, z) {
   for (const side of [-1, 1]) {
     g.save();
     g.scale(1, side);
-    g.translate(0, -r * (1 - u) * 1.65);
-    pulseArc(g, 0, 0, r, Math.PI * 1.12, Math.PI * 1.88, '#b72723', 8);
-    pulseArc(g, 0, 0, r, Math.PI * 1.12, Math.PI * 1.88, '#feb931', 4);
-    for (let i = -1; i <= 1; i++) {
-      const x = i * r * 0.61,
-        y = -r * (1 - i * i * 0.22);
-      const h = r * (i === 0 ? 0.53 : 1.12);
-      g.beginPath();
-      g.moveTo(x - r * 0.24, y);
-      g.lineTo(x + r * 0.24, y);
-      g.lineTo(x * 0.88, y + h);
-      g.closePath();
-      g.fillStyle = '#ffffc8';
-      g.fill();
-      g.lineWidth = 2;
-      g.strokeStyle = '#ec6118';
-      g.stroke();
-    }
+    pixelFx.jaw(g, t * 20, 0, -r * (0.51 + 1.35 * (1 - u)), 2.25 * r);
     g.restore();
   }
 }
@@ -587,13 +538,6 @@ function drawBubbleBeam(g, b) {
   const r = b.r + 1.35 * Math.sin(b.age * 21 + b.r);
   g.save();
   g.globalAlpha *= clamp((b.len - b.age) / 0.14, 0, 1);
-  const x = Math.round(b.x),
-    y = Math.round(b.y - 9);
-  disk(g, x, y, r, '#62d4ff80');
-  pulseArc(g, x, y, r, 0, TAU, '#66e8ff', 1.5);
-  pulseArc(g, x, y, r * 0.88, 0.2, 1.8, '#7177ee', 2);
-  pulseArc(g, x, y, r * 0.84, 2.8, 4.7, '#efffff', 1.8);
-  disk(g, x - r * 0.27, y - r * 0.41, Math.max(1, r * 0.21), '#ffffff');
-  disk(g, x + r * 0.33, y + r * 0.51, 1, '#f7a6ff');
+  pixelFx.bubble(g, b.age * 17 + b.r, b.x, b.y - 9, r * 2.25);
   g.restore();
 }

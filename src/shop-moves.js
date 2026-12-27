@@ -270,9 +270,7 @@ extraMove(
         g.translate(z.x, z.y - 12);
         // Pulso curto antes do fim, sem ocultar a barreira enquanto ainda defende.
         if (left < 0.32) g.globalAlpha *= 0.55 + 0.45 * Math.cos(left * 21) ** 2;
-        disk(g, 0, 0, r, flash > 0.45 ? '#cdffdc61' : '#55e79339');
-        pulseArc(g, 0, 0, r + 1, 0, TAU, '#175b54bb', 4);
-        pulseArc(g, 0, 0, r, 0, TAU, flash ? '#ffffff' : '#a6ffb6', 2 + 2 * flash);
+        pixelFx.shell(g, flash > 0.45 ? 1 : 0, 0, 0, r * 2.14);
         for (let i = 0; i < 6; i++) {
           const a = i * TAU / 6 + age * 1.4;
           pulseArc(g, 0, 0, r - 5, a, a + 0.48, '#bcffd7ac', 2);

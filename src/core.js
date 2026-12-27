@@ -754,6 +754,7 @@ function collect(dt) {
     return false;
   });
   if (p.curseOffer && curses.prompt()) return;
+  if (p.tutorOffer && oddities.teach()) return;
   if (!p.dash && p.discs?.length) {
     openMachine(p.discs.shift());
     return;

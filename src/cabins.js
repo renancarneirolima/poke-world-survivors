@@ -486,6 +486,7 @@ function paintCabin(g, h) {
       box(-5, y - 2, 10, 4, '#fd384a');
       box(-2, y - 5, 4, 10, '#fd384a');
     } else box(-2, y - 2, 5, 6, '#fff682');
+    oddities.paintTV(g, h);
     label(g, siteName(h), 0, -111, '#fff2b5', 16, 2);
     if (!used) {
       box(-24, -102, 48, 6, '#23213a');

@@ -8,6 +8,7 @@ function resetEvents() {
   encounterSeq = 0;
   resetMissions();
   secretArea.reset();
+  oddities.reset();
   expeditions.reset();
 }
 function eventSites() {
@@ -67,8 +68,9 @@ function nextSiteKind(random = runRandom) {
   if (clock >= 45) pool.push(['chest', 2.5]);
   if (clock >= 60) pool.push(['fountain', 1 + 3 * (1 - clamp(p.hp / p.max, 0, 1))]);
   if (clock >= 15) pool.push(['spikes', 2]);
+  oddities.choices(pool);
   const free = pool.filter(
-    ([kind]) => fieldEvents.filter((e) => e.kind === kind).length < (kind === 'spikes' ? 2 : 1),
+    ([kind]) => fieldEvents.filter((e) => e.kind === kind).length < (kind === 'spikes' || kind === 'bomb' ? 2 : 1),
   );
   return weightedDraw(free, 1, random)[0];
 }
@@ -78,6 +80,7 @@ function altarBoost() {
   return weightedDraw(pool, 1, runRandom)[0];
 }
 function newEncounter(kind) {
+  if (['meowth', 'castform', 'bomb', 'tutor'].includes(kind)) return oddities.spawn(kind);
   if (!kind) return false;
   if (kind === 'spikes') {
     const spot = pickEventSpot(p, 90 * unitScale, 200 * unitScale);
@@ -153,6 +156,8 @@ function paintSpikes(g, o) {
 }
 function tickEncounter(e, dt) {
   if (dist(e, p) > 1100 || clock >= e.until) return false;
+  const result = oddities.update(e, dt);
+  if (result !== undefined) return result;
   if (e.kind === 'spikes') {
     tickSpikes(e);
     return true;
@@ -204,11 +209,13 @@ function tickEvents(dt) {
     const o = fieldEvents[i];
     if (!tickEncounter(o, dt)) {
       clearEventPin(o);
+      oddities.remove(o);
       fieldEvents.splice(i, 1);
     }
   }
   secretArea.tick(dt);
   tickMissions(dt);
+  oddities.tick(dt);
 }
 function eventRing(g, o, radius, k, progress = 0) {
   g.save();
@@ -306,8 +313,10 @@ function altarArt(g, o) {
 }
 function paintEvents(g) {
   secretArea.paint(g);
+  oddities.paintHazards(g);
   for (const o of fieldEvents) {
     if (!inFieldView(o, 75)) continue;
+    if (oddities.paint(g, o)) continue;
     if (o.kind === 'spikes') {
       paintSpikes(g, o);
       continue;
@@ -335,7 +344,7 @@ function paintEvents(g) {
 }
 function drawEventPins(g, b, large) {
   for (const o of eventSites()) {
-    if (o.kind === 'spikes') continue;
+    if (o.kind === 'spikes' || o.kind === 'bomb') continue;
     const task = o.kind !== 'fountain' && o.kind !== 'chest' && o.kind !== 'altar';
     const dest = mapCoord(b, o, !large && task),
       x = Math.round(dest.x),

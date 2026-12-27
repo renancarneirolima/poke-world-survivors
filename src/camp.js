@@ -40,6 +40,8 @@ const camp = (() => {
       money: int(a.money),
       outbreak: a.outbreak === true,
       shadow: a.shadow === true,
+      partners: Object.fromEntries(Object.entries(a.partners || {}).filter(([id,v]) =>
+        /^[1-9]\d{0,3}$/.test(id) && v === true)),
       hatched: int(a.hatched),
       lastHatch: int(a.lastHatch, 9999),
       repeats: Array.from({ length: 4 }, (_, i) => int(a.repeats?.[i], 5)),
@@ -386,8 +388,9 @@ const camp = (() => {
     periods();
     r.won ||= won;
     if (p.shadowPrize) account.shadow = true;
+    for (const id of Object.keys(p.newPartners || {})) account.partners[id] = true;
     const total =
-      r.coins +
+      r.coins - (r.tuition || 0) +
       Math.round(
         (clock * 0.5 +
           Math.max(0, clock - 900) * 0.5 +

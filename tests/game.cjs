@@ -60,7 +60,7 @@ files.push(
   'legend-look',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
-files.push('events', 'curses', 'missions', 'secret', 'journal', 'mobile', 'rifts', 'expeditions');
+files.push('events', 'oddities', 'curses', 'missions', 'secret', 'journal', 'mobile', 'rifts', 'expeditions');
 const catalog = require('./catalog.json');
 const catalogSize = Object.values(catalog).flat().length;
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');
@@ -1404,7 +1404,7 @@ resetEvents();resetField();assert(newEncounter('altar'))
 assert.equal(fieldEvents.length,1)
 const altar=fieldEvents[0];assert.equal(altar.kind,'altar');assert.equal(altar.until,72)
 pinAt(altar);assert.equal(waypoint,altar);assert(mapName(waypoint).includes(supplies[altar.buff][0]))
-clock=44;assert.equal(nextSiteKind(),'spikes')
+clock=44;assert.equal(nextSiteKind(()=>0),'spikes')
 clock=45;assert.equal(nextSiteKind(()=>0),'chest')
 p.x=altar.x;p.y=altar.y;tickEvents(1/90);assert.equal(waypoint,null)
 assert.equal(p.buffs[altar.buff]-clock,altar.buff===4?9:30)

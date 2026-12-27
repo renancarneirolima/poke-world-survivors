@@ -92,6 +92,7 @@ function strikeProp(o) {
 }
 // Os objetos não viram alvos e não descontam perfuração do tiro.
 function hitProps(x, y, radius) {
+  oddities.contact(x, y, x, y, radius);
   for (const o of props) {
     const r = o.r + radius,
       dx = x - o.x,
@@ -100,6 +101,7 @@ function hitProps(x, y, radius) {
   }
 }
 function sliceProps(x, y, endX, endY, radius) {
+  oddities.contact(x, y, endX, endY, radius);
   const dx = endX - x,
     dy = endY - y,
     l2 = dx * dx + dy * dy || 1;

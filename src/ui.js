@@ -326,6 +326,7 @@ function take(i, fromTrade = false) {
   if (!card.free)
     for (const c of offer.cards) if (c !== card && gear.includes(c.key) && canReplace(c.key)) restItem(c.key);
   applyCard(card, choice);
+  if (offer.tuition != null) oddities.enroll(offer.tuition);
   if (offer.lesson) p.lessons = (p.lessons || 0) + 1;
   if (card.free) {
     offer.cards = remainingChoices(offer.cards, i);

@@ -337,6 +337,9 @@ defineMove(
     }
   },
 );
+function hurricaneRadius(area) {
+  return 128 * area;
+}
 defineMove(
   'gust',
   'Gust',
@@ -353,7 +356,7 @@ defineMove(
           k,
           'wing',
           (i * TAU) / amount,
-          128 * size,
+          hurricaneRadius(size),
           stats.speed,
           32 * size,
           duration,

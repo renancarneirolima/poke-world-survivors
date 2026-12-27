@@ -209,6 +209,7 @@ function resetTraining(field = '', favorite = null) {
   lab = { key, layout, frames: 0, bank: 0, total: 0, status: 0, context: $('#labArena').getContext('2d') };
   lab.context.imageSmoothingEnabled = false;
   const baseRadius =
+    key === 'gust' && evolved ? Math.round(hurricaneRadius(attackStats(key).area)) :
     key === 'orbit' ? Math.round(57 * attackStats(key).area) + (evolved ? 20 : 0) : key === 'spin' ? 32 : 58;
   // Alinhe o alvo inicial ao centro da trajetória das pétalas.
   const closeRange = { ironHead: 26, rockSlide: 52, dex_rollout: 26, dex_wildCharge: 26, dex_ironDefense: 26 };

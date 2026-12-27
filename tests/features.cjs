@@ -140,6 +140,15 @@ const pw = require('playwright-core'),
       const flame = read();
       $('#labReset').click();
       check(read() === flame && en.length === 3, 'repetição do jato');
+      $('#labMove').value = 'gust*';
+      resetTraining('labMove');
+      check(lab.key === 'gust' && p.evolved.gust && lab.layout === 0, 'seleção de Hurricane');
+      for (const rank of [1, 5]) {
+        $('#labRank').value = rank;
+        resetTraining('labRank');
+        trainFrame(1.8);
+        check(lab.total > 0, 'Hurricane fora da distância padrão no nível ' + rank);
+      }
       const prev = en[0].x;
       $('#labShift').click();
       check(clock === 0 && en[0].x !== prev, 'reposicionar');

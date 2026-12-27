@@ -356,7 +356,7 @@ function fusionStatsFor(rank = p.moves.fusion, f = p.fusion) {
   if (stats.status) {
     stats.chance = Math.min(
       1,
-      stats.chance + (p.crown || 0) * 0.06 + passiveStat('statusChance') + fusionStatusBonus(),
+      stats.chance + (p.crown || 0) * 0.06 + (p.curses?.includes('flameOrb') ? 0.10 : 0) + passiveStat('statusChance') + fusionStatusBonus(),
     );
     stats.time *= durationScale();
     stats.power *= 1 + passiveStat('statusDamage');
@@ -609,6 +609,7 @@ function castFusion() {
   const f = p.fusion,
     s = fusionStatsFor();
   f.next = clock + s.cooldown;
+  curses.cast();
   const pillar = (at, r, delay, rise, window) =>
     placeFusion('pillar', at, s, r, delay, rise + 0.42, { rise, window, force: s.knockback });
   switch (f.id) {

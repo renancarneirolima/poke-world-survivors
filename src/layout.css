@@ -1598,3 +1598,32 @@ aside button.reel {
   width: 38px;
   color: #b7c9ec;
 }
+
+.panel.curse-panel {
+  width: min(490px, 96%);
+  padding: clamp(12px, 3dvh, 22px);
+  border-color: #a16ddb;
+}
+.curse-panel h2 { margin: 0 0 12px; color: #ebbcff; }
+.curse-body {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 12px;
+  text-align: left;
+  background: #1b203c;
+  border-radius: 10px;
+  font-size: clamp(18px, 2.8dvh, 23px);
+  color: #a5efbe;
+}
+.curse-body strong { color: #fff3be; font-size: 1.25em; }
+.curse-body canvas { width: 60px; flex: none; }
+.curse-cost { margin-top: 6px; color: #ffacac; }
+.curse-panel .row { margin: 14px 0 2px; }
+.curse-panel button { min-height: 44px; padding: 7px 14px; font-size: 21px; }
+.curse-panel button:first-child { background: #714096; border-color: #e5a8ff; }
+@media (max-height: 340px) {
+  .curse-panel h2 { margin-bottom: 6px; font-size: 22px; }
+  .curse-body { padding: 7px; }
+  .curse-panel .row { margin-top: 8px; }
+}

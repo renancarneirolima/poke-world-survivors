@@ -463,7 +463,7 @@ function hold() {
       modes[difficulty] +
       '</p>' +
       '<div class="next">PV ' +
-      Math.max(p.hp, 0) +
+      Math.max(Math.ceil(p.hp), 0) +
       ' / ' +
       p.max +
       ' · Defesa ' +
@@ -482,6 +482,7 @@ function hold() {
           Math.floor(p.expedition.distance / (16 * unitScale)) +
           '</div>'
         : '') +
+      curses.summary() +
       lessonMenu() +
       gameSound.controls() +
       activeStats() +
@@ -751,6 +752,10 @@ function keydown(e) {
   }
   if (k === 'enter' && e.target.tagName === 'BUTTON' && !e.target.matches('.card,.pick,#pause')) return;
   if (k === ' ' && e.target.tagName === 'BUTTON' && mode !== 'play') return;
+  if (curses.key(k)) {
+    e.preventDefault();
+    return;
+  }
   if (perkKeys(k)) {
     e.preventDefault();
     return;

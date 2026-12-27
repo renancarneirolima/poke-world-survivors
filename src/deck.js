@@ -68,7 +68,7 @@ function weightedDraw(candidates, amount, random = cardRandom) {
 // Peso e elegibilidade são calculados antes do sorteio, também nas trocas.
 function cardPool(previous = []) {
   const slots = Object.keys(p.moves);
-  const moves = new Set([...learnableMoves(), ...slots]);
+  const moves = p.curses?.includes('choiceBand') ? slots : new Set([...learnableMoves(), ...slots]);
   const availableTypes = new Set([...families[starter].sets.flat(), ...slots].map(moveType));
   const since = formLevels[p.form];
   const fresh = p.form > 0 && p.lv >= since && p.lv < since + 3 ? freshMoves() : [];

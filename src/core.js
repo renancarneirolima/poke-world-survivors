@@ -753,6 +753,7 @@ function collect(dt) {
     }
     return false;
   });
+  if (p.curseOffer && curses.prompt()) return;
   if (!p.dash && p.discs?.length) {
     openMachine(p.discs.shift());
     return;
@@ -776,6 +777,7 @@ function step(dt) {
   for (let key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
   battleForms.tick(dt);
   tickEquipment(dt);
+  curses.tick(dt);
   tickPassive(dt);
   if (!p.lunge || p.dash) stepMotion(dt);
   if (p.buddy) followPartner(dt);

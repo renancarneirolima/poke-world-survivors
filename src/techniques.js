@@ -150,6 +150,7 @@ function performTechnique(key, target, echo, invoked) {
     effect('mark', where, k, r * size, delay);
     later(delay, () => circle(where, r, mul, style, after));
   }
+  if (!invoked && !echo) curses.cast();
   skill.cast({
     key,
     rank,

@@ -94,6 +94,7 @@ function extraAttacks(dt, target) {
       fork = p.evolved.bolt;
     sfx('discharge', 250);
     p.bolt = clock + s.cooldown;
+    curses.cast();
     function discharge(power) {
       // A descarga evoluída pode se dividir em dois ramos por alvo.
       // Irmãos perdem a mesma fração de força e nunca dividem o destino.
@@ -126,6 +127,7 @@ function extraAttacks(dt, target) {
   if (m.wisp && clock >= p.wisp) {
     const s = attackStats('wisp');
     p.wisp = clock + s.cooldown;
+    curses.cast();
     const place = (s) =>
       wisps.push({
         x: p.x,
@@ -146,6 +148,7 @@ function extraAttacks(dt, target) {
   if (m.ice && target && clock >= p.ice) {
     sfx('iceBeam', 250);
     p.ice = clock + attackStats('ice').cooldown;
+    curses.cast();
     coldWave(m.ice, angle(p, target));
   }
 }

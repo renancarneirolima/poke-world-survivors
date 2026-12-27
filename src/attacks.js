@@ -1119,7 +1119,7 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
       1,
       stats.chance +
         (stats.statusChance || 0) +
-        (p.crown || 0) * 0.06 +
+        (p.crown || 0) * 0.06 + (p.curses?.includes('flameOrb') ? 0.10 : 0) +
         passiveStat('statusChance') +
         fusionStatusBonus(),
     );
@@ -1199,6 +1199,7 @@ function shotAngle(a, j, count, step) {
   return a + (j - (count - 1) / 2) * step;
 }
 function basicVolley(k, target, s, up, echo = false) {
+  if (!echo) curses.cast();
   if (!echo) echoCast('basic', () => basicVolley(k, target, { ...s, damage: s.damage * 0.5 }, up, true));
   if (up) sfx(['whirl', 'heatWave', 'splash'][k], 250);
   const foe = target.hp > 0 ? target : nearest(p) || target;
@@ -1302,6 +1303,7 @@ function dragonBreath(target) {
     beat = 0.16;
   sfx('blast', 300);
   p.dragon = s.cooldown;
+  curses.cast();
   function puff(dir) {
     const shot = attackShot(origin, dir + (runRandom() - 0.5) * 0.16, 3, s, 3 * width, 3, 'dragon');
     const speed = 1.1 - runRandom() * (rage ? 0.5 : 0.55);
@@ -1417,6 +1419,7 @@ function wheelTrail(k, dt) {
   const walking = p.moving && !p.hidden;
   if (walking && (!p.lastTrail || dist(p, p.lastTrail) >= gap)) {
     const s = attackStats('trail');
+    curses.cast();
     p.lastTrail = { x: p.x, y: p.y };
     zones.push({ ...p.lastTrail, life: s.duration, k, cd: 0, s, r: (up ? 22 : 18) * s.area });
   }
@@ -1476,6 +1479,7 @@ function auto(target, dt) {
     if (opening() === 'ball' && !p.cast) attack(p, angle(p, target), s.cooldown, () => {}, 'ball');
     sfx('kick', 200);
     p.ball = s.cooldown;
+    curses.cast();
     fireBallVolley(k, s);
     echoCast('ball', () => fireBallVolley(k, { ...s, damage: s.damage * 0.5 }));
   }
@@ -1541,6 +1545,7 @@ function orbitHits(k) {
   const up = !!p.evolved.orbit;
   if (!p.orbitState || p.orbitState.up !== up || clock >= p.orbitState.until) {
     const s = attackStats('orbit');
+    curses.cast();
     const state = (p.orbitState = {
       ...s,
       up,

@@ -303,6 +303,7 @@ function movePass(g, left, top, paint) {
   g.restore();
 }
 function foregroundMoves(g) {
+  fusionFx.paint(g, true);
   if (!transit) paintOrbit(g);
   for (const shot of shots) if (!shot.bad) paintBullet(g, shot);
   for (const impact of rings) if (impact.shot) shotFx.paint(g, impact);
@@ -332,7 +333,7 @@ function groundMoves(g) {
   paintMachineFx(g);
   paintActions(g);
   paintSpecialMoves(g);
-  paintFusion(g);
+  fusionFx.paint(g, false);
 }
 function playfield(g) {
   let shakeX = shake * Math.sin(clock * 130),
@@ -502,9 +503,10 @@ function playfield(g) {
   }
   if (transit) paintBurrow(g);
   if (mobilePrefs.opacity) {
-    if (p.moves.orbit || shots.length || rings.length) movePass(g, l, u, foregroundMoves);
+    if (p.fusion || p.moves.orbit || shots.length || rings.length) movePass(g, l, u, foregroundMoves);
     for (const shot of shots) if (shot.bad) paintBullet(g, shot);
   } else {
+    fusionFx.paint(g, true);
     if (!transit) paintOrbit(g);
     for (const shot of shots) paintBullet(g, shot);
   }

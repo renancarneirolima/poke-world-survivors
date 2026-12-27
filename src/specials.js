@@ -134,21 +134,24 @@ function lineAttack(from, a, len, width, k, hit) {
     }
 }
 function specialKind(i = starter) {
-  return [6, 24].includes(i) ? 3 : i % 3;
+  return uniqueSpecials.kind(i);
 }
 function specialName(stage = 0, i = starter) {
-  if (mode !== 'guide' && i === starter && typeof battleForms !== 'undefined' && battleForms.title())
+  if (mode !== 'guide' && i === starter && typeof battleForms !== 'undefined' && battleForms.element() < 0 && battleForms.title())
     return battleForms.title();
+  const typed = uniqueSpecials.title(stage, i);
+  if (typed) return typed;
   return [
     ['Grass Knot', 'Frenzy Plant'],
     ['Flare Blitz', 'Blast Burn'],
     ['Hydro Pump', 'Hydro Cannon'],
     ['Leaf Blade', 'Solar Blade'],
-  ][specialKind(i)][stage === 2 ? 1 : 0];
+  ][uniqueSpecials.kind(i, stage)][stage === 2 ? 1 : 0];
 }
 function rechargeTime() {
   const kind = specialKind();
   const preview = mode === 'guide' || !p;
+  if (kind === 4) return Math.max(4, uniqueSpecials.recharge() * (preview ? 1 : paceOf()));
   if (kind === 1) {
     const claw = preview ? 0 : clamp(p.speed || 0, 0, ranks.speed);
     return DASH_CD - DASH_CLAW_STEP * claw;
@@ -172,6 +175,7 @@ function reduceSpecialTime() {
 
 function specialSpeed() {
   if (p.specialCharge) return 0.45;
+  if (p.toxicSteps > 0) return 1.15;
   const f = p.specialField;
   return f?.kind === 2 && clock - f.at < 0.75 ? 0.3 : 1;
 }
@@ -194,6 +198,8 @@ function specialPose() {
 function specialHint() {
   const form = typeof battleForms !== 'undefined' && battleForms.hint();
   if (form) return form;
+  const typed = uniqueSpecials.hint();
+  if (typed) return typed;
   const stage = mode === 'guide' ? 0 : p?.form || 0;
   const final = stage === 2;
   const text = [
@@ -225,6 +231,7 @@ function beginSpecial() {
   const kind = specialKind();
   p.specialBuffered = null;
   if (typeof battleForms !== 'undefined' && battleForms.special()) return;
+  if (uniqueSpecials.cast()) return;
   if (kind === 1) {
     journalMission('dash');
     journalMission('special');
@@ -373,8 +380,9 @@ function startBladeJump() {
     },
   });
 }
-function tickSpecialMoves() {
+function tickSpecialMoves(dt = 1 / 90) {
   if (!p) return;
+  uniqueSpecials.tick(dt);
   const chain = p.bladeChain;
   if (chain && !chain.jumping && clock >= chain.until) endBladeChain();
   if (p.specialBuffered != null) {
@@ -382,7 +390,10 @@ function tickSpecialMoves() {
     else if (mode === 'play' && p.ult <= 0 && !p.lunge && !p.dash && !p.specialCharge) beginSpecial();
   }
   const c = p.specialCharge;
-  if (c && clock >= c.at + c.time) releaseSpecial(c.kind);
+  if (c && clock >= c.at + c.time) {
+    if (c.spec) uniqueSpecials.release(c.spec);
+    else releaseSpecial(c.kind);
+  }
   if (p.specialField) tickSpecialField(p.specialField);
   const slash = p.bladeSlash;
   if (!slash) return;
@@ -400,8 +411,10 @@ function tickSpecialMoves() {
 
 function paintSpecialMoves(g) {
   if (typeof battleForms !== 'undefined') battleForms.field(g);
+  uniqueSpecials.field(g);
   const charge = p.specialCharge;
-  if (charge) {
+  if (charge?.spec) uniqueSpecials.charge(g, charge.spec, clamp((clock - charge.at) / charge.time, 0, 1));
+  else if (charge) {
     const t = clamp((clock - charge.at) / charge.time, 0, 1),
       k = charge.kind;
     const range = 28 + 22 * (1 - t);

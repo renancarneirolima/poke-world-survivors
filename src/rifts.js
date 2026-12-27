@@ -96,6 +96,8 @@ const rifts = (() => {
     resetTension();
     p = {
       ...p, x: 0, y: 0, angle: -Math.PI / 2, glideX: 0, glideY: 0, moving: false,
+      apex: p.apex ? { ...p.apex, active: p.apex.active && { ...p.apex.active }, gems: [], move: null } : undefined,
+      specialPulses: [], toxicSteps: 0, specialCharge: null, bladeChain: null, specialBuffered: null,
       cast: null, sectorMaze: null, jet: null, dash: null, lunge: null, nextLunges: [], buddy: null,
       inv: 1.5, recentHits: [], popups: [], skillPose: null, specialField: null, bladeSlash: null,
       cooldowns: { ...p.cooldowns }, buffs: { ...p.buffs }, fires: [], patches: [], moveFields: [],
@@ -114,11 +116,12 @@ const rifts = (() => {
       visit, defense, activeMission, waypoint, fieldEvents, sky, calledFront, nextWeather, weatherPulse,
       msg, msgUntil, urgent, messages,
     } = saved);
+    battleForms.returnFromRoom(fighter);
     p.hp = fallen ? Math.max(1, Math.round(p.max * 0.3)) : Math.min(p.max, fighter.hp);
     p.revive = fighter.revive;
     p.ult = fighter.ult;
     p.ultDuration = fighter.ultDuration;
-    p.apex = fighter.apex;
+    p.manualLunges = fighter.manualLunges;
     p.inv = Math.max(p.inv, 1.65);
     p.flash = 0;
   }

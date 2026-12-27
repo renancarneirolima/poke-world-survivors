@@ -28,11 +28,10 @@ const battleForms = (() => {
   const speciesLabel = stone => stone === 'Charizard' ? 'Charizard X' : stone === 'CharizardY' ? 'Charizard Y' : stone;
   const current = () => p?.apex?.active;
   const element = () => current()?.kind === 'tera' ? current().tag : -1;
-  const title = () => current()?.attack;
+  const title = () => element() >= 0 ? specialName(p.form) : current()?.attack;
   function short() {
     const a = current();
-    if (!a) return '';
-    if (a.kind === 'tera') return 'TERA';
+    if (!a || a.kind === 'tera') return uniqueSpecials.short();
     return a.attack.split(' ').at(-1).toUpperCase();
   }
   function power(tag) {
@@ -130,7 +129,7 @@ const battleForms = (() => {
   function transform(s, useTera) {
     const a = s.active = {
       ...(useTera
-        ? { attack: 'Tera Blast · ' + shortTag[s.tag], tag: s.tag, kind: 'tera' }
+        ? { tag: s.tag, kind: 'tera' }
         : megaBook[s.stone]),
       left: 20,
     };
@@ -204,16 +203,16 @@ const battleForms = (() => {
     shield: ['around', 157, 60, 'Ergue espinhos e impede dano por dois segundos.'],
     wisp: ['target', 127, 92, 'Uma labareda no alvo queima e enfraquece os inimigos próximos.'],
     slash: ['cut', 225, 98, 'Um corte sombrio deixa os inimigos mais vulneráveis.'],
-    tera: ['ray', 430, 85, 'Um feixe do tipo Tera atravessa os adversários na mira.'],
+    // O especial de cada tipo Tera vem do repertório do parceiro.
   };
   function hint() {
     const a = current();
-    if (!a || mode === 'guide') return '';
+    if (!a || a.kind === 'tera' || mode === 'guide') return '';
     return a.attack + ' · ' + pattern[a.kind][3] + ' Recarga de ' + prettyStat(rechargeTime()) + ' s.';
   }
   function special() {
     const a = current();
-    if (!a) return false;
+    if (!a || a.kind === 'tera') return false;
     const [shape, distance, force] = pattern[a.kind];
     const r = distance * areaScale(), k = paintType[a.tag];
     const target = nearby(1, p, Math.max(r, 360))[0];
@@ -373,15 +372,15 @@ const battleForms = (() => {
   // Um só cálculo para o toque e o desenho. As formas ficam do lado do
   // especial, inclusive quando o direcional é invertido.
   function buttons() {
-    const s = p?.apex, out = [];
-    if (!s || !(s.stone || s.choice || valid(s.tag))) return out;
+    const s = p?.apex || {}, out = [];
+    if (!(s.stone || s.choice || valid(s.tag) || uniqueSpecials.manual())) return out;
     const touch = touchSkill, u = touch ? touch.r : 32;
     const size = touch ? Math.max(20 * touch.hudScale, u * 0.69) : 24;
     function add(code, text, tag, value, fill, active = false) {
-      const col = code === 2 ? 1 : 0, row = code === 1 ? 1 : 0;
+      const col = code >= 2 ? 1 : 0, row = code === 1 || code === 3 ? 1 : 0;
       const gap = size * 2.24;
       const x = touch ? touch.x + (touch.stickRight ? 1 : -1) * (u + size * 1.56 + col * gap)
-        : W - 37 - gap * (s.choice && code === 0 ? 2 : code === 1 ? 0 : 1);
+        : W - 37 - gap * (code === 3 ? 3 : s.choice && code === 0 ? 2 : code === 1 ? 0 : 1);
       const y = touch ? touch.y + (row ? 1 : -1) * size * 1.13 : H - 40;
       out.push({ x, y, r: size, code, text, tag, value, fill, active });
     }
@@ -400,23 +399,25 @@ const battleForms = (() => {
       const value = active ? Math.ceil(a.left) + 's' : s.orb >= 1 ? 'T' : Math.floor(100 * s.orb) + '%';
       add(1, shortTag[s.tag], s.tag, value, active ? a.left / 20 : s.orb, active);
     }
+    uniqueSpecials.control(add);
     return out;
   }
   function tap(x, y) {
     for (const b of buttons()) {
       if (Math.hypot(x - b.x, y - b.y) <= b.r * 1.1) {
-        activate(b.code);
+        if (b.code === 3) uniqueSpecials.trigger();
+        else activate(b.code);
         return true;
       }
     }
     return false;
   }
   function hud(g) {
-    if (!p.apex) return;
+    if (!p.apex && !uniqueSpecials.manual()) return;
     g.save();
     for (const b of buttons()) {
       const { x, y, r } = b;
-      const ready = b.fill >= 1 && !p.apex.active && (b.code === 1 || p.form === 2 || p.apex.choice);
+      const ready = b.fill >= 1 && (b.code === 3 || (!p.apex.active && (b.code === 1 || p.form === 2 || p.apex.choice)));
       const col = tint[b.tag];
       disk(g, x, y + 2, r + 2, '#12132d');
       disk(g, x, y, r, b.active ? '#fff3bc' : '#515575');
@@ -424,7 +425,7 @@ const battleForms = (() => {
       if (b.fill > 0) pulseArc(g, x, y, r - 1, -Math.PI / 2, TAU * b.fill - Math.PI / 2, col, 3);
       label(g, b.value, x, y - 0.17 * r, ready ? '#fff' : col, Math.round(r * 0.76), 2);
       label(g, b.text, x, y + 0.38 * r, '#ffefcd', Math.round(r * (b.text.length > 6 ? 0.5 : 0.58)), 2);
-      if (!touchSkill) label(g, '[' + ['E', 'T', 'Q'][b.code] + ']', x, y - r - 10, '#fff', 14, 3);
+      if (!touchSkill) label(g, '[' + ['E', 'T', 'Q', 'Shift'][b.code] + ']', x, y - r - 10, '#fff', 14, 3);
     }
     g.restore();
   }
@@ -455,6 +456,23 @@ const battleForms = (() => {
     if (!good(loadClip(m.walk))) return id;
     return key;
   }
-  return { ko, power, guard, element, shards, mega, tera, tick, activate, title, short, hint, special,
+  // As salas suspendem o mapa, mas o tempo das transformações continua correndo.
+  function returnFromRoom(fighter) {
+    const gems = p.apex?.gems || [];
+    const prior = current();
+    if (prior) adjust(prior, -1);
+    p.apex = fighter.apex;
+    if (!p.apex) return;
+    p.apex.gems = gems;
+    p.apex.move = null;
+    const a = current();
+    if (a) adjust(a, 1);
+    if (a?.sky) setClimate(a.sky, a.left);
+    else if (prior?.sky && sky?.id === prior.sky && calledFront) {
+      nextWeather = clock;
+      updateClimate();
+    }
+  }
+  return { returnFromRoom, ko, power, guard, element, shards, mega, tera, tick, activate, title, short, hint, special,
     field, paint, hud, tap, buttons, summary, trainingOptions, lab, sprite };
 })();

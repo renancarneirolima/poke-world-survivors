@@ -74,7 +74,7 @@ function thumbSpecial(g, element) {
   );
   g.stroke();
   g.globalAlpha = charging ? 0.35 : 1;
-  stamp(g, ['leaf', 'flame', 'drop'][element], element, x, y - 1, r * 1.32);
+  uniqueSpecials.icon(g, x, y - 1, r * 1.32);
   g.restore();
   if (charging) label(g, Math.ceil(p.ult), x, y, 'white', Math.round(r * 0.86), 2);
   else
@@ -156,7 +156,7 @@ function drawPanels(g, span, tall, scale) {
     const dy = sm ? 33 : 37;
     hudBox(g, sx - 16, dy - 17, 32, 34, 6, p.ult > 0 ? '#353954' : '#efac25');
     rect(g, sx - 14, dy - 15, 28, 30, '#171a33');
-    stamp(g, ['leaf', 'flame', 'drop'][k], k, sx, dy - 2, 30);
+    uniqueSpecials.icon(g, sx, dy - 2, 30);
     if (specialKind() === 1) {
       for (let j = 0; j < 2; j++)
         for (let i = -3; i <= 3; i++) rect(g, sx - 10 + j * 6 - Math.abs(i), dy + i - 3, 3, 1, '#fff9ae');

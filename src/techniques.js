@@ -228,6 +228,7 @@ function runTechniques(target) {
   for (let key of Object.keys(p.moves)) {
     const move = techniques[key];
     if (!move || p.cooldowns[key] > clock) continue;
+    if (p.manualLunges && (key === 'quick' || key === 'turn')) continue;
     if (!target && key !== 'sniper' && extraMoves[key]?.reach == null) {
       if (key === 'morningSun' || (key === 'roost' && !p.evolved[key] && !p.moving)) {
         p.cooldowns[key] = clock + attackStats(key).cooldown;

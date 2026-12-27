@@ -498,7 +498,7 @@ function hold() {
           '</div>'
         : '') +
       '<p>' +
-      battleForms.summary() + specialHint() +
+      uniqueSpecials.manualRow() + battleForms.summary() + specialHint() +
       (sky ? '<br>' + sky.tip : '') +
       '</p></div><div class="row mid"><button onclick="confirmExit()">Sair</button><button class="expand-game">Tela cheia</button><button class="go" onclick="resume()">Continuar ▶</button></div>',
     'build-panel',
@@ -787,6 +787,7 @@ function keydown(e) {
     if (k === 'p' || k === 'escape' || (k === 'enter' && mode === 'pause')) hold();
     if (k === 'm') openMap();
     if (k === ' ') superMove();
+    if (mode === 'play' && k === 'shift') uniqueSpecials.trigger();
     if (mode === 'play' && (k === 'e' || k === 't' || k === 'q')) battleForms.activate(k === 'e' ? 0 : k === 't' ? 1 : 2);
   } else if (mode === 'map') {
     if (['m', 'escape', 'enter'].includes(k)) resume();

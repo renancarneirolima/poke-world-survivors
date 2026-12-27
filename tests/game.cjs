@@ -21,7 +21,7 @@ const files = [
   'attacks',
   'fire',
   'abilities',
-  'specials', 'forms',
+  'specials', 'forms', 'unique-specials',
   'survival',
   'legends',
 ];

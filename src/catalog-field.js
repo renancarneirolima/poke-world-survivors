@@ -1,22 +1,30 @@
 // Campos que já possuem trajetória e colisão. A animação só lê suas coordenadas.
 const catalogField = (() => {
   const rays = new Set(['dex_chargeBeam', 'dex_dragonEnergy']);
+  // As duas faixas trocam de lado enquanto os dentes de luz avançam até o alvo.
+  function dragonRay(g, length, halfWidth, phase, lean) {
+    const step = lean ? 13 : 8;
+    for (let x = 0; x < length; x += step) {
+      const w = Math.min(length - x, step);
+      const crest = Math.sin(0.071 * x - phase);
+      const h = halfWidth * (0.66 + 0.29 * Math.abs(crest));
+      rect(g, x, -h, w, h * 2, '#562490b8');
+      const y = Math.round(crest * h * 0.74);
+      const band = Math.max(2, Math.round(h * 0.25));
+      rect(g, x, y - band, w, 2 * band, '#b365f9');
+      rect(g, x, -y - band, w, 2 * band, '#ff99d3');
+      if (!lean && Math.abs(crest) > 0.89) rect(g, x, -1.35 * y, w, band, '#ffe2a5');
+    }
+    const core = Math.min(3, halfWidth * 0.28);
+    rect(g, 0, -core, length, core * 2, '#fffaeb');
+  }
   function beam(g, z, age, f, lean) {
     const dragon = z.key === 'dex_dragonEnergy', r = z.r;
     g.rotate(z.angle);
     const length = z.span, phase = age * 27;
     if (dragon) {
       const w = r * (0.5 + 0.48 * Math.sin(Math.PI * f));
-      rect(g, 0, -w, length, w * 2, '#6523b6b3');
-      for (let j = -1; j <= 1; j += 2) {
-        g.beginPath();
-        for (let x = 0; x <= length; x += lean ? 16 : 8)
-          g.lineTo(x, j * Math.sin(phase + 0.07 * x) * w * 0.75);
-        g.strokeStyle = j > 0 ? '#c574ff' : '#fd91d4';
-        g.lineWidth = 7;
-        g.stroke();
-      }
-      rect(g, 0, -3, length, 6, '#fff3fc');
+      dragonRay(g, length, w, phase, lean);
       stamp(g, 'dex_fang', 3, length, 0, r * 2, -Math.PI / 2);
     } else {
       const step = lean ? 26 : 16;
@@ -42,8 +50,19 @@ const catalogField = (() => {
       const rise = Math.sin(age * 7) * 3;
       disk(g, 0, rise, r + 5 * pulse, '#41204bc4');
       pulseArc(g, 0, rise, r + 8 * pulse, age * 6, age * 6 + 5.1, '#cd8fff', 2);
-      const image = moveIconCanvas(z.key);
-      g.drawImage(image, -r, rise - r, r * 2, r * 2);
+      // Fantasma de Curse. A cada pulso, o prego desce e os olhos acendem.
+      g.translate(0, rise);
+      const s = r / 9;
+      pixoval(g, 0, -s, 6 * s, 6 * s, '#a85bd8');
+      for (let i = -2; i <= 2; i++) {
+        const h = 5 + Math.sin(age * 13 + i * 2);
+        rect(g, (2 * i - 1) * s, 0, 2 * s, h * s, '#a85bd8');
+      }
+      for (const i of [-1, 1]) rect(g, (i * 2.5 - 1) * s, -2 * s, 2 * s, 3 * s, pulse > 0.3 ? '#fffeb1' : '#311647');
+      g.rotate(-0.57);
+      const y = -(11 - 4 * pulse) * s;
+      rect(g, -s, y, s * 2, s * 7, '#b7b7ed');
+      rect(g, -3 * s, y, 6 * s, 2 * s, '#fff2ea');
       return;
     }
     if (z.key === 'dex_fieryDance') {
@@ -65,9 +84,15 @@ const catalogField = (() => {
       const x = -d * Math.sin(t), y = d * (1 - Math.cos(t));
       stamp(g, i % 2 ? 'leaf' : 'heart', i % 2 ? 0 : 4, x, y, 17 - i * 2, age * 7 - i);
     }
-    const size = 2.5 * r;
     g.rotate(age * 4);
-    g.drawImage(moveIconCanvas(z.key), -size / 2, -size / 2, size, size);
+    const reach = r * (0.6 + Math.sin(age * 12) * 0.13);
+    for (let j = 0; j < 5; j++) {
+      g.rotate(TAU / 5);
+      pixoval(g, reach, 0, r * 0.59, r * 0.42, '#c54581');
+      pixoval(g, reach, -1, r * 0.49, r * 0.31, j % 2 ? '#ffa6ce' : '#ffdbdf');
+      rect(g, reach * 0.72, -2, r * 0.48, 3, '#fff6e1');
+    }
+    pixoval(g, 0, 0, r * 0.34, r * 0.34, '#ffdf65');
   }
   function mass(g, z, age, f, lean) {
     const r = z.r, ice = z.key === 'dex_avalanche', roll = z.key === 'dex_rollout';
@@ -189,10 +214,7 @@ const catalogField = (() => {
   }
   function action(g, v, f) {
     if (v.key === 'dex_dragonEnergy' && v.style === 'beam' && v.width > 2) {
-      for (let i = -1; i <= 1; i++) {
-        const size = v.width * (1 - f);
-        rect(g, 0, i * size * 0.63 - size * 0.29, v.r, size * 0.58, i ? '#af64ef9c' : '#ffedb9');
-      }
+      dragonRay(g, v.r, v.width * (1 - f), f * 9, lightEffects());
       return true;
     }
     if (v.style !== 'ring' && v.style !== 'root') return false;

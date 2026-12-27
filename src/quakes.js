@@ -83,6 +83,57 @@ function carveRift(z) {
   }
   return { c, fragments };
 }
+// Silhueta mineral irregular em volta do epicentro. A mesma faixa acompanha
+// cada pulso da onda de dano, sem criar uma nova colisão nem recalcular os blocos.
+function quakeRidge(seed) {
+  const c = cv(192), ink = c.getContext('2d');
+  const roll = rng(seed ^ 0x713d2);
+  for (let i = 0; i < 116; i++) {
+    const a = i * TAU / 116;
+    const d = 86 + roll() * 4;
+    const x = Math.round(96 + Math.cos(a) * d), y = Math.round(96 + Math.sin(a) * d);
+    const h = 2 + Math.floor(roll() * 5), w = 3 + Math.floor(roll() * 4);
+    const side = roll() > 0.5;
+    rect(ink, x - w / 2, y + 1, w + 1, 2, '#35253296');
+    rect(ink, x - w / 2, y - h + 1, w, h + 1, '#482a2f');
+    rect(ink, x - w / 2, y - h, w - 1, h, side ? '#915338' : '#a46542');
+    rect(ink, x - w / 2, y - h, w - 1, 2, side ? '#e3a560' : '#c68950');
+    rect(ink, x - w / 2, y - h, w - 2, 1, '#ffdc8a');
+    if (h > 4) rect(ink, x, y - h - 3, 2, 2, '#ecc690');
+    if (i % 3 === 0) {
+      const dust = d - 6 - roll() * 7;
+      rect(ink, 96 + dust * Math.cos(a), 96 + dust * Math.sin(a), 4, 2, '#efcf90b8');
+    }
+  }
+  return c;
+}
+function paintQuakeFront(g, z, age, alpha) {
+  if (z.key !== 'quake') return;
+  if (z.up) {
+    // Fissure abre corredores. As pontas avançam em cada direção do golpe.
+    const t = age / 0.21;
+    if (t >= 1) return;
+    for (let i = 0; i < z.count; i++) {
+      const angle = z.direction + i * TAU / z.count;
+      const r = (32 + 30 * Math.floor(7 * t)) * z.size;
+      const x = r * Math.cos(angle), y = r * Math.sin(angle);
+      g.globalAlpha = alpha * Math.min(1, 5 * (1 - t));
+      for (let j = -3; j <= 3; j++) {
+        const h = 18 - Math.abs(j) * 4;
+        rect(g, x + j * 3, y - h, 3, h, j < 0 ? '#b27549' : '#583138');
+        rect(g, x + j * 3, y - h, 3, 4, '#ffd084');
+      }
+    }
+    return;
+  }
+  for (let wave = 0; wave < z.count; wave++) {
+    const t = (age - 0.35 * wave) / z.duration;
+    if (t < 0 || t >= 1.12) continue;
+    const radius = Math.round((16 + (z.r - 16) * Math.min(1, t)) * 96 / 88);
+    g.globalAlpha = alpha * Math.min(1, t * 6, (1.12 - t) * 5);
+    g.drawImage(z.mesh.ridge ??= quakeRidge(z.visualSeed), -radius, -radius, radius * 2, radius * 2);
+  }
+}
 function paintRift(g, z) {
   const age = clock - z.born;
   const { c, fragments } = (z.mesh ??= carveRift(z));
@@ -99,7 +150,10 @@ function paintRift(g, z) {
   g.globalAlpha = 0.88 * alpha;
   g.drawImage(c, -c.width, -c.height, c.width * 2, c.height * 2);
   g.restore();
-  for (const f of fragments) {
+  paintQuakeFront(g, z, age, alpha);
+  const stride = lightEffects() ? 2 : 1;
+  for (let i = 0; i < fragments.length; i += stride) {
+    const f = fragments[i];
     const delay = z.up
       ? Math.max(0, Math.floor(f.t * 7) - 1) * 0.035
       : z.duration * clamp((Math.hypot(f.x, f.y) - 16) / (z.r - 16), 0, 1);

@@ -27,8 +27,57 @@ const catalogMotion = (() => {
     g.strokeStyle = '#ffffec';
     g.stroke();
   }
-  // Os dentes se encontram no início da janela de impacto e reabrem no fim.
-  function jaws(g, r, t, edge, tooth, count, hook) {
+  // As duas placas correm no trilho e soltam a pressão no fim do aperto.
+  function vise(g, r, t) {
+    const gap = 24 * clamp(1 - 3 * t + 5 * Math.max(0, t - 0.46), 0, 1);
+    g.save();
+    g.scale(r / 36, r / 36);
+    rect(g, -31, -33, 9, 66, '#412c47');
+    rect(g, -29, -32, 4, 64, '#e3eaf7');
+    for (const s of [-1, 1]) {
+      g.save();
+      g.scale(1, s);
+      g.translate(0, gap);
+      rect(g, -34, 5, 61, 15, '#412c47');
+      rect(g, -31, 8, 55, 9, '#d96c23');
+      rect(g, -31, 8, 55, 4, '#ffc14a');
+      for (let x = -10; x < 24; x += 8) {
+        rect(g, x, 0, 6, 7, '#412c47');
+        rect(g, x + 1, 2, 4, 5, '#ffeeb1');
+      }
+      rect(g, -31, 7, 9, 9, '#604461');
+      rect(g, -29, 9, 5, 5, '#f1edf8');
+      g.restore();
+    }
+    g.restore();
+  }
+
+  // Cada mandíbula gira sobre a articulação. A ponta curva toca primeiro.
+  function mandibles(g, r, t) {
+    const open = Math.min(1, Math.abs(t * 2.5 - 0.96));
+    for (const s of [-1, 1]) {
+      g.save();
+      g.scale(1, s);
+      g.translate(-r * 0.84, 0);
+      g.rotate(open * 0.46);
+      g.scale(r / 20, r / 20);
+      for (let i = 0; i < 10; i++) {
+        const y = 2 * Math.round(5 * Math.sin(i * 0.35));
+        const h = 12 - Math.floor(i / 2);
+        rect(g, 4 * i, y, 5, h, '#153940');
+        rect(g, 4 * i, y + 2, 5, h - 4, i < 7 ? '#9aca22' : '#f0ff96');
+        if (i === 3 || i === 6) rect(g, 4 * i, y - 4, 4, 7, '#ddf850');
+      }
+      rect(g, 2, 4, 4, 4, '#fffbdc');
+      g.restore();
+    }
+    if (t > 0.35) {
+      const f = (t - 0.35) / 0.65;
+      for (const s of [-1, 1]) stamp(g, 'leaf', 0, r * f, s * r * f, r * 0.8, s * 4 * f);
+    }
+  }
+
+  function jaws(g, r, t, edge, tooth, count) {
     const gap = r * (0.04 + 0.56 * Math.min(1, Math.abs(2.25 * t - 0.86)));
     for (const s of [-1, 1]) {
       g.save();
@@ -36,18 +85,12 @@ const catalogMotion = (() => {
       g.translate(0, gap);
       g.beginPath();
       g.moveTo(-r, r * 0.16);
-      if (hook) {
-        g.lineTo(r * 0.42, r * 0.32);
-        g.lineTo(r * 0.96, -r * 0.05);
-        g.lineTo(r * 0.68, r * 0.56);
-      } else {
-        for (let j = 0; j < count; j++) {
-          const x = r * (2 * j / count - 1);
-          g.lineTo(x, 0.48 * r);
-          g.lineTo(x + r / count, j === 0 || j === count - 1 ? 0 : 0.18 * r);
-        }
-        g.lineTo(r, r * 0.54);
+      for (let j = 0; j < count; j++) {
+        const x = r * (2 * j / count - 1);
+        g.lineTo(x, 0.48 * r);
+        g.lineTo(x + r / count, j === 0 || j === count - 1 ? 0 : 0.18 * r);
       }
+      g.lineTo(r, r * 0.54);
       g.lineTo(-r * 0.25, r * 0.86);
       g.closePath();
       g.lineWidth = 3;
@@ -68,16 +111,14 @@ const catalogMotion = (() => {
     g.lineJoin = 'bevel';
     if (z.icon === 'dex_fang' || key === 'dex_viseGrip' || key === 'dex_bugBite') {
       if (key === 'dex_viseGrip') {
-        jaws(g, r, t, '#453446', '#ffd76e', 2, true);
-        stamp(g, 'gem', 6, -r * 0.7, 0, r, t * 3);
+        vise(g, r, t);
       } else if (key === 'dex_bugBite') {
-        jaws(g, r, t, '#174838', '#c8f64c', 3, true);
-        for (const s of [-1, 1]) stamp(g, 'leaf', 0, r * t, s * r * t, r * 0.8, s * 4 * t);
+        mandibles(g, r, t);
       } else if (key === 'dex_poisonFang') {
-        jaws(g, r, t, '#6c1a94', '#ffcfff', 4, false);
+        jaws(g, r, t, '#6c1a94', '#ffcfff', 4);
         for (const s of [-1, 1]) stamp(g, 'drop', 3, s * r * 0.6, r * t * 1.55, r * 0.86, -dir);
       } else {
-        jaws(g, r, t, '#48174b', '#d48bff', 5, false);
+        jaws(g, r, t, '#48174b', '#d48bff', 5);
         pulseArc(g, 0, 0, r * (0.74 + t), t * 8, t * 8 + 4.5, '#91185d', 4);
       }
       if (t > 0.25 && t < 0.57) flash(g, 0, 0, r * 0.7, '#fff482');
@@ -105,15 +146,21 @@ const catalogMotion = (() => {
       return;
     }
     if (key === 'dex_fakeOut') {
+      const clap = clamp(1 - Math.abs(t - 0.34) * 2.8, 0, 1);
       for (const s of [-1, 1]) {
-        const hand = moveIconCanvas(key);
         g.save();
         g.scale(1, s);
-        g.rotate(-Math.PI * 0.5);
-        g.drawImage(hand, -r * (1.38 + 0.56 * (1 - hit)), -0.9 * r, 1.8 * r, 1.8 * r);
+        g.translate(0, r * (1.17 - 0.91 * clap));
+        g.rotate(0.47 * (1 - clap));
+        g.scale(1, 0.72 - 0.3 * clap);
+        stamp(g, 'auraPalm', 6, 0, 0, r * 1.68);
         g.restore();
+        if (t > 0.28) {
+          const d = r * (0.53 + 1.1 * t);
+          for (let i = -1; i <= 1; i++) rect(g, s * d - 4, i * 7, i ? 7 : 12, 3, '#fff7c9');
+        }
       }
-      flash(g, 0, 0, hit * r, '#ffcb47');
+      if (clap > 0.5) flash(g, 0, 0, clap * r, '#ffcb47');
       return;
     }
     for (const s of [-1, 1]) {
@@ -211,7 +258,7 @@ const catalogMotion = (() => {
       if (key === 'dex_jetPunch') stamp(g, 'eventFist', 2, r * 0.76, 0, 1.92 * r, Math.PI / 2);
       else {
         g.translate(0.78 * r, 0);
-        jaws(g, r, t * 0.7, '#1668bd', '#ccfcff', 6, false);
+        jaws(g, r, t * 0.7, '#1668bd', '#ccfcff', 6);
       }
     } else if (key === 'dex_lunge' || key === 'dex_acrobatics') {
       const bug = key === 'dex_lunge';
@@ -362,6 +409,61 @@ const catalogMotion = (() => {
     }
   }
 
+  // O reflexo e os rebites ficam em quadros reaproveitados em toda a barreira.
+  const facet = pixelFx.sheet(13, 17, 8, (x, y, a) => {
+    const edge = Math.abs(x) + Math.abs(y) * 0.75;
+    if (edge > 6) return;
+    if (edge > 5) return '#66207f';
+    if (edge > 4) return '#ffc1ff';
+    if (Math.abs(x + y * 0.5 - 3 * Math.sin(a)) < 1) return '#ffffff';
+    return y < 0 ? '#91dbff' : '#bd85f0';
+  });
+  const plate = pixelFx.sheet(17, 9, 1, (x, y) => {
+    const dx = Math.abs(x), dy = Math.abs(y);
+    if (dx + dy > 10) return;
+    if (dx + dy === 10 || dx === 8 || dy === 4) return '#273354';
+    if (dx >= 4 && dx <= 5 && dy <= 1) return y < 0 ? '#f8ffff' : '#435875';
+    return y < -1 ? '#edfaff' : y > 1 ? '#577aa2' : '#9cb3d9';
+  });
+
+  // Cada espelho gira em seu eixo. O reflexo acompanha a face mais larga.
+  function mirrors(g, r, age, wave) {
+    const count = wave ? 12 : 6;
+    const phase = Math.floor(age * 18) / 18;
+    const d = wave ? 0.48 : clamp(r / 60, 0.7, 1.35);
+    for (let i = 0; i < count; i++) {
+      const a = i * TAU / count + 0.67 * phase;
+      const f = i * 1.3 + phase * 5;
+      const spin = Math.sin(f);
+      const x = Math.round(r * Math.cos(a)), y = Math.round(r * Math.sin(a));
+      g.save();
+      g.translate(x, y);
+      if (wave) g.rotate(a + Math.PI / 2);
+      const width = 24 * d * (wave ? 1 : 0.36 + 0.64 * Math.abs(spin));
+      facet(g, 8 * f / TAU, 0, 0, width, d * 34);
+      g.restore();
+      if (!wave && spin > 0.65) flash(g, x + 4, y - 6, 7, '#fff3af');
+    }
+  }
+
+  // As placas se encaixam e ficam firmes até o bloqueio lançar os rebites.
+  function plates(g, r, age, wave) {
+    const step = Math.min(1, age * 6);
+    const w = wave ? 12 : Math.round(r * 0.38);
+    for (let i = 0; i < 8; i++) {
+      g.save();
+      g.rotate(i * TAU / 8);
+      g.translate(0, -r + (wave ? 0 : 11 * (1 - step)));
+      if (wave) {
+        for (const x of [-6, 6]) rect(g, x, 0, 3, 19, '#a7eefeaa');
+        g.rotate(age * (i % 2 ? 1 : -1));
+      }
+      plate(g, 0, 0, 0, 2 * w, 17);
+      if (!wave && i === Math.floor(age * 8) % 8) flash(g, 0, -4, 8, '#cefaff');
+      g.restore();
+    }
+  }
+
   function guard(g, z) {
     const { key, r } = z;
     const age = clock - z.born;
@@ -380,17 +482,11 @@ const catalogMotion = (() => {
         g.rotate(Math.PI / 2);
         spark(g, -r * 0.6, r * 0.74, r * 1.25, r * 0.28 * Math.cos(age * 22 + i), '#efae16');
       }
+    } else if (key === 'dex_ironDefense') {
+      plates(g, r, age, false);
     } else {
-      const iron = key === 'dex_ironDefense';
-      disk(g, 0, 0, r, iron ? '#5b95fc15' : '#ef6cea1a');
-      for (let i = 0; i < 8; i++) {
-        const a = i * TAU / 8 + age * 1.2;
-        const x = r * Math.cos(a), y = r * Math.sin(a);
-        pulseArc(g, 0, 0, r, a, a + 0.72, iron ? '#677cb4' : '#df7cff', iron ? 8 : 4);
-        pulseArc(g, 0, 0, r - 2, a, a + 0.68, '#fffeff', 2);
-        if (iron && i % 2 === 0) stamp(g, 'tmShield', 5, x, y, 22);
-        if (!iron) flash(g, x, y, 4 + 4 * Math.sin(age * 8 + i), '#fac7ff');
-      }
+      disk(g, 0, 0, r, '#ef6cea1a');
+      mirrors(g, r, age, false);
     }
   }
 
@@ -412,13 +508,10 @@ const catalogMotion = (() => {
         flash(g, r * Math.cos(a), r * Math.sin(a), 9, '#fff4b5');
       }
       pulseArc(g, 0, 0, r * 0.56, t * 4, t * 4 + 3, '#fff6cd', 7);
+    } else if (key === 'dex_ironDefense') {
+      plates(g, r, t, true);
     } else {
-      const iron = key === 'dex_ironDefense';
-      for (let i = 0; i < 8; i++) {
-        const a = i * TAU / 8 + t;
-        pulseArc(g, 0, 0, r, a, a + 0.66, iron ? '#97c7ef' : '#fea6fb', 5);
-        stamp(g, iron ? 'gem' : 'star', iron ? 5 : 3, r * Math.cos(a), r * Math.sin(a), 14, a);
-      }
+      mirrors(g, r, t, true);
     }
   }
 

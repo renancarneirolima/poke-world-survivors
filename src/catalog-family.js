@@ -37,19 +37,6 @@ function familyPulse(key, k, center, r, end, time, strike, opt = {}) {
     ...opt,
   });
 }
-function familySwirl(g, z) {
-  const age = clock - z.born;
-  const tint = tones[z.k];
-  oval(g, z.x, z.y, z.r, z.r * 0.57, tint[2] + '46');
-  for (let i = 0; i < 24; i++) {
-    const h = (i + 1) / 24;
-    const a = (h * 3 + age * 1.6) * TAU;
-    const span = z.r * (z.flat ? h : 0.24 + 0.74 * h);
-    const x = z.x + Math.cos(a) * span;
-    const y = z.y + Math.sin(a) * span * 0.55 - (z.flat ? 0 : z.r * h * 1.65);
-    rect(g, x - 3, y - 2, 5 + 7 * h, 4, tint[2 + (i % 3)]);
-  }
-}
 
 catalogMove('family', 'dreamEater', 'Dream Eater', 'PSYCHIC', 'fang', 'Hipnotiza ao redor, depois devora sonhos. Prioriza os adormecidos, acorda com dano triplo e recupera 30% do dano.',
   ({ key, hit, amount, k, size, stats }) => {
@@ -119,7 +106,7 @@ catalogMove('family', 'dig', 'Dig', 'GROUND', 'dash', 'Entra na terra e escapa d
       }
       p.inv = Math.max(p.inv || 0, 0.45);
       burst(p.x, p.y, k, 72, 18);
-      earlyRing(key, k, 20, 104 * size, 0.2, (e, z) => hit(e, 1, false, z), { fixed: true });
+      earlyRing(key, k, 20, 104 * size, 0.2, (e, z) => hit(e, 1, false, z), { fixed: true, paint: familyLook.dig });
       shake = Math.max(3, shake || 0);
     });
   }, 320);
@@ -129,7 +116,7 @@ catalogMove('family', 'twister', 'Twister', 'DRAGON', 'storm', 'Os funis percorr
     for (let i = 0; i < amount; i++) {
       let dir = a + i * TAU / amount;
       earlyField(key, k, null, p, 26 * size, duration, (e, z) => hit(e, 1, false, z), {
-        interval: 0.3, delay: i * 0.15, paint: familySwirl,
+        interval: 0.3, delay: i * 0.15, paint: familyLook.twister,
         motion(z, t) {
           const dt = t - (z.age || 0);
           z.age = t;
@@ -158,7 +145,7 @@ catalogMove('family', 'sandTomb', 'Sand Tomb', 'GROUND', 'field', 'A areia gira 
       return;
     }
     earlyField(key, k, null, p, 76 * size, duration, strike,
-      { interval: 0.45, flat: true, paint: familySwirl, motion: z => Object.assign(z, movePoint(p)) });
+      { interval: 0.45, paint: familyLook.sand, motion: z => Object.assign(z, movePoint(p)) });
   }, familyRange(108));
 
 catalogMove('family', 'meteorMash', 'Meteor Mash', 'STEEL', 'star', 'Punhos de metal caem adiante da horda. Cada acerto soma 6% ao próximo ataque, até 60%. Sofrer dano zera o bônus.',
@@ -177,10 +164,13 @@ catalogMove('family', 'meteorMash', 'Meteor Mash', 'STEEL', 'star', 'Punhos de m
       earlyField(key, k, 'dex_strike', point, 0, 0.42, null, {
         delay, startHit: Infinity,
         paint(g, z) {
-          const t = (z.until - clock) / 0.42;
-          stamp(g, 'dex_strike', k, z.x - 75 * t, z.y - 165 * t, 46 * size, -0.4);
-          for (let j = 1; j < 4; j++)
-            stamp(g, 'star', 6, z.x - 75 * t - 7 * j, z.y - 165 * t - 15 * j, 21 - 4 * j);
+          const t = (clock - z.born) / 0.42;
+          const x = z.x - 90 * (1 - t * t), y = z.y - 147 * (1 - t * t);
+          const hot = mult >= 1.3;
+          const n = lightEffects() ? 4 : 8;
+          for (let j = n; j > 0; j--)
+            stamp(g, 'star', hot ? 6 : 2, x - j * 6, y - j * 10, 25 - 2.5 * j, t + j);
+          stamp(g, 'eventFist', hot ? 1 : 5, x, y, (hot ? 55 : 46) * size, 0.85);
         },
       });
       earlyDrop(key, k, 'star', point, 28 * size, 0.42 + delay, (foe, z) => {
@@ -227,7 +217,7 @@ catalogMove('family', 'bodySlam', 'Body Slam', 'NORMAL', 'dash', 'Avança até a
 catalogMove('family', 'dynamicPunch', 'Dynamic Punch', 'FIGHTING', 'strike', 'Carrega o punho por um instante. A pancada explode e confunde os selvagens, que podem trombar entre si.',
   ({ key, a, size, k, hit }) => {
     const r = 48 * size;
-    effect('mark', offsetAt(p, a, r), k, 40 * size, 0.2);
+    effect('mark', offsetAt(p, a, r), k, 40 * size, 0.2, a);
     later(0.2, () => {
       const o = offsetAt(p, a, r);
       familyMelee(key, k, 'dex_strike', a, r, 40 * size, 0.07, (e, z) => hit(e, 1, false, z));
@@ -300,19 +290,7 @@ function familySweep(key, k, amount, size, aim, reach, strike, gap = 0.28) {
         return dist(e, offsetAt(p, z.dir, clamp(proj, 20, extent))) <= e.r + 14 * size;
       },
       paint(g, z) {
-        for (let n = 5; n >= 0; n--) {
-          g.globalAlpha = (6 - n) / 6;
-          const dir = z.dir - sign * n * 0.086;
-          const tip = offsetAt(z, dir, extent);
-          const root = offsetAt(z, dir, 15 * size);
-          g.beginPath();
-          g.moveTo(root.x, root.y);
-          g.lineTo(tip.x, tip.y);
-          g.strokeStyle = tones[k][n === 0 ? 4 : 2];
-          g.lineWidth = (n ? 7 : 3) * size;
-          g.stroke();
-          stamp(g, gap < 0.28 ? 'flame' : 'star', k, tip.x, tip.y, 17 * size, dir);
-        }
+        familyLook.sweep(g, z, sign, size);
       },
     });
   });
@@ -340,11 +318,7 @@ catalogMove('family', 'snarl', 'Snarl', 'DARK', 'wave', 'O rugido salta de alvo 
           delay: i * 0.16, angle: dir,
           motion: (z, t) => Object.assign(z, offsetAt(source, dir, t * speed)),
           paint(g, z) {
-            for (let j = 0; j < 3; j++) {
-              const pos = offsetAt(z, dir, -8 * j);
-              g.globalAlpha *= 0.8;
-              stamp(g, z.icon, k, pos.x, pos.y, 2 * z.r * (1 - j * 0.15), dir - Math.PI / 2);
-            }
+            familyLook.snarl(g, z, i);
           },
         });
       from = to;
@@ -544,22 +518,16 @@ function familyRecoil(share, limit = share) {
 function familyArmorBonus() {
   return 0.12 * Math.max(0, (p.armor || 0) + (p.vest || 0) + passiveStat('armor') + legendBonus('armor'));
 }
-// Explosões arremessadas seguem o arco até um ponto fixo, mesmo se o parceiro se mover.
-function familyLob(key, k, icon, to, radius, time, land, delay = 0, active = 0.08) {
+// A forma climática e a potência da estrela são fixadas no lançamento.
+function familyLob(key, k, icon, to, radius, time, land, delay = 0, active = 0.08, variant = 'ring') {
   const from = movePoint(p);
   earlyField(key, k, icon, to, radius, time, null, {
     delay,
     startHit: Infinity,
-    paint(g, z) {
-      const t = clamp((clock - z.born) / time, 0, 1);
-      const x = from.x + t * (to.x - from.x);
-      const y = from.y + t * (to.y - from.y);
-      oval(g, to.x, to.y, radius * 0.7, radius * 0.36, '#22133e44');
-      stamp(g, icon, k, x, y - 64 * Math.sin(Math.PI * t), Math.min(radius, 30), t * TAU);
-    },
+    paint(g, z) { familyLook.lob(g, z, from, variant); },
   });
   later(time + delay, () => {
-    effect('ring', to, k, radius, 0.27);
+    effect(variant, to, k, radius, 0.27, 0, 6, key);
     burst(to.x, to.y, k, radius, 8);
     earlyField(key, k, null, to, radius, active, land, { pool: true });
   });
@@ -609,11 +577,13 @@ catalogMove('family', 'overdrive', 'Overdrive', 'ELECTRIC', 'wave', 'Cada batida
         { status: accent, knockback: stats.knockback * (accent ? 2 : 0.5) }), {
         paint(g, z) {
           disk(g, z.x, z.y, z.r, accent ? '#ed51fc20' : '#ffec5b19');
-          const n = accent ? 60 : 42;
+          if (accent) pulseArc(g, z.x, z.y, z.r * 0.82, 0, TAU, '#cc53ef', 4);
+          const n = lightEffects() ? 28 : accent ? 60 : 42;
           for (let j = 0; j < n; j++) {
             const a = j * TAU / n;
             const tip = offsetAt(z, a, z.r + Math.sin(9 * a + clock * 18) * (accent ? 9 : 4));
-            rect(g, tip.x - 4, tip.y - 3, 9, 6, j % 2 ? '#fff994' : accent ? '#dd75ff' : '#ffc346');
+            if (accent && j % 5 === 0) stamp(g, 'star', 6, tip.x, tip.y, 17, a - clock * 8);
+            else rect(g, tip.x - 4, tip.y - 3, 9, 6, j % 2 ? '#fff994' : accent ? '#dd75ff' : '#ffc346');
           }
         },
       });
@@ -641,7 +611,18 @@ catalogMove('family', 'gigatonHammer', 'Gigaton Hammer', 'STEEL', 'strike', 'Alt
         const t = clock - z.born;
         const rise = 104 * (1 - Math.min(1, t / 0.38) ** 3);
         const side = Math.cos(a) > 0 ? 1 : -1;
-        if (t >= 0.38) stamp(g, 'ring', k, z.x, z.y, z.r * (1.1 + t));
+        if (t >= 0.38) {
+          const spread = z.r * Math.min(1, (t - 0.38) * 6);
+          for (let i = 0; i < 7; i++) {
+            g.save();
+            g.translate(z.x, z.y);
+            g.rotate(i * 2.68);
+            rect(g, 0, -2, spread * 0.54, 5, '#653b59');
+            rect(g, spread * 0.5, -5, spread * 0.23, 4, '#653b59');
+            rect(g, spread * 0.72, -3, spread * 0.24, 3, '#653b59');
+            g.restore();
+          }
+        }
         g.translate(z.x, z.y - rise);
         g.scale(side * size, size);
         g.rotate(-rise * 0.008);
@@ -877,7 +858,7 @@ catalogMove('family', 'weatherBall', 'Weather Ball', 'NORMAL', 'orb', 'Muda com 
       familyLob(key, k, techniques[key].icon, to, 32 * size * spread, 0.36, (e, z) => {
         hit(e, power, false, z, false, { tag, k });
         if (status) attackStatus(e, status, stats.damage * power);
-      }, i * 0.08);
+      }, i * 0.08, 0.08, status ? sky.id : 'clear');
     }
   }, 440);
 
@@ -935,14 +916,7 @@ catalogMove('family', 'crossPoison', 'Cross Poison', 'POISON', 'slash', 'Cruza a
         delay, endHit: clock + delay + 0.1,
         motion(z) { Object.assign(z, offsetAt(p, dir, 36 * size)); },
         paint(g, z) {
-          for (const side of [1, -1]) {
-            g.save();
-            g.translate(z.x, z.y);
-            g.rotate(side * 0.785);
-            rect(g, -z.r, -5, z.r * 2, 10, '#7c2990');
-            rect(g, -z.r, -2, z.r * 2, 4, crit ? '#ffe654' : '#ff93f1');
-            g.restore();
-          }
+          familyLook.cross(g, z, crit);
         },
       });
     }
@@ -1021,12 +995,7 @@ catalogMove('family', 'playRough', 'Play Rough', 'FAIRY', 'star', 'Nuvens de poe
         hit(foe, 1, false, z);
         burst(z.x, z.y, k, 24, 4);
       }, { interval: 0.22, delay: i * 0.1, paint(g, z) {
-        oval(g, z.x, z.y, z.r, z.r * 0.75, '#ffbae581');
-        for (let n = 0; n < 5; n++) {
-          const a = n * TAU / 5 + (clock - z.born) * 11;
-          const point = offsetAt(z, a, z.r * 0.8);
-          stamp(g, 'star', n % 2 ? k : 6, point.x, point.y, 17, -a);
-        }
+        familyLook.brawl(g, z);
       } });
     });
   }, 220);
@@ -1073,7 +1042,11 @@ catalogMove('family', 'waterfall', 'Waterfall', 'WATER', 'wave', 'Uma sequência
             const rise = h * (1 - Math.abs(j) * 0.33);
             const x = z.x + j * z.r * 0.45;
             rect(g, x - 5, z.y - rise, 10, rise, j ? '#37aef3ce' : '#c5f7ff');
-            stamp(g, 'drop', k, x, z.y - rise, 16);
+            const foam = z.y - rise;
+            rect(g, x - 3, foam + (t * 166 + 8 * j + 16) % Math.max(1, rise), 3, 8, '#f2ffff');
+            oval(g, x, foam, 9 + Math.sin(t * 33 + j) * 3, 6, '#cfedff');
+            stamp(g, 'drop', k, x + j * 28 * t, foam - 12 * Math.sin(t * 8 + j), 13);
+            oval(g, x + j * 11 * t, z.y, z.r * 0.42, 4, '#f4ffffa0');
           }
         },
       });
@@ -1090,7 +1063,7 @@ catalogMove('family', 'lastResort', 'Last Resort', 'NORMAL', 'star', 'Uma estrel
     familyLob(key, k, 'star', where, radius, 0.22, (e, z) => {
       hit(e, mult, ready, z, false, { knockback: stats.knockback * (ready ? 1 : 0.3) });
       if (ready) shake = Math.max(shake || 0, 6);
-    }, 0, 0.07);
+    }, 0, 0.07, ready ? 'nova' : 'ring');
   }, 340);
 
 // O clarão pega os alvos que já estão dentro e ainda alcança quem entra na curta janela de contato.
@@ -1115,6 +1088,15 @@ function familyTrail(c, fire) {
     (e, z) => hit(e, power, false, z), (g, z) => {
       const t = (clock - z.born) / (z.until - z.born);
       const radius = z.r * Math.min(1, 0.7 + 2 * t);
+      if (fire) {
+        pulseArc(g, z.x, z.y, radius, 0, TAU, '#ffe659', 6 - 5 * t);
+        disk(g, z.x, z.y, radius * (1 - t), '#ffdc655f');
+      } else {
+        for (let j = 0; j < (lightEffects() ? 8 : 16); j++) {
+          const at = offsetAt(z, j * 2.4 + t, (0.24 + 0.68 * t) * radius);
+          oval(g, at.x, at.y - t * 17, 10, 8, '#cfeeff99');
+        }
+      }
       disk(g, z.x, z.y, radius, fire ? '#ff923c44' : '#b2eafa4f');
       for (let i = 0; i < 14; i++) {
         const at = offsetAt(z, i * TAU / 14 + 0.2 * t, radius - (i % 2) * 8);
@@ -1130,7 +1112,7 @@ function familyTrail(c, fire) {
       prev = offsetAt(prev, angle(prev, p), step);
       const mult = power * (fire ? 0.6 : 0.7);
       earlyField(key, k, fire ? 'flame' : 'tmIce', prev, (fire ? 24 : 26) * size, fire ? 1.4 : 1.8,
-        (e, z) => hit(e, mult, false, z, false, { knockback: 0 }), { pool: true, interval: fire ? 0.4 : 0.5 });
+        (e, z) => hit(e, mult, false, z, false, { knockback: 0 }), { pool: true, interval: fire ? 0.4 : 0.5, paint: familyLook.trail });
     }
   });
 }
@@ -1148,6 +1130,9 @@ catalogMove('family', 'dazzlingGleam', 'Dazzling Gleam', 'FAIRY', 'wave', 'Um cl
       (g, z) => {
         const t = (clock - z.born) * 2;
         disk(g, z.x, z.y, r, '#ffabe934');
+        const d = r * Math.sqrt(Math.min(1, t * 1.5));
+        for (let i = 0; i < 3; i++)
+          pulseArc(g, z.x, z.y, d * (1 - i * 0.09), 0, TAU, ['#ff88c3', '#fff0a9', '#acb4ff'][i], 3);
         for (let i = 0; i < 16; i++) {
           const at = offsetAt(z, i * TAU / 16 + t * 0.26, r * (0.7 * t + (i % 3) * 0.15));
           stamp(g, 'star', i % 2 ? k : 2, at.x, at.y, 35 * (1 - t) + 6, t * 4);

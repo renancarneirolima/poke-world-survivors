@@ -450,9 +450,14 @@ function lakeDepth(lake, x, y) {
   return lakeMask(lake)[j * lakeWidth + i];
 }
 
+// O mapa é ilimitado. Para as coordenadas usuais, evite alocar uma string
+// em cada consulta de colisão. Fora dessa faixa, preserve as coordenadas inteiras.
+function cellKey(i, j) {
+  return Math.abs(i) < 32768 && Math.abs(j) < 32768 ? j * 65536 + i : i + '_' + j;
+}
 function landCell(i, j) {
   useSeed();
-  const key = i + '_' + j;
+  const key = cellKey(i, j);
   let cached = landCells.get(key);
   if (cached) return cached;
   const stuff = [],

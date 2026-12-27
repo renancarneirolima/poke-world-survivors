@@ -67,10 +67,16 @@ function startingSites(random, id) {
   return points;
 }
 
+let districtSeed;
 function district(i, j) {
+  if (districtSeed !== mapSeed) {
+    districtSeed = mapSeed;
+    siteCache.clear();
+  }
+  const cacheKey = cellKey(i, j);
+  const cached = siteCache.get(cacheKey);
+  if (cached) return cached;
   const id = i + ',' + j;
-  const cacheKey = mapSeed + ':' + id;
-  if (siteCache.has(cacheKey)) return siteCache.get(cacheKey);
   const random = rng(Math.floor(seed(mapSeed + i * 4187, j * 719 - 97) * 4294967296));
   const points = !i && !j ? startingSites(random, id) : [];
   if (i || j) {

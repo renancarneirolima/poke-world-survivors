@@ -1,4 +1,7 @@
 module.exports = run => run(`
+// Chegar longe em uma direção não pode reutilizar a célula de outra linha.
+assert.notEqual(cellKey(65535, 0), cellKey(-1, 1));
+assert.notEqual(cellKey(-32768, 1), cellKey(32768, 0));
 const coords = [new Set(),new Set(),new Set()], directions = new Set();
 for (let n = 1; n <= 256; n++) {
   mapSeed = n;

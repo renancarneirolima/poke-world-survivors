@@ -406,9 +406,11 @@ function eliteWarning(e) {
     );
 }
 
-// Mantém só os vizinhos a até uma célula de distância no teste de colisão.
+// Reaproveite as listas de vizinhos sem mudar a ordem da separação.
+const hordeBins = [];
 function spreadHorde() {
   const cells = new Map();
+  let used = 0;
   for (const a of en) {
     if (a.flyby || a.brace || a.jumpWild || a.hp <= 0) continue;
     const x = Math.floor(a.x / 48),
@@ -418,12 +420,18 @@ function spreadHorde() {
       for (let j = -1; j <= 1; j++) {
         const bucket = cells.get(at + i + j * 65536);
         if (!bucket) continue;
-        for (const b of bucket) {
+        for (let n = 0; n < bucket.length; n++) {
+          const b = bucket[n];
           const dx = a.x - b.x, dy = a.y - b.y;
-          const queue = a.routeBlock && a.routeBlock === b.routeBlock;
-          const r = (a.r + b.r - 3) * (queue && a.routeBlock.site === 'maze' ? 0.78 : 1);
           const sq = dx * dx + dy * dy;
+          let r = a.r + b.r - 3;
           if (sq >= r * r) continue;
+          // Só os pares que se tocam precisam consultar a fila.
+          const queue = a.routeBlock && a.routeBlock === b.routeBlock;
+          if (queue && a.routeBlock.site === 'maze') {
+            r *= 0.78;
+            if (sq >= r * r) continue;
+          }
           if (!sq) {
             a.x += 0.5;
             b.x -= 0.5;
@@ -446,7 +454,13 @@ function spreadHorde() {
           }
         }
       }
-    if (!cells.has(at)) cells.set(at, []);
-    cells.get(at).push(a);
+    let bin = cells.get(at);
+    if (!bin) {
+      bin = hordeBins[used] ??= [];
+      used++;
+      cells.set(at, bin);
+    }
+    bin.push(a);
   }
+  for (let i = 0; i < used; i++) hordeBins[i].length = 0;
 }

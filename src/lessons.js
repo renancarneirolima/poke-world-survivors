@@ -100,7 +100,7 @@ function extraGuide() {
           const skill = info(key);
           const recipe = recipeItems[key];
           const detail = recipe
-            ? 'Nv. 8 + ' + info(recipe).name + ' → ' + resultName(key)
+            ? 'Nv. 8 + ' + info(recipe).name + ' → ' + evolutionIcon(key) + ' ' + resultName(key)
             : extraMoves[key].maxLevel === 5
               ? 'Máximo Nv. 5 · Especialização no nível 4'
               : 'Máximo Nv. 8 · Especializações nos níveis 4 e 7';

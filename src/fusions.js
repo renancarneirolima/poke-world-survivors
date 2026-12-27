@@ -112,7 +112,7 @@ function fusionInfo() {
   const f = p.fusion;
   return {
     name: f.name,
-    symbol: f.symbol,
+    symbol: typeof moveIcons === 'undefined' ? f.symbol : moveIcons.symbol(f.id, false, paintType[f.tag], f.symbol),
     type: paintType[f.tag],
     description: f.description,
     passive: false,
@@ -163,6 +163,7 @@ function fusionGuide() {
           '"><span>' +
           r.types.map(tag).join(' + ') +
           '</span><b>' +
+          fusionMiniature(r) + ' ' +
           (known ? '✓ ' : '') +
           r.name +
           '</b><small>' +
@@ -173,6 +174,10 @@ function fusionGuide() {
       .join('') +
     '</div>'
   );
+}
+function fusionMiniature(r) {
+  const color = paintType[r.tag];
+  return icon(moveIcons.symbol(r.id, false, color, r.symbol), color);
 }
 let fusionMenu = null;
 function openFusions() {
@@ -198,7 +203,7 @@ function renderFusions() {
         '<span class="index">' +
         (i + 1) +
         '</span><span class="slot">' +
-        icon(r.symbol, paintType[r.tag]) +
+        fusionMiniature(r) +
         '</span>' +
         '<span class="desc"><strong>' +
         r.name +
@@ -403,7 +408,7 @@ function previewFusion(index) {
   panel(
     'Confirmar ' + r.name + '?',
     '<div class="fusion-result"><span class="slot">' +
-      icon(r.symbol, paintType[r.tag]) +
+      fusionMiniature(r) +
       '</span><span>' +
       r.description +
       fusionStats(r) +

@@ -65,6 +65,7 @@ function recipeLine(key) {
     '">' +
     text +
     '</span> → ' +
+    evolutionSlot(key) +
     resultName(key) +
     form +
     '</span>'

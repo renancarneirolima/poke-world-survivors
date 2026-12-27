@@ -112,6 +112,7 @@ function info(key) {
     name = resultName(key);
     description = technique(key);
   }
+  if (!passive && typeof moveIcons !== 'undefined') symbol = moveIcons.symbol(key, boost, type, symbol);
   return { name, symbol, type, description, passive, lv: passive ? (key === 'hp' ? 0 : p?.[key] || 0) : l };
 }
 function tag(k) {
@@ -127,6 +128,14 @@ function slot(key) {
     (a.lv ? '<small>' + a.lv + '</small>' : '') +
     '</span>'
   );
+}
+function evolutionIcon(key) {
+  const a = info(key);
+  const symbol = moveIcons.symbol(key, true, a.type, a.symbol);
+  return icon(symbol, a.type);
+}
+function evolutionSlot(key) {
+  return '<span class="slot" title="' + resultName(key) + '">' + evolutionIcon(key) + '</span>';
 }
 function openBall() {
   sfx('open', 120);
@@ -252,7 +261,7 @@ function renderOffer() {
             ')"><span class="index">' +
             (i + 1) +
             '</span>' +
-            slot(key) +
+            (card.evolve ? evolutionSlot(key) : slot(key)) +
             '<span class="desc"><strong>' +
             a.name +
             ' <small>' +
@@ -634,7 +643,7 @@ function learnGuide() {
             let a = info(key),
               held = recipeItems[key];
             let detail = held
-              ? info(held).name + (key === 'basic' ? ' + forma final' : '') + ' → ' + resultName(key)
+              ? info(held).name + (key === 'basic' ? ' + forma final' : '') + ' → ' + evolutionIcon(key) + ' ' + resultName(key)
               : 'Especializações nos níveis 4 e 7';
             return (
               '<details data-move="' + a.name + ' ' + tags[moveType(key)] + ' ' +

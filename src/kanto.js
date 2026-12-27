@@ -672,7 +672,7 @@ function paintEarlyMoves(g) {
       continue;
     }
     g.globalAlpha = Math.min(1, (z.until - clock) / 0.08);
-    if (fieldFx.paint(g, z)) continue;
+    if (fieldFx.paint(g, z) || strikeFx.paint(g, z)) continue;
     if (z.paint) {
       g.save();
       z.paint(g, z);

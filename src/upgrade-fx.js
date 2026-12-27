@@ -6,12 +6,166 @@ const upgradeFx = (() => {
   const shots = new Set('pins shell cold shuriken hex electro hornDrill ball dragon'.split(' '));
   const actions = new Set('solar tail brine quick song turn self sucker psyshock future shackle bounce lowKick hornDrill dragon'.split(' '));
 
+  // Oito poses por efeito, montadas na grade da arte uma única vez, sob demanda.
+  // O ponto de contato continua sendo o centro do quadro, inclusive nos cortes.
+  const pose = sample => pixelFx.sheet(23, 23, 8, sample);
+  const poses = {
+    // Seed Flare: a semente abre cinco pétalas com pontas de luz.
+    solar: pose((x, y, a) => {
+      const d = Math.hypot(x, y), petal = Math.cos(5 * Math.atan2(y, x) + a);
+      if (d < 3.8) return d < 2.5 ? '#fff' : '#fff994';
+      const h = 7 + 2.6 * petal + Math.sin(a);
+      if (d > h) return;
+      if (d > h - 1) return '#197447';
+      if (d < 5) return '#ffa443';
+      return petal > 0.85 ? '#faffbf' : d > h - 2.8 ? '#56d367' : '#d3ff59';
+    }),
+    // Sky Drop: duas asas se fecham no mergulho, com o ar comprimido debaixo.
+    bounce: pose((x, y, a) => {
+      const s = Math.abs(x), h = y + s * 0.73;
+      if (h > 7 && h < 10 && s < 9) return h > 8.5 ? '#3486e5' : '#e2ffff';
+      const f = h - s * (0.32 * Math.sin(a) - 0.12);
+      if (f < -4 || f > 5 - s % 4 || s > 10) return;
+      if (f < -3 || f > 3.8 - s % 4) return '#27397b';
+      return f < 0 ? '#fff' : f < 2 ? '#b6faff' : '#689efa';
+    }),
+    // Outrage: a mandíbula abre durante o rugido.
+    dragon: pose((x, y, a) => {
+      const s = Math.abs(x), jaw = 6 + Math.round(2 * Math.sin(a));
+      if (y < -3 && s > 2 - y * 0.54 && s < 9 && y > -11)
+        return s > 7 ? '#681847' : '#ffcf72';
+      if (s > 7 || y < -6 || s + Math.abs(y) > 11 || y > jaw + 2) return;
+      if (s < 5 && y >= 2 && y <= jaw) {
+        if (s === 3 && (y < 4 || y === jaw)) return '#fffced';
+        return y === jaw - 1 ? '#ff6978' : '#330e36';
+      }
+      if (s > 1 && s < 6 && Math.abs(y + 0.6 * s - 1) < 1.1) return '#fffcc8';
+      if (s > 5 || y === jaw + 2 || y < -5) return '#671643';
+      return y < -3 || s === 1 ? '#ff8d55' : '#e52757';
+    }),
+    // Breaking Swipe: três cristas de osso acompanham a ponta da cauda.
+    tail: pose((x, y, a) => {
+      const h = y + Math.round(1.5 * Math.sin(a + x * 0.22));
+      const r = 4 - x * 0.22, spine = (x + 11) % 6;
+      if (x > 9 || x < -10) return;
+      if (h < -r && h > -r - spine && x < 8) return spine < 4 ? '#fffcd6' : '#ffbd72';
+      if (Math.abs(h) > r) return;
+      if (Math.abs(h) > r - 1) return '#421654';
+      return h < 1 - r / 2 ? '#ff97dd' : h > 0 ? '#8645cd' : '#dc5dea';
+    }),
+    roost: pose((x, y, a) => {
+      const s = Math.abs(x), spread = s * (0.4 + 0.3 * Math.cos(a));
+      const f = y + spread;
+      if (s < 2 && Math.abs(y - 3) < 7) return s ? '#970a50' : '#fff1b9';
+      if (f < -4 || f > 8 - s * 0.4 - (s % 4) || s > 10) return;
+      if (f < -2 || f > 6 - s * 0.4 - (s % 4)) return '#2f123c';
+      return f < 1 ? '#ff7596' : f < 3 ? '#e51c54' : '#710e55';
+    }),
+    blade: pose((x, y, a) => {
+      const s = Math.abs(y), f = x + 0.95 * s;
+      const h = (1 - (x / 11) ** 2) * (4.2 + Math.cos(a));
+      if (Math.abs(x) > 10 || s > h) {
+        if (x < -2 && s < 10 && Math.abs(f - 2) < 1.5) return y < 0 ? '#73c733' : '#267442';
+        return;
+      }
+      if (!s) return '#fffca9';
+      if (s > h - 1) return '#1b7232';
+      return y > 0 ? '#37b542' : (x + 12 + Math.floor(a * 4)) % 5 < 2 ? '#ecffad' : '#a6ec39';
+    }),
+    quick: pose((x, y, a) => {
+      const s = Math.abs(y), f = x + s * 1.28;
+      if (f <= 10 && f > 5 && s < 8) return f < 7 ? '#368ce9' : '#fff';
+      if (f < 4 && f > -2 && s < 7) return f < 0 ? '#397ce1' : '#c6ffff';
+      if (s % 3 === 0 && s < 7 && x < -6 + 3 * Math.sin(a + s)) return '#8ce5ff';
+    }),
+    // Sky Uppercut: manopla vertical, com brilho deslizando pelos nós dos dedos.
+    focus: pose((x, y, a) => {
+      const s = Math.abs(x), glint = Math.round(5 * Math.sin(a));
+      if (s <= 4 && y > 3 && y < 11)
+        return y < 6 || s === 4 ? '#7d2643' : x < 0 ? '#ff9e37' : '#e55422';
+      if (x < -6 || x > 7 || y < -8 + Math.floor(s / 3) || y > 5 - Math.floor(s / 3)) return;
+      if ((y < -1 && (x + 6) % 3 === 0) || (y === 0 && x > -4) || x === -6 || x === 7)
+        return '#681c36';
+      if (y < -4 || (y > 0 && y < 3 && x > -3)) return Math.abs(x - glint) < 2 ? '#fff' : '#ffe272';
+      return y > 2 || x > 5 ? '#ca3121' : '#ff8528';
+    }),
+    // Superpower: uma pancada lateral, com três ondas de compressão.
+    mach: pose((x, y, a) => {
+      const s = Math.abs(y), d = x + s * 0.5;
+      if (d > 8 && d < 10 + Math.sin(a) && s < 10) return '#ffce40';
+      if (x < -5 && s < 6 && s % 2 === 0) return s ? '#ff9546' : '#fffacf';
+      if (x < -6 || d > 7 || s > 6) return;
+      if (x < -3) return s < 5 ? '#93204c' : undefined;
+      if ((x > 0 && s % 3 === 0) || x === -2 || s === 6) return '#7b153a';
+      return x - s * 0.2 > 2 + 1.7 * Math.cos(a) ? '#fff6a3' : x > 0 ? '#ff7b26' : '#ee2e48';
+    }),
+    stones: pose((x, y, a) => {
+      const u = (x - y) * 0.7, v = (x + y) * 0.7;
+      if (u > 1 && Math.abs(u - 6) < 4.8 - 0.055 * v * v && v > -4 && v < 9) {
+        if (v > 5) return Math.abs(u - 6 - 3 * Math.sin(a)) < 1 ? '#fff' : '#fbd991';
+        if (v < -2 || v > 4 || u > 8 || u < 3) return '#443143';
+        return u > 6 ? '#dcb08b' : '#92646a';
+      }
+      if (Math.abs(v) < 2 && u < 10) return v > 0 ? '#653642' : '#eaa457';
+    }),
+    turn: pose((x, y, a) => {
+      const s = Math.abs(x), spread = Math.round(2 * Math.cos(a));
+      if (y > 0 && Math.abs(s - 5 + y * y / 15) < 2 && y < 10)
+        return s < 4 ? '#fffcc2' : '#82ba35';
+      if (y < 0 && s > 4 && Math.abs(s + y - spread) < 2) return '#d7ff57';
+      if (s + Math.abs(y) > 8 || s > 6) return;
+      if (s >= 2 && Math.abs(s * 0.7 + y - 2) < 1) return '#fff';
+      return s < 2 ? '#dbff57' : s + Math.abs(y) < 7 ? '#426d49' : '#243247';
+    }),
+    sucker: pose((x, y, a) => {
+      const edge = y + (x + 3) ** 2 * 0.027;
+      if (x < -4) {
+        if (x > -7 && Math.abs(y) <= 6) return '#ffcf59';
+        if (Math.abs(y) < 2) return '#4e1f41';
+      } else if (x < 11 && edge > -3 && edge < 4 - 0.22 * x) {
+        if (edge < -1) return Math.abs(x - Math.sin(a) * 8) < 2 ? '#fff' : '#ffb336';
+        return edge > 2 - 0.22 * x ? '#cc3968' : '#2f193f';
+      }
+    }),
+    psyshock: pose((x, y, a) => {
+      const d = Math.hypot(x, y), lid = (1 - (x / 10) ** 2) * (5 + 2 * Math.sin(a));
+      if (Math.abs(y) > lid + 1) return;
+      if (Math.abs(y) > lid - 1.2) return '#732076';
+      if (x === -1 && y === -1) return '#fff';
+      if (d < 3.2) return Math.abs(x) <= 1 ? '#361461' : '#3bd0eb';
+      return d < 5 ? '#ff69cc' : '#ffedff';
+    }),
+    future: pose((x, y, a) => {
+      const t = Math.atan2(y, x) * 3 - a;
+      const d = Math.hypot(x, y) + Math.cos(t) * 1.4;
+      if (d < 5) return '#211131';
+      if (d < 7) return '#873da7';
+      if (d < 9) return Math.sin(t) > 0.4 ? '#ffffdf' : '#ffc252';
+      if (d < 10) return '#9f3966';
+    }),
+    shackle: pose((x, y, a) => {
+      const s = Math.abs(x), h = y - Math.sin(a) * 1.4;
+      if (h > 0 && s <= 8 && (x + 9) % 6 < 3 && h < 10 - s / 3)
+        return (x + 9) % 6 === 0 ? '#ffe4ff' : '#ad65ff';
+      if (s < 7 && s > 1 && Math.abs(h + s * 0.75) < 1.5) return '#ff68aa';
+      if (s < 9 && h < 3 && h > -5 - 0.4 * s) return '#291141';
+    }),
+    hex: pose((x, y, a) => {
+      const h = y - 2, d = Math.hypot(x, h);
+      if (h < 0 && Math.abs(x + h * 0.25 + 2 * Math.sin(a + y)) < 7 + h * 0.53)
+        return h < -7 ? '#82fdfe' : '#8959f3';
+      if (d > 7.5) return;
+      if (h < 3 && h >= 0 && Math.abs(x) === 2) return '#fff';
+      return d < 4 ? '#42125c' : d < 6 ? '#c13bff' : '#6e43d7';
+    }),
+  };
+
   function image(g, key, size, x = 0, y = 0, a = 0) {
-    const sprite = moveIconCanvas(key, true);
+    if (!poses[key]) return;
     g.save();
     g.translate(Math.round(x), Math.round(y));
     if (a) g.rotate(a);
-    g.drawImage(sprite, -size / 2, -size / 2, size, size);
+    poses[key](g, clock * 16, 0, 0, size);
     g.restore();
   }
 
@@ -200,7 +354,7 @@ const upgradeFx = (() => {
     if (steel) {
       stamp(g, 'star', 5, 0, 0, 3.1 * w, clock * 9);
       scatter(g, 2 * w, clock * 8 % 1, '#8ddfff', 8);
-    } else image(g, z.key, 2.4 * w, 0, 0, -z.angle);
+    } else image(g, z.key, 2.4 * w, 0, 0, sun ? -z.angle : 0);
   }
 
   function drain(g, z, r) {
@@ -328,9 +482,12 @@ const upgradeFx = (() => {
       for (let i = 1; i <= 4; i++)
         stamp(g, 'orb', 3, Math.sin(i * 3) * r * u, -r * u * i / 3, r * (1 - i / 8));
     } else {
-      const punch = key === 'focus' || key === 'mach';
       const y = key === 'focus' ? r * (0.67 - 1.64 * u) : 0;
-      if (punch) {
+      if (key === 'mach') {
+        g.rotate(Math.atan2(z.y - p.y, z.x - p.x));
+        for (let j = -2; j <= 2; j++)
+          rect(g, -r * (1 - u), r * j * 0.3, r * (1 - u), 3, '#ff9842');
+      } else if (key === 'focus') {
         for (let j = -2; j <= 2; j++)
           rect(g, r * j * 0.32, y, 3, r * (1 - u), '#ffce70');
       }
@@ -430,7 +587,7 @@ const upgradeFx = (() => {
       }
       pulseArc(g, 0, 0, r, -1.55, 0, tail ? '#762ea1' : '#34162f', 17);
       pulseArc(g, 0, 0, r + 6, -1.42, 0, tail ? '#ff95c6' : '#ffd250', 4);
-      image(g, key, 37, r, 0, half);
+      image(g, key, tail ? 43 : 56, r, 0, tail ? 0 : half);
     } else if (v.style === 'beam') {
       g.rotate(v.a);
       const x = r * Math.min(1, u * 1.8), ghost = key === 'shackle';

@@ -8,9 +8,10 @@ function resetEvents() {
   encounterSeq = 0;
   resetMissions();
   secretArea.reset();
+  expeditions.reset();
 }
 function eventSites() {
-  return [...rifts.marks(), ...fieldEvents, ...missionMarks(), ...secretArea.marks()];
+  return [...rifts.marks(), ...expeditions.marks(), ...fieldEvents, ...missionMarks(), ...secretArea.marks()];
 }
 function eventMarker(kind, x, y, eventLabel) {
   return { kind, x, y, eventLabel, key: 'event/' + ++encounterSeq };

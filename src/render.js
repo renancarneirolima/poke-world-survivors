@@ -395,6 +395,7 @@ function playfield(g) {
   if (!p.training && !rifts.active) {
     paintField(g);
     rifts.paint(g);
+    expeditions.draw(g);
     paintEvents(g);
     paintVenom(g);
   }

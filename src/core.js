@@ -622,7 +622,7 @@ function opponents(dt) {
       continue;
     }
     if (wildTraitStep(e, dt)) continue;
-    if (!e.big && Math.abs(e.x - p.x) + Math.abs(e.y - p.y) > diagonal * 0.85 * 1.3) relocate(e);
+    if (!e.big && !rifts.active && Math.abs(e.x - p.x) + Math.abs(e.y - p.y) > diagonal * 0.85 * 1.3) relocate(e);
     if (e.spitter) {
       spitterStep(e, dt);
       continue;
@@ -803,4 +803,5 @@ function step(dt) {
   updateField(dt);
   collect(dt);
   if (mode === 'play') rifts.tick(dt);
+  if (mode === 'play' && !rifts.active) expeditions.tick(dt);
 }

@@ -39,6 +39,7 @@ const camp = (() => {
     return {
       money: int(a.money),
       outbreak: a.outbreak === true,
+      shadow: a.shadow === true,
       hatched: int(a.hatched),
       lastHatch: int(a.lastHatch, 9999),
       repeats: Array.from({ length: 4 }, (_, i) => int(a.repeats?.[i], 5)),
@@ -384,6 +385,7 @@ const camp = (() => {
     load();
     periods();
     r.won ||= won;
+    if (p.shadowPrize) account.shadow = true;
     const total =
       r.coins +
       Math.round(

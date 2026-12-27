@@ -206,8 +206,21 @@ const rifts = (() => {
     }
     burst(p.x, p.y, gate.kind === 'raid' ? 2 : 3, 58, 20);
   }
+  function visitRoom(gate) {
+    room = { saved: stash(), gate, visit:true, duration:100, end:clock+100 };
+    floorImage = null;
+  }
+  function leaveRoom(fallen) {
+    const {saved}=room;
+    room = floorImage = null;
+    restore(saved, fallen);
+  }
+  function roomColors() {
+    return room.visit ? expeditions.colors(room.gate.i) : aura[room.gate.kind];
+  }
   function fight() {
     bound(p);
+    if (room.visit) return expeditions.step(room);
     bound(boss);
     const fallen = p.hp <= 0;
     if (fallen || boss.hp <= 0 || clock >= room.end) finish(!fallen && boss.hp <= 0, fallen);
@@ -265,7 +278,7 @@ const rifts = (() => {
     return tile;
   }
   function floor(g, l, u) {
-    const colors = aura[room.gate.kind];
+    const colors = roomColors();
     rect(g, l, u, W, H, colors[0]);
     floorImage ??= makeFloor(colors);
     const side = floorImage.width;
@@ -275,6 +288,7 @@ const rifts = (() => {
       const a = TAU * seed(i, 66), reach = radius + 7 + 100 * seed(i, 50);
       rect(g, Math.cos(a) * reach, Math.sin(a) * reach - f * 25, 3, 3, colors[f < 0.5 ? 2 : 3]);
     }
+    if (room.visit) return expeditions.decor(g);
     if (boss.raid) {
       const r = boss.r;
       const x = boss.x, y = boss.y - r;
@@ -321,10 +335,11 @@ const rifts = (() => {
   }
   function map(g, b) {
     const r = Math.min(b.w, b.h) / 2 - 4, s = r / radius;
-    const colors = aura[room.gate.kind];
+    const colors = roomColors();
     rect(g, b.x, b.y, b.w, b.h, colors[0]);
     disk(g, b.X, b.Y, r, colors[3]);
     disk(g, b.X, b.Y, r - 2, colors[1]);
+    if (room.visit) for (const e of en) disk(g, b.X+e.x*s,b.Y+e.y*s,2,'#ff7264');
     if (boss) disk(g, b.X + boss.x * s, b.Y + boss.y * s, b.w > 200 ? 8 : 4, '#ff6863');
     arrowOnMap(g, b.X + p.x * s, b.Y + p.y * s, p.angle, b.w > 200 ? 2 : 1, '#ffffff');
   }
@@ -336,6 +351,7 @@ const rifts = (() => {
     rect(g, x - w / 2, y + 7, w * a.shield / a.strength, 4, '#8cfaff');
   }
   function hud(g) {
+    if (room.visit) return expeditions.hud(g,room);
     const left = Math.max(0, room.end - clock);
     const a = boss?.raid;
     const name = a?.shield > 0 ? 'Escudo ' + tags[a.type] :
@@ -343,7 +359,8 @@ const rifts = (() => {
     objectiveHud(g, name + ' · ' + Math.ceil(left) + 's', left / room.duration, aura[room.gate.kind][3]);
   }
   return {
-    reset, marks, tick, fight, paint, pin, map, hud, guard, floor, shieldBar, bound, stash, restore,
+    reset, marks, tick, fight, paint, pin, map, hud, guard, floor, shieldBar, bound,
+    visit:visitRoom, leave:leaveRoom,
     get active() { return !!room; },
     get time() { return room ? room.saved.clock : clock; },
   };

@@ -778,32 +778,7 @@ function paintMachineFx(g) {
   for (const z of p.moveFields) {
     const wait = z.born - clock;
     if (wait > 0) {
-      if (z.fall && wait <= z.fall) {
-        const t = wait / z.fall;
-        oval(g, z.x, z.y, z.r * (1 - 0.7 * t), z.r * 0.35, '#2625396f');
-        stamp(g, 'tmBoulder', 6, z.x, z.y - 136 * t * (2 - t), z.r * (2 - 0.5 * t), t * 4);
-      }
-      if (z.bubble && wait <= 0.9) {
-        const t = 1 - wait / 0.9;
-        const x = z.bubble.x + (z.x - z.bubble.x) * t;
-        const y = z.bubble.y + (z.y - z.bubble.y) * t - 48 * Math.sin(t * Math.PI);
-        const r = z.r * (0.22 + 0.78 * t);
-        disk(g, x, y, r, '#b3c6ff66');
-        g.beginPath();
-        g.arc(x, y, r, 0, TAU);
-        g.strokeStyle = '#d9d9ff';
-        g.lineWidth = 2;
-        g.stroke();
-        disk(g, x - r * 0.3, y - r * 0.5, r * 0.14, '#ffffff');
-        stamp(g, 'star', 3, x + r * 0.25, y + r * 0.1, r * 0.6, t);
-      }
-      if (z.fang && wait <= 0.1) {
-        for (const side of [-1, 1]) {
-          const y = z.y + side * wait * 220;
-          for (const offset of [-1, 1])
-            stamp(g, 'beam', 6, z.x + offset * z.r * 0.4, y, z.r * 1.3, (side * Math.PI) / 2);
-        }
-      }
+      tutorFx.approach(g, z, wait);
     } else if (z.lava) {
       const age = clock - z.born;
       const r = z.r * Math.min(1, (z.until - clock) * 4);
@@ -820,20 +795,13 @@ function paintMachineFx(g) {
         oval(g, dx, dy, r * 0.28, r * 0.15, h > 0.65 ? '#ffe24b' : '#f45c16');
         if (h > 0.65) disk(g, dx, dy - r * 2 * (h - 0.65), r * (1 - h) * 0.46, '#fff7ab');
       }
-      if (age < 0.32) stamp(g, 'tmLava', 1, x, y - r * (1 - age / 0.32), 2 * r * (1 - age / 0.32));
-    } else if (z.lightning) {
-      g.save();
-      g.translate(z.x, z.y);
-      g.lineWidth = 2;
-      for (let arm = 0; arm < 8; arm++) {
-        g.rotate(TAU / 8);
-        g.strokeStyle = arm % 2 ? '#ffcc33' : '#ffffe0';
-        g.beginPath();
-        g.moveTo(0, 0);
-        for (let j = 1; j <= 5; j++) g.lineTo((z.r * j) / 5, Math.sin(arm + j * 3 + clock * 40) * z.r * 0.11);
-        g.stroke();
+      if (age < 0.32) {
+        g.save();
+        g.translate(z.x, z.y);
+        g.globalAlpha *= 1 - age / 0.32;
+        tutorFx.plume(g, r, 0.22 + 0.78 * age / 0.32, lightEffects());
+        g.restore();
       }
-      g.restore();
     }
   }
 }

@@ -21,7 +21,8 @@ const assert = require('node:assert/strict');
       g.imageSmoothingEnabled = false;
       const blank = c.toDataURL();
       const keys = ['iceBeam', 'auroraBeam', 'lowKick', 'energyBall', 'swordsDance', 'drainPunch',
-        'ironHead', 'psystrike', 'meteorBeam', 'shadowBall', 'payDay', 'thunderWave'];
+        'ironHead', 'psystrike', 'meteorBeam', 'shadowBall', 'payDay', 'thunderWave',
+        'yawn', 'rockSlide', 'thunderFang', 'lavaPlume', 'discharge'];
       const all = new Set();
       for (const key of keys) {
         begin(171, true);
@@ -41,16 +42,25 @@ const assert = require('node:assert/strict');
         for (const quality of [1, 2]) {
           mobilePrefs.effects = quality;
           const seen = new Set();
-          for (const age of [0.032, 0.092, 0.144]) {
+          if (z?.fall || z?.bubble || z?.fang) {
+            g.clearRect(0, 0, c.width, c.height);
+            g.save();
+            g.translate(100, 120);
+            tutorFx.approach(g, z, 0.044);
+            g.restore();
+            if (c.toDataURL() === blank) throw Error('Preparação invisível em ' + key);
+          }
+          for (const age of [0.15, 0.45, 0.74]) {
             g.clearRect(0, 0, c.width, c.height);
             g.save();
             g.translate(100, 120);
             if (z) {
-              clock = z.born + age;
+              clock = z.born + age * Math.min(0.2, z.until - z.born);
+              if (z.lightning) z.motion(z, clock - z.born);
               if (!tutorFx.field(g, z)) throw Error('Campo ' + key);
             }
             if (b) {
-              b.age = age;
+              b.age = age * 0.2;
               if (!shotFx.draw(g, b)) throw Error('Tiro ' + key);
             }
             g.restore();
@@ -66,8 +76,8 @@ const assert = require('node:assert/strict');
       return all.size;
     });
     assert.deepEqual(errors, []);
-    assert.equal(result, 12);
-    console.log('OK · 12 MTs com animações distintas em dois níveis de detalhe');
+    assert.equal(result, 17);
+    console.log('OK · 17 MTs com animações distintas em dois níveis de detalhe');
   } finally {
     await browser.close();
   }

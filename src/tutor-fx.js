@@ -137,13 +137,127 @@ const tutorFx = (() => {
     if (!lean) for (let i = 0; i < 4; i++)
       rect(g, d - 11 + 22 * Math.cos(t * 19 + i), i * -6, 5, 3, '#ffe095');
   }
+  // A sombra e a preparação antecedem a janela de dano. Uma queda ou
+  // mordida termina no instante reservado para o impacto do próprio campo.
+  function fang(g, r, open, lean) {
+    for (const side of [-1, 1]) {
+      const y = side * (r * open + r * 0.53);
+      for (let j = -2; j <= 2; j++) {
+        const len = r * (j % 2 ? 0.35 : 0.68);
+        const x = 0.39 * r * j;
+        const top = y - side * r * Math.abs(j) * 0.065;
+        rect(g, x - 5, top - 3, 11, 6, '#fa8527');
+        for (let i = 0; i < 4; i++) {
+          const w = 5 - i;
+          rect(g, x - w, top - side * len * i / 4 - 2, w * 2, 5, i < 2 ? '#ffe440' : '#fffeb5');
+        }
+      }
+      if (!lean) star(g, r * 0.71 * side, y, 6, '#fffab4');
+    }
+    stamp(g, 'waveZap', 6, 0, 0, r * (1.8 - 0.72 * open), Math.sin(clock * 44) * 0.3);
+  }
+  function sleepZ(g, x, y, w) {
+    rect(g, x, y, w, 2, '#fff');
+    for (let i = 1; i <= 3; i++)
+      rect(g, x + w * (1 - i / 4), y + w * i / 4, 3, 3, '#efe1ff');
+    rect(g, x, y + w, w, 2, '#fff');
+  }
+  function approach(g, z, wait) {
+    const r = z.r;
+    if (z.fall && wait <= z.fall) {
+      const t = 1 - wait / z.fall;
+      const y = z.y - 156 * (1 - t * t);
+      oval(g, z.x, z.y, r * (0.25 + 0.75 * t), r * 0.35, '#2625396f');
+      if (!lightEffects()) for (let i = -1; i <= 1; i++) {
+        const x = z.x + (r + 4) * Math.sin(i * 15 + t * 2);
+        rect(g, x, y - r * (i + 1.7), 3, 8 + t * 12, '#fff1b9');
+        stamp(g, 'tmBoulder', 6, x, y + r * (i - 0.75), r * 0.51, t * 8);
+      }
+      stamp(g, 'tmBoulder', 6, z.x, y, r * (1.42 + t), t * 5);
+    } else if (z.bubble && wait <= 0.9) {
+      const t = 1 - wait / 0.9, u = 1 - (1 - t) ** 2;
+      const x = z.bubble.x + (z.x - z.bubble.x) * u;
+      const y = z.bubble.y + (z.y - z.bubble.y) * u - 48 * Math.sin(t * Math.PI);
+      const d = r * (0.19 + 0.81 * t) * (1 + 0.04 * Math.sin(t * 19));
+      disk(g, x, y, d, '#a390d86c');
+      pulseArc(g, x, y, d, 0, TAU, '#eadfff', 2);
+      pulseArc(g, x, y, d * 0.83, 3.52, 4.68, '#fff', 4);
+      sleepZ(g, x - d / 6, y - d / 6, 0.33 * d);
+      if (!lightEffects()) sleepZ(g, x + d * 0.6, y - d * 1.32, 0.22 * d);
+    } else if (z.fang && wait <= 0.1) {
+      g.save();
+      g.translate(z.x, z.y);
+      fang(g, r, wait * 10, lightEffects());
+      g.restore();
+    }
+  }
+  function plume(g, r, t, lean) {
+    const h = r * (2.9 - t * 2.4);
+    for (let j = -2; j <= 2; j++) {
+      const x = r * 0.33 * j;
+      const height = h * (1 - Math.abs(j) * 0.24);
+      rect(g, x - r * 0.19, -height, r * 0.38, height, j % 2 ? '#ff4817' : '#ffa326');
+      rect(g, x, -height, 3, height, '#ffe477');
+      disk(g, x, -height, r * 0.23, '#ffb434');
+    }
+    if (!lean) for (let i = 0; i < 7; i++) {
+      const x = (i - 3) * r * (0.24 + t * 0.28);
+      const y = -r * (1 - t) * (1 + 2 * Math.abs(Math.cos(i * 13)));
+      rect(g, x, y, 6, 8, '#fa5f23');
+      rect(g, x, y, 4, 5, '#ffe364');
+    }
+  }
+  function machine(g, z, r, f, lean) {
+    if (z.fang) return fang(g, r, 0.13 * f, lean);
+    if (z.lightning) {
+      const rays = lean ? 5 : 9;
+      disk(g, 0, 0, r * 0.18, '#fffec2');
+      pulseArc(g, 0, 0, r, 0, TAU, '#ffe875', 3);
+      for (let i = 0; i < rays; i++) {
+        g.rotate(TAU / rays);
+        g.beginPath();
+        g.moveTo(0, 0);
+        for (let j = 1; j <= 5; j++) {
+          const d = Math.sin(Math.floor(f * 6) + i + 7.9 * j) * r * 0.12;
+          g.lineTo(r * j / 5, d);
+          if (i % 2 && j === 3) {
+            g.lineTo(r * 0.8, d + r * 0.26);
+            g.moveTo(r * j / 5, d);
+          }
+        }
+        g.strokeStyle = '#f8a21f';
+        g.lineWidth = 5;
+        g.stroke();
+        g.strokeStyle = '#fffdd5';
+        g.lineWidth = 2;
+        g.stroke();
+      }
+    } else if (z.key === 'lavaPlume') plume(g, r, f * 0.22, lean);
+    else {
+      if (z.fall) stamp(g, 'tmBoulder', 6, 0, -8 * Math.sin(f * Math.PI), r * (2.15 - f), 0.6);
+      const dist = r * (0.55 + f * 0.75);
+      const n = lean ? 6 : 11;
+      if (z.bubble) pulseArc(g, 0, 0, dist, 0, TAU, '#cfbeff', 3);
+      for (let i = 0; i < n; i++) {
+        const x = dist * Math.cos(i * TAU / n), y = dist * Math.sin(i * TAU / n);
+        if (z.bubble) {
+          if (!(i % 3)) sleepZ(g, x, y - 9 * f, 9);
+          else disk(g, x, y, 4, '#e2dbff');
+        } else {
+          oval(g, x, y * 0.53, 6 + f * 8, 5 + f * 2, '#e6c09c8a');
+          rect(g, x, y * 0.6 - 12 * f, 6, 4, '#915432');
+        }
+      }
+    }
+  }
   function field(g, z) {
     const key = z.key;
-    if (z.paint || !fields.has(key) || (key === 'lowKick' && !z.span)) return false;
+    if (z.paint || z.lava || !fields.has(key) || (key === 'lowKick' && !z.span)) return false;
     const t = clock - z.born, f = t / (z.until - z.born), r = z.r, lean = lightEffects();
     g.save();
     g.translate(Math.round(z.x), Math.round(z.y));
-    if (key === 'iceBeam' || key === 'auroraBeam') beam(g, z, t, lean);
+    if (z.lightning || z.fall || z.bubble || z.fang || key === 'lavaPlume') machine(g, z, r, f, lean);
+    else if (key === 'iceBeam' || key === 'auroraBeam') beam(g, z, t, lean);
     else if (key === 'lowKick') kick(g, z, t, lean);
     else if (key === 'energyBall') {
       const reach = r * Math.min(1, 0.19 + 2.5 * f);
@@ -179,6 +293,7 @@ const tutorFx = (() => {
     g.restore();
     return true;
   }
-  const fields = new Set(['iceBeam', 'auroraBeam', 'lowKick', 'energyBall', 'swordsDance', 'drainPunch', 'ironHead']);
-  return { draw, field };
+  const fields = new Set(['iceBeam', 'auroraBeam', 'lowKick', 'energyBall', 'swordsDance', 'drainPunch',
+    'ironHead', 'rockSlide', 'yawn', 'thunderFang', 'lavaPlume', 'discharge']);
+  return { draw, field, approach, plume };
 })();

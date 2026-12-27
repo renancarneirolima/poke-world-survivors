@@ -147,12 +147,15 @@ function campCaptures() {
   );
 }
 function campOptions() {
+  const id = partners.dex(starter), a = camp.data;
   return `<div class="camp-grid camp-tools">
  <button onclick="mobileSettings()">${icon('ring', 2)}Controles e minimapa</button>
  <button onclick="openTraining()">${icon('flame', 1)}Treinar golpes</button>
  <button onclick="startPlayback()" ${savedRun ? '' : 'disabled'}>${icon('star', 6)}${savedRun ? 'Último replay' : 'Sem replay salvo'}</button>
  <button onclick="demoForm=0;demoAction='Walk';demo()">${icon('leaf', 0)}Animações</button>
  <button onclick="openJournal()">${icon('gem', 3)}Diário</button>
+ ${a.looks[id] ? `<button onclick="camp.toggleShiny(${id});openCamp(4)">★ ${partners.title(starter)} · ${a.looks[id] === 1 ? 'Shiny' : 'Normal'}</button>` : ''}
+ ${a.shadow ? `<button onclick="camp.purify();openCamp(4)" ${a.purified || a.shadowSteps < 18000 ? 'disabled' : ''}>${a.purified ? 'Mewtwo purificado · +10 PV' : a.shadowSteps >= 18000 ? 'Purificar Mewtwo · +10 PV' : 'Mewtwo Shadow · ' + a.shadowSteps + '/18000 passos'}</button>` : ''}
  <button onclick="imports()">${icon('orb', 5)}Importar e créditos</button></div>
  <p>As partidas e a coleção ficam salvas neste navegador. Treinos e replays não consomem itens nem rendem moedas.</p>`;
 }

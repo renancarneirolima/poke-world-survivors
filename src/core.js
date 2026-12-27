@@ -270,6 +270,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       p.inv = rules().inv;
       const types = element?.types || [];
       for (const type of types) d *= climateFactor(type);
+      if (p.shadow) d *= 1.2;
       d *= battleForms.guard(types);
       d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker));
     }

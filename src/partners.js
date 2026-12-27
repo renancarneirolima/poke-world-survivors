@@ -141,6 +141,13 @@ const partners = (() => {
   }
   function start() {
     if (isLegend()) {
+      // Na Beta o modo Fácil continua com os multiplicadores básicos.
+      const [rate, life, hit, speed] = [
+        [1, 1, 1, 1], [1.2, 1.2, 1.05, 1.08], [1.25, 1.3, 1.15, 1.1], [1.3, 1.45, 1.25, 1.12]
+      ][difficulty];
+      const base = difficultySettings[difficulty];
+      p.pressure = { ...base, rate: base.rate * rate, life: base.life * life,
+        hit: base.hit * hit, speed: base.speed * speed };
       p.passive = perks(starter)[0];
       p.perkStarted = 0;
     }
@@ -155,7 +162,7 @@ const partners = (() => {
     if (!valid(i)) return false;
     if (i < offset) return true;
     const id = dex(i);
-    if (isLegend(i)) return camp.caught(id);
+    if (isLegend(i)) return camp.caught(id) || (id === 150 && camp.data.shadow);
     if (!camp.data.partners?.[id]) return false;
     // Ao terminar as provas já é possível jogar, mesmo antes da primeira torre.
     if (id !== 891) return true;

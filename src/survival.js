@@ -29,12 +29,21 @@ const bossRoster = [...threats, ...trios[1], ...trios[2], ...mythicals];
 // O trio inteiro usa o mesmo sorteio. Consultar o diário ou pré-carregar
 // as animações não consome números aleatórios das hordas.
 function threatFor(index) {
-  if (index < 2 || index > 4) return threats[index];
-  return trios[Math.floor(seed(mapSeed, 701) * trios.length)][index - 2];
+  if (index < 2 || index > 4) {
+    const boss = threats[index];
+    return boss && p?.pressure && p.id === boss.id ? { ...boss, name: 'Clone de ' + boss.name } : boss;
+  }
+  const pool = p?.pressure ? trios.filter((group) => !group.some((t) => t.id === p.id)) : trios;
+  return pool[Math.floor(seed(mapSeed, 701) * pool.length)][index - 2];
 }
 function mythicalGuest() {
-  if (seed(mapSeed, 702) >= 0.1) return null;
-  return mythicals[Math.floor(seed(mapSeed, 703) * mythicals.length)];
+  const available = mythicals.filter((m) => !p?.pressure || m.id !== p.id);
+  const missing = available.filter((m) => p?.hunt?.missing?.includes(m.id));
+  const dry = missing.length ? p.hunt.dry : 0;
+  const odds = dry >= 20 ? 1 : 0.1 + Math.max(0, dry - 5) * 0.06;
+  if (seed(mapSeed, 702) >= odds) return null;
+  const pool = missing.length ? missing : available;
+  return pool[Math.floor(seed(mapSeed, 703) * pool.length)];
 }
 // A posição também identifica as preferências, os recordes e os replays das versões anteriores.
 const modes = ['Fácil', 'Normal', 'Difícil', 'Pesadelo'];
@@ -138,6 +147,7 @@ function beginBoss() {
     clearBossAttacks();
     en = en.filter((e) => e !== boss && !e.mythical);
   }
+  if (index === 5 && p.expedition) p.expedition.finale = true;
   if (index === 5 || index === 6) repelFinale();
   const entry = endless ? H / 2 + 24 * unitScale : Math.hypot(W, H) / 2 + 12 * unitScale;
   const heading = endless ? -Math.PI / 2 : wildRandom() * TAU;

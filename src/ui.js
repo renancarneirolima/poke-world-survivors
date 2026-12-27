@@ -626,7 +626,7 @@ function choose(i, scroll = false) {
     el.setAttribute('aria-pressed', n === i);
   });
   $('.learn').title = 'Golpes de ' + partners.title(i) + ' (G)';
-  $('#confirm').textContent = 'Ir com ' + partners.title(i) + '  ▶';
+  $('#confirm').textContent = 'Ir com ' + partners.title(i) + (camp.data.looks[partners.dex(i)] === 1 ? ' ★' : '') + '  ▶';
   if (scroll) ui.querySelectorAll('.card')[i]?.scrollIntoView({ block: 'nearest' });
 }
 

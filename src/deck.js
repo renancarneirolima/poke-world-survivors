@@ -112,10 +112,11 @@ function rollOffer(initial, prize = false, previous = []) {
   const picks = weightedDraw(prize ? pool.filter(([key]) => !unlockAt({ key, gain: 1 })) : pool, 3 - cards.length);
   for (const key of picks) {
     const roll = cardRandom();
-    const free = !prize && roll < shinyCardOdds;
+    const shinyOdds = shinyCardOdds * (p.shinyCards ? 2 : 1);
+    const free = !prize && roll < shinyOdds;
     // Cada especialização usa uma carta de um nível. A shiny ainda dá outra escolha.
     const canDouble = levelOf(key) + 2 <= capFor(key) && !unlockAt({ key, gain: 2 });
-    const double = canDouble && !free && (prize || roll < shinyCardOdds + rareCardOdds);
+    const double = canDouble && !free && (prize || roll < shinyOdds + rareCardOdds);
     cards.push({ key, gain: double ? 2 : 1, free });
   }
   if (cards.length < 3 && cards.every((c) => canReplace(c.key))) cards.push({ key: 'hp', gain: 1 });

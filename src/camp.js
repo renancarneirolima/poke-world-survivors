@@ -13,7 +13,7 @@ const camp = (() => {
     ['Amulet Coin', '+10% de moedas', 5, 250, 'greed', 0.1],
     ['Ability Capsule', '+1 troca de cartas', 3, 500, 'rerolls', 1],
     ['Escape Rope', '+1 pulo de escolha', 3, 300, 'skips', 1],
-    ['Shiny Charm', '+⅓ da chance base de shiny selvagem', 3, 6000, 'shinyOdds', 1 / 3],
+    ['Shiny Charm', '+⅓ da chance base de shiny selvagem e 2× chance de carta shiny desde o 1º nível', 3, 6000, 'shinyOdds', 1 / 3],
   ];
   const products = [
     ['Lure', 'Dobra a chance de shiny selvagem', 800],
@@ -40,6 +40,10 @@ const camp = (() => {
       money: int(a.money),
       outbreak: a.outbreak === true,
       shadow: a.shadow === true,
+      purified: a.purified === true,
+      shadowSteps: int(a.shadowSteps, 18000),
+      dry: int(a.dry, 20),
+      looks: counts(a.looks),
       partners: Object.fromEntries(Object.entries(a.partners || {}).filter(([id,v]) =>
         /^[1-9]\d{0,3}$/.test(id) && v === true)),
       hatched: int(a.hatched),
@@ -297,7 +301,10 @@ const camp = (() => {
     if (partner) account.partners[id] = true;
     account.repeats[e.tier] = caught(id) ? account.repeats[e.tier] + 1 : 0;
     account.seen[id] = Math.max(account.seen[id] || 0, needed(id));
-    if (Math.random() < 0.01) account.shiny[id] = 1;
+    if (Math.random() < 0.01) {
+      account.shiny[id] = 1;
+      if (partner) account.looks[id] = 1;
+    }
     account.lastHatch = id;
     account.hatched++;
     account.eggs.splice(i, 1);
@@ -314,12 +321,29 @@ const camp = (() => {
     save();
     return true;
   }
+  function toggleShiny(id) {
+    load();
+    if (!account.looks[id] || playback) return false;
+    account.looks[id] = account.looks[id] === 1 ? 2 : 1;
+    save();
+    return true;
+  }
+  function purify() {
+    load();
+    if (!account.shadow || account.purified || account.shadowSteps < 18000 || playback) return false;
+    account.purified = true;
+    save();
+    return true;
+  }
   function start() {
     if (p.training) return;
     let cfg;
     if (p.watching) cfg = playback?.run?.camp;
     else {
       load();
+      const id = p.id;
+      const unlocked = !!id && !account.looks[id] && (p.shiny || !!account.shiny[id]);
+      if (unlocked) account.looks[id] = 1;
       const items = account.armed
         .map((a, i) => (a && account.stock[i] ? i : -1))
         .filter((i) => i >= 0)
@@ -330,12 +354,15 @@ const camp = (() => {
         items,
         buddy: account.buddy,
         shiny: !!account.shiny[account.buddy],
+        partnerShiny: account.looks[id] === 1,
+        shadow: id === 150 && account.shadow ? (account.purified ? 2 : 1) : 0,
+        hunt: { dry: account.dry, missing: [151, 251, 385].filter((n) => !caught(n)) },
       };
       for (const i of items) {
         account.stock[i]--;
         account.armed[i] = false;
       }
-      if (items.length) save();
+      if (items.length || unlocked) save();
       if (tape) tape.camp = cfg;
     }
     const items = Array.isArray(cfg?.items) ? cfg.items : [];
@@ -353,6 +380,24 @@ const camp = (() => {
       walked: 0,
       distance: 0,
     };
+    if (typeof cfg?.partnerShiny === 'boolean') p.shiny = cfg.partnerShiny;
+    if (cfg?.hunt && Array.isArray(cfg.hunt.missing)) {
+      p.hunt = { dry: int(cfg.hunt.dry, 20), missing: cfg.hunt.missing };
+      if (typeof mythicalGuest === 'function') {
+        const guest = mythicalGuest();
+        if (guest) preload(guest.id);
+      }
+    }
+    p.shinyCards = cfg?.ranks?.[11] > 0;
+    p.shadow = p.id === 150 && cfg?.shadow === 1;
+    if (p.shadow) {
+      p.power += 0.2;
+      preload(10150);
+    }
+    if (p.id === 150 && cfg?.shadow === 2) {
+      p.hp += 10;
+      p.max += 10;
+    }
     const friend = int(cfg?.buddy, 9999);
     if (friend && (wildProfiles[friend] || bossProfiles[friend]))
       p.buddy = { id: friend, x: p.x - 42, y: p.y + 12, r: 8, walk: 0, shiny: cfg.shiny === true };
@@ -387,6 +432,7 @@ const camp = (() => {
     const r = p.expedition;
     if (!r || !Number.isInteger(o.id) || (!wildProfiles[o.id] && !bossProfiles[o.id])) return;
     if (o.big || o.mythical) r.bosses++;
+    if (r.finale && o.mythical && [151, 251, 385].includes(o.id) && !o.raid) r.guestDown = true;
     r.foes[o.id] = (r.foes[o.id] || 0) + 1;
     if (o.shiny) r.shiny[o.id] = 1;
   }
@@ -397,6 +443,14 @@ const camp = (() => {
     periods();
     r.won ||= won;
     if (p.shadowPrize) account.shadow = true;
+    if (p.shadow) {
+      const steps = Math.floor(r.distance / (16 * unitScale));
+      account.shadowSteps = int(account.shadowSteps + Math.max(0, steps - r.walked), 18000);
+    }
+    if (r.finale && !r.finalCounted) {
+      r.finalCounted = true;
+      account.dry = r.guestDown ? 0 : Math.min(20, account.dry + 1);
+    }
     for (const id of Object.keys(p.newPartners || {})) account.partners[id] = true;
     const total =
       r.coins - (r.tuition || 0) +
@@ -421,7 +475,10 @@ const camp = (() => {
     for (const [id, n] of Object.entries(r.foes)) {
       const had = caught(id);
       account.seen[id] = (account.seen[id] || 0) + n;
-      if (r.shiny[id]) account.shiny[id] = 1;
+      if (r.shiny[id]) {
+        account.shiny[id] = 1;
+        if (bossProfiles[id]) account.looks[id] ||= 1;
+      }
       if (!had && caught(id)) captures++;
     }
     const hatchery = bankEggs(r);
@@ -437,6 +494,8 @@ const camp = (() => {
   }
   return {
     grantPartner,
+    toggleShiny,
+    purify,
     hatch,
     incubators,
     eggNames,

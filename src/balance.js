@@ -1254,6 +1254,7 @@ function bodyRadius(id, player = false) {
 }
 function rules() {
   if (typeof playback !== 'undefined' && playback?.classicRules) return playback.classicRules;
+  if (typeof p !== 'undefined' && p?.pressure) return p.pressure;
   return difficultySettings[difficulty];
 }
 // Ondas e reforços precisam de quantidades inteiras. A geração contínua

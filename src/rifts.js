@@ -46,7 +46,7 @@ const rifts = (() => {
     // Os lendários de uma fenda vêm de outro trio que o da horda.
     const roster = raid ? [...trios.flat(), ...mythicals] :
       trios.filter((group) => group[0].id !== threatFor(2).id).flat();
-    const spec = draw(roster, 1), type = draw(crystals, 3);
+    const spec = draw(roster.filter((foe) => !p.pressure || foe.id !== p.id), 1), type = draw(crystals, 3);
     const lap = Math.max(0, Math.floor((index - 2) / 2));
     const stars = raid ? (entry.daily ? draw([5, 6, 7], 4) : Math.min(7, 3 + draw([0, 1], 4) + lap)) : 0;
     preload(spec.id);

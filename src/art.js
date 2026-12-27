@@ -583,6 +583,7 @@ function paintAimedShot(g, b, [shape, k]) {
 }
 function paintBullet(g, b) {
   if (b.drawMachine) return b.drawMachine(g, b);
+  if (!b.bad && legendLook.shot(g, b)) return;
   if (!b.bad && (upgradeFx.draw(g, b) || shotFx.draw(g, b) || partnerFx.draw(g, b))) return;
   if (b.moveKey === 'mud') return paintMudShot(g, b);
   if (!b.bad && aimedShots[b.moveKey]) return paintAimedShot(g, b, aimedShots[b.moveKey]);

@@ -63,6 +63,7 @@ function tickActions(dt = 1 / 90) {
 function paintActions(g) {
   partnerFx.movement(g);
   catalogImpact.movement(g);
+  legendLook.charge(g);
   for (let v of effects) {
     if (upgradeFx.action(g, v)) continue;
     const age = clamp((clock - v.start) / v.time, 0, 1),
@@ -72,7 +73,8 @@ function paintActions(g) {
     g.rotate(v.a);
     g.globalAlpha = Math.min(1, (1 - age) * 2);
     if (partnerFx.action(g, v, age) || catalogImpact.action(g, v, age) ||
-        catalogField.action(g, v, age) || familyLook.action(g, v, age) || tutorFx.landing(g, v, age)) {
+        catalogField.action(g, v, age) || familyLook.action(g, v, age) ||
+        legendLook.action(g, v, age) || tutorFx.landing(g, v, age)) {
       g.restore();
       continue;
     }

@@ -682,7 +682,7 @@ function paintEarlyMoves(g) {
     }
     g.globalAlpha = Math.min(1, (z.until - clock) / 0.08);
     if (fieldFx.paint(g, z) || strikeFx.paint(g, z) || upgradeFx.paint(g, z)) continue;
-    if (tutorFx.field(g, z) || partnerFx.paint(g, z) || catalogField.paint(g, z)) continue;
+    if (tutorFx.field(g, z) || partnerFx.paint(g, z) || catalogField.paint(g, z) || legendLook.field(g, z)) continue;
     if (z.paint) {
       g.save();
       z.paint(g, z);

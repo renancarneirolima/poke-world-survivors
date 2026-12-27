@@ -149,12 +149,7 @@ function legendBonus(stat) {
               Object.assign(z, offsetAt(z, dir, dt * c.stats.speed * unitScale));
               for (const e of en) if (dist(e, z) <= z.r + e.r) pullToCenter(e, z, 150, dt);
             },
-            paint(g, z) {
-              for (let j = 0; j < 4; j++) {
-                const plane = { x: z.x + 6 * Math.sin(clock * 8 + j), y: z.y - 10 * j };
-                crown(g, plane, 'wing', j % 2 ? 5 : 2, z.r * (0.38 + j / 5), 4 + j, clock * 6 + j, 18);
-              }
-            },
+            paint(g, z) { legendLook.cyclone(g, z); },
           });
         later(delay + c.duration - 0.05, () => {
           impact(c, cyclone, 92, 2.2, { knockback: 260 });
@@ -172,14 +167,7 @@ function legendBonus(stat) {
         const origin = movePoint(p);
         const dir = a + (i - (amount - 1) / 2) * 0.55;
         const phoenix = fire(dir, 1, 480, Infinity, 30);
-        phoenix.drawMachine = (g, b) => {
-          const flap = 12 + 6 * Math.sin(b.age * 24);
-          for (const side of [-1, 1]) {
-            const wing = offsetAt(b, b.angle + side * 1.8, flap);
-            stamp(g, 'wing', 6, wing.x, wing.y, 31, b.angle + side * flap / 22);
-          }
-          stamp(g, 'flame', 1, b.x, b.y, 34, b.angle + 1.57);
-        };
+        phoenix.drawMachine = (g, b) => legendLook.wings(g, b);
         const speed = Math.hypot(phoenix.vx, phoenix.vy);
         phoenix.len = reach / speed;
         for (let d = 44; d < reach; d += 44) {
@@ -198,7 +186,12 @@ function legendBonus(stat) {
         paint(g, z) {
           pulseArc(g, z.x, z.y, z.r, 0, TAU, '#3b87fd77', 18);
           pulseArc(g, z.x, z.y, z.r, 0, TAU, '#deffff', 3);
-          crown(g, z, 'drop', 2, z.r, 18, clock, 19);
+          for (let j = 0; j < 12; j++) {
+            const dir = clock * 1.6 + TAU * j / 12;
+            pulseArc(g, z.x, z.y, z.r * 0.94, dir, dir + 0.29, '#81ffff', 5);
+            const m = offsetAt(z, dir, z.r);
+            stamp(g, 'drop', 2, m.x, m.y, 19, dir + Math.PI / 2);
+          }
         },
       });
       const start = clock * 0.9;
@@ -229,7 +222,9 @@ function legendBonus(stat) {
             return dist(e, offsetAt(z, a + d, arc)) <= z.r + e.r;
           },
           paint(g, z) {
-            pulseArc(g, z.x, z.y, arc, a - span / 2, a + span / 2, '#f9b94788', z.r * 1.7);
+            pulseArc(g, z.x, z.y, arc - 14, a - span / 2, a + span / 2, '#ca511e70', z.r * 1.4);
+            pulseArc(g, z.x, z.y, arc, a - span / 2, a + span / 2, '#f9b94799', z.r * 1.7);
+            pulseArc(g, z.x, z.y, arc + 10, a - span / 2, a + span / 2, '#ffed9e', 4);
             for (let j = -4; j <= 4; j++) {
               const q = offsetAt(z, a + span * j / 8, arc);
               stamp(g, 'coal', j % 2 ? 1 : c.k, q.x, q.y, 22, clock * 8);
@@ -267,7 +262,13 @@ function legendBonus(stat) {
       earlyRing(c.key, c.k, 24, 460 * c.size, 0.8, (e, z) => c.hit(e, 1, false, z), {
         paint(g, z) {
           pulseArc(g, z.x, z.y, z.r, 0, TAU, '#d6b3ff', 3);
-          crown(g, z, 'gem', c.k, z.r, 12, 0, 12);
+          pulseArc(g, z.x, z.y, z.r * 0.83, 0, TAU, '#8e96ec9d', 3);
+          g.translate(z.x, z.y);
+          for (let i = 0; i < 12; i++) {
+            g.rotate(TAU / 12);
+            const h = i % 3 ? 7 : 14;
+            rect(g, z.r - h, -2, h, 4, i % 3 ? '#d6b3ff' : '#fff');
+          }
         },
       });
       earlyField(c.key, c.k, null, p, 32, 0.8 + c.duration, null, {
@@ -310,7 +311,12 @@ function legendBonus(stat) {
             interval: 0.5, delay: travel + i * 0.1, pool: true,
             paint(g, z) {
               disk(g, z.x, z.y, z.r, '#f2b8f445');
-              crown(g, z, 'wing', 4, z.r * 0.7, 7, clock * 0.8, 22);
+              for (let i = 0; i < 7; i++) {
+                const a = i * TAU / 7 + clock * 0.73;
+                const q = offsetAt(z, a, z.r * (0.42 + 0.19 * Math.cos(i * 2 + clock * 3)));
+                oval(g, q.x, q.y, 0.42 * z.r, 0.31 * z.r, i % 2 ? '#f5ebff56' : '#ffa5c950');
+                if (Math.cos(clock * 4 + i) > 0.8) legendLook.spark(g, q.x, q.y, 5, '#fb6586');
+              }
             },
           });
       }
@@ -438,6 +444,11 @@ function legendBonus(stat) {
       earlyField(c.key, 6, null, p, 14, full ? 0.6 : c.stats.cooldown, null, {
         startHit: Infinity, motion(z) { z.x = p.x; z.y = p.y - 54; },
         paint(g, z) {
+          if (full) {
+            g.translate(0, -25 * (clock - z.born));
+            glow(g, z.x, z.y, z.r * 2.5, 6, 0.78);
+            pulseArc(g, z.x, z.y, z.r + 2, 0, TAU, '#ffa1d2', 3);
+          }
           disk(g, z.x, z.y, z.r, '#feeac3');
           if (!full) disk(g, z.x + z.r * phase / period, z.y - 3, z.r, '#644e86');
         },
@@ -490,7 +501,10 @@ function legendBonus(stat) {
                 g.lineTo(z.x, z.y);
                 g.stroke();
               }
+              const left = z.until - clock;
+              if (left < 0.42 && Math.floor(23 * left) % 2) disk(g, z.x, z.y, z.r, '#e3ffffdf');
               stamp(g, 'gem', 2, z.x, z.y, z.r * 1.8, clock * 2);
+              legendLook.spark(g, z.x + Math.cos(clock * 6) * z.r, z.y - z.r * 0.5, 5);
             },
           });
           later(life, () => {
@@ -517,7 +531,16 @@ function legendBonus(stat) {
           g.translate(z.x, z.y);
           g.scale(1, 0.7);
           pulseArc(g, 0, 0, z.r, 0, TAU, '#f1c95a99', 3);
-          crown(g, { x: 0, y: 0 }, 'star', 6, z.r, 10, clock, 14);
+          for (let i = 0; i < 6; i++) {
+            g.rotate(TAU / 6);
+            const phase = clock * 12 + i * 4;
+            g.save();
+            g.translate(z.r * 0.45, 0);
+            g.globalAlpha *= 0.48;
+            legendLook.bolt(g, z.r * 0.55, 10, phase, 3, '#ffd034');
+            g.restore();
+            legendLook.spark(g, z.r, 0, 7 + 2 * Math.cos(phase), '#ffdc4f');
+          }
         },
       });
       for (let t = 0.1; t + 1e-7 < c.duration; t += 0.2) later(t, () => {
@@ -546,6 +569,8 @@ function legendBonus(stat) {
             paint(g, z) {
               pulseArc(g, z.x, z.y, z.r, 0, TAU, '#ff713fa3', 16);
               crown(g, z, 'flame', 1, z.r, 17, clock * 2, 25);
+              for (const side of [-1, 1])
+                stamp(g, 'wing', 1, z.x + side * z.r * 0.63, z.y - 14, 0.71 * z.r, side * 0.7);
             },
           });
           burst(p.x, p.y, 1, 185 * c.size, 30);
@@ -593,7 +618,12 @@ function legendBonus(stat) {
         motion(z) { Object.assign(z, movePoint(p)); },
         paint(g, z) {
           pulseArc(g, z.x, z.y - 8, z.r, 0, TAU, '#ff7028bb', 4);
-          crown(g, { x: z.x, y: z.y - 8 }, 'flame', 1, z.r, 7, clock * 2, 16);
+          for (let i = 0; i < 7; i++) {
+            const a = clock * 1.3 + TAU * i / 7;
+            const q = offsetAt(z, a, z.r);
+            stamp(g, 'dex_boulder', 6, q.x, q.y - 8, 23, a);
+            legendLook.spark(g, q.x, q.y - 8, 3 + 2 * Math.sin(clock * 10 + i), '#ff8d27');
+          }
         },
       });
       function erupt() {
@@ -650,7 +680,11 @@ function legendBonus(stat) {
           paint(g, z) {
             const r = dist(p, z);
             pulseArc(g, p.x, p.y, r, z.angle - (head ? 1 : 0.26), z.angle + 0.1, '#42bef17a', head ? 26 : 16);
+            if (head) for (const side of [-1, 1]) {
+              pulseArc(g, p.x, p.y, r + side * 7, z.angle - 0.93, z.angle, side < 0 ? '#fff' : '#a97bdc', 4);
+            }
             stamp(g, 'drop', 2, z.x, z.y, head ? 46 : 24, z.angle + Math.PI);
+            legendLook.spark(g, z.x + 9 * Math.sin(clock * 12), z.y - 6, 5, '#adfffc');
           },
         });
       }
@@ -699,7 +733,14 @@ function legendBonus(stat) {
         paint(g, z) {
           disk(g, z.x, z.y, z.r, '#a9ebff37');
           pulseArc(g, z.x, z.y, z.r, 0, TAU, '#99eeff', 3);
-          crown(g, z, 'gem', 2, z.r * (z.until - clock) / c.duration, 13, clock, 16);
+          const f = (clock - z.born) / c.duration;
+          for (let i = 0; i < 12; i++) {
+            const a = TAU * i / 12;
+            const q = offsetAt(z, a, z.r * 0.94);
+            stamp(g, 'iceLance', 2, q.x, q.y, 12 + 28 * f, a);
+            const dust = offsetAt(z, a + clock, z.r * ((i * 0.38 + f) % 1));
+            legendLook.spark(g, dust.x, dust.y, 4);
+          }
         },
       });
       later(c.duration, () => {
@@ -724,7 +765,11 @@ function legendBonus(stat) {
       earlyField(c.key, c.k, null, p, 28, 0.45, null, {
         startHit: Infinity,
         motion(z) { Object.assign(z, movePoint(p)); },
-        paint(g, z) { crown(g, z, 'gem', c.k, 28, 6 + recent, clock * 4, 17); },
+        paint(g, z) {
+          const ring = 28 + (clock - z.born) * 47;
+          pulseArc(g, z.x, z.y, ring, 0, TAU, recent > 2 ? '#ff704d' : '#9eaccb', 9);
+          crown(g, z, 'gem', recent > 2 ? 1 : c.k, ring, 6 + recent, clock * 4, 17);
+        },
       });
       for (let i = 0; i < count; i++) {
         const b = c.fire(clock * 0.5 + TAU * i / count, force * 0.55, 560, 2, 12);
@@ -753,6 +798,12 @@ function legendBonus(stat) {
           },
           paint(g, z) {
             const h = e.flyLift || 0;
+            g.save();
+            g.translate(p.x, p.y - 8);
+            g.rotate(Math.atan2(z.y - h - p.y, z.x - p.x));
+            g.globalAlpha *= 0.56;
+            legendLook.bolt(g, Math.hypot(z.x - p.x, z.y - h - p.y), 10, clock * 9, 3, '#a355ff');
+            g.restore();
             for (let j = 0; j < 3; j++)
               oval(g, z.x, z.y - h - j * 7, z.r, 5, j === 1 ? '#e451ee6e' : '#dfbaff61');
           },
@@ -813,6 +864,8 @@ function legendBonus(stat) {
                 g.rotate(z.angle);
                 rect(g, 0, -z.r, z.span, 2 * z.r, '#9afa7344');
                 rect(g, 0, -3, z.span, 6, '#c6ff85');
+                for (let d = (clock * 99) % 41; d < z.span; d += 41)
+                  stamp(g, 'gem', 0, d, z.r * 0.62 * Math.sin(d * 0.17), 13, clock * 3);
                 stamp(g, 'gem', 0, 0, 0, 22, clock * 2);
                 stamp(g, 'gem', 0, z.span, 0, 22, clock * 2);
               },
@@ -982,8 +1035,15 @@ function legendBonus(stat) {
     earlyField(c.key, c.k, null, p, r, 0.35, null, {
       startHit: Infinity, motion(z) { Object.assign(z, movePoint(p)); },
       paint(g, z) {
-        pulseArc(g, z.x, z.y, z.r, 0, TAU, '#f3cdffbf', 3);
-        crown(g, z, icon, colors[0], z.r, 5, clock * 2, 14);
+        const r = z.r * Math.min(1, 0.6 + (clock - z.born) * 3);
+        g.translate(z.x, z.y);
+        if (icon === 'heart') g.scale(1, 0.72);
+        for (let i = 0; i < 12; i++) {
+          const a = clock * 3 + i * TAU / 12;
+          const tint = colors[i % colors.length];
+          pulseArc(g, 0, 0, r, a, a + 0.36, tones[tint][3], 3);
+          if (i % 3 === 0) stamp(g, icon, tint, r * Math.cos(a), r * Math.sin(a), 17);
+        }
       },
     });
     multiple(c.amount, 0.05, (i) => {
@@ -1114,8 +1174,10 @@ function legendBonus(stat) {
           paint(g, z) {
             disk(g, z.x, z.y, z.r, '#f6c62329');
             pulseArc(g, z.x, z.y, z.r, 0, TAU, '#eabb46', 3);
-            for (let i = 0; i < 10; i++) {
-              const dx = (i - 4.5) * z.r * 0.2, length = Math.sqrt(z.r * z.r - dx * dx);
+            const bars = lightEffects() ? 6 : 10;
+            for (let i = 0; i < bars; i++) {
+              const dx = ((2 * i + 1) / bars - 1) * z.r, length = Math.sqrt(z.r * z.r - dx * dx);
+              legendLook.spark(g, z.x + dx, z.y + length, 4 + 2 * Math.sin(clock * 13 + i), '#ffe13d');
               g.beginPath();
               for (let j = 0; j <= 10; j++) {
                 const x = z.x + dx + 5 * Math.sin(j * 7.9 + i + Math.floor(clock * 17));
@@ -1166,9 +1228,17 @@ function legendBonus(stat) {
           const b = c.fire(dir, 1, 480, Infinity, 18, null, origin);
           b.len = 1.1;
           b.drawMachine = (g, z) => {
-            const q = offsetAt(z, dir, -19);
-            stamp(g, 'wing', 2, z.x, z.y, z.r * 2.1, dir);
-            stamp(g, 'gem', 5, q.x, q.y, z.r * 0.72, z.age * 8);
+            g.save();
+            g.translate(z.x, z.y);
+            g.rotate(dir);
+            const r = z.r * 1.18;
+            pulseArc(g, -r * 0.56, 0, r, -1.38, 1.38, '#206986', 11);
+            pulseArc(g, -r * 0.56, 0, r, -1.32, 1.32, '#beffff', 6);
+            for (let i = 0; i < 6; i++) {
+              const x = -8 - (i * 11 + z.age * 79) % 42;
+              legendLook.spark(g, x, r * 0.67 * Math.sin(4.4 * i + z.age * 9), 3, '#abddff');
+            }
+            g.restore();
           };
         });
       }
@@ -1184,8 +1254,16 @@ function legendBonus(stat) {
         earlyField(c.key, 5, 'orb', at, 88, 0.95 + count * beat, null, {
           startHit: Infinity,
           paint(g, z) {
-            for (let i = -2; i <= 2; i++)
-              stamp(g, 'orb', wet ? 3 : 5, z.x + i * 19, z.y - 130 + Math.abs(i) * 5 + 4 * Math.cos(clock * 4 + i), 49);
+            g.translate(z.x, z.y - 130);
+            for (let i = -2; i <= 2; i++) {
+              const h = Math.abs(i) * 5 + 4 * Math.cos(clock * 4 + i);
+              oval(g, i * 19, h, 22, 17, wet ? '#563480' : '#4b4c72');
+              oval(g, i * 19, h - 6, 19, 11, wet ? '#8b68ab' : '#777a96');
+            }
+            if (wet) for (let i = 0; i < 11; i++)
+              rect(g, i * 9 - 45, 19 + (clock * 160 + i * 74) % 89, 2, 8, '#b4e0ffbd');
+            g.translate(-39, 10);
+            legendLook.bolt(g, 78, 7, Math.floor(clock * 18), 4, '#ffb330');
           },
         });
         for (let i = 0; i < count; i++) {
@@ -1208,6 +1286,11 @@ function legendBonus(stat) {
           b.drawMachine = (g, z) => {
             stamp(g, 'flame', 1, z.x, z.y, z.r * 2.2, z.angle + Math.PI / 2);
             stamp(g, 'coal', 6, z.x, z.y, z.r * 1.4, z.angle + clock * 6);
+            disk(g, z.x, z.y, z.r * 0.38, '#fff4bf');
+            for (let i = 0; i < 3; i++) {
+              const q = offsetAt(z, z.angle + 0.23 * Math.sin(i * 2.1 + z.age * 11), -13 - (i * 12 + z.age * 103) % 33);
+              rect(g, q.x, q.y, 4, 3, i % 2 ? '#ff7e38' : '#ffc855');
+            }
           };
         }
       });

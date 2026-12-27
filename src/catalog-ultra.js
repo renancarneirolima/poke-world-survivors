@@ -59,6 +59,14 @@ function specialBlast(c, at, first, radius, expand, life, mul = 1, options = {})
       paint(g, z) {
         const t = clock - z.born;
         g.globalAlpha *= 1 - (0.65 * t) / life;
+        if (c.key === 'dex_belch') {
+          pulseArc(g, z.x, z.y, z.r, 0, TAU, '#b374ce9b', 9);
+          for (let i = 0; i < 12; i++) {
+            const spot = offsetAt(z, TAU * i / 12 + t, z.r);
+            disk(g, spot.x, spot.y, 12 + 10 * Math.sin(i * 3 + 11 * t), i % 2 ? '#893f98aa' : '#cd8bdeac');
+          }
+          return;
+        }
         disk(g, z.x, z.y, z.r, tones[color][3] + '33');
         stamp(g, 'ring', color, z.x, z.y, z.r * 2.3);
         for (let i = 0; i < 14; i++) {
@@ -102,10 +110,13 @@ catalogMove(
           delay: b.len,
           paint(g, z) {
             g.globalAlpha *= 0.65;
-            stamp(g, 'orb', z.k, z.x, z.y, z.r * 2.2);
+            oval(g, z.x, z.y, z.r, z.r * 0.76, '#683477');
+            oval(g, z.x, z.y - 2, z.r * 0.89, z.r * 0.64, '#c2e54e');
             for (let j = 0; j < 3; j++) {
               const pos = offsetAt(z, j * 2.1 + clock, z.r * 0.56);
-              stamp(g, 'ring', z.k, pos.x, pos.y, 9 + Math.sin(j + clock * 7) * 4);
+              const rise = (j * 7 + clock * 29) % 23;
+              disk(g, pos.x, pos.y - rise, 6 - rise * 0.19, '#ebffae');
+              rect(g, pos.x, pos.y - rise - 3, 3, 2, '#fff');
             }
           },
         },
@@ -143,7 +154,9 @@ catalogMove(
         endHit: clock + 0.08,
         paint(g, z) {
           const t = clock - z.born;
-          stamp(g, 'ring', c.k, z.x, z.y, z.r * (1.4 + t * 4));
+          const r = z.r * (0.7 + t * 2);
+          pulseArc(g, z.x, z.y, r, 0, TAU, stacks >= 4 ? '#ff612e' : '#ffd13b', 5 - 11 * t);
+          stamp(g, 'star', stacks >= 4 ? 1 : 6, z.x, z.y, r * 1.95, t * 2);
           stamp(g, 'dex_strike', c.k, z.x, z.y - 24 * t, z.r * 1.7, c.a);
           for (let i = 0; i < stacks; i++)
             stamp(g, 'star', 6, z.x + (i - (stacks - 1) / 2) * 10, z.y - z.r, 10);
@@ -209,19 +222,7 @@ catalogMove(
           return Math.hypot(e.x - z.x - (step * dx) / count, e.y - z.y - (step * dy) / count) <= e.r + z.r;
         },
         paint(g, z) {
-          stamp(g, 'dex_star', c.k, z.x, z.y, 28, clock * 2);
-          if (clock < z.born + 0.15) return;
-          for (let j = 0; j < count * 2; j++) {
-            const f = j / (2 * count);
-            stamp(
-              g,
-              'dex_orb',
-              j % 3 ? c.k : 6,
-              z.x + dx * f,
-              z.y + dy * f + Math.sin(j + clock * 33) * 3,
-              12,
-            );
-          }
+          legendLook.wire(g, z, dx, dy);
         },
       });
     });
@@ -313,9 +314,10 @@ catalogMove(
               g.translate(z.x, z.y);
               g.rotate(dir);
               const w = Math.max(1, (7 * (z.until - clock)) / 0.32);
-              rect(g, -half, -w, half * 2, w * 2, '#8098e9');
-              rect(g, -half, -w / 2, half * 2, w, '#fbfff9');
-              stamp(g, 'star', 5, half - 10, 0, w * 4);
+              const length = 2 * half * Math.min(1, (clock - z.born) / 0.08);
+              rect(g, -half, -w, length, w * 2, '#4dae92');
+              rect(g, -half, -w / 2, length, w, '#fbfff9');
+              legendLook.spark(g, length - half, 0, w * 1.7, '#9bffdb');
             },
           },
         );
@@ -403,8 +405,14 @@ catalogMove(
           z.y = p.y + dy;
         },
         paint(g, z) {
-          const h = 14 * Math.min(1, (clock - z.born) / 0.18);
-          stamp(g, 'dex_guard', 6, z.x, z.y - h, z.r * 2.3, dir + Math.PI / 2);
+          const decay = Math.max(0, 1 - (z.until - clock) / 0.36);
+          const h = 14 * Math.min(1, (clock - z.born) / 0.18) * (1 - decay);
+          oval(g, z.x, z.y + 7, z.r, z.r * 0.43, '#48394961');
+          stamp(g, 'dex_guard', 6, z.x, z.y - h, z.r * 2.3 * (1 - decay * 0.92), dir + Math.PI / 2);
+          if (decay) for (let j = -2; j <= 2; j++) {
+            const rise = Math.sin(decay * Math.PI) * (j % 2 ? 15 : 23);
+            rect(g, z.x + j * 15 * decay, z.y - rise, 7, 6, j % 2 ? '#63534b' : '#b5996d');
+          }
           if (p.legendShield?.key === c.key && p.legendShield.until > clock)
             stamp(g, 'star', 6, z.x, z.y - h, 12, clock);
         },
@@ -474,9 +482,11 @@ catalogMove(
         paint(g, z) {
           g.translate(p.x, p.y);
           g.rotate(a);
-          rect(g, 5, -3, 39, 6, '#b05edb');
-          stamp(g, 'dex_dash', c.k, 44, 0, 34 * c.size, 0);
-          stamp(g, 'star', c.k, 54, 0, 17, clock * 8);
+          const t = (clock - z.born) / 0.14;
+          const reach = 44 * Math.min(1, t * 5, (1 - t) * 1.8);
+          rect(g, 0, -3, reach, 6, '#b05edb');
+          stamp(g, 'barb', 3, reach, 0, 34 * c.size);
+          legendLook.spark(g, reach + 12, 0, 9 * (1 - t), '#f99cff');
         },
       });
     }

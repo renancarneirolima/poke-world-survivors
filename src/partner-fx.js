@@ -50,7 +50,8 @@ const partnerFx = (() => {
     pixoval(g, 0, 4, r * 0.8, r * 0.36, '#24213974');
     for (const i of [-1, 1, 0]) {
       const phase = clock * 4 + i * 2;
-      const h = r * (i ? 0.85 : 1.35);
+      // Mesmo sem as gotas do perfil completo, o veneno pulsa até a ponta.
+      const h = r * (i ? 0.85 : 1.35) + (rock ? 0 : 2 * Math.sin(phase));
       const base = (i ? 0 : r * 0.45) + (rock ? y + 3 * Math.sin(phase) : 0);
       const x = i * r * 0.53;
       for (let j = 0; j < 7; j++) {

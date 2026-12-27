@@ -617,8 +617,55 @@ function paintAimedShot(g, b, [shape, k]) {
   }
   g.restore();
 }
+// Após a divisão, o fragmento conserva a chave e a cor do golpe, mas já
+// não tem a função de desenho da frente original nem a sua trajetória.
+function paintShard(g, b) {
+  switch (b.moveKey) {
+    case 'waterPulse': drawWaterPulse(g, b); return true;
+    case 'auraSphere': drawAuraSphere(g, b); return true;
+    case 'dragonDarts': drawDragonDart(g, b); return true;
+    case 'bubbleBeam': drawBubbleBeam(g, b); return true;
+    case 'heatWave':
+    case 'dex_voltSwitch':
+    case 'dex_forecast':
+    case 'dex_metronome':
+      break;
+    default: return false;
+  }
+  g.save();
+  g.translate(b.x, b.y);
+  g.rotate(Math.atan2(b.vy, b.vx));
+  const t = b.age * 22, r = b.r;
+  if (b.moveKey === 'heatWave') {
+    // Uma crista curta em vez de repetir as nove fatias da onda principal.
+    for (let i = 0; i < 3; i++) {
+      pulseArc(g, -r, 0, r * (1.1 + 0.48 * i), -1.05, 1.05, tones[1][i + 1], 4);
+      rect(g, -i * 4, Math.sin(t + i * 2) * r, 3, 3, '#ffec8a');
+    }
+  } else if (b.moveKey === 'dex_voltSwitch') {
+    const flip = Math.sin(t) < 0 ? -1 : 1;
+    for (let i = -4; i <= 4; i++) {
+      const y = (i < 0 ? -1 : 1) * flip * 3 - i * flip;
+      rect(g, i * 2, y - 2, 4, 6, '#ffaf24');
+      rect(g, i * 2, y, 4, 2, '#fffeb3');
+    }
+  } else if (b.moveKey === 'dex_forecast') {
+    // A cor e a forma acompanham o clima em que o disparo nasceu.
+    pulseArc(g, 0, 0, r + 4, t, t + 4.9, tones[b.k][3], 3);
+    stamp(g, b.icon || 'star', b.k, 0, 0, r * 3.3, t * 0.3);
+  } else {
+    // Metronome mantém a técnica sorteada, com a oscilação que a identifica.
+    const swing = Math.sin(t) * 0.48;
+    g.rotate(swing);
+    for (let i = 1; i < 4; i++) rect(g, -i * r, i * swing * 4, 4, 4, tones[b.k][4 - i]);
+    stamp(g, b.icon || 'star', b.k, 0, 0, Math.max(14, r * 2.55), -Math.PI / 2);
+  }
+  g.restore();
+  return true;
+}
 function paintBullet(g, b) {
   if (b.drawMachine) return b.drawMachine(g, b);
+  if (!b.bad && paintShard(g, b)) return;
   if (!b.bad && legendLook.shot(g, b)) return;
   if (!b.bad && (upgradeFx.draw(g, b) || shotFx.draw(g, b) || partnerFx.draw(g, b))) return;
   if (b.moveKey === 'mud') return paintMudShot(g, b);

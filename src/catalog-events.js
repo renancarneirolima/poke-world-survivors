@@ -98,15 +98,82 @@ const eventKit = (() => {
     '  aa',
   ];
   function paintBlade(g, b) {
-    const w = b.r;
-    const tail = offsetAt(b, b.angle, -w * 1.2);
-    for (let i = 0; i < 3; i++) {
-      pulseArc(g, tail.x, tail.y, w * (2 - 0.33 * i),
-        b.angle - 1, b.angle + 1, tones[b.k][4 - i], Math.max(1, w * (0.4 - i * 0.12)));
+    const r = b.r, t = b.age * 13;
+    g.save();
+    g.translate(b.x, b.y);
+    g.rotate(Math.atan2(b.vy, b.vx));
+    if (b.moveKey === 'dex_psychoCut') {
+      // A lâmina mental gira no próprio eixo e deixa um eco violeta.
+      for (let j = 1; j >= 0; j--) {
+        const x = -j * 12 + r * 0.2;
+        const w = r * (0.86 + 0.27 * Math.sin(t));
+        g.beginPath();
+        g.moveTo(x, -r * 1.6);
+        g.lineTo(x + w, 0);
+        g.lineTo(x, r * 1.6);
+        g.lineTo(x - w, 0);
+        g.closePath();
+        g.fillStyle = j ? '#9924ba82' : '#d455e8';
+        g.fill();
+        g.strokeStyle = j ? '#f48dfb9c' : '#fff7ff';
+        g.lineWidth = 2;
+        g.stroke();
+      }
+      stamp(g, 'star', b.k, 2, Math.sin(t) * 7, 15, t);
+    } else if (b.moveKey === 'dex_razorWind') {
+      // A foice é larga no meio e afina nas pontas.
+      g.beginPath();
+      g.moveTo(-r, -1.5 * r);
+      g.quadraticCurveTo(2.4 * r, 0, -r, 1.5 * r);
+      g.quadraticCurveTo(0.8 * r, 0, -r, -1.5 * r);
+      g.fillStyle = '#f7f6ff';
+      g.fill();
+      g.strokeStyle = '#8598c9';
+      g.lineWidth = 2;
+      g.stroke();
+      rect(g, -r - 8, Math.sin(t) * r, 12, 2, '#ffffff');
+    } else {
+      for (let j = -1; j <= 1; j++) {
+        const x = j ? -8 : 0;
+        const y = j * (9 + Math.sin(t) * 2);
+        pulseArc(g, x - r, y, r * 1.6, -0.76, 0.76, '#3268ae', 6);
+        pulseArc(g, x - r, y, r * 1.6, -0.76, 0.76, '#c2faff', 3);
+      }
     }
-    const tip = offsetAt(b, b.angle, w * 0.8);
-    stamp(g, 'star', b.k, tip.x, tip.y, w * 1.3, b.age * 10);
+    g.restore();
   }
+
+  function paintWeather(g, b) {
+    const t = b.age * 15, r = b.r, kind = b.icon;
+    g.save();
+    g.translate(b.x, b.y);
+    g.rotate(Math.atan2(b.vy, b.vx));
+    const n = lightEffects() ? 2 : 4;
+    const forecast = b.moveKey === 'dex_forecast';
+    if (forecast) {
+      disk(g, 0, 0, r, tones[b.k][1] + 'ac');
+      pulseArc(g, 0, 0, r + 2, t, t + 4.6, '#f5faff', 2);
+    }
+    const length = Math.min(3 * r, Math.hypot(b.vx, b.vy) * b.age);
+    for (let j = n; j > 0; j--) {
+      const f = j / n;
+      const x = -f * length, y = Math.sin(t - j * 1.3) * r * 0.38;
+      const size = 11 - 7 * f;
+      if (kind === 'flame') stamp(g, 'flame', b.k, x, y, 2.2 * size, -1.57);
+      else if (kind === 'drop') oval(g, x, y, size, size * 0.58, '#8beaff');
+      else if (kind === 'leaf') stamp(g, 'leaf', 0, x, y, size * 1.6, t + j);
+      else if (kind === 'orb') pulseArc(g, x, y, size, t, t + 4.7, '#dbb9ff', 3);
+      else rect(g, x, y, size, size, tones[b.k][3]);
+    }
+    if (kind === 'gem') {
+      for (let j = -1; j <= 1; j++) stamp(g, 'iceLance', 2, -Math.abs(j) * 8, j * 7, j ? 18 : 28, j * 0.28);
+    } else {
+      const spin = kind === 'flame' ? -1.57 : kind === 'drop' ? 1.57 : t;
+      stamp(g, kind, b.k, 0, 0, r * (forecast ? 1.67 : 2.4), spin);
+    }
+    g.restore();
+  }
+
   // O mesmo ponto acompanha a mão, a presa ou o pé e registra cada contato uma só vez.
   // A animação continua depois da janela em que o golpe pode acertar.
   function jab(c, reach, radius, opts = {}) {
@@ -199,6 +266,7 @@ const eventKit = (() => {
     b.k = k;
     b.icon = icon;
     b.element = tag;
+    if (c.key === 'dex_rotomDischarge' || c.key === 'dex_forecast') b.drawMachine = paintWeather;
     b.vx *= speed;
     b.vy *= speed;
     if (b.spec) b.spec = { ...b.spec, status: null, ...status };
@@ -414,7 +482,15 @@ const eventKit = (() => {
         const count = c.amount + 2;
         for (let i = 0; i < count; i++) {
           earlyOrb(c.key, paintType[5], 'wing', i * TAU / count, 72 * c.size, 5, 18 * c.size, 1.3, 0.4,
-            (e, z) => c.hit(e, 0.8, false, z, false, { tag: 5, k: z.k, knockback: 90 }));
+            (e, z) => c.hit(e, 0.8, false, z, false, { tag: 5, k: z.k, knockback: 90 }), {
+              paint(g, z) {
+                for (let j = 0; j < 3; j++) {
+                  const a = clock * 17 + j * TAU / 3;
+                  pulseArc(g, z.x, z.y, z.r, a, a + 1.6, '#b3f0ff', 5);
+                  stamp(g, 'wing', z.k, z.x + Math.cos(a) * 9, z.y + Math.sin(a) * 9, 19, a);
+                }
+              },
+            });
         }
         return;
       }
@@ -497,7 +573,15 @@ const eventKit = (() => {
         for (let i = 0; i < 3; i++) {
           const t = (shot.age * 2 + i / 3) % 1;
           const o = offsetAt(shot, shot.angle, -i * shot.r * 0.48);
-          stamp(g, 'ring', i === 1 ? 1 : c.k, o.x, o.y, shot.r * (1 + t), t);
+          g.save();
+          g.translate(o.x, o.y);
+          g.scale(1, 0.69);
+          for (let j = 0; j < 6; j++) {
+            const a = j * TAU / 6 + t * 2;
+            const color = ['#b289ff', active ? '#ff733d' : '#ffb186', '#fff4da'][(i + j) % 3];
+            pulseArc(g, 0, 0, shot.r * (0.67 + 0.33 * t), a, a + 0.78, color, active ? 5 : 3);
+          }
+          g.restore();
         }
       };
     },
@@ -722,7 +806,20 @@ const eventArea = (() => {
         } else stamp(g, icon, color, x, y, 42, Math.PI);
       },
     });
-    eventKit.impact(c, point, radius, wait, { ...options, silent: true });
+    const landing = eventKit.impact(c, point, radius, wait, { ...options, silent: true });
+    landing.paint = (g, z) => {
+      const t = (clock - z.born) / (z.until - z.born);
+      const coin = icon === 'coin';
+      const r = z.r * (0.6 + 0.55 * t);
+      oval(g, z.x, z.y + 4, r, r * 0.54, coin ? '#ffe089a1' : '#5fcbff9e');
+      if (!coin) stamp(g, icon, color, z.x, z.y - 13, 40, Math.PI);
+      for (let i = 0; i < 6; i++) {
+        const a = i * TAU / 6;
+        const x = z.x + Math.cos(a) * r, y = z.y + Math.sin(a) * r * 0.54;
+        if (coin) stamp(g, 'star', 6, x, y, 10, t * 5);
+        else stamp(g, 'iceLance', 2, x, y - Math.sin(t * Math.PI) * 14, 15, a);
+      }
+    };
   }
   function pulse(c, radius, time, power = 1, icon, knockback) {
     const reach = radius * c.size;
@@ -929,7 +1026,13 @@ const eventArea = (() => {
     (c) => fan(c, 0.35, 18, 1.1, (b) => {
       b.drawMachine = (g, shot) => {
         oval(g, shot.x, shot.y, shot.r * 1.5, shot.r * 0.7, '#1f1238b8');
-        stamp(g, 'orb', 3, shot.x, shot.y - 4, shot.r * 1.7, clock * 5);
+        for (let j = -2; j <= 2; j++) {
+          const h = 11 + 7 * Math.sin(clock * 19 + j * 2);
+          const x = shot.x + j * 7;
+          rect(g, x - 3, shot.y - h, 7, h, '#391758');
+          rect(g, x - 1, shot.y - h - 4, 3, h - 1, '#8d55be');
+          rect(g, x - 1, shot.y - h - 4, 3, 3, '#dfacff');
+        }
       };
     }, 0.06),
   );
@@ -1160,7 +1263,16 @@ const eventArea = (() => {
       });
       const targets = [model, ...list.filter((e) => e !== model && dist(p, e) <= 320)];
       targets.slice(0, c.amount).forEach((foe, i) => {
-        impact(c, movePoint(foe), 28, i * 0.08, { k: color, tag, icon: 'orb' });
+        const splash = impact(c, movePoint(foe), 28, i * 0.08, { k: color, tag, icon: 'orb' });
+        splash.paint = (g, z) => {
+          const t = (clock - z.born) / (z.until - z.born);
+          const r = z.r * (0.3 + 0.7 * t);
+          oval(g, z.x, z.y, r, r * 0.65, tones[color][2] + 'ab');
+          for (let j = 0; j < 6; j++) {
+            const at = offsetAt(z, j * TAU / 6, r);
+            stamp(g, 'drop', color, at.x, at.y - Math.sin(Math.PI * t) * 16, 13, j + t * 3);
+          }
+        };
       });
     },
     360,
@@ -1392,7 +1504,19 @@ const eventArea = (() => {
           paint(g, z) {
             for (let i = 2; i >= 0; i--) {
               const spot = offsetAt(z, c.a, 14 - 14 * i);
-              stamp(g, 'drillTip', c.k, spot.x, spot.y, z.r * (2 - 0.35 * i), z.angle + i);
+              const dust = offsetAt(spot, c.a + Math.PI + 0.47 * Math.sin(i * 17), (z.angle * 5 + i * 13) % 38);
+              rect(g, dust.x, dust.y + 6, 6, 4, '#98623d');
+              rect(g, dust.x - 3, dust.y + 4, 4, 3, '#f7d598');
+              g.save();
+              g.translate(spot.x, spot.y);
+              g.rotate(c.a);
+              const r = z.r * (1 + i * 0.2);
+              const blade = Math.sin(z.angle - i * 2) * r * 0.32;
+              oval(g, 0, 0, 12, r * 0.54, '#503c44');
+              oval(g, 2, 0, 9, r * 0.42, '#bd8d65');
+              oval(g, 2, blade, 8, 3, '#fff1c3');
+              if (!i) stamp(g, 'drillTip', c.k, 14, 0, z.r * 1.65, Math.PI / 4);
+              g.restore();
             }
           },
         });
@@ -1581,6 +1705,17 @@ const eventArea = (() => {
         }, {
           ring: true,
           motion(z, t) { z.r = 12 + ((28 + 40 * f) * c.size - 12) * t / 0.16; },
+          paint(g, z) {
+            const t = (clock - z.born) / 0.16;
+            oval(g, z.x, z.y, z.r, z.r * 0.61, '#6d1c8fa1');
+            oval(g, z.x, z.y, z.r * 0.72, z.r * 0.38, '#b944bece');
+            for (let i = 0; i < 9; i++) {
+              const a = TAU * i / 9;
+              const x = z.x + z.r * Math.cos(a);
+              const y = z.y + z.r * Math.sin(a) * 0.61 - Math.sin(t * Math.PI) * (10 + 5 * (i % 3));
+              disk(g, x, y, 5 - t * 3, i % 2 ? '#c5f893' : '#e492fc');
+            }
+          },
         });
       };
     }, 0.07),
@@ -1595,9 +1730,15 @@ const eventArea = (() => {
       b.growth = 36 * c.size;
       b.icon = 'ring';
       b.drawMachine = (g, shot) => {
-        for (let i = 0; i < 3; i++) {
-          const o = offsetAt(shot, shot.angle, -i * 9);
-          pulseArc(g, o.x, o.y, shot.r, shot.angle - 1.35, shot.angle + 1.35, tones[c.k][4 - i], 3);
+        const a = Math.atan2(shot.vy, shot.vx);
+        const o = offsetAt(shot, a, -shot.r * 0.46);
+        pulseArc(g, o.x, o.y, shot.r, a - 1, a + 1, '#28480c', 9);
+        pulseArc(g, o.x, o.y, shot.r, a - 1, a + 1, '#98d839', 6);
+        pulseArc(g, o.x, o.y, shot.r, a - 1, a + 1, '#f5ffae', 2);
+        for (let j = 0; j < 9; j++) {
+          const tick = Math.floor(clock * 32) + j;
+          const q = offsetAt(o, a + (j - 4) * 0.24, shot.r + (tick % 2 ? 3 : 6));
+          rect(g, q.x, q.y, 3, 3, '#e5ffa3');
         }
       };
     }, 0.14),

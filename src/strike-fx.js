@@ -1,15 +1,6 @@
 // Contato, voo e aterrissagem usam somente a pose e o relógio de cada campo.
 // Os golpes com um desenho próprio, inclusive a joelhada sem alvo, têm prioridade.
 const strikeFx = (() => {
-  function symbol(g, z, size, x, y, tilt = 0) {
-    const art = moveIconCanvas(z.key);
-    g.save();
-    g.translate(Math.round(x), Math.round(y));
-    g.rotate(tilt);
-    g.drawImage(art, -size / 2, -size / 2, size, size);
-    g.restore();
-  }
-
   function sparks(g, r, t, color, lean) {
     const n = lean ? 5 : 9;
     for (let i = 0; i < n; i++) {
@@ -51,12 +42,64 @@ const strikeFx = (() => {
     }
   }
 
+  // A máscara fecha os olhos durante a reverência e os abre no corte.
+  function mask(g, r, t, strike) {
+    const width = r * (strike ? 0.69 : 0.53 + 0.15 * t);
+    const blink = strike ? 1 : 1 - t;
+    g.save();
+    g.translate(0, -r * (strike ? 0.24 + 0.5 * t : 0.62 - 0.38 * t));
+    g.scale(width / 8, width / 8);
+    for (const side of [-1, 1]) {
+      g.save();
+      g.scale(side, 1);
+      for (let x = 0; x < 8; x++) {
+        const y = -3 - Math.floor(x / 2), h = 8 + Math.floor(x / 2) - Math.floor(x * x / 10);
+        rect(g, x, y, 1, h, '#290e40');
+        rect(g, x, y, 1, 1, x < 5 ? '#bb6ef8' : '#f2b3ff');
+        if (x > 0 && x < 6) rect(g, x, -Math.floor(x / 2), 1, 1 + Math.round(blink), strike ? '#ff4089' : '#ebbcff');
+      }
+      rect(g, 1, 2, 2, 1, '#ffd2fe');
+      g.restore();
+    }
+    g.restore();
+  }
+
   function trick(g, z, t, lean) {
     const r = z.r;
     if (!lean) glow(g, 0, 0, r * 1.54, z.k, 0.85);
-    symbol(g, z, r * 2.1, 0, -r * (0.28 + 0.5 * t), 0.26 * (t - 0.5));
+    mask(g, r, t, true);
     g.rotate(0.8);
     slash(g, r * 1.8, 0.12 + 0.85 * t, '#591856', '#ff7fc8', lean);
+  }
+
+  // A batida curta usa o mesmo martelo da queda, em escala menor.
+  function hammer(g) {
+    rect(g, -51, -15, 53, 11, '#37263c');
+    rect(g, -49, -12, 36, 5, '#a45b61');
+    for (let x = -44; x < -21; x += 7) rect(g, x, -13, 3, 7, '#ffd39b');
+    rect(g, -18, -32, 36, 43, '#362b52');
+    rect(g, -15, -28, 30, 32, '#a43b80');
+    rect(g, -13, -28, 24, 25, '#ec78aa');
+    rect(g, -10, -28, 5, 25, '#ffd3da');
+    for (const y of [-32, -2]) {
+      rect(g, -22, y, 44, 11, '#362b52');
+      rect(g, -19, y + 2, 38, 7, '#8ca6cc');
+      rect(g, -19, y + 2, 30, 3, '#effbff');
+      for (const x of [-14, 10]) rect(g, x, y + 3, 4, 4, '#4d4878');
+    }
+    rect(g, -2, -20, 4, 12, '#fff4cd');
+    rect(g, -6, -16, 12, 4, '#fff4cd');
+  }
+
+  function tap(g, z, t, lean) {
+    const f = Math.min(1, 2.7 * t);
+    g.rotate(z.angle);
+    if (!lean) sparks(g, z.r, t, '#ffbfe5', true);
+    g.translate(-z.r, 0);
+    g.rotate(-0.88 * (1 - f) - 0.35 * Math.max(0, t - 0.42));
+    g.translate(z.r, 0);
+    g.scale(z.r / 32, z.r / 32);
+    hammer(g);
   }
 
   function kick(g, z, t, lean) {
@@ -105,7 +148,15 @@ const strikeFx = (() => {
         pulseArc(g, -r * 0.45, 0, d, -0.91, 0.91, i ? '#ff9925' : '#fff7c6', i ? 3 : 6);
       }
     }
-    symbol(g, z, r * (punch ? 1.48 : 1.95), r * (thrust - 1) * 0.52, 0, punch ? 1.22 : 0.51);
+    const x = r * (thrust - 1) * 0.52;
+    if (punch) {
+      stamp(g, 'blastGlove', 1, x, 0, r * (1.35 - 0.21 * t), 0.33 * (t - 0.5));
+    } else {
+      stamp(g, 'auraPalm', 2, x, 0, r * (1.4 + 0.46 * thrust), -0.24 * (1 - thrust));
+      const w = 3 + 6 * (1 - thrust);
+      rect(g, x - 6 - w, -1, 2 * w, 3, '#fff');
+      rect(g, x - 7, -w, 3, 2 * w, '#fff');
+    }
   }
 
   function swing(g, z, t, lean) {
@@ -192,7 +243,7 @@ const strikeFx = (() => {
   }
 
   const fields = {
-    dex_beatUp: claws, dex_falseSurrender: trick, dex_highJumpKick: kick, dex_jumpKick: kick,
+    dex_beatUp: claws, dex_falseSurrender: trick, dex_gigatonHammer: tap, dex_highJumpKick: kick, dex_jumpKick: kick,
     dex_forcePalm: hand, dex_dynamicPunch: hand, dex_flail: swing, dex_boneRush: swing,
     dex_leechLife: bite, dex_furySwipes: claws, dex_aerialAce: air, dex_dualWingbeat: air,
   };
@@ -210,5 +261,5 @@ const strikeFx = (() => {
     g.restore();
     return true;
   }
-  return { paint };
+  return { paint, mask, hammer };
 })();

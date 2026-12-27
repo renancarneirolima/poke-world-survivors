@@ -1,5 +1,19 @@
 // Somente desenho. A posição, o tempo e os acertos são definidos por catalog-family.
 const familyLook = (() => {
+  extraIcons.blastGlove = [
+    '       aaaaaa',
+    '     aadeeeeda',
+    '   aaccccccdeda',
+    '  adcaabbbbcda',
+    'aaecaccccccddda',
+    'addabbbbbbccdda',
+    'abcaacccccbaaaa',
+    'aecaadccccccdda',
+    'adcaabddaabcdda',
+    'abcabccccbaaaa',
+    ' aaaaabbbbccda',
+    '      aaaaaaa',
+  ];
   const white = '#fffded';
   const weather = {
     sun: ['#e34020', '#ffbf41', 'flame', 1],
@@ -268,10 +282,23 @@ const familyLook = (() => {
         const a = i * 0.8 + t * 0.4, l = d + t * 16;
         stamp(g, 'drop', p.hp < p.max * 0.35 ? 4 : 2, l * Math.cos(a), l * Math.sin(a) + t * t * 16, 14, a);
       }
+    } else if (v.key === 'dex_gigatonHammer' && v.style === 'mark') {
+      const w = r * (0.18 + 0.3 * t);
+      pixoval(g, 0, 0, w, 0.37 * w, '#37263c75');
+      for (const side of [-1, 1]) {
+        const y = -r * (0.74 - t * 0.56);
+        for (let i = 0; i < 4; i++) {
+          rect(g, side * (w + i * 3), y - i * 3, 4, 5, '#e478aa');
+          rect(g, side * (w + i * 3), y - i * 3, 4, 2, white);
+        }
+      }
+    } else if (v.key === 'dex_falseSurrender' && v.style === 'mark') {
+      pixoval(g, 0, 6, r * (1 - 0.4 * t), 5, '#2b113b68');
+      strikeFx.mask(g, r, t, false);
     } else if (v.key === 'dex_dynamicPunch' && v.style === 'mark') {
       const dx = -19 * t;
       disk(g, dx, 0, r * (0.35 + 0.21 * t), '#ffbb4b85');
-      stamp(g, 'eventFist', 6, dx, 0, r * (0.94 + 0.2 * t), -0.3);
+      stamp(g, 'blastGlove', t > 0.74 ? 1 : 6, dx, 0, r * (0.94 + 0.2 * t), -0.3);
     } else if (v.key === 'dex_dynamicPunch' && v.style === 'ring') {
       const d = r * Math.sqrt(t);
       disk(g, 0, 0, d, '#ff62307f');

@@ -626,11 +626,7 @@ catalogMove('family', 'gigatonHammer', 'Gigaton Hammer', 'STEEL', 'strike', 'Alt
         g.translate(z.x, z.y - rise);
         g.scale(side * size, size);
         g.rotate(-rise * 0.008);
-        rect(g, -48, -12, 50, 8, '#884f62');
-        rect(g, -18, -30, 36, 42, '#3d3457');
-        rect(g, -14, -26, 28, 33, '#dc6eaa');
-        rect(g, -10, -26, 7, 33, '#f6d6e5');
-        rect(g, -21, 0, 42, 8, '#c1cfe4');
+        strikeFx.hammer(g);
       },
     });
   }, familyRange(112));

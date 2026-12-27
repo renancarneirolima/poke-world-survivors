@@ -22,6 +22,108 @@ const catalogFx = (() => {
     dex_flameBurst: ['plume', '#ff7226', '#ffef83'],
   };
 
+  // Seis fases por núcleo, gravadas na grade da arte só no primeiro disparo.
+  // Desenhar no referencial do voo permite que a cauda aponte para trás.
+  const cores = {};
+  for (const [key, [kind, tint, light]] of Object.entries(styles)) {
+    cores[key] = pixelFx.sheet(19, 19, 6, (x, y, a) => {
+      const u = Math.abs(x), v = Math.abs(y), d = Math.hypot(x, y);
+      const shine = Math.round(4 * Math.sin(a)), white = '#fffdea';
+      if (kind === 'venom') {
+        const acid = key === 'dex_acidSpray';
+        const tip = acid ? x : y;
+        const w = acid ? v : u;
+        const edge = Math.min(Math.hypot(tip - 2, w) - 6.6,
+          tip > -9 && tip < 2 ? w - 4.7 - tip * 0.47 - Math.sin(tip + a) : 10);
+        if (edge > 0) return;
+        if (edge > -1.3) return acid ? '#285232' : '#4c1c5c';
+        if (Math.hypot(x + 1, y + 2) < 2 || Math.hypot(x - 3, y - shine) < 1.6) return white;
+        return y < Math.sin(x + a) * 1.6 ? light : tint;
+      }
+      if (kind === 'mind') {
+        const theta = Math.atan2(y, x);
+        if (key === 'dex_heartSwap') {
+          const dy = y - Math.round(Math.sin(a));
+          const heart = Math.min(Math.hypot(u - 3.5, dy + 2) - 4.5, dy >= 0 ? u + dy - 8 : 9);
+          if (heart <= 0) return heart > -1 ? '#8a255a' : x === shine ? white : dy < 0 ? light : tint;
+        } else if (key === 'dex_mysticalPower') {
+          if (u + v < 5) return white;
+          if (d < 9 && d < 7 + 2 * Math.cos(5 * theta - a)) return d < 6 ? tint : light;
+        } else {
+          const spin = Math.cos(theta * 2 - d * 0.85 + a);
+          if (d < 2.4) return white;
+          if (d < 9 && spin > -0.6) return spin > 0.6 ? light : d > 6 ? '#8e257d' : tint;
+        }
+        return;
+      }
+      if (kind === 'shade') {
+        const fingers = x <= 7 - (v > 4 ? 2 : 0) && x >= -5 && v <= 6;
+        if (!fingers) return x < -4 && v < 4 + Math.sin(x + a) * 2 ? '#463468' : null;
+        if (v === 6 || x === -5 || x > 0 && (y + 4) % 3 === 0) return '#332456';
+        return x > 3 + Math.sin(a) || x < -2 ? light : tint;
+      }
+      if (kind === 'moon') {
+        const shade = Math.hypot(x - 4 - Math.sin(a), y + 3);
+        if (d > 8.5 || shade < 6.8) return;
+        return d > 7.5 ? '#b44687' : shade < 8 || y === shine ? white : y > 5 ? tint : light;
+      }
+      if (kind === 'ice') {
+        if (d > 8.5) return;
+        if (d > 7.4) return '#225da2';
+        if (Math.abs(x - shine + y * 0.35) < 1.1) return white;
+        return x + y < 1 || u - v === 3 ? light : tint;
+      }
+      if (kind === 'frost') {
+        const angle = Math.atan2(y, x) + a / 6;
+        const branch = Math.abs(Math.sin(3 * angle)) * d;
+        if (d < 3 || d < 9 && branch < 2.4) return d < 6 ? white : light;
+        if (Math.abs(branch - 2 * (d - 4)) < 1.8 && d < 7) return tint;
+        return;
+      }
+      if (kind === 'bolt') {
+        const line = Math.abs(x + y * 0.63 - (y < 0 ? -1.7 : 1.7));
+        if (line < 2.8 && v < 9) return line < 1.8 ? white : light;
+        if (d < 6.3 + Math.sin(Math.atan2(y, x) * 7 + a)) return d < 4 ? light : '#e27814';
+        return;
+      }
+      if (kind === 'gem') {
+        if (key === 'dex_saltCure') {
+          for (const [cx, cy, r] of [[-3, 4, 4], [4, 3, 3], [0, -4, 4]]) {
+            const dx = x - cx, dy = y - cy;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) <= r)
+              return dx === -r || dy === r ? '#ac6756' : dy < -1 || dx === shine ? white : dx > 1 ? tint : '#ffdeb4';
+          }
+          return;
+        }
+        if (key === 'dex_metalBurst') {
+          const tip = Math.cos(6 * Math.atan2(y, x) - a);
+          if (d < 4) return white;
+          if (d < 7 + tip * 2) return tip > 0 ? light : '#4e628a';
+          return;
+        }
+        const diamond = key === 'dex_diamondStorm';
+        const edge = diamond ? Math.max(u - 8, u - y - 11, u + y * 0.8 - 7, -y - 5)
+          : Math.max(u + v - 10, v - 7, u - 7);
+        if (edge > 0) return;
+        if (edge > -1.1) return diamond ? '#236297' : '#a23566';
+        if (x + y === shine || y === -2) return white;
+        return u * 2 + y < 5 || y < -2 && x < 0 ? light : tint;
+      }
+      if (kind === 'stone') {
+        if (Math.max(u - 7, v - 7, u + v - 10, x - y - 9) > 0) return;
+        if (key === 'dex_ancientPower' && (u + v === 4 || u < 1 && v <= 6)) return y > shine ? '#ffbe56' : white;
+        return x + y < -5 ? light : x + y > 5 || x - y === 3 && y < 0 ? '#572e33' : tint;
+      }
+      if (kind === 'heat') {
+        if (d > 7.8 + Math.cos(a + x * 2)) return;
+        if (d < 3.5 || Math.cos(x + Math.sin(a + y) * 2) > 0.8) return white;
+        return d < 6 ? light : '#f13e0c';
+      }
+      const flame = Math.hypot(x - 2, y) + 1.6 * Math.sin(2 * y + a) * Math.max(0, -x / 4);
+      if (flame < 7.5) return flame < 3 ? white : flame < 5.5 ? light : tint;
+    });
+  }
+
   function bolt(g, length, amp, t, tint, light) {
     g.beginPath();
     g.moveTo(0, 0);
@@ -111,9 +213,9 @@ const catalogFx = (() => {
       stamp(g, 'rockRise', b.k, 0, 0, size, t * 0.42);
     } else {
       const spin = kind === 'stone' || key === 'dex_iceBall' || key === 'dex_metalBurst';
-      const aligned = key === 'dex_frostBreath' || kind === 'bolt';
-      g.rotate(spin ? t * 0.68 : aligned ? Math.PI / 4 : -angle + 0.14 * Math.sin(t));
-      g.drawImage(moveIconCanvas(key), -size / 2, -size / 2, size, size);
+      const aligned = ['frost', 'plume', 'shade'].includes(kind) || key === 'dex_acidSpray';
+      if (!aligned) g.rotate(spin ? t * 0.68 : -angle + 0.14 * Math.sin(t));
+      cores[key](g, t, 0, 0, size);
     }
     if (kind === 'gem' || kind === 'moon') {
       const x = r * Math.sin(t) * 0.69, y = r * Math.cos(t) * 0.67;

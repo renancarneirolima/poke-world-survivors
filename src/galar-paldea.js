@@ -72,7 +72,7 @@ defineMove(
       start: a,
       spin: stats.speed,
       until: new Map(),
-      edges: Array.from({ length: n === 2 ? 1 : n }, () => ({})),
+      edges: Array.from({ length: n === 2 ? 1 : n }, () => ({ key: 'electro' })),
       hit: (e) => hit(e, power * 0.5, false, p, true, { knockback: 0 }),
     };
     for (let i = 0; i < n; i++) {

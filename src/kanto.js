@@ -384,7 +384,7 @@ defineMove(
         .slice(0, amount * (time >= 0.6 ? 2 : 1));
       for (const [i, t] of targets.entries()) {
         earlyDrop(key, k, 'wing', t, 30 * size, 0.1 + i * 0.04, (e, z) => hit(e, 1, false, z));
-        links.push({ x: p.x, y: p.y, bx: t.x, by: t.y, t: clock });
+        links.push({ key: 'roost', x: p.x, y: p.y, bx: t.x, by: t.y, t: clock });
       }
       return;
     }
@@ -672,10 +672,11 @@ function paintEarlyMoves(g) {
     if (z.dead || clock >= z.until || !inFieldView(z, z.r + 10)) continue;
     if (clock < z.born) {
       if (z.key === 'sludge') fieldFx.flight(g, z);
+      else upgradeFx.fall(g, z);
       continue;
     }
     g.globalAlpha = Math.min(1, (z.until - clock) / 0.08);
-    if (fieldFx.paint(g, z) || strikeFx.paint(g, z)) continue;
+    if (fieldFx.paint(g, z) || strikeFx.paint(g, z) || upgradeFx.paint(g, z)) continue;
     if (tutorFx.field(g, z)) continue;
     if (z.paint) {
       g.save();

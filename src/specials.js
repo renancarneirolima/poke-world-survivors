@@ -5,7 +5,7 @@ function later(seconds, fn, key = activeMove) {
   delayed.push({ at: clock + seconds, fn, key });
 }
 function effect(style, o, k, r, time = 0.36, a = 0, width = 6) {
-  effects.push({ style, x: o.x, y: o.y, k, r, time, a, width, start: clock });
+  effects.push({ key: activeMove, style, x: o.x, y: o.y, k, r, time, a, width, start: clock });
 }
 // Investidas dos golpes automáticos usam o relógio da simulação e preservam a direção do jogador.
 function moveLunge(dir, distance, options = {}) {
@@ -62,6 +62,7 @@ function tickActions(dt = 1 / 90) {
 }
 function paintActions(g) {
   for (let v of effects) {
+    if (upgradeFx.action(g, v)) continue;
     const age = clamp((clock - v.start) / v.time, 0, 1),
       t = tones[v.k];
     g.save();

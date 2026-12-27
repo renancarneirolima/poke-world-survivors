@@ -110,7 +110,7 @@ function extraAttacks(dt, target) {
           if (used.size >= s.amount) break;
           used.add(end);
           queue.push({ start: end, depth: depth + 1 });
-          links.push({ x: start.x, y: start.y, bx: end.x, by: end.y, t: clock });
+          links.push({ key: 'bolt', x: start.x, y: start.y, bx: end.x, by: end.y, t: clock });
           sliceProps(start.x, start.y, end.x, end.y, 6);
           const d = power * 0.85 ** depth;
           if (hasPath('bolt', 'trail')) pathPatch('bolt', end, d, 6, 8, s);
@@ -152,6 +152,7 @@ function extraAttacks(dt, target) {
 function paintExtras(g) {
   for (const w of wisps) evolvedFx.lantern(g, w);
   for (let link of links) {
+    if (upgradeFx.link(g, link)) continue;
     let { x, y, bx, by, t } = link;
     g.globalAlpha = 1 - (clock - t) / 0.2;
     g.beginPath();

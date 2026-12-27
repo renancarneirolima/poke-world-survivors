@@ -83,7 +83,7 @@ const url = process.env.PWS_URL || pathToFileURL(path.resolve(__dirname, '../Pok
       // Meça as caixas desenhadas no canvas depois das transformações. O toque
       // de teste usa o centro visível, sem reaproveitar a fórmula da entrada.
       for (const hand of [0, 1]) {
-        const button = await page.evaluate((hand) => {
+        const { button, prefs } = await page.evaluate((hand) => {
           const style = document.documentElement.style;
           style.setProperty('--safe-left', '16px');
           style.setProperty('--safe-right', '28px');
@@ -154,14 +154,20 @@ const url = process.env.PWS_URL || pathToFileURL(path.resolve(__dirname, '../Pok
             label = originalLabel;
           }
           if (stats.size !== 2) throw Error('abates ou dificuldade ausentes');
-          Object.assign(mobilePrefs, prefs);
-          for (const side of ['left', 'right', 'bottom']) style.removeProperty('--safe-' + side);
           if (!point || boxes.length < 10) throw Error('painéis de combate ausentes');
-          return point;
+          // O primeiro toque pode ativar a tela cheia. Mantenha as margens e
+          // a mão escolhida até o toque, inclusive se o Chrome chamar resize().
+          return { button: point, prefs };
         }, hand);
         await page.touchscreen.tap(...button);
         if (await page.evaluate(() => mode !== 'fusions')) throw Error('toque em Fusão · ' + width + ' · ' + hand);
-        await page.evaluate(() => { closeFusions(); end(false); });
+        await page.evaluate(prefs => {
+          closeFusions();
+          end(false);
+          Object.assign(mobilePrefs, prefs);
+          for (const side of ['left', 'right', 'bottom']) document.documentElement.style.removeProperty('--safe-' + side);
+          resize();
+        }, prefs);
       }
       console.log('OK · ' + width + ' · direcional nos dois lados, especial alto, mapa, bônus e toque em Fusão');
     }

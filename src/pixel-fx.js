@@ -98,5 +98,5 @@ const pixelFx = (() => {
     return x < 0 || d < 1.5 ? '#fffbd6' : '#ffc857';
   });
 
-  return { aura, bubble, ripple, shell, jaw };
+  return { sheet, aura, bubble, ripple, shell, jaw };
 })();

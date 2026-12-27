@@ -7,9 +7,66 @@ const partnerFx = (() => {
     rect(g, x - 1, y - d, 3, 2 * d + 1, color);
     rect(g, x - 1, y - 1, 3, 3, '#fff');
   }
-  function emblem(g, key, size, x = 0, y = 0) {
-    const canvas = moveIconCanvas(key);
-    if (canvas) g.drawImage(canvas, Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+  // Lâmina de concha com nervuras e um reflexo que corre pela borda.
+  const scallop = pixelFx.sheet(21, 21, 6, (x, y, a) => {
+    const u = x + 8, r = Math.hypot(u, y), theta = Math.atan2(y, u);
+    const rib = Math.cos(theta * 19);
+    const edge = 16 + rib - 4 * theta * theta - r;
+    if (u < 0 || edge < 0 || Math.abs(y) > u * 1.16 + 1) return;
+    if (edge < 1.3 || u < 2 || Math.abs(y) > u + 1) return '#19386c';
+    if (edge < 3 || Math.abs(theta - Math.sin(a) * 0.6) < 0.11) return ivory;
+    return rib > 0.3 ? '#cffaff' : rib > -0.7 ? '#5ecded' : '#2578ba';
+  });
+  const evilEye = pixelFx.sheet(23, 19, 8, (x, y, a) => {
+    const q = Math.abs(x), edge = Math.abs(y) + q * q / 16;
+    const lid = 5 - 4 * Math.max(0, Math.cos(a));
+    if (edge > 7) {
+      const tail = Math.abs(x + 2 * Math.sin(a + y * 0.5));
+      if (tail > 7 && tail < 10 && y < -3) return '#d482fb';
+      return;
+    }
+    if (edge > lid) return edge > 6 ? '#b454dc' : '#34204f';
+    if (q <= 1) return x === 0 && y === -1 ? ivory : '#232046';
+    return edge < 3 ? '#ffe891' : '#ff5d85';
+  });
+  // O cabo fica atrás do tronco. A casca e os anéis da madeira giram juntos.
+  const mallet = pixelFx.sheet(29, 29, 4, (x, y, a) => {
+    const v = y + 4;
+    const end = Math.hypot((x - 7) * 1.45, v);
+    if (end <= 8) {
+      if (end >= 7) return '#492438';
+      return end < 2 || Math.abs(end - 4) < 0.8 ? '#b86336' : '#ffd285';
+    }
+    if (x < 8 && x >= -12 && Math.abs(v) <= 7) {
+      if (x === -12 || Math.abs(v) === 7) return '#492438';
+      if (x === -9 || x === -8) return v < 1 ? '#b9f264' : '#528338';
+      if (v === -5 && Math.abs(x + 4 * Math.sin(a)) < 4) return '#ffce74';
+      return v > 3 || (v + Math.round(Math.cos(x * 0.55)) + 9) % 5 === 0 ? '#683340' : '#b96435';
+    }
+    if (y > 0 && Math.abs(x + 1) < 3) return x === -1 ? '#e69c48' : '#532637';
+  });
+  function traps(g, key, r, y, lean) {
+    const rock = key === 'stones';
+    pixoval(g, 0, 4, r * 0.8, r * 0.36, '#24213974');
+    for (const i of [-1, 1, 0]) {
+      const phase = clock * 4 + i * 2;
+      const h = r * (i ? 0.85 : 1.35);
+      const base = (i ? 0 : r * 0.45) + (rock ? y + 3 * Math.sin(phase) : 0);
+      const x = i * r * 0.53;
+      for (let j = 0; j < 7; j++) {
+        const w = Math.round(r * (rock ? 0.39 - 0.085 * Math.abs(j - 4) : 0.06 + j * 0.055));
+        const left = x + i * (7 - j) * 0.6 - w, top = base + (j - 7) * h / 7;
+        rect(g, left - 1, top, 2 * w + 3, h / 7 + 2, rock ? '#45283c' : '#44204e');
+        if (j === 6) continue;
+        rect(g, left, top, 2 * w, h / 7, rock ? '#ad5c42' : '#9b39b2');
+        rect(g, left, top, w, h / 7, rock ? '#ffbd75' : '#fd8dec');
+      }
+      if (!lean && !rock) {
+        const rise = (clock * 1.3 + i * 0.36 + 1) % 1;
+        rect(g, x + 3 * i, base - h - 8 * rise, 3, 3, '#ffbaf5');
+      }
+    }
+    if (!lean && y < -3) star(g, 0, y - r * 0.54, -y);
   }
   function burstDots(g, r, t, color, n, lift = 0) {
     if (lightEffects()) n = Math.ceil(n / 2);
@@ -116,7 +173,12 @@ const partnerFx = (() => {
         pulseArc(g, -r * 0.6, 0, d, -0.96, 0.96, leaf ? '#aff952' : aqua, 4);
       }
       if (leaf) stamp(g, 'leaf', 0, 0, 0, r * 1.7, 0.8);
-      else emblem(g, key, 1.1 * r);
+      else {
+        scallop(g, t * 8, 0, 0, r * 1.5);
+        if (!lean) for (let i = -2; i <= 2; i++) {
+          rect(g, -r * (0.5 + t) - Math.abs(i) * 3, i * r * (0.2 + t * 0.27), 5, 3, aqua);
+        }
+      }
       star(g, r * 0.64, r * Math.sin(t * 6) * 0.6, 5);
     }
   }
@@ -125,9 +187,7 @@ const partnerFx = (() => {
     const r = z.r, key = z.key;
     if (key === 'stones' || key === 'spikes') {
       const y = -2 - 3 * Math.sin(clock * 5 + z.x);
-      oval(g, 0, 4, r * 0.8, r * 0.36, '#24213974');
-      emblem(g, key, r * 2.12, 0, y);
-      if (!lean && y < -3) star(g, 0, y - r * 0.54, -y);
+      traps(g, key, r, y, lean);
     } else if (key === 'rock') {
       oval(g, 0, 0, r, r * 0.63, '#4523368c');
       stamp(g, 'tmBoulder', 6, 0, -r * 0.26, r * 1.45);
@@ -357,7 +417,7 @@ const partnerFx = (() => {
         star(g, 0, 0, 4);
         break;
       case 'hex':
-        emblem(g, 'hex', 34 + t * 5, 0, -13 * t);
+        evilEye(g, 8 * t, 0, -13 * t, 42 + t * 5);
         burstDots(g, r * (1 + t), t, '#b465f2', 7);
         break;
       case 'future':
@@ -378,8 +438,12 @@ const partnerFx = (() => {
       case 'brine':
       case 'hammer':
         oval(g, 0, 0, r * 0.83, r * 0.45, tones[v.k][2] + '55');
-        if (v.key === 'hammer') emblem(g, 'hammer', 61, 0, (t * t - 1) * 68);
-        else burstDots(g, r * (1.17 - 0.65 * t), t, v.key === 'brine' ? aqua : '#ff8a28', 8, 8);
+        if (v.key === 'hammer') {
+          g.translate(0, (t * t - 1) * 68);
+          g.rotate(-1.21 * (1 - t));
+          mallet(g, t * 5, 0, 0, 64);
+          if (!lean) stamp(g, 'leaf', 0, -20, -18 - t * 19, 17, 4 * t);
+        } else burstDots(g, r * (1.17 - 0.65 * t), t, v.key === 'brine' ? aqua : '#ff8a28', 8, 8);
         break;
       default: return false;
     }

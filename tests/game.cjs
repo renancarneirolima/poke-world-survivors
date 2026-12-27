@@ -56,6 +56,8 @@ files.push(
   'catalog-legends',
   'catalog-events',
   'catalog-family',
+  'family-look',
+  'legend-look',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
 files.push('events', 'missions', 'secret', 'journal', 'mobile');

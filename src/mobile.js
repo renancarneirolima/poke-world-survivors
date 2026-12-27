@@ -62,7 +62,8 @@ const controlOptions = {
   stick: ['Direcional', 'Flutuante', 'Fixo'],
   skill: ['Posição do especial', 'Padrão', 'Mais alto', 'Para dentro'],
   radar: ['Minimapa', 'Normal', 'Pequeno', 'Só botão'],
-  effects: ['Partículas e números', 'Auto', 'Completos', 'Reduzidos'],
+  effects: ['Efeitos visuais', 'Auto', 'Completos', 'Reduzidos'],
+  opacity: ['Opacidade dos golpes', '100%', '70%', '40%'],
 };
 const mobilePrefs = (() => {
   let saved;
@@ -76,8 +77,22 @@ const mobilePrefs = (() => {
   }
   return result;
 })();
+// O modo Auto mede apenas a apresentação. Ao entrar no jogo pelo celular,
+// começa econômico e libera os detalhes quando há folga para desenhá-los.
+const fxLoad = {
+  reduced: null, pressure: 0, calm: 0,
+  observe(cost, gap) {
+    if (mobilePrefs.effects !== 0 || gap <= 0 || gap > 250) return;
+    const late = cost > 15 || gap > 24;
+    this.pressure = clamp(this.pressure + (late ? 3 : -1), 0, 45);
+    if (this.pressure >= 36) this.reduced = true;
+    if (late || cost > 11 || this.pressure > 0) this.calm = 0;
+    else if (this.calm < 180 && ++this.calm === 180) this.reduced = false;
+  },
+};
 function lightEffects() {
-  return mobilePrefs.effects === 2 || (mobilePrefs.effects === 0 && !!touchSkill);
+  if (mobilePrefs.effects) return mobilePrefs.effects === 2;
+  return fxLoad.reduced ?? !!touchSkill;
 }
 function mobileSettings() {
   mode = 'mobile';
@@ -110,11 +125,14 @@ function mobileSettings() {
     'Controles e desempenho',
     '<div class="control-grid">' +
       choices +
-      '<div class="control-note" role="status">Use o celular deitado. No modo Auto, os efeitos são reduzidos no celular.</div></div>' +
+      '</div><div class="control-note" role="status"></div>' +
       '<div class="control-buttons"><button id="controlReset">Restaurar padrão</button> <button class="go" onclick="openCamp(4)">Voltar à Base</button></div>',
     'control-panel',
   );
   const change = () => {
+    fxLoad.reduced = null;
+    fxLoad.pressure = fxLoad.calm = 0;
+    if (!mobilePrefs.opacity) moveSurface = null;
     for (const btn of ui.querySelectorAll('button[data-setting]')) {
       btn.setAttribute(
         'aria-pressed',

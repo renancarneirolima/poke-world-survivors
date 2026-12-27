@@ -403,10 +403,10 @@ function tickFX(dt) {
     ar.length = j;
   }
 }
-function paintFX(g) {
+function paintFX(g, includeShots = true) {
   for (let o of rings) {
     if (o.shot) {
-      shotFx.paint(g, o);
+      if (includeShots) shotFx.paint(g, o);
       continue;
     }
     let f = o.age / o.len,

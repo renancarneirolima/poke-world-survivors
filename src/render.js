@@ -279,6 +279,61 @@ function frostWarning(g, z) {
   stamp(g, 'gem', 2, 0, -(1 - t) * 13, 18 + t * 7);
   g.restore();
 }
+// As habilidades no chão e os disparos têm profundidades diferentes. A mesma
+// superfície temporária serve às duas passadas, inclusive na arena de treino.
+// Com 100% de opacidade, desenha direto no cenário.
+let moveSurface;
+function movePass(g, left, top, paint) {
+  const choice = mobilePrefs.opacity;
+  if (!choice) return paint(g);
+  const { width, height } = g.canvas;
+  if (!moveSurface || moveSurface.width !== width || moveSurface.height !== height) {
+    moveSurface = cv(width, height);
+  }
+  const layer = moveSurface.getContext('2d');
+  layer.save();
+  layer.clearRect(0, 0, width, height);
+  layer.imageSmoothingEnabled = false;
+  layer.translate(-left, -top);
+  paint(layer);
+  layer.restore();
+  g.save();
+  g.globalAlpha = choice === 1 ? 0.7 : 0.4;
+  g.drawImage(moveSurface, left, top);
+  g.restore();
+}
+function foregroundMoves(g) {
+  if (!transit) paintOrbit(g);
+  for (const shot of shots) if (!shot.bad) paintBullet(g, shot);
+  for (const impact of rings) if (impact.shot) shotFx.paint(g, impact);
+}
+function groundMoves(g) {
+  if (p.patches)
+    for (const z of p.patches) {
+      g.globalAlpha = clamp((z.until - clock) * 1.5, 0, 0.7);
+      const c = z.key === 'mud' ? mudPalette : tones[z.k],
+        w = 9 * unitScale;
+      rect(g, z.x - w, z.y - 5, w * 2, 10, c[0]);
+      rect(g, z.x - w + 4, z.y - 8, w * 2 - 8, 16, c[1]);
+      for (let i = 0; i < 3; i++)
+        rect(g, z.x - 11 + i * 9, z.y - 4 - ((i * 3 + clock * 12) % 10), 4, 4, c[3]);
+    }
+  g.globalAlpha = 1;
+  for (let z of zones) {
+    g.globalAlpha = clamp(z.life * 2, 0, 1);
+    glow(g, z.x, z.y, 19, z.k);
+    stamp(g, ['leaf', 'flame', 'drop'][z.k], z.k, z.x, z.y, 18 + Math.sin(clock * 22 + z.x) * 3);
+  }
+  g.globalAlpha = 1;
+  paintDash(g);
+  paintExtras(g);
+  paintFire(g);
+  paintEarlyMoves(g);
+  paintMachineFx(g);
+  paintActions(g);
+  paintSpecialMoves(g);
+  paintFusion(g);
+}
 function playfield(g) {
   let shakeX = shake * Math.sin(clock * 130),
     l = unitScale * Math.round((p.x - W / 2 + shakeX) / unitScale),
@@ -359,31 +414,7 @@ function playfield(g) {
       );
     } else label(g, '!', z.x, z.y, '#ffdde4', 25);
   }
-  if (p.patches)
-    for (const z of p.patches) {
-      g.globalAlpha = clamp((z.until - clock) * 1.5, 0, 0.7);
-      const c = z.key === 'mud' ? mudPalette : tones[z.k],
-        w = 9 * unitScale;
-      rect(g, z.x - w, z.y - 5, w * 2, 10, c[0]);
-      rect(g, z.x - w + 4, z.y - 8, w * 2 - 8, 16, c[1]);
-      for (let i = 0; i < 3; i++)
-        rect(g, z.x - 11 + i * 9, z.y - 4 - ((i * 3 + clock * 12) % 10), 4, 4, c[3]);
-    }
-  g.globalAlpha = 1;
-  for (let z of zones) {
-    g.globalAlpha = clamp(z.life * 2, 0, 1);
-    glow(g, z.x, z.y, 19, z.k);
-    stamp(g, ['leaf', 'flame', 'drop'][z.k], z.k, z.x, z.y, 18 + Math.sin(clock * 22 + z.x) * 3);
-  }
-  g.globalAlpha = 1;
-  paintDash(g);
-  paintExtras(g);
-  paintFire(g);
-  paintEarlyMoves(g);
-  paintMachineFx(g);
-  paintActions(g);
-  paintSpecialMoves(g);
-  paintFusion(g);
+  movePass(g, l, u, groundMoves);
   for (const e of en) if (e.legend) paintLegendZones(g, e);
   const party = transit ? [] : p.buddy ? [p, p.buddy] : [p];
   let actors = [...en, ...party, ...trees].sort(
@@ -470,12 +501,18 @@ function playfield(g) {
     else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8 - (e.lift || 0), 18);
   }
   if (transit) paintBurrow(g);
-  else paintOrbit(g);
-  for (let b of shots) paintBullet(g, b);
-  paintFX(g);
+  if (mobilePrefs.opacity) {
+    if (p.moves.orbit || shots.length || rings.length) movePass(g, l, u, foregroundMoves);
+    for (const shot of shots) if (shot.bad) paintBullet(g, shot);
+  } else {
+    if (!transit) paintOrbit(g);
+    for (const shot of shots) paintBullet(g, shot);
+  }
+  paintFX(g, !mobilePrefs.opacity);
   g.restore();
   if (p.training) return;
-  weather(g, W, H, m, clock, m.id === 0 ? 84 : 24, p.x, p.y);
+  const density = m.id === 0 ? 84 : 24;
+  weather(g, W, H, m, clock, lightEffects() ? density / 4 : density, p.x, p.y);
   paintClimate(g);
   hud(g);
 }
@@ -515,7 +552,9 @@ let prev = 0,
   acc = 0,
   skyCacheStamp = 0;
 function frame(now) {
-  let dt = Math.min(0.085, (now - prev) / 1000);
+  const measure = mode === 'play' && !mobilePrefs.effects;
+  const start = measure ? performance.now() : 0, gap = now - prev;
+  let dt = Math.min(0.085, gap / 1000);
   prev = now;
   wall += dt;
   if (playback) replayFrame(dt);
@@ -538,6 +577,7 @@ function frame(now) {
     playfield(ctx);
     if (mode === 'evo') showEvolution();
   }
+  if (measure && mode === 'play') fxLoad.observe(performance.now() - start, gap);
   requestAnimationFrame(frame);
 }
 ids.forEach(preload);

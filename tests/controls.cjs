@@ -33,12 +33,40 @@ const { chromium } = require('playwright-core'),
       await page.evaluate(() => mobileSettings());
       await page.waitForTimeout(260);
       const loc = (key) => page.locator('[data-setting="' + key + '"][data-option="1"]');
-      for (const key of ['hand', 'radar', 'stick', 'skill']) await loc(key).tap();
+      for (const key of ['hand', 'radar', 'stick', 'skill', 'opacity']) await loc(key).tap();
       const bound = await page.locator('.control-panel').boundingBox();
       assert(bound.y >= -1 && bound.y + bound.height <= height + 1, JSON.stringify(bound));
       await page.reload();
       await ready();
       const buttons = await page.evaluate(() => {
+        if (mobilePrefs.opacity !== 1) throw Error('Opacidade perdida ao recarregar');
+        // O brilho de dois disparos sobrepostos não pode anular a transparência.
+        const layer = cv(32), g = layer.getContext('2d', { willReadFrequently: true });
+        for (const [choice, alpha] of [[1, 179], [2, 102], [0, 255]]) {
+          mobilePrefs.opacity = choice;
+          g.clearRect(0, 0, 32, 32);
+          g.save();
+          g.translate(-121, 106);
+          movePass(g, 121, -106, (ink) => {
+            rect(ink, 122, -105, 10, 10, '#ed563a');
+            rect(ink, 126, -105, 10, 10, '#97ecff');
+          });
+          rect(g, 145, -104, 4, 4, '#ffffff');
+          g.restore();
+          for (const x of [2, 8, 13]) {
+            if (Math.abs(g.getImageData(x, 3, 1, 1).data[3] - alpha) > 1)
+              throw Error('Transparência inconsistente no cruzamento');
+          }
+          if (g.getImageData(25, 3, 1, 1).data[3] !== 255) throw Error('Opacidade vazou para os inimigos');
+        }
+        mobilePrefs.opacity = 1;
+        for (let i = 0; i < 200; i++) fxLoad.observe(7, 16.7);
+        if (lightEffects()) throw Error('Auto não recuperou os detalhes');
+        for (let i = 0; i < 20; i++) fxLoad.observe(32, 33);
+        if (!lightEffects()) throw Error('Auto não reduziu os detalhes');
+        mobilePrefs.effects = 1;
+        if (lightEffects()) throw Error('Auto ignorou preferência manual');
+        mobilePrefs.effects = 0;
         starter = 1;
         begin(1928);
         take(0);

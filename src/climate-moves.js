@@ -163,24 +163,63 @@ function clearClimateMove(key) {
 
 function paintSkyDrop(g, z) {
   const { x, y, k, r, key } = z;
-  const time = clock - z.startHit;
+  const time = clock - z.startHit, lean = lightEffects();
+  g.translate(Math.round(x), Math.round(y));
   if (time < 0) {
-    const h = Math.pow(-time / 0.35, 1.5) * 95 * unitScale;
-    const offset = key === 'sandstorm' ? -0.4 * h : 0;
-    stamp(g, z.icon, k, x + offset, y - h, r * 1.15, key === 'snow' ? -time * 7 : 0);
+    const h = (-time / 0.35) ** 1.5 * 95 * unitScale;
+    oval(g, 0, 0, r * (1 + 2 * time), r * 0.27, '#23345552');
+    if (key === 'sunnyDay') {
+      rect(g, -4, -h - 84, 8, 84, '#ffcf48');
+      rect(g, -2, -h - 84, 4, 84, '#fff6cc');
+      stamp(g, z.icon, 6, 0, -h, r * 1.27, time * 8);
+    } else if (key === 'rainDance') {
+      for (let i = -1; i <= 1; i++)
+        rect(g, 6 * i - 1, -h - 36 + Math.abs(i) * 12, 3, 23, '#85f4ff');
+      stamp(g, z.icon, 2, 0, -h, r * 1.25);
+    } else {
+      const sand = key === 'sandstorm';
+      if (sand) for (let i = 1; i <= (lean ? 2 : 5); i++) {
+        const d = h + i * 7;
+        rect(g, -0.4 * d + Math.sin(11 * time + i) * 6, -d, 6 - i, 6 - i, '#f6c376');
+      }
+      stamp(g, z.icon, k, sand ? -0.4 * h : 0, -h, r * 1.27, -time * (sand ? 12 : 7));
+    }
     return;
   }
-  const progress = time / 0.3;
+  const f = clamp(time / 0.3, 0, 1), d = r * (0.25 + f);
+  g.globalAlpha *= 1 - f * f;
   if (key === 'sunnyDay') {
-    rect(g, x - 3, y - 110 * (1 - progress), 6, 110 * (1 - progress), '#fff6ad');
-    glow(g, x, y, r * 1.5, k, 0.65);
+    const h = 128 * (1 - f);
+    rect(g, -r / 3, -h, r * 0.67, h, '#ffba36a6');
+    rect(g, -3, -h, 6, h, '#fff6ad');
+    glow(g, 0, 0, r * 2.3, 6, 0.9);
+    rect(g, -1.4 * d, -2, 2.8 * d, 4, '#fff498');
   }
-  oval(g, x, y, r, 0.52 * r, tones[k][3] + '44');
-  for (let i = 0; i < 6; i++) {
-    const a = (TAU * i) / 6;
-    const d = r * (0.2 + progress);
-    const rise = Math.sin(Math.PI * progress) * r * 0.75;
-    stamp(g, z.icon, k, x + d * Math.cos(a), y + d * Math.sin(a) * 0.6 - rise, 10, a);
+  if (key === 'rainDance') {
+    g.save();
+    g.scale(1, 0.45);
+    pulseArc(g, 0, 0, d, 0, TAU, '#9bffff', 4);
+    pulseArc(g, 0, 0, d * 0.63, 0, TAU, '#349dfd', 3);
+    g.restore();
+  }
+  const n = lean ? 5 : 9;
+  for (let i = 0; i < n; i++) {
+    const a = TAU * i / n, dx = d * Math.cos(a), dy = d * Math.sin(a);
+    const lift = Math.sin(Math.PI * f) * r * (i % 2 ? 0.58 : 0.97);
+    if (key === 'snow') {
+      stamp(g, 'iceLance', 2, dx, dy * 0.7 - lift, 18 - f * 7, a + f);
+      rect(g, dx, dy, 3, 3, '#fff');
+    } else if (key === 'sandstorm') {
+      oval(g, dx, dy * 0.48, 6 + f * 7, 4 + f * 3, '#dcab658e');
+      rect(g, dx + f * 9, dy * 0.51 - lift, 6, 6, '#90553c');
+      rect(g, dx + f * 9, dy * 0.51 - lift, 5, 3, '#ffd695');
+    } else if (key === 'sunnyDay') {
+      rect(g, dx - 1, dy - 5, 3, 10, '#ffde51');
+      rect(g, dx - 5, dy - 1, 10, 3, '#fff9cc');
+    } else {
+      rect(g, dx - 2, dy * 0.55 - lift, 5, 7, '#4cc3ff');
+      rect(g, dx - 1, dy * 0.55 - lift, 3, 3, '#fff');
+    }
   }
 }
 

@@ -89,7 +89,33 @@ Object.assign(extraIcons, {
 });
 
 function paintGallopRock(g, z) {
-  const rise = Math.min(1, (clock - z.born) / 0.075, (z.until - clock) / 0.09);
+  const age = clock - z.born;
+  if (z.interval) {
+    // Os fragmentos continuam sobre o caminho enquanto o último pulso ainda pode acertar.
+    const f = clamp(age / 0.55, 0, 1);
+    const h = z.r * (1.63 + z.power) * Math.min(1, age * 11, Math.max(0, 2 - f * 3));
+    const n = lightEffects() ? 4 : 8;
+    oval(g, z.x, z.y, z.r, z.r * 0.5, '#422036b3');
+    for (let i = 0; i < n; i++) {
+      const a = i * TAU / n + z.x;
+      const d = z.r * (0.31 + 0.7 * Math.min(1, 2 * f));
+      const x = z.x + d * Math.cos(a), y = z.y + d * Math.sin(a) * 0.52;
+      const jump = Math.sin(Math.min(1, f * 1.75) * Math.PI) * z.r * (i % 2 ? 0.58 : 1.16);
+      rect(g, x - 4, y - jump, 9, 7, '#733338');
+      rect(g, x - 4, y - jump, 7, 3, f < 0.46 ? '#ffbb62' : '#c2896b');
+    }
+    if (h > 0) {
+      stamp(g, 'rockRise', z.k, z.x, z.y - h * 0.43, h * 1.44, 0.14);
+      rect(g, z.x - 3, z.y - h * 0.73, 3, h * 0.49, '#ffdb8f');
+    }
+    if (f > 0.36 && f < 0.74) {
+      g.translate(z.x, z.y);
+      g.scale(1, 0.5);
+      pulseArc(g, 0, 0, z.r * (f - 0.3) * 3, 0, TAU, '#ffde9c', 3);
+    }
+    return;
+  }
+  const rise = Math.min(1, age / 0.075, (z.until - clock) / 0.09);
   const height = z.r * (1 + z.power) * rise;
   oval(g, z.x, z.y, z.r, 0.43 * z.r, '#55391c72');
   stamp(g, 'rockRise', z.k, z.x, z.y - height * 0.32, height);
@@ -104,6 +130,25 @@ function paintGallopRock(g, z) {
 function paintGallopSun(g, z) {
   const t = (clock - z.born) / (z.until - z.born);
   const y = z.y - 32 - t * 24;
+  const up = !!p.evolved[z.key];
+  const n = lightEffects() ? 6 : 11;
+  if (up) {
+    const w = Math.sin(t * Math.PI) * 19 + 3;
+    rect(g, z.x - w, z.y - 150, w * 2, 150, '#ffd84063');
+    rect(g, z.x - w * 0.33, z.y - 150, w * 0.66, 150, '#fff9b9ae');
+    for (let i = 0; i < n; i++) {
+      const h = 136 * ((t * 1.57 + i * 0.38) % 1);
+      const x = z.x + 31 * Math.sin(i * 9 + t * 7);
+      rect(g, x - 4, z.y - h - 1, 9, 3, '#ffea74');
+      rect(g, x - 1, z.y - h - 5, 3, 11, '#fff');
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const a = i * TAU / n + t * 1.3;
+    const d = z.r * Math.min(1, t * 2.6);
+    if (up) pulseArc(g, z.x, z.y, d, a, a + 0.27, '#ffe667', 4);
+    else rect(g, z.x + d * Math.cos(a), z.y + d * Math.sin(a), 4, 5, '#fffaab');
+  }
   glow(g, z.x, y, 24 + 12 * Math.sin(t * Math.PI), 6, 0.65);
   stamp(g, 'sunRays', 6, z.x, y, 30 + 10 * Math.sin(t * Math.PI), t * 1.3);
 }

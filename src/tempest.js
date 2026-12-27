@@ -243,7 +243,17 @@ function returningBone({ key, k, size, hit, stats }, dir, length, delay) {
     delay,
     angle: dir,
     paint(g, z) {
-      stamp(g, z.icon, z.k, z.x, z.y - 7, 2.7 * z.r, (clock - z.born) * 16);
+      const age = clock - z.born;
+      for (let i = lightEffects() ? 1 : 3; i >= 0; i--) {
+        const dt = i * 0.027;
+        if (dt > age) continue;
+        const d = Math.min(speed * dt, z.r * i);
+        const x = z.x - d * Math.cos(z.angle), y = z.y - d * Math.sin(z.angle) - 7;
+        g.globalAlpha = i ? 0.51 / i : 1;
+        stamp(g, z.icon, z.k, x, y, 2.7 * z.r, (age - dt) * 16);
+      }
+      const spin = age * 16;
+      pulseArc(g, z.x, z.y - 7, z.r * 1.14, spin, spin + 2.4, z.returning ? '#c4f6ff' : '#ffeaa7', 2);
     },
     motion(z, t) {
       if (t < turn) {

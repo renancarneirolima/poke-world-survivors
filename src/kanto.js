@@ -242,7 +242,7 @@ defineMove(
         (foe, z) => {
           z.dead = true;
           const r = 60 * size;
-          effect('ring', z, k, r, 0.25);
+          effect('ring', z, k, r, 0.25, 0, 6, key);
           for (const e of nearby(Infinity, z, r)) hit(e, 1, false, z);
         },
         up

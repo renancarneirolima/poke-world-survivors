@@ -71,7 +71,8 @@ function paintActions(g) {
     g.translate(Math.round(v.x), Math.round(v.y));
     g.rotate(v.a);
     g.globalAlpha = Math.min(1, (1 - age) * 2);
-    if (partnerFx.action(g, v, age) || catalogImpact.action(g, v, age) || catalogField.action(g, v, age)) {
+    if (partnerFx.action(g, v, age) || catalogImpact.action(g, v, age) ||
+        catalogField.action(g, v, age) || tutorFx.landing(g, v, age)) {
       g.restore();
       continue;
     }

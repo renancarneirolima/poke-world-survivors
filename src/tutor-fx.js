@@ -295,5 +295,39 @@ const tutorFx = (() => {
   }
   const fields = new Set(['iceBeam', 'auroraBeam', 'lowKick', 'energyBall', 'swordsDance', 'drainPunch',
     'ironHead', 'rockSlide', 'yawn', 'thunderFang', 'lavaPlume', 'discharge']);
-  return { draw, field, approach, plume };
+  function landing(g, v, t) {
+    if (v.style !== 'ring') return false;
+    const thorn = v.key === 'spikes', fly = v.key === 'fly';
+    if (!thorn && !fly && v.key !== 'bounce') return false;
+    const d = v.r * (1 - (1 - t) ** 3);
+    const count = lightEffects() ? 6 : 10;
+    if (thorn) {
+      const moving = p.evolved.spikes;
+      oval(g, 0, 0, d, d * 0.57, '#8625a845');
+      for (let i = 0; i < count; i++) {
+        const a = i * TAU / count + (moving ? t : 0);
+        const x = Math.cos(a) * d, y = Math.sin(a) * d;
+        const lift = (1 - t) * t * (moving ? 74 : 43);
+        if (moving || i % 2) stamp(g, 'barb', 3, x, y - lift, 19 - t * 6, a);
+        else disk(g, x, y - lift, 5 - t * 3, '#cc66f4');
+        rect(g, x, y - lift - 2, 3, 2, '#ffe8ff');
+      }
+    } else {
+      const accent = fly ? '#9edfff' : '#fdb642';
+      g.scale(1, fly ? 0.7 : 0.47);
+      pulseArc(g, 0, 0, d, 0, TAU, accent, 8 - 5 * t);
+      pulseArc(g, 0, 0, d * 0.86, 0, TAU, '#fffee2', 3);
+      for (let i = 0; i < count; i++) {
+        const a = i * TAU / count + t * 0.4;
+        const x = d * Math.cos(a), y = d * Math.sin(a) - 31 * Math.sin(t * Math.PI);
+        if (fly) stamp(g, 'wing', 5, x, y, 19, a + t * 3);
+        else {
+          oval(g, x, y + 4, 11, 9, '#ffd4978c');
+          rect(g, x - 2, y - 5, 5, 8, '#ac6740');
+        }
+      }
+    }
+    return true;
+  }
+  return { draw, field, approach, plume, landing };
 })();

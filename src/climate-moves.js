@@ -515,7 +515,7 @@ extraMove(
       p.inv = Math.max(p.inv || 0, 0.35);
       const radius = 38 * size * unitScale;
       earlyRing(key, k, 8 * unitScale, radius, 0.12, (e, z) => hit(e, 1, false, z), { fixed: true });
-      effect('ring', p, k, radius, 0.4);
+      effect('ring', p, k, radius, 0.4, 0, 6, key);
       burst(p.x, p.y, k, radius, 18);
       shake = Math.max(shake || 0, 4);
       sfx('rumble', 200);

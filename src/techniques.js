@@ -66,7 +66,8 @@ function performTechnique(key, target, echo, invoked) {
   function circle(o, r, mul = 1, style = 'ring', after = null) {
     r *= size;
     hitProps(o.x, o.y, r);
-    effect(style, o, k, r, 0.37);
+    // A colisão de um projétil pode ocorrer depois do fim de castAs.
+    effect(style, o, k, r, 0.37, 0, 6, key);
     if (hasPath(key, 'trail')) pathPatch(key, o, force, k, skill.tag, stats);
     for (let e of nearby(Infinity, o, r)) {
       hit(e, typeof mul === 'function' ? mul(e) : mul, false, o);

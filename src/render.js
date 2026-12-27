@@ -464,7 +464,7 @@ function playfield(g) {
     }
     if (e.bud) stamp(g, 'seed', 0, e.x - s * 0.32, e.y - s * 0.42, 14);
     if (me && (p.guardUntil > clock || p.obstructUntil > clock)) stamp(g, 'ring', 2, e.x, e.y, s * 1.55, clock * 9);
-    if (!me) ailmentIcon(g, e, s);
+    if (!me) ailmentIcon(g, e, s, h);
     if (e.alpha) alphaBar(g, e, e.y - h - 10);
     else if (e.mythical) guestBar(g, e, e.y - h - 10);
     else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8 - (e.lift || 0), 18);

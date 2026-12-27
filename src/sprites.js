@@ -209,9 +209,10 @@ function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
     : Math.round(y - h / 2 - (card ? 0 : m.offset * k));
   const sx = col * c.w, sy = row * c.h;
   g.drawImage(c.b, sx, sy, c.w, c.h, dx, dy, w, h);
-  if (field && id === 100) {
-    const strength = voltFlash(obj);
+  if (field && obj !== p) {
+    const strength = id === 100 && voltFlash(obj);
     if (strength) flashFrame(g, c, sx, sy, dx, dy, w, h, strength);
+    else statusFx.tint(g, obj, c, sx, sy, dx, dy, w, h);
   }
 }
 function portrait(g, id, x, y, s) {

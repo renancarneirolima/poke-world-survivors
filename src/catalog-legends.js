@@ -759,7 +759,7 @@ function legendBonus(stat) {
     (c) => {
       for (const e of nearby(c.amount, p, 420)) {
         c.hit(e, 0.2);
-        freezeFoe(e, c.duration + 0.15);
+        freezeFoe(e, c.duration + 0.15, 'lift');
         const lift = earlyField(c.key, 3, null, e, e.r + 13, c.duration, null, {
           startHit: Infinity,
           release() {

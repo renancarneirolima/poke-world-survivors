@@ -21,8 +21,11 @@ function heldStill(e) {
 function immobilize(e, duration) {
   if (!e.big) e.heldUntil = Math.max(e.heldUntil || 0, clock + duration);
 }
-function freezeFoe(e, duration) {
-  if (!e.big && e.hp > 0) e.frozen = Math.max(e.frozen || 0, clock + duration);
+function freezeFoe(e, duration, look = 'ice') {
+  if (e.big || !(e.hp > 0)) return;
+  const until = clock + duration;
+  if (until >= (e.frozen || 0)) e.freezeLook = look;
+  e.frozen = Math.max(e.frozen || 0, until);
 }
 function slowFoe(e, length, power) {
   const until = clock + length * (e.big ? 0.5 : 1);
@@ -123,7 +126,7 @@ function updateAilment(e, dt = 1 / 90) {
   if (e.burning) tickDot(e, 'burning', 1);
   if (e.poison && e.hp > 0) tickDot(e, 'poison', 0);
 }
-function ailmentIcon(g, e, size) {
+function ailmentIcon(g, e, size, height = size) {
   if (e.mark?.until > clock) {
     const x = e.x - size * 0.33,
       y = e.y - size * 0.42;
@@ -140,21 +143,5 @@ function ailmentIcon(g, e, size) {
       rect(g, x + 3 - i, y + i - 1, 3, 1, '#b0f4ff');
     }
   }
-  if (!afflicted(e)) return;
-  const x = e.x + size * 0.32;
-  let y = e.y - size * 0.4 + Math.sin(clock * 6 + e.uid) * 1.7;
-  if (e.burning?.until > clock) {
-    stamp(g, 'flame', 1, x, y, 15);
-    y -= 12;
-  }
-  if (e.poison?.until > clock) {
-    stamp(g, 'orb', 3, x, y, 14);
-    y -= 12;
-  }
-  if (e.confusedUntil > clock) {
-    stamp(g, 'ring', 3, x, y, 14);
-    y -= 12;
-  }
-  if (e.paralyzedUntil > clock) stamp(g, 'star', 6, x, y, 15);
-  else if (heldStill(e)) stamp(g, 'star', e.frozen > clock ? 2 : 6, x, y, 15);
+  if (afflicted(e)) statusFx.draw(g, e, size, height);
 }

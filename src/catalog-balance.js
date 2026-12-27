@@ -436,7 +436,7 @@ const catalogBalance = {
       cooldown: [5.4,[4,-0.7,0], [5,-0.6]],
       duration: [1.3,[3,0.3]],
       area: [1,[3,0.15]],
-      status: 'freeze',
+      status: 'freeze', freezeLook: 'clock',
       chance: 1,
       time: 1.3,
       power: 0,

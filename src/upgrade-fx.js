@@ -2,9 +2,9 @@
 // Com o atlas já criado, a versão leve reduz as partículas e as imagens residuais.
 const upgradeFx = (() => {
   const half = TAU / 4;
-  const fields = new Set('solar drum venom spikes gyro bounce trail roost ice cannon cold shuriken voice rock blade quick crunch focus mach stones'.split(' '));
-  const shots = new Set('pins shell cold shuriken hex electro'.split(' '));
-  const actions = new Set('solar tail brine quick song turn self sucker psyshock future shackle bounce'.split(' '));
+  const fields = new Set('solar drum venom spikes gyro bounce trail roost ice cannon cold shuriken voice rock blade quick crunch focus mach stones lowKick hornDrill swift ball'.split(' '));
+  const shots = new Set('pins shell cold shuriken hex electro hornDrill ball dragon'.split(' '));
+  const actions = new Set('solar tail brine quick song turn self sucker psyshock future shackle bounce lowKick hornDrill dragon'.split(' '));
 
   function image(g, key, size, x = 0, y = 0, a = 0) {
     const sprite = moveIconCanvas(key, true);
@@ -66,15 +66,78 @@ const upgradeFx = (() => {
     stamp(g, 'orb', 2, 0, 0, r * 0.87);
   }
 
+  function drill(g, r, trail) {
+    const step = lightEffects() ? 7 : 4;
+    for (let x = 0; x < trail; x += step) {
+      const y = Math.sin(x * 0.17 + clock * 27) * r * (0.9 - 0.5 * x / trail);
+      rect(g, -x, y, step, 3, '#ffaf23');
+      rect(g, -x, -y, step, 2, '#fff9b5');
+    }
+    stamp(g, 'drillCone', 6, -r * 0.32, 0, r * 3);
+    for (let i = 0; i < 3; i++) {
+      const t = (i / 3 + clock * 4) % 1;
+      oval(g, r * (2.3 * t - 1.4), 0, 1.7, r * (1 - t) + 1, '#fff2a5');
+    }
+    rect(g, r * 0.93, -1, 6, 2, '#fff');
+  }
+
+  // O prisma fica na origem. As pontas acompanham a frente dos três feixes.
+  function tri(g, z) {
+    const age = clock - z.born;
+    const end = Math.min(z.span, age * z.sweep);
+    const start = Math.max(0, z.span - (z.until - clock) * z.sweep);
+    if (end <= start) return;
+    const t = tones[z.k], r = z.r * (0.83 + 0.17 * Math.sin(age * 40));
+    g.rotate(z.angle);
+    rect(g, start, -r, end - start, 2 * r, t[0] + 'ab');
+    rect(g, start, -0.77 * r, end - start, r * 1.54, t[2]);
+    rect(g, start, -0.32 * r, end - start, r * 0.64, t[4]);
+    const step = lightEffects() ? 58 : 37;
+    for (let x = start + age * 730 % step; x < end; x += step) {
+      const y = Math.sin((x - age * 730) * 0.081) * r;
+      if (z.k === 1) stamp(g, 'flame', 1, x, y, 14, -half);
+      else if (z.k === 2) stamp(g, 'iceLance', 2, x, y, 18);
+      else stamp(g, 'thunder', 6, x, y, 15, half);
+    }
+    g.translate(end, 0);
+    stamp(g, 'star', z.k, 0, 0, r * 3.68, age * 16);
+    scatter(g, r * 2.3, age * 7 % 1, t[3], 6, age * 6);
+  }
+
   function draw(g, b) {
     const key = b.moveKey;
     if (!shots.has(key) || !p.evolved[key] || b.bad || b.drawMachine) return false;
+    if (key === 'ball' && b.k !== 1) return false;
+    if (key === 'ball' && b.arc) {
+      g.save();
+      shotFx.draw(g, b);
+      const t = b.age / b.arc, h = Math.sin(t * Math.PI);
+      g.translate(b.x, b.y - h * 66);
+      const size = 11 + 4 * h;
+      stamp(g, 'orb', 6, 0, 0, size * 2);
+      pixoval(g, 0, 0, size * 0.48, size * 0.5, '#fffce2');
+      scatter(g, size * 1.83, 1, '#ff9326', 7, t * 9);
+      g.restore();
+      return true;
+    }
     const r = Math.max(7, b.r), lean = lightEffects(), a = b.angle;
     g.save();
     g.translate(Math.round(b.x), Math.round(b.y));
     g.rotate(a);
     if (!lean) glow(g, 0, 0, r * 2.3, b.k, 0.42);
-    if (key === 'shuriken') {
+    if (key === 'hornDrill') {
+      drill(g, r, Math.min(114, b.age * Math.hypot(b.vx, b.vy)));
+    } else if (key === 'dragon') {
+      g.globalAlpha *= Math.min(1, 3 * (1 - b.age / b.len));
+      stamp(g, 'flame', 4, -r * 0.54, 0, r * 2, -half);
+      stamp(g, 'flame', 3, 0, 0, r * (1.65 + Math.sin(b.age * 33) * 0.21), -half);
+      if (!lean) stamp(g, 'orb', 4, r * 0.2, 0, r * 0.62);
+    } else if (key === 'ball') {
+      for (let j = lean ? 2 : 4; j > 0; j--)
+        stamp(g, 'flame', 1, -j * r * 0.87, Math.sin(clock * 24 + j) * 3, r * (2.3 - j * 0.44), -half);
+      stamp(g, 'orb', 1, 0, 0, 2.3 * r);
+      rect(g, -3, -3, 7, 7, '#fff6c4');
+    } else if (key === 'shuriken') {
       whirl(g, r);
     } else if (key === 'pins') {
       stamp(g, 'drillCone', 0, 0, 0, r * 2.45);
@@ -200,11 +263,36 @@ const upgradeFx = (() => {
 
   function paint(g, z) {
     const key = z.key;
-    if (!fields.has(key) || !p.evolved[key] || z.paint) return false;
+    if (!fields.has(key) || !p.evolved[key]) return false;
+    if (z.paint && key !== 'hornDrill' && !(key === 'swift' && z.sweep)) return false;
+    if (key === 'ball' && z.k !== 1) return false;
     const u = clamp((clock - z.born) / (z.until - z.born), 0, 1), r = z.r;
     g.save();
     g.translate(Math.round(z.x), Math.round(z.y));
-    if (z.span) ray(g, z, u);
+    if (key === 'swift') tri(g, z);
+    else if (key === 'ball') {
+      const d = r * (0.3 + u * 0.7);
+      shock(g, d, '#ffbd48');
+      glow(g, 0, 0, r, 1, 0.85);
+      for (let i = 0; i < 6; i++) {
+        g.rotate(TAU / 6);
+        stamp(g, 'flame', 1, d * 0.71, 0, 0.54 * r, -half);
+      }
+    } else if (key === 'lowKick') {
+      if (z.ring) {
+        shock(g, r, '#ffa23c');
+        scatter(g, r, u, '#ffdc78');
+      } else {
+        stamp(g, 'quake', 6, 0, 0, r * 2);
+        stamp(g, 'kickHeel', 6, 4, -14, 54);
+      }
+    } else if (key === 'hornDrill') {
+      const thrust = Math.sin(u * 6 * Math.PI) ** 2;
+      shock(g, 32 - 19 * u, '#f8ba45');
+      g.rotate(z.angle || 0);
+      g.translate(-39 + thrust * 18, 0);
+      drill(g, 18, 0);
+    } else if (z.span) ray(g, z, u);
     else if (key === 'gyro') grind(g, r);
     else if (key === 'drum') drain(g, z, r);
     else if (key === 'shuriken') whirl(g, r);
@@ -290,11 +378,41 @@ const upgradeFx = (() => {
     const key = v.key;
     if (!actions.has(key) || !p.evolved[key]) return false;
     const u = clamp((clock - v.start) / v.time, 0, 1), r = v.r;
-    if (v.style === 'mark' && key !== 'brine' && !(key === 'solar' && r === 21)) return false;
+    if (v.style === 'mark' && key !== 'lowKick' && key !== 'brine' && !(key === 'solar' && r === 21)) return false;
     g.save();
     g.translate(v.x, v.y);
     g.globalAlpha *= Math.min(1, (1 - u) * 4);
-    if (v.style === 'mark') {
+    if (key === 'lowKick') {
+      if (v.style === 'mark') {
+        const h = (1 - u * u) * 84;
+        pixoval(g, 0, 1, 9 + u * r * 0.53, 6, '#36233488');
+        for (let i = -1; i <= 1; i++)
+          rect(g, i * 12 + h * 0.24, -h - 45, 3, 33, '#fff9a9');
+        stamp(g, 'kickHeel', 6, 5 + h * 0.24, -14 - h, 54, (u - 1) * 0.7);
+      } else {
+        scatter(g, r, u, '#ffb851');
+        rect(g, -r * (1 - u), -2, r * 2 * (1 - u), 4, '#fffad1');
+      }
+    } else if (key === 'hornDrill') {
+      const final = v.style === 'ring';
+      if (final) {
+        shock(g, r * (0.24 + 0.76 * u), '#ffe774');
+        glow(g, 0, 0, r, 6, 0.97);
+      }
+      scatter(g, 1.3 * r, u, '#ffdf64', final ? 14 : 4, v.a);
+      g.rotate(v.a);
+      const d = (final ? 1.63 : 0.82) * r * (1 - u);
+      rect(g, -d, -2, 2 * d, 4, '#fffde4');
+      rect(g, -2, -d, 4, 2 * d, '#fffde4');
+    } else if (key === 'dragon') {
+      shock(g, r, '#ff497b');
+      const n = lightEffects() ? 8 : 16;
+      for (let i = 0; i < n; i++) {
+        g.rotate(TAU / n);
+        stamp(g, 'flame', i % 2 ? 4 : 3, r, 0, 18 + 12 * u, -half);
+      }
+      image(g, key, 46, 0, -36 - u * 22);
+    } else if (v.style === 'mark') {
       if (key === 'solar') image(g, key, 18 + 28 * u, 0, -28, u * TAU);
       else {
         shock(g, r * (0.5 + 0.5 * u), '#6bccff');

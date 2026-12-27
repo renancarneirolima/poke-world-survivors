@@ -666,8 +666,13 @@ function paintEarlyMoves(g) {
   if (!p?.moveFields?.length) return;
   g.save();
   for (const z of p.moveFields) {
-    if (z.dead || clock < z.born || clock >= z.until || !inFieldView(z, z.r + 10)) continue;
+    if (z.dead || clock >= z.until || !inFieldView(z, z.r + 10)) continue;
+    if (clock < z.born) {
+      if (z.key === 'sludge') fieldFx.flight(g, z);
+      continue;
+    }
     g.globalAlpha = Math.min(1, (z.until - clock) / 0.08);
+    if (fieldFx.paint(g, z)) continue;
     if (z.paint) {
       g.save();
       z.paint(g, z);
@@ -774,7 +779,8 @@ function paintPumpSplash(g, z) {
 }
 function earlyDrop(key, k, icon, where, r, delay, hit, opts = {}) {
   const pos = { x: where.x, y: where.y };
-  if (delay) effect('mark', pos, k, r, delay);
+  if (delay && key === 'sludge' && typeof fieldFx !== 'undefined') fieldFx.lob(pos, !!p.evolved.sludge, opts);
+  else if (delay) effect('mark', pos, k, r, delay);
   return earlyField(key, k, icon, pos, r, opts.life || 0.09, hit, { delay, pool: true, ...opts });
 }
 

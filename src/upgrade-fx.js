@@ -331,7 +331,12 @@ const upgradeFx = (() => {
     if (z.key === 'ice' && z.interval) return false;
     const h = 104 * (wait / 0.23) ** 0.75;
     if (z.key === 'ice') stamp(g, 'iceLance', 2, z.x - h * 0.18, z.y - h, 32, 1.39);
-    else if (z.key === 'stones') image(g, z.key, 50, z.x - h * 0.35, z.y - h, -h * 0.018);
+    else if (z.key === 'focus') {
+      const load = Math.min(1, wait / 0.14);
+      if (wait > 0.14) return false;
+      const size = Math.min(72, z.r * 1.2) * (1 - 0.55 * load);
+      image(g, 'focus', size, z.x - 18 * load, z.y + 0.67 * z.r + 12 * load, -load * 0.6);
+    } else if (z.key === 'stones') image(g, z.key, 50, z.x - h * 0.35, z.y - h, -h * 0.018);
     else if (z.key === 'bounce') image(g, z.key, 54, z.x, z.y - h);
     else return false;
     return true;

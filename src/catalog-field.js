@@ -85,6 +85,7 @@ const catalogField = (() => {
       stamp(g, i % 2 ? 'leaf' : 'heart', i % 2 ? 0 : 4, x, y, 17 - i * 2, age * 7 - i);
     }
     g.rotate(age * 4);
+    g.scale(0.82, 0.82);
     const reach = r * (0.6 + Math.sin(age * 12) * 0.13);
     for (let j = 0; j < 5; j++) {
       g.rotate(TAU / 5);

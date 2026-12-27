@@ -303,7 +303,9 @@ function movePass(g, left, top, paint, choice = mobilePrefs.opacity) {
   g.drawImage(moveSurface, left, top, width * unitScale, height * unitScale);
   g.restore();
 }
+const aboveTargets = [];
 function foregroundMoves(g) {
+  paintEarlyMoves(g, aboveTargets);
   fusionFx.paint(g, true);
   if (!transit) paintOrbit(g);
   if (mobilePrefs.opacity) {
@@ -340,7 +342,8 @@ function groundMoves(g) {
   paintDash(g);
   paintExtras(g);
   paintFire(g);
-  paintEarlyMoves(g);
+  aboveTargets.length = 0;
+  paintEarlyMoves(g, p.moveFields, aboveTargets);
   paintMachineFx(g);
   paintActions(g);
   // A carapaça fica atrás do parceiro e da barra de vida em todas as opacidades.
@@ -515,7 +518,7 @@ function playfield(g) {
     else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8 - (e.lift || 0), 18);
   }
   if (transit) paintBurrow(g);
-  if (p.fusion || p.moves.orbit || shots.length || rings.length || sparks.length)
+  if (aboveTargets.length || p.fusion || p.moves.orbit || shots.length || rings.length || sparks.length)
     movePass(g, l, u, foregroundMoves);
   if (mobilePrefs.opacity && (sparks.length || rings.some(o => !o.shot) || shots.some(b => b.bad)))
     movePass(g, l, u, enemyAndContactFx, 0);

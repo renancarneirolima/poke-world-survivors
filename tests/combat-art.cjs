@@ -74,6 +74,16 @@ const assert = require('node:assert/strict');
             if (a === b) throw Error('Animação parada em ' + key);
             states.add(a);
           }
+          // O contato precisa aparecer sobre o alvo. O anel deve ficar no chão.
+          p.evolved.focus = true;
+          const hit = { x: p.x, y: p.y, r: 24, k: 6, key: 'focus', pool: true, born: clock, until: clock + 0.09 };
+          const wave = { ...hit, pool: false, ring: true };
+          const curse = { ...hit, key: 'dex_curse' };
+          const front = [];
+          paintEarlyMoves(g, [hit, wave, curse], front);
+          if (front.length !== 2 || front[0] !== hit || front[1] !== curse)
+            throw Error('Ordem incorreta no contato de Sky Uppercut ou Curse');
+          delete p.evolved.focus;
           if (before !== JSON.stringify(streams)) throw Error('Desenho consumiu sorteios');
         }
       } finally {

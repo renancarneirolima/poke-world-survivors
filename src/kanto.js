@@ -665,11 +665,19 @@ function tickEarlyMoves() {
   }
   live.length = n;
 }
-function paintEarlyMoves(g) {
-  if (!p?.moveFields?.length) return;
+// Alguns contatos breves e marcas sobre os alvos ficavam escondidos por
+// inteiro sob os selvagens. A onda de choque continua desenhada no chão.
+function paintEarlyMoves(g, fields = p?.moveFields, above = null) {
+  if (!fields?.length) return;
   g.save();
-  for (const z of p.moveFields) {
+  for (const z of fields) {
     if (z.dead || clock >= z.until) continue;
+    if (above && !z.ring && (z.key === 'dex_curse' || z.key === 'dex_forcePalm' ||
+        z.key === 'dex_dynamicPunch' || (z.pool && p.evolved[z.key] &&
+        (z.key === 'focus' || z.key === 'mach' || z.key === 'stones')))) {
+      above.push(z);
+      continue;
+    }
     if (clock < z.born && z.fireOrigin) {
       evolvedFx.fireFlight(g, z);
       continue;

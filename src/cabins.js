@@ -283,7 +283,7 @@ function rushTo(to) {
   p.y = to.y;
   return false;
 }
-function drawSite(g, o) {
+function drawSite(g, o, actors = []) {
   const used = spent.has(o.key),
     near = dist(p, o) <= 150;
   const ink = '#20203c',
@@ -291,14 +291,10 @@ function drawSite(g, o) {
   g.save();
   g.translate(o.x, o.y);
   if (o.site === 'maze') {
-    b(-84, -84, 168, 168, '#70513a');
-    b(-79, -79, 158, 159, '#d8ae76');
-    for (const [x, y, w, h] of mazeWalls(o)) {
-      b(x - w, y - h, w * 2, h * 2, '#133b39');
-      b(x - w + 1, y - h - 3, w * 2 - 2, h * 2, '#227542');
-      b(x - w + 2, y - h - 3, w * 2 - 4, h * 2 - 4, '#65b538');
-      b(x - w + 2, y - h - 3, w * 2 - 4, 2, '#b1dc41');
-    }
+    g.save();
+    g.translate(-o.x, -o.y);
+    mazeArt.draw(g, o, actors);
+    g.restore();
   } else if (o.site === 'tunnel') {
     for (let i = 0; i < 6; i++) {
       const r = 39 - i * 5;
@@ -348,13 +344,30 @@ function drawSite(g, o) {
       }
   }
   if (o.site !== 'tunnel') {
-    b(-10, -10, 20, 15, ink);
-    b(-8, -8, 16, 11, '#ad512e');
-    if (!used) {
-      glow(g, 0, -3, 26, 6, 0.66);
-      b(-9, -6, 18, 4, '#ffa929');
-      b(-2, -6, 4, 8, '#fffe9b');
-    } else b(-9, -10, 18, 9, '#321f32');
+    pixoval(g, 0, 2, 11, 4, '#2418286c');
+    if (!used) glow(g, 0, -3, 21, 6, 0.42);
+    b(-9, -10, 18, 14, ink);
+    b(-8, -8, 16, 11, '#aa3931');
+    b(-8, 0, 16, 2, '#d86328');
+    b(-7, -11, 14, 2, ink);
+    b(-7, -9, 14, 3, '#e3592f');
+    for (let x of [-7, 5]) {
+      b(x, -9, 2, 12, '#f9bf57');
+      b(x, -8, 2, 2, '#fff8c6');
+    }
+    b(-9, -4, 18, 2, ink);
+    if (used) {
+      b(-8, -8, 16, 6, '#271b2c');
+      b(-6, -6, 12, 3, '#573339');
+    } else {
+      b(-8, -5, 16, 2, '#ffdb64');
+      b(-2, -5, 4, 5, '#fff5ad');
+      b(-1, -3, 2, 2, '#783826');
+      if (o.site === 'maze' && [0, 5].includes(biomeAt(o.x, o.y).id)) {
+        b(-7, -10, 14, 2, '#ebfaff');
+        b(-5, -8, 3, 1, '#c3def9');
+      }
+    }
   }
   g.restore();
   const visiting = visit?.key === o.key;
@@ -380,7 +393,7 @@ function paintCabins(g, actors) {
   for (let h of fieldPoints) {
     if (h.kind !== -1 || Math.abs(h.x - p.x) > W / 2 + 94 || Math.abs(h.y - p.y) > H / 2 + 160) continue;
     if (h.site !== 'cottage') {
-      drawSite(g, h);
+      drawSite(g, h, actors);
       continue;
     }
     if (insideCabin(h)) paintCabin(g, h);

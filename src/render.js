@@ -442,6 +442,10 @@ function playfield(g) {
       paintBeacon(g, e.site);
       continue;
     }
+    if (e.type === 'parapet') {
+      mazeArt.wall(g, e);
+      continue;
+    }
     if (e.type === 'cabin') {
       paintCabin(g, e.site);
       continue;

@@ -171,7 +171,11 @@ const shotFx = (() => {
     else if (b.moveKey === 'ball' && b.k === 1) {
       if (b.arc) pyro(g, b, lightEffects());
       else comet(g, b, lightEffects());
-    } else return false;
+    } else {
+      const style = catalogFx.styles[b.moveKey];
+      if (!style || b.arc) return false;
+      catalogFx.draw(g, b, direction(b), style);
+    }
     return true;
   }
 
@@ -187,7 +191,8 @@ const shotFx = (() => {
     const shot = key === 'swift' ? 'star' : key === 'wisp' ? 'fire' :
       key === 'mud' ? 'mud' : k === 0 ? 'leaf' : k === 1 ? 'fire' : k === 2 ? 'water' : 'spark';
     const len = phase === 'landing' ? 0.4 : phase === 'launch' ? 0.105 : phase === 'fade' ? 0.21 : 0.27;
-    rings.push({ shot, phase, x, y, k, r: radius, angle: direction(b), age: 0, len });
+    const style = phase === 'hit' && !b.drawMachine && !b.arc ? catalogFx.styles[key] : undefined;
+    rings.push({ shot, phase, x, y, k, r: radius, angle: direction(b), age: 0, len, style });
   }
 
   function launch(g, o, f, tint) {
@@ -232,7 +237,8 @@ const shotFx = (() => {
     const f = o.age / o.len, hit = o.phase === 'hit', lean = lightEffects();
     const tint = o.shot === 'mud' ? mudPalette : tones[o.k];
     g.globalAlpha = 1;
-    if (o.phase === 'launch') launch(g, o, f, tint);
+    if (o.style) catalogFx.impact(g, o, o.style, f, lean);
+    else if (o.phase === 'launch') launch(g, o, f, tint);
     else if (o.phase === 'landing') landing(g, o, f, lean);
     else {
       const count = (lean ? 3 : 6) - (hit ? 0 : 1);

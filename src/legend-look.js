@@ -21,11 +21,177 @@ const legendLook = (() => {
     g.stroke();
   }
 
+  // A marca fica no ponto de queda. A segunda fase só se abre quando o golpe acerta.
+  function hail(g, r, t, hit) {
+    const d = hit ? r * (0.55 + t * 0.52) : r * (1 - t * 0.45);
+    for (let j = 0; j < 6; j++) {
+      g.rotate(TAU / 6);
+      if (hit) {
+        stamp(g, 'iceLance', 2, d, 0, (1 - t * 0.8) * (j % 2 ? 14 : 23), t * 3);
+        rect(g, d * 0.7, 4, 4, 3, '#fff');
+      } else {
+        rect(g, 0, -2, d, 4, '#5895df');
+        rect(g, 0, -1, d, 2, '#e2ffff');
+        for (let k = 1; k <= 2; k++) for (const side of [-1, 1])
+          rect(g, d * 0.54 + k * 3, k * side * 3 - 1, 4, 3, '#d5f8ff');
+      }
+    }
+  }
+  function present(g, r, t, hit) {
+    const n = lightEffects() ? 8 : 16;
+    for (let i = 0; i < n; i++) {
+      const a = TAU * i / n + t * 0.6, d = hit ? r * (0.28 + t * (0.64 + i % 3 * 0.13)) : r * (1 - t * 0.32);
+      const x = Math.cos(a) * d, y = Math.sin(a) * d - (hit ? 22 * Math.sin(t * Math.PI) : 0);
+      const color = rainbow[(i * 5) % 6];
+      if (hit) {
+        const w = 3 + Math.abs(Math.cos(i + 9 * t)) * 5;
+        rect(g, x - w / 2, y, w, 6, color);
+        rect(g, x - w / 2, y, w, 2, '#fff4d1');
+      } else pulseArc(g, 0, 0, d, a, a + 4.5 / n, i % 2 ? '#ff626b' : '#fff6cd', 4);
+    }
+  }
+  function rubble(g, r, t, hit, heavy) {
+    const n = heavy ? 8 : 5, d = r * (hit ? 0.36 + t * 0.66 : 1 - t * 0.26);
+    oval(g, 0, 0, d, d * 0.52, '#67433647');
+    for (let i = 0; i < n; i++) {
+      const a = TAU * (i + 0.35) / n, x = d * Math.cos(a), y = d * Math.sin(a);
+      if (hit) {
+        const h = (heavy ? 32 : 18) * Math.sin(Math.PI * t);
+        oval(g, x, y * 0.74, h * 0.57, h * 0.36, '#f8bf74ad');
+        stamp(g, 'dex_boulder', 6, x, y * 0.74 - h, (heavy ? 21 : 13) * (1 - t * 0.62), i + t * 4);
+      } else {
+        pulseArc(g, 0, 0, d, a, a + 3.8 / n, '#623b38', 6);
+        pulseArc(g, 0, 0, d, a, a + 3.8 / n, '#ffd780', 2);
+        if (heavy) rect(g, x * 0.86 - 3, y * 0.86 - 3, 6, 6, '#f69d42');
+      }
+    }
+  }
+  function starlight(g, r, t, hit, prism) {
+    const n = prism ? 6 : 5;
+    const d = r * (hit ? 0.3 + 0.78 * t : 1 - t * 0.45);
+    for (let j = 0; j < n; j++) {
+      const a = TAU * j / n + (prism ? t * 1.7 : -Math.PI / 2);
+      const x = d * Math.cos(a), y = d * Math.sin(a);
+      if (prism) stamp(g, 'gem', j, x, y, hit ? 15 - t * 10 : 10, a + Math.PI / 2);
+      else spark(g, x, y - (hit ? t * 24 : 0), hit ? 8 - 5 * t : 5, '#ffe670');
+      if (!hit) {
+        g.save();
+        g.rotate(a);
+        rect(g, d * 0.28, -1, d * 0.61, 3, prism ? rainbow[j] : '#ffed91');
+        g.restore();
+      } else if (j % 2 === 0) spark(g, x * 0.7, y * 0.7 - t * 15, 3);
+    }
+  }
+  function landing(g, v, t) {
+    const hit = v.style === 'ring', r = v.r;
+    switch (v.key) {
+      case 'dex_hail': hail(g, r, t, hit); break;
+      case 'dex_present': present(g, r, t, hit); break;
+      case 'dex_rockThrow': case 'dex_rockWrecker': rubble(g, r, t, hit, v.key === 'dex_rockWrecker'); break;
+      case 'dex_wish': case 'dex_teraStarstorm': starlight(g, r, t, hit, v.key === 'dex_teraStarstorm'); break;
+      case 'dex_dragonAscent': {
+        const d = r * (hit ? 0.36 + t * 0.64 : 1 - t * 0.53);
+        for (let i = 0; i < 4; i++) {
+          g.rotate(Math.PI / 2);
+          const a = 1.6 * t;
+          pulseArc(g, 0, 0, d, a, a + 1.14, '#62e072', 6);
+          pulseArc(g, 0, 0, d, a, a + 0.95, '#fff5ad', 2);
+          stamp(g, 'wing', 0, d * Math.cos(a), d * Math.sin(a), hit ? 28 - t * 16 : 16, a);
+        }
+        break;
+      }
+      case 'dex_wickedBlow': case 'dex_plasmaFists': case 'dex_hyperspaceFury': {
+        const d = r * (hit ? 0.24 + 0.8 * t : 1 - 0.57 * t);
+        if (v.key === 'dex_wickedBlow') {
+          g.rotate(-0.62);
+          for (let j = 0; j < 4; j++) {
+            g.rotate(Math.PI / 2);
+            const w = j % 2 ? 0.48 : 0.75;
+            rect(g, d * 0.36, -4, d * w, 8, '#421d54');
+            rect(g, d * 0.42, -2, d * w, 4, '#ff526e');
+            rect(g, d * 0.55, -1, d * w * 0.62, 2, '#ffc6ac');
+          }
+        } else if (v.key === 'dex_plasmaFists') {
+          for (let j = 0; j < 4; j++) {
+            g.rotate(Math.PI / 2);
+            bolt(g, d, 6, j + Math.floor(t * 5), 5, hit ? '#1ca3f1' : '#efb12f');
+          }
+        } else {
+          g.rotate(t * 2 + v.x * 0.8);
+          g.scale(1, 0.62);
+          for (let i = 0; i < 3; i++) {
+            g.rotate(TAU / 3);
+            pulseArc(g, 0, 0, d, 0, 1.5, hit ? '#d585ff' : '#fbb341', 4);
+            if (hit) spark(g, d, 0, 4);
+          }
+        }
+        break;
+      }
+      case 'dex_psyshieldBash': case 'dex_shellSideArm': {
+        const d = r * (0.34 + t * 0.68);
+        for (let j = 0; j < 6; j++) {
+          g.rotate(TAU / 6);
+          if (v.key === 'dex_psyshieldBash') {
+            rect(g, d - 2, -d / 3, 6, d * 0.7, '#ae52d4');
+            rect(g, d, -d / 3, 3, d * 0.58, '#ffe3fc');
+          } else {
+            oval(g, d, 0, 8 - t * 4, 5 - t * 2, '#b886cf');
+            rect(g, d, -3, 5, 3, '#fff1fd');
+            rect(g, d * 0.7, 5, 3, 3, '#96deff');
+          }
+        }
+        break;
+      }
+      default: return false;
+    }
+    return true;
+  }
+
   // Sinais curtos já chegam transladados à origem e alinhados com o ângulo do golpe.
   function action(g, v, u) {
     const key = v.key, r = v.r;
+    if ((v.style === 'mark' || v.style === 'ring') && landing(g, v, u)) return true;
+    if (v.style === 'root' && key === 'dex_ancientPower') {
+      const d = r * (0.4 + u * 0.58);
+      for (let i = 0; i < 6; i++) {
+        const a = TAU * i / 6 + u, x = d * Math.cos(a), y = d * Math.sin(a) * 0.58;
+        const h = Math.sin(u * Math.PI) * 28;
+        oval(g, x, y, 9, 4, '#6a3c5977');
+        rect(g, x - 2, y - h, 4, h, '#ffc452aa');
+        stamp(g, 'dex_boulder', 6, x, y - h, 17, a);
+        spark(g, x + 5, y - h - 5, 5, '#fff059');
+      }
+      return true;
+    }
     if (v.style === 'beam') {
-      if (key === 'dex_electricTerrain' || key === 'dex_nastyPlot') {
+      if (key === 'dex_meteorAssault' || key === 'dex_dragonAscent') {
+        const rising = key === 'dex_dragonAscent', end = r * Math.min(1, u * (rising ? 2 : 1.04));
+        const n = lightEffects() ? 4 : 8;
+        for (let j = 0; j < n; j++) {
+          const f = (j / n + u * 0.7) % 1, x = end * (1 - f);
+          const y = (j % 2 ? 1 : -1) * (rising ? 19 * Math.sin(f * 5 + u) : 4 + f * 16);
+          const w = Math.min(x, 48 - f * 32);
+          rect(g, x - w, y - 2, w, 5, rising ? '#a5f946' : '#55c486');
+          rect(g, x - w * 0.64, y - 1, w * 0.64, 2, '#ffffdf');
+        }
+        if (rising) {
+          for (const s of [-1, 1]) stamp(g, 'wing', 0, end, s * 12, 30, s * 0.7);
+          spark(g, end, 0, 11, '#fff498');
+        }
+      } else if (key === 'dex_ragingBull') {
+        // Pares de pegadas se abrem sob a poeira à medida que o parceiro avança.
+        const n = lightEffects() ? 6 : 9;
+        for (let i = 0; i < n; i++) {
+          const f = (i + 0.5) / n, t = u - f * 0.83;
+          if (t < 0) continue;
+          const x = r * f, y = (i % 2 ? -1 : 1) * 9;
+          for (const side of [-1, 1]) {
+            rect(g, x - 4, y + side * 3, 9, 4, '#7b4839');
+            rect(g, x - 4, y + side * 3, 4, 3, tones[v.k][3]);
+          }
+          oval(g, x - 8 * t, y * (1 + t), 3 + 11 * t, 2 + 8 * t, '#ffd8a28f');
+        }
+      } else if (key === 'dex_electricTerrain' || key === 'dex_nastyPlot') {
         const cloud = key === 'dex_nastyPlot';
         bolt(g, r, cloud ? 16 : 11, Math.floor(u * 4) + v.x, 8 - 6 * u, cloud ? '#ffae37' : '#ffda49');
         spark(g, r, 0, 14 - u * 9);

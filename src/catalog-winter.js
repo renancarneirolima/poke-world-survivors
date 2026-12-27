@@ -138,6 +138,28 @@
       }
     }));
 
+  function crater(g, z) {
+    const t = clamp((clock - z.born) / 0.16, 0, 1), r = z.r;
+    g.translate(z.x, z.y + 5);
+    g.globalAlpha *= Math.min(1, (1 - t) * 4);
+    oval(g, 0, 0, r, r * 0.52, '#96533658');
+    const n = lightEffects() ? 6 : 10;
+    for (let j = 0; j < n; j++) {
+      const a = TAU * j / n, x = r * Math.cos(a), y = r * Math.sin(a) * 0.54;
+      // Torrões expulsos do centro e uma frente de poeira na borda.
+      for (let i = 2; i <= 5; i++) {
+        const dx = x * i / 6 + (i % 2) * 3, dy = y * i / 6;
+        rect(g, dx - 5, dy, 10, 5, '#754439');
+        rect(g, dx - 5, dy + 4, 9, 2, '#f7ca77');
+      }
+      const h = (j % 2 ? 14 : 23) * Math.sin(t * Math.PI);
+      oval(g, x, y, 14, 7, '#e79c5eaf');
+      oval(g, x, y - 3, 10, 5, '#ffdd9cc7');
+      rect(g, x - 3, y - h, 8, 7, '#804131');
+      rect(g, x - 3, y - h, 6, 3, '#ffc061');
+    }
+  }
+
   winter('bodyPress', 'Body Press', 'FIGHTING', 'wave', s => 76 * s.area,
     'Prepara o salto e cai com força. O choque se espalha a partir do ponto de aterrissagem.',
     (c) => {
@@ -154,14 +176,19 @@
         paint(g, z) {
           const t = (clock - z.born) / 0.2;
           oval(g, z.x, z.y + 5, z.r * 0.55, z.r * 0.19, '#43355d55');
-          for (const side of [-1, 1])
-            stamp(g, 'dex_strike', c.k, z.x + side * 19, z.y - 42 * Math.sin(Math.PI * t), 21, t);
+          const height = 42 * Math.sin(Math.PI * t);
+          for (const side of [-1, 1]) for (let j = 0; j < 3; j++) {
+            const x = z.x + side * (20 + 6 * j), y = z.y - height + 7 * j;
+            const len = (t < 0.5 ? 1 : -1) * (16 - j * 3);
+            rect(g, x, y, 4, len, '#e88541');
+            rect(g, x + 1, y, 2, len, '#fff9c6');
+          }
         },
       });
       later(0.2, () => {
         burst(p.x, p.y, 6, 52, 14);
         earlyRing(c.key, c.k, 16, 76 * c.size, 0.16, (e, z) => c.hit(e, 1, false, z), {
-          paint(g, z) { crackIce(g, z, (clock - z.born) / 0.16, lightEffects() ? 6 : 10); },
+          paint: crater,
         });
         shake = Math.max(shake, 2.8);
       });

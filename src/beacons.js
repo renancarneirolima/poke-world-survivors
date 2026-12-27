@@ -42,7 +42,7 @@ function chargeBeacon(dt) {
 function beaconBase(g, actors) {
   for (const o of fieldPoints) {
     if (o.kind !== -2 || Math.abs(o.x - p.x) > W / 2 + 135 || Math.abs(o.y - p.y) > H / 2 + 156) continue;
-    actors.push({ type: 'beacon', x: o.x, y: o.y, site: o });
+    actors.push({ type: 'beacon', x: o.x, y: o.y + towerFront, site: o });
     if (spent.has(o.key) || boss || dist(p, o) > 257) continue;
     const fraction = defense?.site.key === o.key ? defense.t / beaconTime : 0;
     disk(g, o.x, o.y, beaconRadius, '#ffd84f19');
@@ -90,7 +90,7 @@ function towerImage(lit) {
   b(-7, -19, 14, 19, dark);
   b(-5, -16, 10, 15, '#8c4a3b');
   b(-3, -14, 6, 6, '#e7aa56');
-  b(-24, -2, 48, 8, dark);
+  b(-24, towerFront - 8, 48, 8, dark);
   b(-21, 0, 42, 4, '#7a8198');
   b(-21, -83, 42, 7, dark);
   b(-18, -81, 36, 3, '#495476');

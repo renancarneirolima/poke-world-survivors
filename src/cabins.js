@@ -193,7 +193,9 @@ const cabinWalls = [
   [-55, -48, 3, 52], [55, -48, 3, 52],
   [-39, 0, 19, 4], [39, 0, 19, 4],
 ];
-const towerWalls = [[0, -40, 24, 46], [0, -101, 17, 18]];
+// Só o pedestal ocupa o chão. A torre e a lanterna passam por cima de quem está atrás.
+const towerFront = 6;
+const towerWalls = [[0, towerFront - 8, 24, 8]];
 const footRadius = 7;
 function landmarkWalls(h) {
   if (h.kind === -2) return towerWalls;

@@ -27,7 +27,20 @@ module.exports = (run) => {
   }
   for (const used of [false,true]) {
     if (used) spent.add(tower.key)
-    place(tower,-65,-26);walk(2,0,70);assert(p.x<=tower.x-30)
+    // O pedestal bloqueia a passagem, mas a torre acima dele fica em primeiro plano.
+    for (const side of [-1,1]) {
+      place(tower,side*65,0);walk(-side*2,0,70)
+      assert((p.x-tower.x)*side>=30)
+      assert(rushTo({x:tower.x-side*65,y:tower.y}))
+      for (const dy of [-20,-44,-101]) {
+        place(tower,side*65,dy);walk(-side*2,0,65)
+        assert(Math.abs(p.x-tower.x+side*65)<1e-6 && p.y===tower.y+dy,'bloqueou atrás do farol')
+        assert(!rushTo({x:tower.x+side*65,y:tower.y+dy}))
+      }
+    }
+    place(tower,0,-90);walk(0,2,70)
+    assert(p.y<tower.y-10 && p.y>=tower.y-20)
+    assert(rushTo({x:tower.x,y:tower.y+50}));assert(p.y<tower.y-10)
     place(tower,0,48);walk(0,-2,80);assert(p.y>tower.y+6)
     assert(dist(p,tower)<beaconRadius)
     assert(rushTo({x:tower.x,y:tower.y-90}));assert(p.y>tower.y+6)

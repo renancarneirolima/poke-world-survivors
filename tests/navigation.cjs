@@ -40,7 +40,10 @@ module.exports = (run) => {
     assert.equal(wallFraction(home, { x: east.x, y: edge }, { x: west.x, y: edge }, footRadius, true), 1);
     chase(home, [0, -160], [0, -45]);
     chase(home, [-15, -54], [-24, -151]);
-    chase(district(0, 0).find(h => h.kind === -2), [-130, -44], [130, -44]);
+    const tower = district(0, 0).find(h => h.kind === -2);
+    assert(!wildBarrier(walker(tower.x - 55, tower.y - 44), { x: tower.x + 55, y: tower.y - 44 }));
+    chase(tower, [-130, -44], [130, -44]);
+    chase(tower, [-80, 0], [80, 0]);
     // As colunas e a casa formam dois obstáculos seguidos.
     chase(district(100, 4)[0], [0, -170], [0, -46]);
     const seen = new Set();

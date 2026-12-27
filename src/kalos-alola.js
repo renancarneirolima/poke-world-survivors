@@ -238,7 +238,7 @@ defineMove(
           const ux = Math.cos(direction),
             uy = Math.sin(direction);
           const reach = 36 * unitScale * size * scale;
-          if (age >= nextEffect) effect('cut', p, k, reach, 0.13, direction, 8 * size);
+          if (age >= nextEffect) effect('cut', p, k, reach, 0.13, direction, 8 * size, 'lariat');
           for (const e of en) {
             if (e.hp <= 0 || lastHit.get(e.uid) > clock || dist(e, p) > reach + e.r + 14 * size) continue;
             const x = e.x - p.x,

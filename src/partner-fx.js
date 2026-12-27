@@ -1,0 +1,492 @@
+// Poses dos golpes naturais dos parceiros. O movimento e a direção vêm do
+// disparo ou da área de contato. O desenho não mantém temporizadores próprios.
+const partnerFx = (() => {
+  const ivory = '#fffde2', aqua = '#9bf8ff';
+  function star(g, x, y, d, color = ivory) {
+    rect(g, x - d, y - 1, 2 * d + 1, 3, color);
+    rect(g, x - 1, y - d, 3, 2 * d + 1, color);
+    rect(g, x - 1, y - 1, 3, 3, '#fff');
+  }
+  function emblem(g, key, size, x = 0, y = 0) {
+    const canvas = moveIconCanvas(key);
+    if (canvas) g.drawImage(canvas, Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+  }
+  function burstDots(g, r, t, color, n, lift = 0) {
+    if (lightEffects()) n = Math.ceil(n / 2);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4;
+      const d = r * (0.5 + (i % 4) * 0.14);
+      const x = d * Math.cos(a);
+      const y = d * Math.sin(a) - lift * Math.sin(Math.PI * t);
+      const w = i % 2 ? 4 : 6;
+      rect(g, x - 2, y, w, w, color);
+      rect(g, x - 2, y, w - 2, 2, ivory);
+    }
+  }
+
+  // O alcance de Whirlpool é o disco sob o parceiro. O centro continua
+  // translúcido para deixar o jogador e a barra de vida visíveis.
+  function whirl(g) {
+    const r = orbitRadius(), a = orbAngle(0), lean = lightEffects();
+    g.save();
+    g.translate(Math.round(p.x), Math.round(p.y));
+    pulseArc(g, 0, 0, r * 0.78, 0, TAU, '#2888d54a', r * 0.46);
+    for (let i = 0; i < (lean ? 2 : 4); i++) {
+      const d = r * (0.98 - 0.12 * i);
+      const head = a + i * 2.87;
+      pulseArc(g, 0, 0, d, head - 2.9, head, '#1753a5a0', 10);
+      pulseArc(g, 0, 0, d, head - 2.8, head, '#48bded', 6);
+      pulseArc(g, 0, 0, d, head - 1.6, head, aqua, 3);
+      stamp(g, 'drop', 2, d * Math.cos(head), d * Math.sin(head), 16, head);
+    }
+    if (!lean) for (let i = 0; i < 18; i++) {
+      const theta = i * 2.4 + a * 0.83;
+      const radius = r * (0.68 + 0.33 * Math.sin(i + a));
+      rect(g, radius * Math.cos(theta), radius * Math.sin(theta), 3, 3, ivory);
+    }
+    g.restore();
+  }
+  function solar(g, z, t, lean) {
+    const h = z.r * Math.min(1, 0.4 + 6 * Math.sin(t * Math.PI));
+    const len = z.span;
+    g.rotate(z.angle);
+    rect(g, 0, -h, len, h * 2, '#82cd4590');
+    rect(g, 0, -h * 0.71, len, h * 1.42, '#ffdb43');
+    rect(g, 0, -h * 0.4, len, h * 0.8, '#ffffc1');
+    for (let i = 0; i < (lean ? 4 : 10); i++) {
+      const x = len * ((i * 0.39 + 2 * t) % 1);
+      const y = (i % 2 ? -1 : 1) * h * (0.8 + 0.44 * Math.sin(i * 4 + t * 21));
+      rect(g, x, y, Math.min(23, len - x), 3, i % 3 ? ivory : '#8bed50');
+    }
+    if (!lean) glow(g, len, 0, z.r * 2.1, 6, 0.9);
+    star(g, len, 0, z.r * 1.1);
+  }
+
+  function wave(g, z, t, lean) {
+    const cold = z.key === 'cold', root = z.key === 'drum', spin = z.key === 'spin';
+    const color = cold ? aqua : root ? '#97ea50' : '#ffe885';
+    const r = z.r;
+    const n = lean ? 6 : 10;
+    if (!spin) disk(g, 0, 0, r, color + '22');
+    for (let i = 0; i < n; i++) {
+      const a = i * TAU / n + (spin ? 22 * t : 0.22 * Math.sin(t * 6));
+      const x = r * Math.cos(a), y = r * Math.sin(a);
+      const sweep = (spin ? 4.5 : 5.6) / n;
+      pulseArc(g, 0, 0, r, a, a + sweep, color, 5);
+      pulseArc(g, 0, 0, r + 1, a, a + sweep * 0.65, ivory, 2);
+      if (root) {
+        const d = 9 + 12 * Math.sin(t * Math.PI);
+        rect(g, x - 3, y - d, 6, d, '#763d28');
+        rect(g, x, y - d, 3, d, '#d28944');
+        stamp(g, 'leaf', 0, x + 3, y - d, 15, a);
+      } else if (cold) stamp(g, 'iceLance', 2, x, y, 13 + 15 * t, a);
+      else if (i % 2) star(g, x, y, 4);
+    }
+  }
+  function weapon(g, z, t, lean) {
+    const r = z.r;
+    const key = z.key;
+    if (key === 'petals') {
+      g.rotate(z.angle || 0);
+      if (!lean) {
+        rect(g, -2 * r, 3, r, 2, '#ffe8c1');
+        rect(g, -r, -6, 5, 4, '#ff75b9');
+      }
+      g.rotate(15 * t);
+      pixoval(g, 0, 0, r, r * 0.55, '#a9427e');
+      pixoval(g, 1, -1, r * 0.85, r * 0.4, '#ff95bc');
+      rect(g, -5, -3, 10, 2, '#ffe7dc');
+    } else if (key === 'gyro') {
+      g.rotate(clock * 14);
+      for (let i = 0; i < 8; i++) {
+        g.rotate(TAU / 8);
+        rect(g, r - 7, -4, 9, 8, '#2a3958');
+        rect(g, r - 7, -2, 8, 4, '#adcce9');
+      }
+      pulseArc(g, 0, 0, r * 0.62, 0, TAU, '#27365c', 11);
+      pulseArc(g, 0, 0, r * 0.62, 0, TAU, '#92b1cb', 7);
+      pulseArc(g, 0, 0, r * 0.62, 0, 2, '#fff', 3);
+      rect(g, -3, -3, 6, 6, '#a8eaff');
+    } else {
+      const leaf = key === 'blade';
+      g.rotate(z.angle || 0);
+      for (let i = 0; i < 2; i++) {
+        const d = r * (1.32 - 0.35 * i);
+        pulseArc(g, -r * 0.6, 0, d, -0.96, 0.96, leaf ? '#386939' : '#275294', 7);
+        pulseArc(g, -r * 0.6, 0, d, -0.96, 0.96, leaf ? '#aff952' : aqua, 4);
+      }
+      if (leaf) stamp(g, 'leaf', 0, 0, 0, r * 1.7, 0.8);
+      else emblem(g, key, 1.1 * r);
+      star(g, r * 0.64, r * Math.sin(t * 6) * 0.6, 5);
+    }
+  }
+
+  function ground(g, z, t, lean) {
+    const r = z.r, key = z.key;
+    if (key === 'stones' || key === 'spikes') {
+      const y = -2 - 3 * Math.sin(clock * 5 + z.x);
+      oval(g, 0, 4, r * 0.8, r * 0.36, '#24213974');
+      emblem(g, key, r * 2.12, 0, y);
+      if (!lean && y < -3) star(g, 0, y - r * 0.54, -y);
+    } else if (key === 'rock') {
+      oval(g, 0, 0, r, r * 0.63, '#4523368c');
+      stamp(g, 'tmBoulder', 6, 0, -r * 0.26, r * 1.45);
+      burstDots(g, r * (0.8 + t), t, '#b98757', 11, 12);
+    } else {
+      const from = key === 'focus' || key === 'thrash' ? 0 : angle(p, z);
+      const boot = key === 'kick';
+      g.rotate(from);
+      if (!lean) glow(g, 0, 0, r * 1.43, z.k, 0.75);
+      const x = (Math.min(1, 4 * t) - 1) * r;
+      for (let i = -1; i <= 1; i++) rect(g, x - r * 1.32, i * 8, r, 3, '#ffb533');
+      stamp(g, boot ? 'eventBoot' : 'eventFist', z.k, x, 0, r * 1.86, boot ? 0.82 - 1.6 * t : 0);
+      if (key === 'focus' || key === 'thrash') burstDots(g, r * (0.92 + t), t, '#ee7329', 10);
+    }
+  }
+  function jaws(g, r, gap) {
+    for (const side of [-1, 1]) {
+      g.save();
+      g.scale(1, side);
+      g.translate(0, -gap);
+      pulseArc(g, 0, 0, r, Math.PI, TAU, '#281738', 8);
+      pulseArc(g, 0, 0, r, Math.PI, TAU, '#ab5bba', 4);
+      for (let i = -2; i <= 2; i++) {
+        const x = i * r * 0.43, y = -r * Math.sqrt(1 - (x / r) ** 2);
+        for (let j = 0; j < 5; j++) {
+          rect(g, x - 5 + j, y + j * (i % 2 ? 3 : 2), 10 - 2 * j, 4, j ? ivory : '#ac87c6');
+        }
+      }
+      g.restore();
+    }
+  }
+  const areas = {
+    solar, drum: wave, cold: wave, spin: wave, petals: weapon, blade: weapon, shell: weapon, gyro: weapon,
+    spikes: ground, stones: ground, rock: ground, kick: ground, mach: ground, thrash: ground,
+    focus: (g, z, t, lean) => (z.ring ? wave : ground)(g, z, t, lean),
+    crunch(g, z, t) {
+      jaws(g, z.r, 4 * t);
+      burstDots(g, z.r * (0.7 + 0.88 * t), t, '#ea6fb8', 10);
+    },
+  };
+  function paint(g, z) {
+    const draw = areas[z.key];
+    if (!draw || z.paint || p?.evolved?.[z.key]) return false;
+    g.save();
+    g.translate(Math.round(z.x), Math.round(z.y));
+    draw(g, z, (clock - z.born) / (z.until - z.born), lightEffects());
+    g.restore();
+    return true;
+  }
+
+  // Disparos lineares, teleguiados e bumerangues. Até os rastros seguem a
+  // velocidade atual, incluindo o momento em que Psyshock muda de sentido.
+  function dart(g, b, r, t, lean) {
+    const key = b.moveKey;
+    const steel = key === 'cannon', water = key === 'sniper';
+    const dark = key === 'shackle';
+    const edge = dark ? '#491974' : steel ? '#4579b2' : water ? '#1c72b8' : '#668732';
+    const core = dark ? '#da9cfd' : steel || water ? aqua : '#f1fa6c';
+    const len = r * (steel || water ? 4 : 2.7);
+    rect(g, -len, -2, len, 4, edge);
+    rect(g, -len + 3, -1, len, 2, core);
+    if (!lean) {
+      const d = -len * (0.6 + 0.25 * Math.cos(t * 23));
+      rect(g, d, -r * 0.55, r, 2, core);
+      rect(g, d - r, r * 0.55, r * 0.68, 2, ivory);
+    }
+    if (steel || water) {
+      pixoval(g, 0, 0, r * 1.1, r * 0.85, edge);
+      pixoval(g, 1, -1, r * 0.96, r * 0.71, core);
+      pixoval(g, 0, 0, r * 0.88, r * 0.43, ivory);
+      if (steel) star(g, 0, 0, r + 4 * Math.sin(t * 19));
+    } else {
+      for (let i = 0; i < 6; i++) {
+        const h = r * (1 - i / 6);
+        rect(g, (i - 2) * r / 3, -h, r / 3 + 1, h * 2, edge);
+        rect(g, (i - 2) * r / 3, 1 - h, r / 3 + 1, h * 0.75, core);
+      }
+      for (let i = 0; i < 3; i++) rect(g, -len + i * 2, i * 2 - 6, 3, 12 - i * 4, core);
+    }
+  }
+  function psychic(g, b, r, t, lean) {
+    const orb = b.moveKey === 'psyshock';
+    if (orb) {
+      pixoval(g, 0, 0, r, r, '#461a78');
+      pixoval(g, 0, -1, r * 0.84, r * 0.84, '#e361ef');
+      pixoval(g, 0, -2, r * 0.51, r * 0.51, '#ffedff');
+    }
+    for (let i = 0; i < (lean ? 1 : 3); i++) {
+      const a = orb ? t * 12 + i * 1.93 : 0;
+      const d = r * (orb ? 1.41 : 1 - 0.15 * i);
+      const x = orb ? 0 : -i * 0.82 * r;
+      g.beginPath();
+      g.ellipse(x, 0, d * (orb ? 0.6 : 0.43), d, a, 0, TAU);
+      g.lineWidth = orb ? 2 : 3;
+      g.strokeStyle = ['#ff9af5', '#9cf9ff', '#bb83ff'][i];
+      g.stroke();
+      rect(g, x + d * Math.sin(a), -d * Math.cos(a), 3, 3, ivory);
+    }
+  }
+  function spinning(g, b, r, t, lean) {
+    const key = b.moveKey;
+    if (key === 'mach') {
+      for (let i = 0; i < 3; i++)
+        pulseArc(g, -i * 6, 0, r, -1.36, 1.36, ['#fffbc7', '#ffcd41', '#de4821'][i], 4);
+    } else if (key === 'shuriken') {
+      g.rotate(t * 23);
+      for (let i = 0; i < 4; i++) {
+        g.rotate(Math.PI / 2);
+        rect(g, 0, -4, 1.5 * r, 5, '#2069a2');
+        rect(g, 2, -2, 1.26 * r, 3, aqua);
+        rect(g, r, 0, r * 0.5, 3, '#fff');
+      }
+      disk(g, 0, 0, r * 0.53, ivory);
+      disk(g, 0, 0, r * 0.31, '#438fcc');
+    } else if (key === 'flower') {
+      const n = lean ? 4 : 6;
+      for (let i = 0; i < n; i++) {
+        g.rotate(TAU / n);
+        pixoval(g, r * 0.65, 0, r * 0.51, r * 0.36, '#ff89b2');
+        rect(g, r * 0.76, -2, 3, 3, '#ffe5cb');
+      }
+      disk(g, 0, 0, r * 0.46, '#ffce31');
+      star(g, 0, 0, 4);
+    } else {
+      for (let i = 0; i < (lean ? 2 : 4); i++) {
+        const a = i * 2.4 + t * 7;
+        pulseArc(g, 0, 0, r * (0.9 - i * 0.13), a - 1.82, a, '#ccf895', 3);
+        stamp(g, 'leaf', 0, r * Math.cos(a), r * Math.sin(a), 20, a + 1.7);
+      }
+    }
+  }
+  function round(g, b, r, t, lean) {
+    const electric = b.moveKey === 'electro', bubble = b.moveKey === 'aria';
+    disk(g, 0, 0, r, electric ? '#ffc323' : bubble ? '#74e3ff69' : '#af4ada');
+    pulseArc(g, 0, 0, r, 0, TAU, bubble ? aqua : electric ? '#fff788' : '#5f1c91', 2);
+    pulseArc(g, 0, 0, r * 0.77, 3.5, 4.65, ivory, 3);
+    if (electric) {
+      star(g, 0, 0, r - 2, ivory);
+      for (let i = 0; i < (lean ? 2 : 4); i++) {
+        g.rotate(Math.PI / 2);
+        g.beginPath();
+        g.moveTo(r, 0);
+        g.lineTo(r + 4, -5);
+        g.lineTo(r + 4, -1);
+        g.lineTo(r + 9 + 4 * Math.sin(45 * t + i), -4);
+        g.strokeStyle = '#fff897';
+        g.stroke();
+      }
+    } else if (bubble) {
+      pulseArc(g, 0, 0, r - 2, 0.6, 1.47, '#e39cff', 2);
+      star(g, r * Math.cos(t * 6), r * Math.sin(t * 6), 4);
+    } else for (let i = 1; i <= 3; i++)
+      disk(g, -r * (i * 0.76 + 0.5), r * 0.47 * Math.cos(t * 20 + i * 4), 6 - i, '#d572e6');
+  }
+  function musical(g, b, r, t) {
+    const song = b.moveKey === 'song';
+    if (song) stamp(g, 'flame', 1, -r, 0, r * 2.8, -Math.PI / 2);
+    else stamp(g, 'heart', 4, 0, 0, r * 2.25, 0.43 * Math.sin(t * 19));
+    const x = -3, y = Math.round(Math.sin(t * 17) * 4);
+    const ink = song ? '#ffed7e' : '#ff90d7';
+    rect(g, x + 4, y - 8, 4, 14, '#58254d');
+    rect(g, x + 5, y - 8, 2, 14, ivory);
+    rect(g, x + 5, y - 8, 8, 4, ink);
+    pixoval(g, x + 1, y + 6, 5, 4, '#58254d');
+    pixoval(g, x + 1, y + 5, 4, 3, ivory);
+    star(g, -r, y - 4, 3);
+  }
+  const shots = {
+    pins: dart, shackle: dart, sniper: dart, cannon: dart,
+    psyshock: psychic, psybeam: psychic, aria: round, electro: round, venom: round,
+    mach: spinning, shuriken: spinning, tornado: spinning, flower: spinning,
+    song: musical, voice: musical,
+    ice(g, b, r, t, lean) {
+      const d = Math.min(t * 3, 1);
+      if (d > 0.3) oval(g, 0, 3, r * 1.45, r * 0.53, '#94e9ffc9');
+      stamp(g, 'iceLance', 2, 0, 0, r * 3, 0);
+      if (!lean) star(g, 6 * Math.cos(t * 6), -r * 0.7, 4);
+    },
+  };
+  function draw(g, b) {
+    const render = shots[b.moveKey];
+    if (!render || b.bad || b.drawMachine || p?.evolved?.[b.moveKey]) return false;
+    const t = b.age || 0, lean = lightEffects(), key = b.moveKey;
+    g.save();
+    g.translate(Math.round(b.x), Math.round(b.y));
+    if (!lean) glow(g, 0, 0, b.r * 2.12, b.k, 0.62);
+    if (key === 'flower') g.rotate(t * 6);
+    else if (key !== 'tornado' && key !== 'aria')
+      g.rotate(b.vx || b.vy ? Math.atan2(b.vy, b.vx) : b.angle || 0);
+    render(g, b, b.r, t, lean);
+    g.restore();
+    return true;
+  }
+
+  // As preparações compartilham o ponto já escolhido pelo golpe. A carga
+  // solar segue o parceiro enquanto as quedas mantêm o destino original.
+  function mark(g, v, t, lean) {
+    const r = v.r;
+    switch (v.key) {
+      case 'solar': {
+        const d = 5 + r * t;
+        g.translate(p.x - v.x, p.y - v.y - 27);
+        if (!lean) glow(g, 0, 0, d * 2, 6, 0.88);
+        disk(g, 0, 0, d, '#ffbd37');
+        disk(g, 0, 0, d * 0.8, ivory);
+        for (let i = 0; i < (lean ? 4 : 8); i++) {
+          const a = i * 2.4 + 4 * t;
+          const dist = d + 34 * ((1 - t + i * 0.37) % 1);
+          star(g, dist * Math.cos(a), dist * Math.sin(a), 3);
+        }
+        break;
+      }
+      case 'rock':
+        oval(g, 0, 0, r * t, r * t * 0.51, '#29204086');
+        stamp(g, 'tmBoulder', 6, 0, -r * 0.26 - 122 * (1 - t * t), 1.45 * r, (t - 1) * 2.3);
+        break;
+      case 'crunch':
+        jaws(g, r, (1 - t) * r * 0.89);
+        break;
+      case 'sniper':
+        g.rotate(t * 2);
+        for (let i = 0; i < 4; i++) {
+          g.rotate(Math.PI / 2);
+          pulseArc(g, 0, 0, r * (1.36 - t * 0.41), 0.2, 1.37, aqua, 2);
+          rect(g, r * 0.65, -1, 13, 2, ivory);
+        }
+        star(g, 0, 0, 4);
+        break;
+      case 'hex':
+        emblem(g, 'hex', 34 + t * 5, 0, -13 * t);
+        burstDots(g, r * (1 + t), t, '#b465f2', 7);
+        break;
+      case 'future':
+        g.scale(1, 0.59);
+        for (let i = 0; i < 6; i++) {
+          const a = i * TAU / 6 + t * 4;
+          pulseArc(g, 0, 0, r, a, a + 0.9, '#df87ff', 4);
+          star(g, r * Math.cos(a), r * Math.sin(a), 5);
+        }
+        pulseArc(g, 0, 0, r * (1 - t), 0, TAU, ivory, 2);
+        break;
+      case 'leech':
+        g.translate((p.x - v.x) * (1 - t), (p.y - v.y) * (1 - t));
+        oval(g, 0, 1, 7, 3, '#14202f72');
+        stamp(g, 'seed', 0, 0, -44 * Math.sin(t * Math.PI), 20, t * 8);
+        break;
+      case 'eruption':
+      case 'brine':
+      case 'hammer':
+        oval(g, 0, 0, r * 0.83, r * 0.45, tones[v.k][2] + '55');
+        if (v.key === 'hammer') emblem(g, 'hammer', 61, 0, (t * t - 1) * 68);
+        else burstDots(g, r * (1.17 - 0.65 * t), t, v.key === 'brine' ? aqua : '#ff8a28', 8, 8);
+        break;
+      default: return false;
+    }
+    return true;
+  }
+  function action(g, v, t) {
+    const key = v.key;
+    if (!key || p?.evolved?.[key]) return false;
+    const lean = lightEffects();
+    if (v.style === 'mark') return mark(g, v, t, lean);
+    const r = v.r, d = r * (1 - (1 - t) ** 3);
+    if (v.style === 'cut') {
+      if (key === 'lariat') {
+        // Os braços extras usam a mesma espessura e um alcance 65% maior.
+        const outer = r > 36 * unitScale * (v.width / 8) * 1.2;
+        const sweep = (outer ? -1 : 1) * t * v.time * 10;
+        g.rotate(sweep);
+        rect(g, r * 0.21, -v.width, r * 0.78, v.width * 2, '#371b54');
+        rect(g, r * 0.26, -v.width + 2, r * 0.73, v.width * 0.74, '#ad6cc8');
+        stamp(g, 'eventFist', 3, r, 0, v.width * 4);
+        pulseArc(g, 0, 0, r, outer ? 0 : -0.58, outer ? 0.58 : 0, '#f099ff', 3);
+      } else if (key === 'tail') {
+        for (let i = 0; i < 8; i++) {
+          const a = -0.65 + t * 1.6 - 0.07 * i;
+          const x = r * i / 8 * Math.cos(a), y = r * i / 8 * Math.sin(a);
+          pixoval(g, x, y, 14 - i, 13 - i, '#3a2357');
+          pixoval(g, x, y - 2, 12 - i, 10 - i, i % 2 ? '#bf77fd' : '#9961dc');
+        }
+      } else if (key === 'sucker') {
+        stamp(g, 'eventFist', 5, 0, -13 * t, r * 2.4, -0.56);
+        burstDots(g, d, t, '#bc73dc', 9);
+      } else return false;
+    } else if (key === 'quick' && v.style === 'beam') {
+      const x = r * Math.min(1, t * 5);
+      for (let i = -2; i <= 2; i++) {
+        const w = x * (0.93 - Math.abs(i) * 0.22);
+        rect(g, x - w, 5 * i, w, 3, i % 2 ? '#ffcb53' : ivory);
+      }
+      star(g, x, 0, 7);
+    } else if (key === 'hammer' && v.style === 'root') {
+      burstDots(g, d, t, '#a16d4a', 13, 27);
+      for (let i = 0; i < 6; i++) {
+        const a = i * 2.4;
+        stamp(g, 'leaf', 0, d * Math.cos(a), d * Math.sin(a), 17, a + 8 * t);
+      }
+    } else if (v.style === 'ring') {
+      if (key === 'future' || key === 'brine' || key === 'eruption') {
+        const future = key === 'future';
+        const color = future ? '#ef88ff' : key === 'brine' ? aqua : '#ffc125';
+        const h = (future ? 170 : 84) * Math.sin(t * Math.PI);
+        oval(g, 0, 0, d, d * 0.51, color + '73');
+        for (let i = -2; i <= 2; i++) {
+          const x = d * i * 0.26;
+          const y = h * (1 - 0.095 * i * i);
+          rect(g, x - r * 0.12, -y, r * 0.24, y, color + 'a8');
+          rect(g, x - 2, -y, 4, y, ivory);
+          if (!lean) star(g, x, -y, 5);
+        }
+        burstDots(g, d, t, color, 9, 26);
+      } else if (key === 'step' || key === 'aria' || key === 'roost' || key === 'echoed') {
+        const sound = key === 'echoed';
+        const color = sound ? '#ffbf55' : key === 'roost' ? ivory : aqua;
+        const r0 = sound ? r * t : d;
+        for (let i = 0; i < 6; i++) {
+          const a = i * TAU / 6 + 2 * t;
+          pulseArc(g, 0, 0, r0, a, a + 0.85, color, 3);
+          if (sound) pulseArc(g, 0, 0, r0 * 0.75, a, a + 0.58, ivory, 2);
+          else stamp(g, key === 'roost' ? 'wing' : 'drop', v.k, r0 * Math.cos(a), r0 * Math.sin(a), 16, a);
+        }
+      } else if (key === 'charge' || key === 'self') {
+        const radius = key === 'self' ? r * Math.min(1, 2 * t) : d;
+        pulseArc(g, 0, 0, radius, 0, TAU, '#f77030', 9);
+        pulseArc(g, 0, 0, radius, 0, TAU, '#fff2a1', 4);
+        if (!lean) glow(g, 0, 0, radius, 1, 0.86);
+        burstDots(g, radius, t, '#f7621e', 15, 18);
+      } else return false;
+    } else return false;
+    return true;
+  }
+  function movement(g) {
+    const lunge = p.lunge;
+    const turn = lunge?.options.key === 'turn' && !p.evolved.turn;
+    const wheel = p.moves.trail && !p.evolved.trail && p.moving && !p.hidden;
+    if (!turn && !wheel) return false;
+    g.save();
+    g.translate(Math.round(p.x), Math.round(p.y));
+    if (wheel) {
+      for (let i = 0; i < 4; i++) {
+        const a = clock * 8 + i * TAU / 4;
+        pulseArc(g, 0, 0, 24, a - 1.1, a, '#ca4021', 6);
+        pulseArc(g, 0, 0, 24, a - 0.77, a, '#ffda55', 3);
+        stamp(g, 'flame', 1, 24 * Math.cos(a), 24 * Math.sin(a), 17, a);
+      }
+    }
+    if (turn) {
+      const len = Math.min(95, lunge.distance * lunge.age / lunge.options.time);
+      g.rotate(lunge.dir);
+      for (let i = -1; i <= 1; i++) {
+        rect(g, -len, i * 8 - 2, len, 5, '#458348');
+        rect(g, -len, i * 8, len, 2, '#cbff72');
+      }
+      pulseArc(g, 0, 0, lunge.options.radius, -1.36, 1.36, '#ccff5d', 6);
+      pulseArc(g, 0, 0, lunge.options.radius, -1.33, 1.33, ivory, 2);
+      star(g, lunge.options.radius, 0, 5);
+    }
+    g.restore();
+    return true;
+  }
+  return { paint, draw, action, whirl, movement };
+})();

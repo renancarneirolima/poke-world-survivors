@@ -4,8 +4,8 @@ let effects = [],
 function later(seconds, fn, key = activeMove) {
   delayed.push({ at: clock + seconds, fn, key });
 }
-function effect(style, o, k, r, time = 0.36, a = 0, width = 6) {
-  effects.push({ key: activeMove, style, x: o.x, y: o.y, k, r, time, a, width, start: clock });
+function effect(style, o, k, r, time = 0.36, a = 0, width = 6, key = activeMove) {
+  effects.push({ key, style, x: o.x, y: o.y, k, r, time, a, width, start: clock });
 }
 // Investidas dos golpes automáticos usam o relógio da simulação e preservam a direção do jogador.
 function moveLunge(dir, distance, options = {}) {
@@ -61,6 +61,7 @@ function tickActions(dt = 1 / 90) {
   effects = effects.filter((x) => x.start + x.time > clock);
 }
 function paintActions(g) {
+  partnerFx.movement(g);
   for (let v of effects) {
     if (upgradeFx.action(g, v)) continue;
     const age = clamp((clock - v.start) / v.time, 0, 1),
@@ -69,6 +70,10 @@ function paintActions(g) {
     g.translate(Math.round(v.x), Math.round(v.y));
     g.rotate(v.a);
     g.globalAlpha = Math.min(1, (1 - age) * 2);
+    if (partnerFx.action(g, v, age)) {
+      g.restore();
+      continue;
+    }
     if (v.style === 'beam') {
       const len = v.r * Math.min(1, age * 6 + 0.15);
       for (let x = 0; x < len; x += 5) {

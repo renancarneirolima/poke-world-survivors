@@ -582,7 +582,7 @@ function paintAimedShot(g, b, [shape, k]) {
 }
 function paintBullet(g, b) {
   if (b.drawMachine) return b.drawMachine(g, b);
-  if (!b.bad && (upgradeFx.draw(g, b) || shotFx.draw(g, b))) return;
+  if (!b.bad && (upgradeFx.draw(g, b) || shotFx.draw(g, b) || partnerFx.draw(g, b))) return;
   if (b.moveKey === 'mud') return paintMudShot(g, b);
   if (!b.bad && aimedShots[b.moveKey]) return paintAimedShot(g, b, aimedShots[b.moveKey]);
   if (b.growth && b.k === 3 && !b.icon) return paintBreath(g, b);
@@ -640,6 +640,7 @@ function paintBullet(g, b) {
 function paintOrbit(g) {
   if (!p.moves.orbit) return;
   let k = starter % 3;
+  if (k === 2 && orbCount()) return partnerFx.whirl(g);
   for (let j = 0; j < orbCount(); j++) {
     if (k === 1 && typeof evolvedFx !== 'undefined') {
       evolvedFx.spin(g, j);

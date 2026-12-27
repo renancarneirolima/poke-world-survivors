@@ -85,9 +85,9 @@ function startSurvival() {
     ...currentRound().ids,
     ...threats.map((_, index) => threatFor(index).id),
     ...(mythicalGuest() ? [mythicalGuest().id] : []),
-    ids[starter],
-    ids[starter] + 1,
-    ids[starter] + 2,
+    partners.dex(starter),
+    partners.dex(starter, 1),
+    partners.dex(starter, 2),
   ])
     preload(id);
 }

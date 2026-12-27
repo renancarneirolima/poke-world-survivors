@@ -235,7 +235,7 @@ function portrait(g, id, x, y, s) {
 function showDemo() {
   let c = $('#demo'),
     g = c.getContext('2d'),
-    id = ids[starter] + demoForm,
+    id = partners.dex(starter, demoForm),
     m = motion(id),
     clip = m.clips?.[demoAction] || m[demoAction.toLowerCase()] || m.attack;
   g.clearRect(0, 0, c.width, c.height);
@@ -266,11 +266,11 @@ let demoAction = 'Walk',
 function demo() {
   mode = 'demo';
   demoTime = wall;
-  let id = ids[starter] + demoForm;
+  let id = partners.dex(starter, demoForm);
   preload(id);
   let m = motion(id);
   panel(
-    'Animações · ' + [names, second, third][demoForm][starter],
+    'Animações · ' + partners.stage(starter, demoForm),
     '<canvas width="272" height="160" id="demo"></canvas><div class="demoButtons">' +
       [
         ['Idle', 'Repouso'],

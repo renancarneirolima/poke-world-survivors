@@ -3,7 +3,7 @@ let lab = null;
 const labSteps = 900;
 // As três vagas pertencem ao parceiro atual. Testar uma opção não altera os favoritos.
 function setupTrainingFavorites() {
-  const key = 'pws.train.v1.' + ids[starter],
+  const key = 'pws.train.v1.' + (starter < ids.length ? ids[starter] : 'extra-' + starter),
     select = $('#labFavorite'),
     save = $('#labSave'),
     load = $('#labLoad');
@@ -25,7 +25,7 @@ function setupTrainingFavorites() {
     const move = choice.move.replace(/\*$/, ''),
       evolved = choice.move.endsWith('*');
     if (
-      !(extraMoves[move] || families[starter].sets.slice(0, choice.form + 1).flat().includes(move)) ||
+      !(extraMoves[move] || partners.family().sets.slice(0, choice.form + 1).flat().includes(move)) ||
       (evolved && (!recipeItems[move] || (move === 'basic' && choice.form !== 2))) ||
       !Number.isInteger(choice.rank) ||
       choice.rank < 1 ||
@@ -69,7 +69,7 @@ function setupTrainingFavorites() {
     refresh(slot);
     try {
       localStorage.setItem(key, JSON.stringify(favorites));
-      $('#labTip').textContent = 'Treino salvo na vaga ' + (slot + 1) + ' de ' + names[starter] + '.';
+      $('#labTip').textContent = 'Treino salvo na vaga ' + (slot + 1) + ' de ' + partners.title(starter) + '.';
     } catch {
       $('#labTip').textContent = 'Sem acesso ao armazenamento. O treino só vale nesta tela.';
     }
@@ -103,7 +103,7 @@ function openTraining() {
     'Campo de treino',
     '<div class="lab-settings"><div class="lab-controls"><label>Forma<select id="labForm">' +
       labOptions(
-        [names, second, third].map((list, i) => [i, list[starter]]).concat(battleForms.trainingOptions()),
+        [0, 1, 2].map((i) => [i, partners.stage(starter, i)]).concat(battleForms.trainingOptions()),
         0,
       ) +
       '</select></label>' +
@@ -149,7 +149,7 @@ function resetTraining(field = '', favorite = null) {
   }
   p.id = aid();
   p.hp = p.max;
-  p.lv = formLevels[form];
+  p.lv = partners.level(starter, form);
   p.moves = {};
   p.inv = 0;
   p.angle = 0;
@@ -162,7 +162,7 @@ function resetTraining(field = '', favorite = null) {
     if (recipeItems[key] && (key !== 'basic' || form === 2))
       choices.push([key + '*', '★ ' + resultName(key)]);
   }
-  $('#labMove').innerHTML = labOptions(choices, wanted) + groupedMoves(extraKeys()).map(([id, rows]) => {
+  $('#labMove').innerHTML = labOptions(choices, wanted) + groupedMoves(partners.otherMoves()).map(([id, rows]) => {
     const list = [];
     for (const key of rows) {
       list.push([key, info(key).name]);

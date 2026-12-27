@@ -24,7 +24,7 @@ const battleForms = (() => {
   const state = () => (p.apex ??= {
     orb: 0, tag: -1, gems: [], stone: '', choice: false, cooldown: 0, active: null, move: null,
   });
-  const species = () => third[starter];
+  const species = () => partners.title(starter, 2);
   const speciesLabel = stone => stone === 'Charizard' ? 'Charizard X' : stone === 'CharizardY' ? 'Charizard Y' : stone;
   const current = () => p?.apex?.active;
   const element = () => current()?.kind === 'tera' ? current().tag : -1;

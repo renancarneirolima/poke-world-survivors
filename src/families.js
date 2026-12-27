@@ -34,10 +34,10 @@ function family(name, start, middle, last) {
   families[id] = { sets: [start, middle, last].map((group) => group.split(' ')), health, speed, power };
 }
 function opening(i = starter) {
-  return families[i]?.sets[0][0] || 'basic';
+  return partners.family(i)?.sets[0][0] || 'basic';
 }
 function freshMoves(form = p.form) {
-  return families[starter]?.sets[form] || [];
+  return partners.family()?.sets[form] || [];
 }
 const passiveGear = {
   wideLens: '+10% na área dos golpes.',
@@ -218,7 +218,7 @@ function trade(index, i) {
   take(index, true);
 }
 function familyBonus() {
-  const f = families[starter];
+  const f = partners.family();
   p.cooldowns = {};
   for (let item of gear) p[item] = 0;
   if (!f) return;

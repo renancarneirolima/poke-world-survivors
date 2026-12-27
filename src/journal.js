@@ -85,6 +85,7 @@ const fieldJournal = (() => {
       partnerForms.set(id, { i, stage });
     });
   }
+  partners.register(creatureNames, partnerForms);
   for (const b of bossRoster) creatureNames[b.id] = b.name;
   const all = Object.keys(creatureNames).map(Number);
   const eventList =
@@ -584,10 +585,10 @@ const fieldJournal = (() => {
     return bar;
   }
   function dexPage(parent) {
-    const partners = all.filter((id) => partnerForms.has(id)),
+    const partnerIds = all.filter((id) => partnerForms.has(id)),
       bossIds = bossRoster.map((o) => o.id);
     const groups = [
-      partners,
+      partnerIds,
       all.filter((id) => !partnerForms.has(id) && !bossIds.includes(id)),
       bossIds,
       all.filter((id) => data.dex[id]?.[2]),
@@ -639,7 +640,7 @@ const fieldJournal = (() => {
         creature(tile, id, !r);
         el(tile, 'b', '', creatureNames[id]);
         if (partner) {
-          chips(tile, partnerStats[ids[partner.i]][0][partner.stage]);
+          chips(tile, partners.stats(partner.i)[0][partner.stage]);
           el(
             tile,
             'small',
@@ -647,7 +648,7 @@ const fieldJournal = (() => {
             r
               ? 'Nv. ' + r[5] + ' · ' + r[4] + '×'
               : partner.stage
-                ? 'Evolua no Nv. ' + formLevels[partner.stage]
+                ? 'Evolua no Nv. ' + partners.level(partner.i, partner.stage)
                 : 'Jogue com ele',
           );
         } else if (r) {

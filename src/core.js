@@ -100,10 +100,10 @@ function resize() {
   skyCache = null;
 }
 function monName() {
-  return [names, second, third][p.form][starter];
+  return partners.title(starter, p.form);
 }
 function aid() {
-  return ids[starter] + p.form;
+  return partners.dex(starter, p.form);
 }
 function skill() {
   return p.evolved.basic ? finals[starter % 3] : base[starter % 3];
@@ -140,8 +140,8 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
     fires: [],
     x: 0,
     y: 0,
-    r: bodyRadius(ids[starter], true),
-    id: ids[starter],
+    r: bodyRadius(partners.dex(starter), true),
+    id: partners.dex(starter),
     cd: 0,
     inv: 1.3,
     angle: Math.PI / 2,
@@ -160,6 +160,7 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
     dash: null,
   };
   familyBonus();
+  partners.start();
   clock = spawn = seq = shake = kills = 0;
 
   resetFeedback();

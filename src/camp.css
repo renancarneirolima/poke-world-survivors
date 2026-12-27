@@ -1,3 +1,24 @@
+#otherPartners {
+  font-size: clamp(16px, min(2.8vw, 4dvh), 30px);
+  padding: 3px 13px;
+  color: #ffe58c;
+  min-height: 32px;
+  white-space: nowrap;
+}
+#otherPartners[aria-pressed=true] {
+  border-color: #ffe58c;
+  background: #424a66;
+}
+.menu header h1:has(#otherPartners)::after { content: none; }
+.partner-list .capture-grid button {
+  padding-inline: 5px;
+}
+.partner-list .capture-grid button:disabled {
+  opacity: .63;
+}
+.partner-list .capture-grid button:disabled canvas {
+  filter: grayscale(1);
+}
 .menu .camp-entry {
   color: #ffdf64;
   background: #4e4439;

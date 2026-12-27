@@ -286,6 +286,7 @@ const alternativeAbilities = {
   Quaxly: ['steadfast', 'moxie'],
 };
 function passiveOptions(i = starter) {
+  if (i >= ids.length) return partners.perks(i);
   return [['overgrow', 'blaze', 'torrent'][i % 3], ...alternativeAbilities[names[i]]];
 }
 function passiveOn(trait) {
@@ -519,7 +520,7 @@ function afterEvolution() {
   panel(
     monName() + ' · Escolha uma habilidade',
     '<p class="perk-intro">A habilidade funciona sozinha e continua com ' +
-      third[starter] +
+      partners.title(starter, 2) +
       '. Use seu especial com Espaço ou pelo toque.</p><div class="picks">' +
       cards +
       '</div><div class="help">↑ ↓ escolher · Enter confirmar · 1 a 3 atalho</div>',

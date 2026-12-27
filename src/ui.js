@@ -349,7 +349,7 @@ function evolution() {
   evolutionTime = wall;
   mode = 'evo';
   panel(
-    'Evolução!',
+    partners.awake(starter, p.form) ? 'Despertar!' : 'Evolução!',
     '<canvas id="evolving" width="240" height="130"></canvas><h3>' +
       monName() +
       ' · Nv. ' +
@@ -410,7 +410,7 @@ function buildRow(key) {
           '/8 + ' +
           info(item).name +
           (p[item] ? ' ✓' : '') +
-          (key === 'basic' && p.form < 2 ? ' + ' + third[starter] : '') +
+          (key === 'basic' && p.form < 2 ? ' + ' + partners.stage(starter, 2) : '') +
           ' → ' +
           resultName(key);
   return (
@@ -440,7 +440,7 @@ function hold() {
     ? 'Everstone · forma inicial mantida'
     : p.form === 2
       ? 'Forma final'
-      : 'Próxima forma · ' + (p.form === 1 ? third : second)[starter] + ' no nível ' + formLevels[p.form + 1];
+      : 'Próxima forma · ' + partners.stage(starter, p.form + 1) + ' no nível ' + partners.level(starter, p.form + 1);
   panel(
     'Pausa · ' + fmt(rifts.time),
     '<div class="panel-scroll"><h3>' +
@@ -613,32 +613,35 @@ function menu() {
       .join('') +
     '</div></footer>';
   setDifficulty(difficulty);
+  partners.mount();
   choose(starter, true);
 }
 function choose(i, scroll = false) {
+  if (!partners.allowed(i)) return;
+  partners.highlight(i);
   if (starter !== i) sfx('move', 70);
   starter = i;
   ui.querySelectorAll('.card').forEach((el, n) => {
     el.classList.toggle('active', n === i);
     el.setAttribute('aria-pressed', n === i);
   });
-  $('.learn').title = 'Golpes de ' + names[i] + ' (G)';
-  $('#confirm').textContent = 'Ir com ' + names[i] + '  ▶';
-  if (scroll) ui.querySelectorAll('.card')[i].scrollIntoView({ block: 'nearest' });
+  $('.learn').title = 'Golpes de ' + partners.title(i) + ' (G)';
+  $('#confirm').textContent = 'Ir com ' + partners.title(i) + '  ▶';
+  if (scroll) ui.querySelectorAll('.card')[i]?.scrollIntoView({ block: 'nearest' });
 }
 
 function learnGuide() {
   mode = 'guide';
-  const rows = families[starter].sets
+  const rows = partners.family().sets
     .map((set, i) => {
-      const id = ids[starter] + i;
+      const id = partners.dex(starter, i);
       return (
         '<section class="form-block" data-group="natural"><h3><canvas width="48" height="48" data-dex="' +
         id +
         '"></canvas>' +
-        [names, second, third][i][starter] +
+        partners.stage(starter, i) +
         '<small>Nv. ' +
-        formLevels[i] +
+        partners.level(starter, i) +
         '</small></h3><div class="learnset">' +
         set
           .map((key) => {
@@ -667,15 +670,15 @@ function learnGuide() {
     })
     .join('');
   panel(
-    'Golpes de ' + names[starter],
+    'Golpes de ' + partners.title(starter),
     '<button onclick="openTraining()" class="lab-launch">T · Treinar golpes por 10 s</button><div class="panel-scroll"><div class="guide-tip">PV ' +
-      (100 + families[starter].health) +
+      (100 + partners.family().health) +
       ' · Ataque ' +
-      (100 + families[starter].power) +
+      (100 + partners.family().power) +
       '% · Velocidade ' +
-      (68 + families[starter].speed) +
+      (68 + partners.family().speed) +
       '<br>★ Golpe inicial · Abra um golpe para ver sua receita.</div>' +
-      '<div class="move-list">' + moveFilters(groupedMoves(extraKeys()), extraKeys().length + families[starter].sets.flat().length, true) +
+      '<div class="move-list">' + moveFilters(groupedMoves(partners.otherMoves()), partners.otherMoves().length + partners.family().sets.flat().length, true) +
       rows + extraGuide() + '</div>' +
       '<p>Especial · ' +
       specialName(0) +
@@ -696,13 +699,13 @@ function guide() {
     '<div class="panel-scroll"><p>Ande com WASD, setas ou arrastando a tela. A mira é automática, mesmo quando você corre para longe. Use Espaço ou toque no ícone dourado para o especial. Esc ou P pausa.</p><p>Use M ou toque no minimapa para marcar um destino. Entre nas casas e fique meio segundo perto do baú ou do kit médico. Cada casa dá uma recompensa por partida. Defenda um farol por 7 s para ganhar uma carta e mais uma troca.</p><p>' +
       specialHint() +
       '</p><p>Chuva favorece Água e sol forte favorece Fogo. Neve e areia podem tirar PV até restarem 30%. O clima muda conforme o bioma. Altares dão bônus prolongados. Fontes curam. Defenda a arca por 3 s para ganhar uma Poké Ball. Entre chefes, procure as missões no mapa.</p><p>Recolha doces de XP, desvie das áreas vermelhas e explore oito biomas. O primeiro chefe aparece aos 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
-      names[starter] +
+      partners.title(starter) +
       ' → ' +
-      second[starter] +
+      partners.stage(starter, 1) +
       ' (Nv. ' +
       firstEvolution() +
       ') → ' +
-      third[starter] +
+      partners.stage(starter, 2) +
       ' (Nv. ' +
       formLevels[2] +
       ')</p><p>Lendários e Ultra vão até o nível 5 e ganham uma especialização no 4. Os demais golpes básicos oferecem escolhas nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><p>No nível ' +

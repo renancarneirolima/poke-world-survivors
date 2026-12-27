@@ -53,7 +53,7 @@ function capFor(key) {
   return ranks[key] || (p.evolved[key] ? 12 : extraMoves[key]?.maxLevel ?? moveLimit);
 }
 function learnableMoves() {
-  return families[starter].sets.slice(0, p.form + 1).flat();
+  return partners.family().sets.slice(0, p.form + 1).flat();
 }
 function weightedDraw(candidates, amount, random = cardRandom) {
   let out = [];
@@ -69,8 +69,8 @@ function weightedDraw(candidates, amount, random = cardRandom) {
 function cardPool(previous = []) {
   const slots = Object.keys(p.moves);
   const moves = p.curses?.includes('choiceBand') ? slots : new Set([...learnableMoves(), ...slots]);
-  const availableTypes = new Set([...families[starter].sets.flat(), ...slots].map(moveType));
-  const since = formLevels[p.form];
+  const availableTypes = new Set([...partners.family().sets.flat(), ...slots].map(moveType));
+  const since = partners.level(starter, p.form);
   const fresh = p.form > 0 && p.lv >= since && p.lv < since + 3 ? freshMoves() : [];
   const pool = [];
   for (const key of moves) {

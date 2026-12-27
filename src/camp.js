@@ -272,6 +272,13 @@ const camp = (() => {
     r.eggs = [];
     return { eggs, refund };
   }
+  function grantPartner(id) {
+    if (!Number.isInteger(id) || id < 1 || id > 1025 || (typeof playback !== 'undefined' && playback)) return false;
+    load();
+    account.partners[id] = true;
+    save();
+    return true;
+  }
   function hatch(i) {
     load();
     const e = account.eggs[i];
@@ -285,7 +292,9 @@ const camp = (() => {
     const missing = pool.filter((id) => !caught(id));
     const choices = account.repeats[e.tier] >= 5 && missing.length ? missing : pool.concat(missing, missing);
     if (!choices.length) return false;
-    const id = choices[Math.floor(Math.random() * choices.length)];
+    const partner = typeof partners !== 'undefined' && partners.egg(e.tier, Math.random, account.partners);
+    const id = partner || choices[Math.floor(Math.random() * choices.length)];
+    if (partner) account.partners[id] = true;
     account.repeats[e.tier] = caught(id) ? account.repeats[e.tier] + 1 : 0;
     account.seen[id] = Math.max(account.seen[id] || 0, needed(id));
     if (Math.random() < 0.01) account.shiny[id] = 1;
@@ -427,6 +436,7 @@ const camp = (() => {
     };
   }
   return {
+    grantPartner,
     hatch,
     incubators,
     eggNames,

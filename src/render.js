@@ -555,7 +555,7 @@ function preview(c, id, s, t, card = false) {
     c.width / 2,
     c.height * 0.52,
     s,
-    id === ids[starter] ? { moving: true, walk: wall } : null,
+    id === partners.dex(starter) ? { moving: true, walk: wall } : null,
     t,
     card,
   );
@@ -638,6 +638,6 @@ function showEvolution() {
       9 + Math.sin(j * 20 + t * 7) * 4,
     );
   }
-  draw(g, aid() - (t < 0.61 ? 1 : 0), 120, 65, t < 0.61 ? 70 : 96, { moving: true, walk: wall });
+  draw(g, partners.dex(starter, p.form - (t < 0.61 ? 1 : 0)), 120, 65, t < 0.61 ? 70 : 96, { moving: true, walk: wall });
   if (t < 1) glow(g, 120, 65, 112, 6, Math.max(0, 1 - Math.abs(t - 0.61) * 2.66));
 }

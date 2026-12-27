@@ -23,7 +23,7 @@ function lessonCredits() {
   return Math.max(0, p.form - (p.lessons || 0));
 }
 function lessonOptions() {
-  return extraKeys().filter((key) => !extraMoves[key].boss && !p.moves[key] && !p.banished?.has(key));
+  return partners.otherMoves().filter((key) => !extraMoves[key].boss && !p.moves[key] && !p.banished?.has(key));
 }
 function moveFilters(groups, total, natural = false) {
   return `<header class="move-filters">
@@ -91,7 +91,7 @@ function openMachine(key) {
   renderOffer();
 }
 function extraGuide() {
-  return groupedMoves(extraKeys())
+  return groupedMoves(partners.otherMoves())
     .map(([id, keys]) => {
       const title = moveGroups[id];
       const note = id === 'boss' ? 'Pegue o disco do chefe derrotado.' : 'Uma aula na pausa a cada evolução do parceiro.';

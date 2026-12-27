@@ -1,0 +1,238 @@
+// Índices no replay são permanentes. Acrescente rotas no fim, sem renumerar as anteriores.
+const partners = (() => {
+  const offset = ids.length, rows = [], bases = [];
+  const row = (i) => rows[i - offset];
+  const valid = (i) => Number.isInteger(i) && i >= 0 && i < offset + rows.length;
+  const isLegend = (i = starter) => row(i)?.tier === -1;
+  const family = (i = starter) => row(i)?.family ?? families[i];
+  const dex = (i = starter, form = 0) => row(i)?.numbers[form] ?? ids[i] + form;
+  const title = (i = starter, form = 0) => row(i)?.titles[form] ?? [names, second, third][form][i];
+  const stats = (i = starter) => row(i)?.stats ?? partnerStats[ids[i]];
+  const awake = (i, f) => f > 0 && dex(i, f) === dex(i, f - 1);
+  const stage = (i, f) => title(i, f) + (awake(i, f) ? (f === 1 ? ' II' : ' III') : '');
+  const level = (i, f) => f === 1 && dex(i) !== dex(i, 1) && awake(i, 2) ? 20 : formLevels[f];
+  const perks = (i) => row(i).abilities;
+  const name = (id) => {
+    for (const r of rows) {
+      const f = r.numbers.indexOf(+id);
+      if (f >= 0) return r.titles[f];
+    }
+    return '';
+  };
+  const otherMoves = () => {
+    const own = new Set(family().sets.flat());
+    return extraKeys().filter((key) => !own.has(key));
+  };
+
+  // Os dados de atributos seguem os arquétipos dos iniciais. O ID de cada forma
+  // vem do atlas, inclusive quando as evoluções estão em gerações diferentes.
+  function line(tier, numbers, label, types, model, passives, moves) {
+    const i = offset + rows.length;
+    if (!bases.some((k) => dex(k) === numbers[0])) bases.push(i);
+    const fill = (list) => [0, 1, 2].map((f) => list[Math.min(list.length - 1, f)]);
+    const stages = tier < 0 ? [bossProfiles[numbers[0]][6]] :
+      types.split(' ').map((part) => part.split('/').map(Number));
+    const bonuses = partnerStats[model][1];
+    const { maxHp = 0, speed = 0, might = 0 } = bonuses[0];
+    const deck = moves.split(' ');
+    const sets = [deck.slice(0, 6), deck.slice(6, 8), deck.slice(8)];
+    rows.push({
+      tier, numbers: fill(numbers), titles: fill(label.split(' ')), abilities: passives.split(' '),
+      stats: [fill(stages), bonuses], family: { sets, health: maxHp, speed, power: Math.round(100 * might) },
+    });
+  }
+
+  line(0, [172, 25, 26], 'Pichu Pikachu Raichu', '8', 252, 'speedBoost technician keenEye',
+    'bolt dex_nuzzle quick thunderWave dex_spark swift dex_ironTail discharge thunder dex_voltSwitch');
+  line(0, [92, 93, 94], 'Gastly Haunter Gengar', '7/4', 155, 'cursedBody magician synchronize',
+    'shadowBall hex dex_ominousWind sludge dex_curse wisp dex_dreamEater sucker dex_shadowPunch venom');
+  line(0, [66, 67, 68], 'Machop Machoke Machamp', '11', 158, 'ironFist vitalSpirit steadfast',
+    'mach drainPunch lowKick dex_crossChop dex_rockThrow focus dex_furyAttack dex_dynamicPunch quake dex_hammerArm');
+  line(0, [41, 42, 169], 'Zubat Golbat Crobat', '4/5', 252, 'speedBoost strongJaw keenEye',
+    'gust dex_bite dex_poisonFang dex_leechLife dex_wingAttack swift dex_airCutter venom dex_crossPoison dex_braveBird');
+
+  // A eclosão libera Eevee uma vez. A rota escolhida antes da partida fica gravada no replay.
+  function eevee(id, evolution, type, model, passives, moves) {
+    line(1, [133, id], 'Eevee ' + evolution, '10 ' + type, model, passives,
+      'swift quick dex_bite dex_bodySlam dex_lastResort dex_sing ' + moves);
+  }
+  eevee(134, 'Vaporeon', 2, 7, 'torrent current rain', 'waterPulse dex_aquaRing iceBeam dex_dive');
+  eevee(135, 'Jolteon', 8, 252, 'speedBoost keenEye technician', 'bolt dex_voltSwitch thunder pins');
+  eevee(136, 'Flareon', 1, 4, 'flashFire blaze flameBody', 'fireFang dex_flameBurst heatWave dex_flareBlitz');
+  eevee(196, 'Espeon', 13, 155, 'synchronize competitive magician', 'psybeam psyshock future morningSun');
+  eevee(197, 'Umbreon', 14, 158, 'synchronize intimidate thickFat', 'dex_snarl sucker dex_foulPlay dex_moonlight');
+  eevee(470, 'Leafeon', 0, 1, 'leafGuard chlorophyll sharpness', 'blade dex_magicalLeaf solar swordsDance');
+  eevee(471, 'Glaceon', 9, 7, 'thickFat shell bulletproof', 'icyWind iceBeam dex_icicleSpear dex_frostBreath');
+  eevee(700, 'Sylveon', 18, 152, 'cuteCharm liquidVoice naturalCure', 'dex_fairyWind dex_dazzlingGleam dex_hyperVoice dex_moonblast');
+  line(1, [63, 64, 65], 'Abra Kadabra Alakazam', '13', 155, 'synchronize magician competitive',
+    'psybeam dex_telekinesis dex_magicCoat shadowBall dex_dreamEater dex_zenHeadbutt psyshock future dex_psychoCut auraSphere');
+  line(1, [351], 'Castform', '10', 1, 'protean rain solar',
+    'dex_forecast dex_weatherBall sunnyDay rainDance snow icyWind heatWave waterPulse thunder dex_hail');
+  line(1, [447, 448], 'Riolu Lucario', '11 11/15', 4, 'steadfast ironFist vitalSpirit',
+    'auraSphere mach quick dex_forcePalm drainPunch dex_metalClaw ironHead dragonPulse dex_meteorMash dex_boneRush');
+  line(2, [479], 'Rotom', '8/7', 155, 'cursedBody magician unburden',
+    'dex_rotomDischarge shadowBall dex_eerieImpulse dex_chargeBeam hex wisp dex_voltSwitch thunder dex_overheat dex_electroweb');
+  line(2, [147, 148, 149], 'Dratini Dragonair Dragonite', '3 3 3/5', 158, 'strongJaw rain thickFat',
+    'dragonPulse dex_twister thunderWave tail dex_dualChop swift dragonDarts auraSphere dex_dualWingbeat fly');
+  line(2, [246, 247, 248], 'Larvitar Pupitar Tyranitar', '17/12 17/12 17/14', 7, 'intimidate strongJaw heavyMetal',
+    'rock dex_bite rockSlide dex_dig dex_sandTomb dex_rockThrow crunch sandstorm quake dex_headSmash');
+  line(2, [280, 281, 282], 'Ralts Kirlia Gardevoir', '13/18', 1, 'synchronize cuteCharm naturalCure',
+    'psybeam dex_fairyWind dex_telekinesis dex_sing dex_dazzlingGleam shadowBall psyshock dex_magicCoat future dex_moonblast');
+  line(2, [137, 233, 474], 'Porygon Porygon2 Porygon-Z', '10', 155, 'technician competitive protean',
+    'psybeam swift dex_chargeBeam dex_electroweb dex_magicCoat dex_zapCannon iceBeam thunder dex_nastyPlot hyperBeam');
+  line(3, [138, 139], 'Omanyte Omastar', '17/2', 7, 'shell rain current',
+    'waterPulse bubbleBeam rock dex_rockBlast dex_rollout dex_ancientPower brine dex_spikeCannon iceBeam dex_dive');
+  line(3, [140, 141], 'Kabuto Kabutops', '17/2', 158, 'sharpness rain strongJaw',
+    'dex_rockThrow leech dex_metalClaw rockSlide dex_ancientPower waterPulse dex_xScissor dex_nightSlash dex_waterfall swordsDance');
+  line(3, [142], 'Aerodactyl', '17/5', 252, 'strongJaw intimidate reckless',
+    'dex_ancientPower dex_bite gust dex_rockThrow dex_wingAttack fireFang fly thunderFang rockSlide dex_headSmash');
+
+  function legend(id, label, model, ability, moves) {
+    line(-1, [id], label, '', model, ability, moves);
+  }
+  legend(144, 'Articuno', 7, 'thickFat',
+    'iceBeam gust icyWind dex_powderSnow dex_auroraVeil roost auroraBeam dex_hail dex_glaciate fly');
+  legend(145, 'Zapdos', 252, 'speedBoost',
+    'bolt gust dex_chargeBeam thunderWave dex_wingAttack roost discharge fly thunder dex_thunderclap');
+  legend(146, 'Moltres', 4, 'flameBody',
+    'heatWave gust wisp dex_flameBurst dex_wingAttack roost lavaPlume fly dex_sacredFire dex_overheat');
+  legend(243, 'Raikou', 252, 'strongJaw',
+    'thunderFang bolt quick dex_bite thunderWave dex_spark discharge dex_voltSwitch thunder dex_wildCharge');
+  legend(244, 'Entei', 158, 'flashFire',
+    'fireFang dex_bite quick dex_flameBurst rockSlide wisp lavaPlume heatWave dex_sacredFire eruption');
+  legend(245, 'Suicune', 7, 'rain',
+    'waterPulse rainDance gust icyWind auroraBeam quick dex_dive iceBeam dex_waterfall brine');
+  legend(377, 'Regirock', 7, 'bulletproof',
+    'rockSlide rock dex_rockBlast dex_ancientPower dex_rollout dex_ironDefense quake dex_hammerArm dex_rockWrecker hyperBeam');
+  legend(378, 'Regice', 7, 'thickFat',
+    'iceBeam icyWind dex_ancientPower dex_icePunch dex_hail dex_icicleSpear auroraBeam dex_avalanche dex_glaciate hyperBeam');
+  legend(379, 'Registeel', 7, 'heavyMetal',
+    'ironHead dex_metalClaw dex_ancientPower dex_ironDefense dex_mirrorShot dex_bodyPress dex_meteorMash dex_heavySlam dex_zapCannon hyperBeam');
+  legend(151, 'Mew', 152, 'synchronize',
+    'psybeam dex_metronome swift dex_transform dex_magicCoat auraSphere psyshock dex_playRough future dex_mysticalPower');
+  legend(251, 'Celebi', 1, 'naturalCure',
+    'dex_magicalLeaf psybeam leech energyBall dex_ancientPower dex_wish future sunnyDay solar petals');
+  legend(385, 'Jirachi', 1, 'technician',
+    'psybeam dex_wish swift dex_metalClaw dex_ancientPower dex_magicCoat ironHead dex_zenHeadbutt dex_meteorMash future');
+  legend(150, 'Mewtwo', 4, 'competitive',
+    'psystrike shadowBall auraSphere psybeam dex_psychoCut dex_telekinesis dex_nastyPlot psyshock future dex_psychoBoost');
+  legend(493, 'Arceus', 152, 'protean',
+    'dex_judgment swift dex_ancientPower dex_wish quake dex_zenHeadbutt hyperBeam dex_magicCoat dex_gigaImpact dex_teraStarstorm');
+  line(4, [891, 892], 'Kubfu Urshifu', '11 11/14', 158, 'ironFist steadfast vitalSpirit',
+    'mach focus lowKick dex_forcePalm dex_rockThrow dex_powerUpPunch dex_wickedBlow sucker dex_dynamicPunch lariat');
+  line(4, [891, 892], 'Kubfu Urshifu', '11 11/2', 158, 'ironFist steadfast vitalSpirit',
+    'mach focus lowKick dex_forcePalm dex_rockThrow dex_powerUpPunch dex_jetPunch waterPulse dex_tripleKick dex_waterfall');
+
+  function egg(tier, rng, owned = {}) {
+    if (!Number.isInteger(tier) || tier < 0 || tier > 3) return 0;
+    const choices = bases.map((i) => row(i))
+      .filter((r) => r.tier === tier && !owned[r.numbers[0]]);
+    if (!choices.length) return 0;
+    return choices[Math.floor(rng() * choices.length)].numbers[0];
+  }
+  function register(creatures, forms) {
+    rows.forEach((r, k) => {
+      if (r.tier === -1) return;
+      r.numbers.forEach((id, stage) => {
+        if (!forms.has(id)) forms.set(id, { i: k + offset, stage });
+        creatures[id] = r.titles[stage];
+      });
+    });
+  }
+  function start() {
+    if (isLegend()) {
+      p.passive = perks(starter)[0];
+      p.perkStarted = 0;
+    }
+  }
+  function style(i) {
+    return dex(i) === 891 ? (stats(i)[0][1][1] === 2 ? 'water' : 'dark') : '';
+  }
+  function tower(i) {
+    return style(i) === 'water' ? 'Água' : 'Trevas';
+  }
+  function allowed(i) {
+    if (!valid(i)) return false;
+    if (i < offset) return true;
+    const id = dex(i);
+    if (isLegend(i)) return camp.caught(id);
+    if (!camp.data.partners?.[id]) return false;
+    // Ao terminar as provas já é possível jogar, mesmo antes da primeira torre.
+    if (id !== 891) return true;
+    const has = (s) => typeof dojo !== 'undefined' && dojo.hasStyle(s);
+    return has(style(i)) || (style(i) === 'dark' && !has('water'));
+  }
+  function selectable(i) {
+    return allowed(i) || (style(i) && variants(891).some(allowed));
+  }
+  function variants(id) {
+    return rows.map((_, k) => offset + k).filter((i) => dex(i) === id);
+  }
+  function mount() {
+    camp.load();
+    if (!allowed(starter)) starter = 1;
+    const button = document.createElement('button');
+    button.id = 'otherPartners';
+    button.onclick = () => open(isLegend(starter) ? -1 : 0);
+    button.title = 'Ovos, dojo e lendários';
+    button.textContent = 'Mais parceiros ▾';
+    ui.querySelector('h1').replaceChildren(button);
+  }
+  function highlight(i) {
+    const button = $('#otherPartners');
+    if (!button) return;
+    button.setAttribute('aria-pressed', i >= offset);
+    button.textContent = dex(i) === 133 ? 'Eevee → ' + title(i, 1) + ' ▾'
+      : style(i) ? 'Kubfu · ' + tower(i) + ' ▾' : 'Mais parceiros ▾';
+  }
+
+  // A seleção usa a mesma grade animada da Base. Os IDs de cada rota vêm do
+  // catálogo completo, não da posição atual na lista de parceiros desbloqueados.
+  function open(page = 0) {
+    if (playback) return;
+    mode = 'camp';
+    const legends = page === -1, route = page > 0;
+    const view = (route ? variants(page) : bases.filter((i) => isLegend(i) === legends))
+      .sort((a, b) => Number(selectable(b)) - Number(selectable(a)));
+    const list = view.map((i) => {
+      const id = dex(i), iconId = dex(i, route ? 1 : 0), tier = row(i).tier;
+      const enabled = route ? allowed(i) : selectable(i);
+      let label = title(i, route ? 1 : 0);
+      if (style(i) && route) label += ' · ' + tower(i);
+      let detail = '';
+      if (route) detail = enabled ? tags[stats(i)[0][1].at(-1)] : 'Torre de ' + tower(i);
+      else if (legends) detail = enabled ? abilityBook[perks(i)[0]].name :
+        'Capturas · ' + (camp.data.seen?.[id] || 0) + '/' + camp.needed(id);
+      else if (enabled) detail = id === 133 || id === 891 ? 'Escolher evolução' : title(i, 2) !== label ? '→ ' + title(i, 2) : 'Disponível';
+      else detail = tier === 4 ? 'Provas do dojo' : 'Ovo ' + camp.eggNames[tier];
+      preload(iconId);
+      return '<button data-partner="' + i + '" aria-pressed="' + (starter === i) +
+        '" onclick="partners.pick(' + i + ',' + route + ')"' + (enabled ? '' : ' disabled') +
+        '><canvas width="66" height="64" data-buddy="' + iconId + '"></canvas><b>' + label +
+        '</b><small>' + detail + '</small></button>';
+    }).join('');
+    const header = route ? name(page) + ' · Evolução' : 'Parceiros';
+    const nav = route ? '' : '<nav><button aria-pressed="' + !legends + '" onclick="partners.open()">Ovos e dojo</button>' +
+      '<button aria-pressed="' + legends + '" onclick="partners.open(-1)">Lendários</button></nav>';
+    panel(
+      '<div class="camp-top"><button onclick="' + (route ? 'partners.open()' : 'menu()') + '">‹ Voltar</button><span>' +
+        header + '</span><strong>' + view.filter((i) => route ? allowed(i) : selectable(i)).length + '/' + view.length + '</strong></div>',
+      nav + '<section class="camp-list"><div class="capture-grid">' + list + '</div></section>',
+      'camp-panel partner-list',
+    );
+  }
+  function pick(i, route = false) {
+    if (!valid(i) || i < offset || mode !== 'camp') return;
+    const id = dex(i);
+    if (!route && (id === 133 || id === 891) && selectable(i)) return open(id);
+    if (!allowed(i)) return;
+    sfx('select');
+    starter = i;
+    menu();
+  }
+
+  return {
+    valid, dex, title, stats, family, perks, level, stage, awake, otherMoves,
+    isLegend, name, egg, register, start, mount, highlight, allowed, open, pick,
+  };
+})();

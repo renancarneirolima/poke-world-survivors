@@ -149,7 +149,7 @@ function fusionButton() {
   );
 }
 function fusionGuide() {
-  const moves = families[starter].sets.flat();
+  const moves = partners.family().sets.flat();
   const types = new Set(moves.map(moveType));
   return (
     '<div class="fusion-guide">' +

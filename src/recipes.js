@@ -51,7 +51,7 @@ function recipeLine(key) {
   if (gear.includes(key)) key = Object.keys(p.moves).find((k) => recipeItems[k] === key && !p.evolved[k]);
   if (!recipeItems[key] || p.evolved[key]) return '';
   let item = recipeItems[key];
-  let form = key === 'basic' && p.form < 2 ? ' · ' + third[starter] : '';
+  let form = key === 'basic' && p.form < 2 ? ' · ' + partners.title(starter, 2) : '';
   const text = info(item).name;
   return (
     '<span class="recipe">' +

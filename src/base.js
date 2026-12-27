@@ -106,7 +106,8 @@ function campNursery() {
     return `<article class="quest"><div><b>Ovo ${camp.eggNames[e.tier]}</b> <small>${e.steps} / ${target}</small><div class="gauge"><i style="width:${(e.steps / target) * 100}%"></i></div></div>
       <button class="cash" onclick="campAction('hatch',${i})" ${e.steps < target ? 'disabled' : ''}>Chocar</button></article>`;
   });
-  const last = journalName(a.lastHatch);
+  const unlocked = a.partners[a.lastHatch] && partners.name(a.lastHatch);
+  const last = unlocked || journalName(a.lastHatch);
   const shop = camp.prices
     .map(
       (price, i) =>
@@ -115,7 +116,7 @@ function campNursery() {
     .join('');
   return `<div class="capture-nav"><button onclick="openCamp(3)">‹ Capturas</button><b>Incubadoras</b><span>Na fila · ${Math.max(0, a.eggs.length - slots)}/6</span></div>
     <p>Encontre até dois ovos por partida em baús, ninhos, chefes e escavações. Caminhe para chocar. Os passos são salvos ao encerrar a partida.</p>
-    ${last ? `<article class="daily-event"><canvas data-buddy="${a.lastHatch}" width="108" height="98"></canvas><div><b>Nasceu ${last}!</b><small>Na sua coleção · ${a.hatched} ovos chocados</small></div></article>` : ''}
+    ${last ? `<article class="daily-event"><canvas data-buddy="${a.lastHatch}" width="108" height="98"></canvas><div><b>Nasceu ${last}!</b><small>${unlocked ? 'Parceiro jogável' : 'Na sua coleção'} · ${a.hatched} ovos chocados</small></div></article>` : ''}
     ${rows.join('')}<h3>Comprar ovos</h3><div class="camp-grid">${shop}</div>`;
 }
 function campCaptures() {

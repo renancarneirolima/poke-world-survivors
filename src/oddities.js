@@ -63,7 +63,7 @@ const oddities = (() => {
     if (o.time > 0) o.until = Math.max(o.until, clock + 3);
     if (o.time < 0.6 || p.tutorOffer) return true;
     const types = p.types || [starter % 3];
-    const native = families[starter].sets.flat();
+    const native = partners.family().sets.flat();
     const affinity = new Set(types);
     // Tipos complementares que cobrem as fraquezas da forma em uso.
     for (let tag = 0; tag < tags.length; tag++)

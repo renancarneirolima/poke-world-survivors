@@ -45,15 +45,15 @@ function dropCrystal(o) {
   loot.push(clearTerrainDrop({ x: o.x, y: o.y, vx, vy, kind: 0, value, pull: false }));
 }
 function firstEvolution() {
-  return formLevels[1];
+  return partners.level(starter, 1);
 }
 function formBonus() {
-  return partnerStats[ids[starter]][1][p.form];
+  return partners.stats(starter)[1][p.form];
 }
 function addFormStats() {
   const gain = formBonus();
   p.r = bodyRadius(aid(), true);
-  p.types = partnerStats[ids[starter]][0][p.form];
+  p.types = partners.stats(starter)[0][p.form];
   p.max += gain.maxHp || 0;
   p.power += gain.might || 0;
   p.pace += gain.speed || 0;
@@ -71,7 +71,7 @@ function advanceLevel() {
   p.lv++;
   sfx('select');
 
-  if (!p.everstone && p.lv === formLevels[p.form + 1]) {
+  if (!p.everstone && p.lv === partners.level(starter, p.form + 1)) {
     const previousMax = p.max;
     p.form++;
     addFormStats();

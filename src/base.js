@@ -148,7 +148,7 @@ function campCaptures() {
 }
 function campOptions() {
   const id = partners.dex(starter), a = camp.data;
-  return `<div class="camp-grid camp-tools">
+  return `${daily.card()}<div class="camp-grid camp-tools">
  <button onclick="mobileSettings()">${icon('ring', 2)}Controles e minimapa</button>
  <button onclick="openTraining()">${icon('flame', 1)}Treinar golpes</button>
  <button onclick="startPlayback()" ${savedRun ? '' : 'disabled'}>${icon('star', 6)}${savedRun ? 'Último replay' : 'Sem replay salvo'}</button>
@@ -161,6 +161,7 @@ function campOptions() {
 }
 function openCamp(tab = 0) {
   if (playback) return;
+  daily.restore();
   mode = 'camp';
   campTab = tab;
   const a = camp.load(),

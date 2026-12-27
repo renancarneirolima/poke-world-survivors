@@ -109,7 +109,8 @@ function skill() {
   return p.evolved.basic ? finals[starter % 3] : base[starter % 3];
 }
 
-function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = false) {
+function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = false, challenge = null) {
+  daily.prepare(challenge);
   resetStreams(runSeed);
   startTape(practice);
   p = {

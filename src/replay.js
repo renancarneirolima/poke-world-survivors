@@ -243,6 +243,7 @@ function setReplayCamera(w, h) {
 }
 function startPlayback() {
   if (!savedRun || playback) return;
+  daily.restore();
   const run = savedRun;
   const previous = { starter, difficulty };
   starter = run.starter;

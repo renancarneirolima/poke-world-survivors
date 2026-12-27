@@ -442,7 +442,7 @@ function hold() {
       ? 'Forma final'
       : 'Próxima forma · ' + partners.stage(starter, p.form + 1) + ' no nível ' + partners.level(starter, p.form + 1);
   panel(
-    'Pausa · ' + fmt(rifts.time),
+    daily.badge() + 'Pausa · ' + fmt(rifts.time),
     '<div class="panel-scroll"><h3>' +
       monName() +
       ' · Nv. ' +
@@ -508,11 +508,11 @@ function confirmExit() {
   mode = 'leave';
   panel(
     'Encerrar a partida?',
-    '<p>O recorde de tempo fica salvo. Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();finishTape(false);journalEnd(false);camp.finish(false);menu()">Encerrar</button>',
+    '<p>' + daily.notice() + ' Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();finishTape(false);journalEnd(false);camp.finish(false);daily.finish(false, true);menu()">Encerrar</button>',
   );
 }
 function saveBest() {
-  if (!progressAllowed()) return;
+  if (daily.active || !progressAllowed()) return;
   if (clock > record) {
     record = Math.floor(clock);
     try {
@@ -525,6 +525,7 @@ function end(won) {
   finishTape(won);
   journalEnd(won);
   const deposit = camp.finish(won);
+  daily.finish(won);
   const cause = !won && p.recentHits?.at(-1)?.source;
   saveBest();
   panel(
@@ -532,7 +533,7 @@ function end(won) {
     '<div class="result-info"><div class="score">' +
       icon(won ? 'star' : 'heart', won ? 6 : 4) +
       '<h3>' +
-      modes[difficulty] +
+      daily.badge() + modes[difficulty] +
       ' · ' +
       biome.name +
       '</h3></div>' +
@@ -560,17 +561,19 @@ function end(won) {
         : '') +
       (won
         ? '<p>Continue com seus golpes e itens. Arceus chega a partir de 20:00.</p>'
-        : '<p>Melhor tempo · ' + fmt(record) + '</p>') +
+        : daily.active ? '' : '<p>Melhor tempo · ' + fmt(record) + '</p>') +
+      daily.summary() +
       '</div><div class="result-actions">' +
       (won
         ? '<button class="go" onclick="continueEndless()">Modo sem fim ▶</button>'
-        : '<button class="go" onclick="begin()">Tentar de novo ▶</button>') +
+        : daily.active ? daily.retry() : '<button class="go" onclick="begin()">Tentar de novo ▶</button>') +
       '<p><button onclick="openCamp()">Base</button> <button onclick="startPlayback()">Assistir replay</button> <button onclick="menu()">Escolher parceiro</button></p></div>',
     'result-panel',
   );
   if (cause) ui.querySelector('.last-hit').textContent = cause;
 }
 function menu() {
+  daily.restore();
   lab = null;
   mode = 'menu';
   pause.hidden = true;

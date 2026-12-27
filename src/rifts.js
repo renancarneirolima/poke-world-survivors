@@ -18,7 +18,7 @@ const rifts = (() => {
     next = 0;
     room = portal = floorImage = null;
     // A data vai para a fita. Um replay assistido no dia seguinte conserva a raid.
-    day = p.watching ? playback?.run.riftDay : Math.floor((Date.now() - 10800000) / 86400000);
+    day = p.watching ? playback?.run.riftDay : daily.day ?? daily.today();
     if (tape) tape.riftDay = day;
   }
   function marks() {

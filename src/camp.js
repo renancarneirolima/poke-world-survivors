@@ -311,9 +311,9 @@ const camp = (() => {
     save();
     return true;
   }
-  function today() {
+  function today(day = periods()) {
     const choices = encounters[2].filter(ordinary);
-    return choices[Math.floor(seed(periods(), 75145) * choices.length)];
+    return choices[Math.floor(seed(day, 75145) * choices.length)];
   }
   function outbreak() {
     load();
@@ -339,6 +339,7 @@ const camp = (() => {
     if (p.training) return;
     let cfg;
     if (p.watching) cfg = playback?.run?.camp;
+    else if (typeof daily !== 'undefined' && daily.active) cfg = daily.setup();
     else {
       load();
       const id = p.id;

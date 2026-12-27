@@ -173,7 +173,8 @@ const shotFx = (() => {
       else comet(g, b, lightEffects());
     } else {
       const style = catalogFx.styles[b.moveKey];
-      if (!style || b.arc) return false;
+      if (b.arc) return false;
+      if (!style) return tutorFx.draw(g, b, direction(b));
       catalogFx.draw(g, b, direction(b), style);
     }
     return true;

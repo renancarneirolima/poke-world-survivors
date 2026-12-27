@@ -834,15 +834,6 @@ function paintMachineFx(g) {
         g.stroke();
       }
       g.restore();
-    } else if (z.aurora) {
-      g.save();
-      g.translate(z.x, z.y);
-      g.rotate(z.angle);
-      g.globalAlpha = 0.8;
-      for (let i = 0; i < machineRainbow.length; i++)
-        rect(g, 0, ((i - 3) * z.r) / 3, z.span, 1 + z.r / 3, machineRainbow[i]);
-      stamp(g, 'tmIce', 2, z.span, 0, z.r * 2, clock * 5);
-      g.restore();
     }
   }
 }

@@ -136,8 +136,31 @@ function paintGallopRock(g, z) {
   }
   const rise = Math.min(1, age / 0.075, (z.until - clock) / 0.09);
   const height = z.r * (1 + z.power) * rise;
+  g.globalAlpha *= Math.min(1, (z.until - clock) / 0.14);
   oval(g, z.x, z.y, z.r, 0.43 * z.r, '#55391c72');
+  g.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = TAU * i / 5 + z.x;
+    const x = z.r * Math.cos(a), y = z.r * Math.sin(a) * 0.57;
+    g.moveTo(z.x, z.y);
+    g.lineTo(z.x + x * 0.45, z.y + y * 0.45);
+    g.lineTo(z.x + x * 0.53 + y * 0.33, z.y + y * 0.55 - x * 0.17);
+    g.lineTo(z.x + x, z.y + y);
+  }
+  g.strokeStyle = '#492732';
+  g.lineWidth = 3;
+  g.stroke();
   stamp(g, 'rockRise', z.k, z.x, z.y - height * 0.32, height);
+  if (!lightEffects()) {
+    const f = age / 0.3;
+    const count = z.power >= 0.85 ? 5 : z.power >= 0.55 ? 4 : 3;
+    for (let i = 0; i < count; i++) {
+      const x = z.x + (i * 2 / (count - 1) - 1) * z.r * f;
+      const y = z.y - Math.sin(f * Math.PI) * (0.72 + i % 3 * 0.21) * z.r * (1 + z.power);
+      rect(g, x - 3, y - 3, 7, 6, '#804625');
+      rect(g, x - 3, y - 3, 5, 2, '#edac62');
+    }
+  }
   for (const side of [-1, 1]) {
     const t = Math.min(1, (clock - z.born) / 0.29);
     const x = z.x + side * z.r * (0.44 + 0.56 * t);

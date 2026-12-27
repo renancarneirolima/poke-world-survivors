@@ -733,9 +733,11 @@ function drawHeatWave(g, b) {
 function drawIcyWind(g, b) {
   g.save();
   g.translate(b.x, b.y);
-  g.rotate(b.angle);
-  g.globalAlpha = clamp((b.len - b.age) * 5, 0, 1);
+  g.rotate(b.vx || b.vy ? Math.atan2(b.vy, b.vx) : b.angle);
+  g.globalAlpha *= clamp(1 - (b.age / b.len) ** 2, 0, 1);
+  oval(g, 0, 0, b.r, b.r * 0.66, '#bef5ff4c');
   const trail = Math.min(b.age * 280, 2.6 * b.r);
+  const bend = Math.sin(b.age * 17) * b.r * 0.13;
   g.lineCap = 'round';
   for (const [color, width] of [
     ['#308fd6a6', 6],
@@ -750,7 +752,8 @@ function drawIcyWind(g, b) {
     g.stroke();
     g.beginPath();
     g.moveTo(-0.74 * trail, 0.24 * b.r);
-    g.lineTo(0.3 * b.r, 0.24 * b.r);
+    g.quadraticCurveTo(-trail * 0.34, 0.34 * b.r + bend, 0.3 * b.r, 0.24 * b.r);
+    g.arc(0.3 * b.r, 0.44 * b.r, 0.2 * b.r, -Math.PI / 2, Math.PI);
     g.stroke();
   }
   stamp(g, 'tmIce', 2, 0.17 * b.r, 0.33 * b.r, 0.92 * b.r, clock * 4);

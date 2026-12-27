@@ -403,7 +403,11 @@ function drawDragonPulse(g, z) {
   g.lineCap = 'round';
   pulseArc(g, 0, 0, radius, 0, TAU, '#481f8a72', 16);
   pulseArc(g, 0, 0, radius, 0, TAU, '#a560ff', 7);
+  const dashes = lightEffects() ? 12 : 24;
+  g.setLineDash([radius * 4 / dashes, radius * (TAU - 4) / dashes]);
+  g.lineDashOffset = -radius * age;
   pulseArc(g, 0, 0, radius + 2, 0, TAU, '#c5f9ff', 3);
+  g.setLineDash([]);
   for (let i = 0; i < 2; i++) {
     const a = head + i * Math.PI;
     for (let j = 0; j < 16; j++) {
@@ -431,11 +435,13 @@ function drawWaterPulse(g, b) {
   const r = b.r;
   g.save();
   g.translate(b.x, b.y - 10);
-  g.rotate(b.angle);
+  g.rotate(b.vx || b.vy ? Math.atan2(b.vy, b.vx) : b.angle);
+  const fade = g.globalAlpha * clamp((b.len - b.age) / 0.19, 0, 1);
   g.lineCap = 'round';
   for (let i = 2; i >= 0; i--) {
-    const d = r * (1.46 - i * 0.23);
-    g.globalAlpha = 1 - i * 0.28;
+    const phase = (b.age * 5 + (3 - i) / 3) % 1;
+    const d = r * (1.32 + phase * 0.23 - i * 0.21);
+    g.globalAlpha = fade * (1 - i * 0.28);
     const x = -i * 0.99 * r;
     g.beginPath();
     g.ellipse(x, 0, d * 0.48, d, 0, 0, TAU);
@@ -445,12 +451,14 @@ function drawWaterPulse(g, b) {
     g.strokeStyle = '#54e8ff';
     g.lineWidth = 3;
     g.stroke();
-    const spin = clock * 14 + i;
+    const spin = b.age * 14 + i;
+    g.setLineDash([5, 3]);
     g.beginPath();
     g.ellipse(x, 0, d * 0.48, d, 0, spin, spin + 2);
     g.strokeStyle = '#f7feff';
     g.lineWidth = 2;
     g.stroke();
+    g.setLineDash([]);
   }
   disk(g, 2, 0, r * 0.45, '#dfffff');
   g.restore();
@@ -492,7 +500,21 @@ function drawShadowClaw(g, z) {
     pulseArc(g, 0, 0, reach + 2, begin + 0.18, a + 0.03, '#fbc6ff', 3);
     const x = reach * Math.cos(a),
       y = reach * Math.sin(a);
-    stamp(g, 'star', 3, x, y, 18, a);
+    // As pontas das garras percorrem o mesmo arco da varredura.
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.beginPath();
+    g.moveTo(-6, -9);
+    g.quadraticCurveTo(7, -5, 4, 15);
+    g.lineTo(-4, 0);
+    g.closePath();
+    g.fillStyle = '#f6d9ff';
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = '#682daf';
+    g.stroke();
+    g.restore();
   }
 }
 
@@ -562,7 +584,9 @@ function drawFireFang(g, z) {
 }
 
 function drawBubbleBeam(g, b) {
-  const r = b.r;
+  const r = b.r + 1.35 * Math.sin(b.age * 21 + b.r);
+  g.save();
+  g.globalAlpha *= clamp((b.len - b.age) / 0.14, 0, 1);
   const x = Math.round(b.x),
     y = Math.round(b.y - 9);
   disk(g, x, y, r, '#62d4ff80');
@@ -571,4 +595,5 @@ function drawBubbleBeam(g, b) {
   pulseArc(g, x, y, r * 0.84, 2.8, 4.7, '#efffff', 1.8);
   disk(g, x - r * 0.27, y - r * 0.41, Math.max(1, r * 0.21), '#ffffff');
   disk(g, x + r * 0.33, y + r * 0.51, 1, '#f7a6ff');
+  g.restore();
 }

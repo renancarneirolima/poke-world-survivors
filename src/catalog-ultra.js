@@ -7,14 +7,7 @@ function catalogLob(c, point, time, icon, height, land, k = c.k, size = 24, orig
     checked: true,
     next: Infinity,
     paint(g, z) {
-      const f = clamp((clock - z.born) / time, 0, 1);
-      const x = from.x + (to.x - from.x) * f,
-        y = from.y + (to.y - from.y) * f;
-      const rise = height * 4 * f * (1 - f);
-      g.globalAlpha *= 0.4;
-      stamp(g, 'ring', k, x, y, size, 0);
-      g.globalAlpha = 1;
-      stamp(g, icon, k, x, y - rise, size * c.size, f * TAU);
+      catalogMotion.lob(g, z, from, to, height, size * c.size);
     },
   });
   later(delay + time, () => land(to));

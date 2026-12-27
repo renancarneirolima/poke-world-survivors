@@ -111,7 +111,6 @@ const eventKit = (() => {
   // A animação continua depois da janela em que o golpe pode acertar.
   function jab(c, reach, radius, opts = {}) {
     const { dir = c.a, delay = 0, active = 0.1, life = 0.22, icon = techniques[c.key].icon } = opts;
-    const piece = icon === 'dex_strike' ? 'eventFist' : icon;
     const center = () => offsetAt(p, dir, reach);
     return earlyField(c.key, c.k, icon, center(), radius * c.size, life,
       (e, z) => {
@@ -125,47 +124,7 @@ const eventKit = (() => {
           z.angle = dir;
         },
         paint(g, z) {
-          const t = (clock - z.born) / life;
-          const scale = 1 + Math.sin(t * Math.PI) * 0.35;
-          g.globalAlpha *= Math.min(1, (1 - t) * 2);
-          for (const side of [-1, 1]) {
-            const streak = offsetAt(z, dir + Math.PI + side * 0.42, z.r * (1 + t));
-            stamp(g, 'beam', c.k, streak.x, streak.y, z.r * 1.4, dir + Math.PI / 4);
-          }
-          if (piece === 'dex_fang') {
-            const gap = z.r * (0.08 + 0.48 * Math.abs(2 * t - 1));
-            g.translate(z.x, z.y);
-            g.rotate(dir);
-            for (const side of [-1, 1]) {
-              g.save();
-              g.scale(1, side);
-              g.beginPath();
-              g.moveTo(-z.r, 0);
-              for (let j = -2; j <= 2; j++) {
-                const x = j * z.r * 0.36;
-                g.lineTo(x - z.r * 0.17, gap + z.r * 0.48);
-                g.lineTo(x, gap);
-              }
-              g.lineTo(z.r, gap + z.r * 0.56);
-              g.lineTo(0, gap + z.r * 0.96);
-              g.closePath();
-              g.fillStyle = tones[c.k][3];
-              g.fill();
-              g.strokeStyle = tones[c.k][1];
-              g.lineWidth = 2;
-              g.stroke();
-              g.restore();
-            }
-          } else {
-            if (piece === 'eventFist') {
-              const spark = c.key === 'dex_firePunch' ? 'flame' : c.key === 'dex_icePunch' ? 'eventShard' : 'star';
-              for (let j = 0; j < 3; j++) {
-                const edge = offsetAt(z, dir + (j - 1) * 1.1, z.r * (0.6 + t));
-                stamp(g, spark, c.k, edge.x, edge.y, z.r * (0.55 + t), dir + j * 0.7);
-              }
-            }
-            stamp(g, piece, c.k, z.x, z.y, 2 * z.r * scale, dir + (piece === 'eventFist' ? Math.PI / 2 : 0));
-          }
+          catalogMotion.jab(g, z, dir);
         },
       });
   }
@@ -189,29 +148,7 @@ const eventKit = (() => {
           return (dx - x * d) ** 2 + (dy - y * d) ** 2 <= (radius + e.r) ** 2;
         },
         paint(g, z) {
-          g.translate(z.x, z.y);
-          g.rotate(z.angle ?? c.a + start);
-          const wing = c.key === 'dex_wingAttack' || c.key === 'dex_steelWing';
-          const piece = wing ? 'wing' : c.key === 'dex_tropKick' ? 'eventBoot' : 'dex_slash';
-          const portion = Math.min(0.05, clock - z.born);
-          for (let i = 4; i >= 0; i--) {
-            const delta = i * (start - end) * portion / (life * 4);
-            const distance = length - 0.9 * radius;
-            g.save();
-            g.rotate(delta);
-            g.globalAlpha *= 1 - 0.19 * i;
-            rect(g, 20, -2, length - 20, 4, tones[c.k][i ? 2 : 4]);
-            if (c.key === 'dex_ironTail') {
-              for (let j = 1; j <= 4; j++) {
-                const x = 12 + j * (length - 12) / 4;
-                stamp(g, 'gem', c.k, x, 4 * Math.sin(j * 1.5), radius * (2 - j * 0.12), j);
-              }
-            } else {
-              stamp(g, piece, c.k, distance, 0, (wing ? 3.5 : 2.6) * radius, Math.PI / 4);
-              if (wing) stamp(g, 'wing', c.k, distance * 0.6, 0, 2 * radius, Math.PI / 4);
-            }
-            g.restore();
-          }
+          catalogMotion.sweep(g, z, z.angle ?? c.a + start, end - start, length, radius);
         },
       });
   }
@@ -241,14 +178,7 @@ const eventKit = (() => {
       startHit: Infinity,
       motion(z) { Object.assign(z, movePoint(p)); z.angle = c.a; },
       paint(g, z) {
-        g.translate(z.x, z.y);
-        g.rotate(c.a);
-        const tail = z.r * Math.min(1, (clock - z.born) / time);
-        for (const side of [-1, 1]) {
-          rect(g, -tail * 2, side * z.r * 0.65, 2.6 * tail, 3, tones[c.k][2]);
-          stamp(g, piece === 'wing' ? 'wing' : 'star', c.k, -tail, side * z.r * 0.78, z.r * 0.8, side * 0.42);
-        }
-        stamp(g, piece, c.k, z.r * 0.65, 0, 2.2 * z.r, piece === 'eventFist' ? Math.PI / 2 : 0);
+        catalogMotion.rush(g, z, c.a, time);
       },
     });
   }
@@ -800,18 +730,7 @@ const eventArea = (() => {
       c.hit(e, power, false, z, false, { knockback });
     }, {
       paint(g, z) {
-        const color = tones[c.k][3];
-        disk(g, z.x, z.y, z.r, color + '24');
-        for (let i = 0; i < 10; i++) {
-          const a = i * TAU / 10 + (clock - z.born) * 1.8;
-          pulseArc(g, z.x, z.y, z.r, a, a + 0.52, color, 3);
-          const point = offsetAt(z, a, z.r);
-          if (icon === 'note') {
-            disk(g, point.x, point.y, 4, '#ffb2ed');
-            rect(g, point.x + 2, point.y - 12, 2, 12, '#fff2fa');
-            rect(g, point.x + 3, point.y - 12, 5, 3, '#fff2fa');
-          } else if (icon) stamp(g, icon, c.k, point.x, point.y, 17, a);
-        }
+        catalogMotion.pulse(g, z, icon);
       },
     });
   }

@@ -107,22 +107,7 @@ function legendBonus(stat) {
         return projection >= -e.r && projection <= range + e.r && Math.abs(Math.sin(diff) * d) <= z.r + e.r;
       },
       paint(g, z) {
-        g.translate(z.x, z.y - 9);
-        g.rotate(z.angle);
-        if (key === 'dex_secretSword' || key === 'dex_retaliate' || key === 'dex_ivyCudgel') {
-          const side = Math.sign(arc);
-          const tail = -side * Math.min(0.8, Math.abs(arc) * (clock - z.born) / duration);
-          pulseArc(g, 0, 0, range, Math.min(0, tail), Math.max(0, tail), tones[k][3] + '9f', z.r);
-          rect(g, 0, -z.r * 0.4, range, z.r * 0.8, tones[k][2]);
-          rect(g, 0, -2, range, 4, '#fffdeb');
-          stamp(g, key === 'dex_ivyCudgel' ? 'leaf' : 'gem', k, range, 0, 1.5 * z.r);
-          return;
-        }
-        for (let layer = 0; layer < 3; layer++) {
-          const r = z.r * (1 - 0.38 * layer);
-          rect(g, 0, -r, range, r * 2, tones[k][layer + 2] + (layer ? 'c0' : '58'));
-        }
-        for (let d = 20; d < range; d += 44) stamp(g, 'star', k, d, Math.sin(d + clock * 8) * z.r, 15, clock);
+        catalogMotion.legend(g, z, arc);
       },
     });
     return a + arc / 2;
@@ -138,12 +123,7 @@ function legendBonus(stat) {
       next: Infinity,
       checked: true,
       paint(g, z) {
-        const f = (z.until - clock) / flight;
-        const q = offsetAt(z, -1.22, 180 * f);
-        for (let j = 3; j >= 0; j--) {
-          const trail = offsetAt(q, -1.22, j * 12);
-          stamp(g, j ? 'beam' : icon, color, trail.x, trail.y, (34 - j * 7) * c.size, j ? 1.92 : f * TAU);
-        }
+        catalogMotion.falling(g, z, c.size);
       },
     });
     later(delay, () => {
@@ -897,9 +877,7 @@ function legendBonus(stat) {
       delay: Math.max(0, delay - 0.12), startHit: Infinity,
       motion(z, t) { Object.assign(z, offsetAt(from, dir, 52 * Math.min(1, t / 0.12))); },
       paint(g, z) {
-        const at = offsetAt(z, dir, -21);
-        stamp(g, 'dex_dash', c.k, at.x, at.y, radius * c.size * 1.3, dir);
-        stamp(g, 'dex_knuckle', c.k, z.x, z.y, radius * c.size * 1.5, dir + Math.PI / 2);
+        catalogMotion.fist(g, z, dir, radius * c.size);
       },
     });
     later(delay, () => {

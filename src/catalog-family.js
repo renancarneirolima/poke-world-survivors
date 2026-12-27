@@ -28,6 +28,8 @@ function familySure(key, e, hit, mul = 1) {
 function familyPulse(key, k, center, r, end, time, strike, opt = {}) {
   earlyField(key, k, null, center, r, time + 0.08, strike, {
     ring: true, endHit: clock + time + 1 / 90,
+    ...(['dex_magicCoat', 'dex_ironDefense', 'dex_heavySlam', 'dex_moonblast'].includes(key)
+      ? { paint(g, z) { catalogMotion.wave(g, z); } } : {}),
     motion(z, t) {
       Object.assign(z, movePoint(center));
       z.r = r + (end - r) * Math.min(t / time, 1);
@@ -999,6 +1001,7 @@ catalogMove('family', 'wildCharge', 'Wild Charge', 'ELECTRIC', 'dash', 'Ganha 30
     const live = p.moveFields?.find(z => z.key === key && !z.dead && z.until > clock);
     const field = live || earlyField(key, k, 'star', p, 32 * size, duration, null, {
       interval: 0.3, pool: true, recoil: familyRecoil(0.01, 0.05),
+      paint(g, z) { catalogMotion.guard(g, z); },
       motion(z, t) {
         z.angle = t * 12;
         Object.assign(z, movePoint(p));
@@ -1167,7 +1170,7 @@ catalogMove('family', 'electroweb', 'Electroweb', 'ELECTRIC', 'field', 'Uma teia
       const delay = i * 0.035;
       later(delay, () => effect('beam', from, k, dist(from, to), 0.28, angle(from, to), 4));
       earlyField(key, k, 'ring', to, 18 * size, 1.1, (foe, z) => hit(foe, 0.35, false, z),
-        { interval: 0.5, pool: true, delay });
+        { interval: 0.5, pool: true, delay, paint(g, z) { catalogMotion.guard(g, z); } });
       last = to;
     }
   }, 360);
@@ -1221,6 +1224,7 @@ catalogMove('family', 'magicCoat', 'Magic Coat', 'PSYCHIC', 'guard', 'Abre um es
     const span = Math.min(duration, stats.cooldown * 0.6);
     const mirror = earlyField(key, k, null, p, 60 * size, span, null, {
       startHit: Infinity, ring: true, motion: (z) => Object.assign(z, movePoint(p)),
+      paint(g, z) { catalogMotion.guard(g, z); },
     });
     let left = 8;
     ongoingMove(key, span, () => {
@@ -1292,6 +1296,7 @@ catalogMove('family', 'ironDefense', 'Iron Defense', 'STEEL', 'guard', 'Uma barr
     const field = earlyField(key, k, 'tmShield', p, 40 * size, span,
       (e, z) => hit(e, 0.3, false, z), {
         pool: true, interval: 0.5, motion: z => Object.assign(z, movePoint(p)),
+        paint(g, z) { catalogMotion.guard(g, z); },
       });
     const shield = {
       key, until: clock + span, block() {

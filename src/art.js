@@ -426,6 +426,34 @@ function tickFX(dt) {
     ar.length = j;
   }
 }
+// O centro fica livre para a animação própria do golpe. Os estilhaços
+// acompanham a borda do impacto e somem antes da próxima onda.
+function impactRim(g, o, r, f, colors) {
+  const count = lightEffects() ? 4 : 6;
+  const turn = TAU / count;
+  const span = turn * (0.81 - 0.44 * f);
+  const size = 2 + Math.round(3 * (1 - f));
+  const base = (o.k + 1) * 0.43 + f * (o.k % 2 ? 0.74 : -0.74);
+  for (let j = 0; j < count; j++) {
+    const a = base + j * turn;
+    pulseArc(g, o.x, o.y, r, a, a + span, colors[j % 2 ? 3 : 2], size - 1);
+    const c = Math.cos(a), s = Math.sin(a);
+    const d = r * (0.92 + 0.15 * f);
+    const x = o.x + c * d, y = o.y + s * d;
+    if (o.k === 2) {
+      // Espuma salta para fora, deixando uma gota menor junto da onda.
+      rect(g, x, y - 9 * f, size, size + 2, colors[3]);
+      rect(g, x - c * 6, y - s * 6, 3, 3, colors[4]);
+    } else if (o.k === 0 || o.k === 1) {
+      const lift = o.k === 1 ? 17 * f : 4 * Math.sin(a + f * 8);
+      rect(g, x - size, y - lift, size * 2, size, colors[2]);
+      rect(g, x, y - lift - size, size, size, colors[4]);
+    } else {
+      rect(g, x - size, y - 1, 2 * size, 3, colors[3]);
+      rect(g, x - 1, y - size, 3, 2 * size, colors[4]);
+    }
+  }
+}
 function paintFX(g, includeShots = true) {
   for (let o of rings) {
     if (o.shot) {
@@ -437,25 +465,8 @@ function paintFX(g, includeShots = true) {
       p = tones[o.k];
     g.globalAlpha = 1 - f;
     glow(g, o.x, o.y, r * 1.4, o.k);
-    g.beginPath();
-    g.arc(o.x, o.y, r, 0, TAU);
-    g.lineWidth = 1 + 3 * (1 - f);
-    g.strokeStyle = p[3];
-    g.stroke();
-    if (o.r >= 36) {
-      for (let j = 0; j < 7; j++) {
-        let a = (j * TAU) / 7;
-        stamp(
-          g,
-          ['leaf', 'flame', 'drop', 'star'][o.k] || 'star',
-          o.k,
-          o.x + r * 0.58 * Math.cos(a),
-          o.y + r * 0.48 * Math.sin(a) - 10 * f,
-          28 - f * 12,
-          o.k === 0 ? a : 0,
-        );
-      }
-    }
+    if (o.r >= 36) impactRim(g, o, r, f, p);
+    else pulseArc(g, o.x, o.y, r, 0, TAU, p[3], 1 + 3 * (1 - f));
   }
   for (let s of sparks) {
     let f = s.age / s.len;

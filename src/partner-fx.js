@@ -385,6 +385,112 @@ const partnerFx = (() => {
     }
     return true;
   }
+  // Brine sobe num jato central que se divide em arco. A água mais antiga
+  // já cai nas bordas enquanto a espuma ainda sobe no centro.
+  function brine(g, r, t, lean) {
+    const size = r * Math.min(1, 0.38 + t * 2);
+    const h = (48 + r * 0.66) * Math.sin(Math.PI * Math.sqrt(t));
+    oval(g, 0, 0, size, size * 0.48, '#2e94e57f');
+    for (const side of [-1, 1]) {
+      const x = side * size * 0.84;
+      const y = -h * 0.58;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.quadraticCurveTo(0, -h * 1.15, x, y);
+      g.lineWidth = Math.max(3, r * 0.57 * (1 - t));
+      g.strokeStyle = '#1675c6';
+      g.stroke();
+      g.lineWidth *= 0.7;
+      g.strokeStyle = '#54d8fe';
+      g.stroke();
+      g.lineWidth = 3;
+      g.strokeStyle = ivory;
+      g.stroke();
+      for (let i = 0; i < (lean ? 2 : 4); i++) {
+        const f = (t + 0.29 * i) % 1;
+        const dx = x * (0.6 + 0.83 * f);
+        const dy = y * (1 - f) - (11 + i * 6) * 4 * f * (1 - f);
+        stamp(g, 'drop', 2, dx, dy, 16 - i * 1.5, side * (f * 2.6 - 0.6));
+      }
+    }
+    rect(g, -4, -h, 8, h, aqua);
+    stamp(g, 'drop', 2, 0, -h, 22);
+    star(g, -3, -h - 2, 5);
+    for (let i = -2; i <= 2; i++) {
+      const x = size * i / 3;
+      pixoval(g, x, size * 0.2 * Math.cos(i), 6, i % 2 ? 6 : 4, ivory);
+    }
+  }
+
+  // Eruption abre uma cratera por baixo dos fragmentos incandescentes.
+  function eruption(g, r, t, lean) {
+    const radius = r * Math.min(1, 0.42 + t * 2.7);
+    const height = Math.sin(Math.PI * Math.sqrt(t));
+    oval(g, 0, 0, radius, radius * 0.5, '#532129');
+    oval(g, 0, 0, radius * 0.83, radius * 0.36, '#ed5018');
+    oval(g, 0, 0, radius * 0.66, radius * 0.22, '#ffce26');
+    if (!lean) glow(g, 0, -22 * height, r * 1.62, 1, 0.88);
+    for (let i = -2; i <= 2; i++) {
+      const x = radius * i * 0.27;
+      const h = height * (i === 0 ? 69 : 29 + 11 * Math.sin(16 * t + i));
+      const w = i === 0 ? 24 : 15;
+      const drift = 4 * i + 3 * Math.sin(t * 12 + i);
+      const bands = lean ? 4 : 8;
+      for (let j = 0; j < bands; j++) {
+        const f = j / bands, span = w * (1.24 - f);
+        const dx = x + drift * f + (j % 2 ? 1 : -1);
+        const y = -h * (j + 1) / bands;
+        rect(g, dx - span / 2, y, span, h / bands + 1, '#ed4012');
+        rect(g, dx - span / 4, y, span / 2, h / bands + 1, '#ffcf25');
+      }
+      stamp(g, 'flame', 1, x + drift, -h, w * 1.25, i * 0.14);
+    }
+    for (let i = 0; i < (lean ? 5 : 10); i++) {
+      const f = Math.min(1, t * (1.1 + i % 3 * 0.1));
+      const x = Math.cos(i * 2.4) * radius * (0.3 + f * 0.94);
+      const y = -4 * f * (1 - f) * (37 + (i % 5) * 14) + 8 * Math.sin(i * 2.4);
+      const d = 6 + i % 4;
+      rect(g, x, y, d, d, '#5a2329');
+      rect(g, x, y + 1, d - 2, d - 3, '#f4460d');
+      rect(g, x + 1, y + 2, 3, 2, '#fff283');
+    }
+  }
+
+  // O olho de Future Sight fecha quando a descarga chega ao solo.
+  function future(g, r, t, lean) {
+    const open = 1 - Math.min(1, t * 1.48);
+    const width = 8 + 12 * Math.sin(t * Math.PI);
+    const h = Math.min(148, 92 + r * 0.63);
+    const d = r * Math.min(1, 0.26 + 1.64 * t);
+    g.save();
+    g.scale(1, 0.59);
+    for (let i = 0; i < 6; i++) {
+      const a = i * TAU / 6 - t;
+      pulseArc(g, 0, 0, d, a, a + 0.92, '#ff89ff', 4);
+      star(g, d * Math.cos(a), d * Math.sin(a), 5);
+    }
+    g.restore();
+    rect(g, -width, -h, width * 2, h, '#9a41f487');
+    rect(g, -width * 0.46, -h, width * 0.92, h, '#ff85e2');
+    rect(g, -3, -h, 6, h, ivory);
+    for (let i = 0; i < (lean ? 1 : 3); i++) {
+      const q = (t * 1.75 + i / 3) % 1;
+      g.beginPath();
+      g.ellipse(0, -h * (1 - q), width * (1 + q), 6 + 5 * q, 0, 0, TAU);
+      g.lineWidth = 2;
+      g.strokeStyle = aqua;
+      g.stroke();
+    }
+    pixoval(g, 0, -h, 28, 4 + 14 * open, '#401256');
+    pixoval(g, 0, -h, 23, 2 + 12 * open, ivory);
+    if (open > 0.04) {
+      pixoval(g, 0, -h, 10, 12 * open, '#d72ba6');
+      pixoval(g, 0, -h, 5, 10 * open, '#421764');
+      rect(g, -4, -h - 3, 4, 3, ivory);
+    }
+    star(g, 0, 0, 13 + width);
+  }
+
   function action(g, v, t) {
     const key = v.key;
     if (!key || p?.evolved?.[key]) return false;
@@ -426,20 +532,23 @@ const partnerFx = (() => {
         stamp(g, 'leaf', 0, d * Math.cos(a), d * Math.sin(a), 17, a + 8 * t);
       }
     } else if (v.style === 'ring') {
-      if (key === 'future' || key === 'brine' || key === 'eruption') {
-        const future = key === 'future';
-        const color = future ? '#ef88ff' : key === 'brine' ? aqua : '#ffc125';
-        const h = (future ? 170 : 84) * Math.sin(t * Math.PI);
-        oval(g, 0, 0, d, d * 0.51, color + '73');
-        for (let i = -2; i <= 2; i++) {
-          const x = d * i * 0.26;
-          const y = h * (1 - 0.095 * i * i);
-          rect(g, x - r * 0.12, -y, r * 0.24, y, color + 'a8');
-          rect(g, x - 2, -y, 4, y, ivory);
-          if (!lean) star(g, x, -y, 5);
+      if (key === 'future') future(g, r, t, lean);
+      else if (key === 'brine') brine(g, r, t, lean);
+      else if (key === 'eruption') eruption(g, r, t, lean);
+      else if (key === 'aria') {
+        // Os fragmentos da bolha sobem enquanto a onda de Aqua Step segue o chão.
+        for (let i = 0; i < (lean ? 4 : 8); i++) {
+          const a = i * 2.4;
+          const x = d * Math.cos(a);
+          const y = d * Math.sin(a) - 16 * t;
+          const size = (5 + i % 3 * 3) * (1 - t);
+          if (size < 3) star(g, x, y, 3);
+          else {
+            pulseArc(g, x, y, size, 0, TAU, i % 2 ? aqua : '#f7bdff', 2);
+            rect(g, x - size * 0.6, y - size * 0.6, 3, 2, ivory);
+          }
         }
-        burstDots(g, d, t, color, 9, 26);
-      } else if (key === 'step' || key === 'aria' || key === 'roost' || key === 'echoed') {
+      } else if (key === 'step' || key === 'roost' || key === 'echoed') {
         const sound = key === 'echoed';
         const color = sound ? '#ffbf55' : key === 'roost' ? ivory : aqua;
         const r0 = sound ? r * t : d;
@@ -454,6 +563,17 @@ const partnerFx = (() => {
         pulseArc(g, 0, 0, radius, 0, TAU, '#f77030', 9);
         pulseArc(g, 0, 0, radius, 0, TAU, '#fff2a1', 4);
         if (!lean) glow(g, 0, 0, radius, 1, 0.86);
+        if (key === 'self') {
+          for (let i = 0; i < (lean ? 5 : 10); i++) {
+            const a = i * 2.4;
+            const x = radius * 0.72 * Math.cos(a);
+            const y = radius * 0.72 * Math.sin(a) - 24 * t;
+            const s = (8 + i % 4 * 3) * (1 + 0.5 * t);
+            disk(g, x, y, s, t < 0.32 ? '#ee652f' : '#6a52646e');
+            disk(g, x, y - s * 0.33, s * 0.68, t < 0.32 ? '#fff28e' : '#dbb79a6b');
+          }
+          if (t < 0.31) star(g, 0, 0, radius * 0.66);
+        }
         burstDots(g, radius, t, '#f7621e', 15, 18);
       } else return false;
     } else return false;

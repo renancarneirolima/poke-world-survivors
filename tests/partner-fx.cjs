@@ -89,6 +89,27 @@ const assert = require('node:assert/strict');
           if (full !== lean) throw Error('Cobertura gráfica reduzida em ' + key + ' ' + full + '/' + lean);
         }
       }
+      // Em raios iguais, desconsiderar toda a cor para detectar se duas
+      // animações voltarem a compartilhar apenas a mesma silhueta.
+      for (const quality of [1, 2]) {
+        mobilePrefs.effects = quality;
+        const shapes = new Set();
+        for (const key of ['brine', 'eruption', 'future', 'aria', 'step', 'self', 'charge']) {
+          for (const progress of [0.2, 0.52, 0.76]) {
+            g.clearRect(0, 0, canvas.width, canvas.height);
+            g.save();
+            g.translate(120, 200);
+            const v = { key, k: techniques[key].k, style: 'ring', r: 54 };
+            if (!partnerFx.action(g, v, progress)) throw Error('Impacto ausente ' + key);
+            g.restore();
+            const data = g.getImageData(0, 0, 240, 270).data;
+            let mask = '';
+            for (let j = 3; j < data.length; j += 4) mask += data[j] ? '1' : '0';
+            if (!mask.includes('1') || shapes.has(mask)) throw Error('Silhueta repetida em ' + key);
+            shapes.add(mask);
+          }
+        }
+      }
       return { count: idsSeen.size, used: [...touched] };
     });
     assert.deepEqual(errors, []);
@@ -108,7 +129,6 @@ const assert = require('node:assert/strict');
     assert.deepEqual(result.used.sort(), expected);
     const moves = new Set(result.used.map(item => item.split('/')[0]));
     console.log('OK · ' + moves.size + ' golpes, ' + result.used.length + ' efeitos nos dois perfis, 65 formas básicas.');
-
   } finally {
     await browser.close();
   }

@@ -18,6 +18,7 @@ function igniteJet(a, enemy, s = attackStats('basic', p.moves.basic, true)) {
     const speed = shotScale * s.speed * (0.9 + runRandom() * 0.2) * (1 + (p.projectileSpeed || 0));
     earlyField('basic', 1, 'flame', origin, 8 * s.area, 0.75, (e, z) => moveImpact('basic', s, 1, e, z), {
       delay: 0.05 * i,
+      paint: paintJetFlame,
       motion: (z, t) => {
         Object.assign(z, offsetAt(origin, dir, t * speed));
         z.r = (8 + 20 * t) * s.area;
@@ -34,7 +35,7 @@ function updateFire(dt) {
     while (jet.pending.length && clock >= jet.pending[0].hit) {
       const field = jet.pending.shift();
       p.fires.push(field);
-      burst(field.x, field.y, 1, field.r, 15);
+      burst(field.x, field.y, 1, field.r, 15, 'evolved');
     }
     if (jet.t >= jet.duration) p.jet = null;
   }
@@ -51,47 +52,14 @@ function updateFire(dt) {
         }
     }
 }
+function paintJetFlame(g, z) {
+  evolvedFx.plume(g, z);
+}
 function paintFire(g) {
-  for (let f of p.fires) {
-    g.globalAlpha = clamp((f.until - clock) * 2, 0, 1);
-    disk(g, f.x, f.y, f.r, '#fa531d44');
-    glow(g, f.x, f.y, f.r * 1.5, 1, 0.65);
-    for (let i = 0; i < 11; i++) {
-      let a = i * 2.4,
-        r = f.r * Math.sqrt(i / 14);
-      stamp(g, 'flame', 1, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, 16 + 6 * Math.sin(i + clock * 17));
-    }
-  }
-  g.globalAlpha = 1;
-  let jet = p.jet;
-  if (!jet || jet.reach < 12) return;
-  g.save();
-  g.translate(Math.round(jet.origin.x), Math.round(jet.origin.y));
-  g.rotate(jet.a);
-  const flow = clock * 11;
-  for (let x = 12; x < jet.reach; x += 4) {
-    let f = x / jet.reach,
-      r = 6 + jet.width * f;
-    let y = Math.sin(flow + x * 0.052) * r * 0.13;
-    r *= 0.84 + 0.15 * Math.sin(x * 0.16 - flow * 1.8);
-    if (x % 16 === 0) glow(g, x, y, r * 2, 1, 0.6);
-    for (let [s, c] of [
-      [1, '#ef3217'],
-      [0.75, '#ff7a13'],
-      [0.5, '#ffd53e'],
-      [0.22, '#fff8bb'],
-    ])
-      rect(g, x, y - r * s, 5, 2 * r * s, c);
-  }
-  for (let i = 0; i < 18; i++) {
-    let f = (clock * 2.2 + i / 18) % 1,
-      x = f * jet.reach;
-    if (x < 16) continue;
-    let y = (i % 2 ? 1 : -1) * (4 + f * jet.width) * (0.7 + 0.25 * Math.sin(i * 7 + flow));
-    stamp(g, 'flame', 1, x, y, 9 + 13 * f, Math.PI / 2);
-    rect(g, x - 4, y * 1.62, 3, 3, '#ffab2e');
-  }
-  g.restore();
+  for (const f of p.fires) evolvedFx.ground(g, f);
+}
+function paintWispShot(g, b) {
+  evolvedFx.wispShot(g, b);
 }
 // O limite vale por projétil. A fogueira causa dano em área separadamente.
 function fireWisp(w) {
@@ -106,6 +74,7 @@ function fireWisp(w) {
     const shot = attackShot(w, heading, bonfire ? 1 : 5, s, 4 * unitScale, 1, 'wisp');
     shot.pierce = 1;
     shot.len = 1.2;
+    shot.drawMachine = paintWispShot;
   }
 }
 function bonfireHits(w) {

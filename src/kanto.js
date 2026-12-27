@@ -674,6 +674,10 @@ function paintEarlyMoves(g) {
       g.restore();
       continue;
     }
+    if (z.key === 'orbit' && z.pool && z.icon === 'flame') {
+      evolvedFx.starFire(g, z);
+      continue;
+    }
     const tint = tones[z.k][3];
     if (z.ring || z.pool) {
       disk(g, z.x, z.y, z.r, tint + '25');

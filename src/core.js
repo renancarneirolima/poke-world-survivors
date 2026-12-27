@@ -422,10 +422,16 @@ function targetInRange(e) {
   return dist(e, p) <= range + e.r ? e : null;
 }
 
+// A simulação sem tela (testes e análises de partidas) dispensa a camada de arte.
+function shotEvent(b, phase, radius = b.r, x = b.x, y = b.y) {
+  if (typeof shotFx !== 'undefined') shotFx.emit(b, phase, radius, x, y);
+}
+
 function project(dt) {
   for (let b of shots) {
     if (b.len <= 0) continue;
     const fromX = b.x, fromY = b.y;
+    if (!b.bad && !b.arc && !b.age) shotEvent(b, 'launch');
     b.age += dt;
     if (b.growth) b.r += b.growth * dt;
     if (b.drag) {
@@ -528,6 +534,7 @@ function project(dt) {
       continue;
     }
     sliceProps(b.x - b.vx * dt, b.y - b.vy * dt, b.x, b.y, b.r);
+    const hitsBefore = b.hit.size;
     for (let e of en)
       if (e.hp > 0 && !b.hit.has(e.uid) && dist(e, b) < b.r + e.r && !mazeBlocks(e)) {
         b.hit.add(e.uid);
@@ -540,7 +547,7 @@ function project(dt) {
           if (b.freeze === 2) freezeFoe(e, 0.73);
         }
         if (!b.freeze && !b.impact) inflict(e, b.k === 5 ? 1 : b.k, b.ignite === true);
-        burst(b.x, b.y, b.k, 9, 3);
+        shotEvent(b, 'hit');
 
         if (bounceShot(b)) break;
         if (b.recall && !b.returning) continue;
@@ -549,6 +556,7 @@ function project(dt) {
           break;
         }
       }
+    if (b.len > 0 && b.age >= b.len && b.hit.size === hitsBefore) shotEvent(b, 'fade');
   }
   shots = shots.filter((b) => b.age < b.len);
 }

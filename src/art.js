@@ -366,13 +366,13 @@ function paintXp(g, drop) {
   g.drawImage(sprite, Math.round(drop.x - offset), Math.round(drop.y - offset));
 }
 
-function burst(x, y, k, r = 14, count = 8) {
+function burst(x, y, k, r = 14, count = 8, kind) {
   if (lightEffects()) {
     // A explosão continua visível, mesmo com o orçamento de faíscas cheio.
     if (rings.length >= 40 && r < 36) return;
     count = Math.min(128 - sparks.length, Math.ceil(count * 0.55));
   }
-  rings.push({ x, y, k, r, age: 0, len: r > 36 ? 0.36 : 0.19 });
+  if (kind !== 'evolved') rings.push({ x, y, k, r, age: 0, len: r > 36 ? 0.36 : 0.19 });
   for (let i = 0; i < count; i++) {
     let a = fxRandom() * TAU,
       s = (0.4 + fxRandom()) * r * 3;
@@ -405,6 +405,10 @@ function tickFX(dt) {
 }
 function paintFX(g) {
   for (let o of rings) {
+    if (o.shot) {
+      shotFx.paint(g, o);
+      continue;
+    }
     let f = o.age / o.len,
       r = o.r * (1 - (1 - f) ** 3),
       p = tones[o.k];
@@ -578,6 +582,7 @@ function paintAimedShot(g, b, [shape, k]) {
 }
 function paintBullet(g, b) {
   if (b.drawMachine) return b.drawMachine(g, b);
+  if (!b.bad && shotFx.draw(g, b)) return;
   if (b.moveKey === 'mud') return paintMudShot(g, b);
   if (!b.bad && aimedShots[b.moveKey]) return paintAimedShot(g, b, aimedShots[b.moveKey]);
   if (b.growth && b.k === 3 && !b.icon) return paintBreath(g, b);
@@ -636,6 +641,10 @@ function paintOrbit(g) {
   if (!p.moves.orbit) return;
   let k = starter % 3;
   for (let j = 0; j < orbCount(); j++) {
+    if (k === 1 && typeof evolvedFx !== 'undefined') {
+      evolvedFx.spin(g, j);
+      continue;
+    }
     let a = orbAngle(j),
       radius = orbitRadius(j);
     for (let h = 13; h >= 1; h--) {

@@ -1284,7 +1284,6 @@ function basicVolley(k, target, s, up, echo = false) {
       if (rear) fire(i, true);
     }),
   );
-  burst(p.x + 17 * Math.cos(a), p.y + 17 * Math.sin(a), k, 6, 3);
 }
 function moveImpact(key, s, k, e, z, mul = 1, tag = k, force = s.knockback) {
   const d = s.damage * mul;
@@ -1366,17 +1365,18 @@ function fireBallVolley(k, s) {
       earlyField(
         'ball',
         k,
-        'orb',
+        k === 1 ? null : 'orb',
         spot,
         radius * s.area,
         0.1,
         (e, z) => moveImpact('ball', s, k, e, z, power, k, force),
-        { delay: time, pool: true },
+        { delay: time, pool: k !== 1 },
       );
       later(
         time,
         () => {
-          burst(spot.x, spot.y, k, radius * s.area, 18);
+          if (k === 1) shotEvent(b, 'landing', radius * s.area, spot.x, spot.y);
+          else burst(spot.x, spot.y, k, radius * s.area, 18);
           if (hasPath('ball', 'trail')) pathPatch('ball', spot, s.damage * power, k, k, s);
         },
         'ball',

@@ -54,8 +54,8 @@ function stepMotion(dt) {
       hitProps(p.x, p.y, radius);
       if (p.form === 2)
         p.fires.push({ x: p.x, y: p.y, r: 73, until: clock + 2.1, hit: clock + 0.21, blast: true });
-      burst(p.x, p.y, 1, radius, 43);
-      burst(p.x, p.y, 6, 48, 17);
+      burst(p.x, p.y, 1, radius, 43, 'evolved');
+      burst(p.x, p.y, 6, 48, 17, 'evolved');
       for (let e of en)
         if (dist(p, e) < radius + e.r && !mazeBlocks(e)) {
           damage(e, z.power * 1.2, 1, false, true);
@@ -84,41 +84,7 @@ function stepMotion(dt) {
   if (blast && clock - blast.t > 0.54) blast = null;
 }
 function paintDash(g) {
-  for (let i = 0; i < embers.length; i++) {
-    let e = embers[i],
-      f = 1 - (clock - e.t) / 0.32;
-    g.globalAlpha = f;
-    glow(g, e.x, e.y, 24, 1, 0.76);
-    if (i % 2 === 0) stamp(g, 'flame', 1, e.x, e.y - 9 * (1 - f), 20 * f + 6, e.angle - Math.PI / 2);
-    if (i % 5 === 0) {
-      g.globalAlpha = f * 0.35;
-      draw(g, p.id, e.x, e.y, 32 + p.form * 6, { moving: true, walk: e.t * 2, angle: e.angle });
-    }
-  }
-  g.globalAlpha = 1;
-  if (p.dash) glow(g, p.x, p.y, 38, 1, 0.79);
-  if (!blast) return;
-  const { x, y, t } = blast,
-    u = (clock - t) / 0.54,
-    r = blast.radius * (1 - (1 - u) ** 4);
-  glow(g, x, y, 128, 1, 1 - u);
-  g.globalAlpha = 1 - u;
-  disk(g, x, y, r, '#ff780035');
-  for (let i = 0; i < 26; i++) {
-    let a = (TAU * i) / 26,
-      b = r * (0.86 + 0.12 * Math.sin(i * 7)),
-      s = (25 + 18 * seed(i, 25)) * (1 - u * 0.65);
-    stamp(
-      g,
-      'flame',
-      1,
-      x + b * Math.cos(a),
-      y + b * Math.sin(a) - 18 * u,
-      s,
-      0.24 * Math.sin(i + clock * 19),
-    );
-  }
-  g.globalAlpha = 1;
+  evolvedFx.dash(g);
 }
 function extraAttacks(dt, target) {
   const m = p.moves;
@@ -184,19 +150,7 @@ function extraAttacks(dt, target) {
   }
 }
 function paintExtras(g) {
-  for (let w of wisps) {
-    if (w.bonfire) {
-      glow(g, w.x, w.y, 59, 1, 0.77);
-      for (let i = 0; i < 10; i++) {
-        const a = (i * TAU) / 10 + clock;
-        stamp(g, 'flame', 1, w.x + 39 * Math.cos(a), w.y + 39 * Math.sin(a), 13);
-      }
-      stamp(g, 'flame', 1, w.x, w.y - 9, 36 + Math.sin(clock * 15) * 4);
-      continue;
-    }
-    glow(g, w.x, w.y, 24, 5);
-    stamp(g, 'flame', 5, w.x, w.y + 3 * Math.sin(clock * 8), 23);
-  }
+  for (const w of wisps) evolvedFx.lantern(g, w);
   for (let link of links) {
     let { x, y, bx, by, t } = link;
     g.globalAlpha = 1 - (clock - t) / 0.2;

@@ -678,6 +678,14 @@ function paintEarlyMoves(g) {
       evolvedFx.starFire(g, z);
       continue;
     }
+    if (z.key === 'orbit' && z.pool && z.icon === 'drop') {
+      evolvedFx.surf(g, z);
+      continue;
+    }
+    if (z.key === 'basic' && z.icon === 'leaf') {
+      evolvedFx.storm(g, z);
+      continue;
+    }
     const tint = tones[z.k][3];
     if (z.ring || z.pool) {
       disk(g, z.x, z.y, z.r, tint + '25');
@@ -749,6 +757,8 @@ function paintBeamFront(g, z) {
   const start = Math.max(0, z.span - (z.until - clock) * z.sweep);
   g.translate(z.x, z.y);
   g.rotate(z.angle);
+  // O disparo pode surgir entre a atualização dos campos e o desenho deste quadro.
+  if (z.icon === 'drop') return evolvedFx.jet(g, start, Math.min(z.span, age * z.sweep), thick, age);
   const length = z.span - start;
   rect(g, start, -thick, length, thick * 2, colors[1] + '98');
   rect(g, start, -thick * 0.66, length, thick * 1.32, colors[2]);
@@ -760,13 +770,7 @@ function paintBeamFront(g, z) {
   stamp(g, z.icon, z.k, z.span, 0, thick * 3, age * 12);
 }
 function paintPumpSplash(g, z) {
-  const elapsed = (clock - z.born) / 0.4;
-  g.globalAlpha *= 1 - elapsed;
-  stamp(g, 'ring', z.k, z.x, z.y, z.r * (0.4 + 2 * elapsed), elapsed);
-  for (let i = 0; i < 9; i++) {
-    const at = offsetAt(z, i * TAU / 9, z.r * (0.2 + 1.3 * elapsed));
-    stamp(g, 'drop', z.k, at.x, at.y - 27 * Math.sin(elapsed * Math.PI), 12 + (i % 3) * 3, i);
-  }
+  evolvedFx.splash(g, z);
 }
 function earlyDrop(key, k, icon, where, r, delay, hit, opts = {}) {
   const pos = { x: where.x, y: where.y };

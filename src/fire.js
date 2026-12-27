@@ -57,6 +57,7 @@ function paintJetFlame(g, z) {
 }
 function paintFire(g) {
   for (const f of p.fires) evolvedFx.ground(g, f);
+  if (p.jet) evolvedFx.stream(g, p.jet);
 }
 function paintWispShot(g, b) {
   evolvedFx.wispShot(g, b);

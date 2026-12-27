@@ -78,26 +78,46 @@ const evolvedFx = (() => {
     });
   }
   const hotBall = fireball(fire), blueBall = fireball(spirit);
-  // A faixa de fogo vem de cada projétil, sem unir trajetórias que já se separaram.
-  function jetTrail(colors) {
-    return sheet(39, 22, 5, (c, i, phase) => {
-      for (let row = -9; row <= 9; row++) {
-        const r = Math.sqrt(81 - row * row), right = Math.round(29 + r);
-        const wave = Math.sin(phase + row * 1.34);
-        const left = Math.round(25 - r * (2.15 + 0.54 * wave));
-        rect(c, left, 11 + row, right - left + 1, 1, colors[1]);
-        if (r < 4) continue;
-        rect(c, left + 2, 11 + row, right - left - 3, 1, colors[2]);
-        if (r < 6) continue;
-        rect(c, left + 6, 11 + row, right - left - 10, 1, colors[3]);
-        if (r >= 8) rect(c, left + 9, 11 + row, right - left - 15, 1, colors[4]);
+  // Perfil de uma rajada com três línguas que se alongam e se retraem.
+  function jetTrail(colors, spray) {
+    return sheet(64, 32, 6, (c, i, phase) => {
+      for (let x = 0; x < 64; x++) {
+        const t = x / 64;
+        const angle = 16 * t - phase;
+        const center = 16 + Math.round((0.5 + t) * Math.sin(angle));
+        const width = (1 - t ** 6) * (spray ? 13 * Math.sin(Math.PI * t) : 3 + 10 * t);
+        for (const side of [-1, 1]) {
+          const flick = side * phase - t * 23;
+          const size = width * (0.82 + 0.15 * Math.sin(flick) + 0.2 * Math.cos(angle * 2 + side * 2));
+          for (let s = 0; s < size; s++) {
+            const k = s / size + (spray ? 0.12 : 0.22 * t) + Math.sin(x + s * 1.4 + phase) * 0.05;
+            const color = k > 0.95 ? 1 : k > 0.73 ? 2 : k > 0.43 ? 3 : k > 0.25 ? 4 : 5;
+            rect(c, x, center + side * s, 1, 1, colors[color]);
+          }
+          // O calor arrasta as pontas para a frente, intercalando aberturas transparentes.
+          if (x > 6 && x < 53 && Math.cos(flick) > 0.9)
+            for (let j = 0; j < 12; j++) {
+              const y = center + side * (size * 0.85 + Math.sqrt(j) * 1.4);
+              rect(c, x + j, y, 1, j < 5 ? 2 : 1, j < 6 ? colors[2] : colors[3]);
+            }
+        }
       }
-      rect(c, 25, 10, 5 + i, 2, colors[5]);
-      rect(c, 2 + i, 2, 2, 1, colors[3]);
-      rect(c, 8 - i, 18, 4, 2, colors[2]);
     });
   }
-  const hotJet = jetTrail(fire), warmJet = jetTrail(coal);
+  const jetCore = jetTrail(fire, false), hotJet = jetTrail(fire, true), warmJet = jetTrail(coal, true);
+  function stream(g, jet) {
+    const last = 0.05 * (jet.s.amount - 1);
+    const start = Math.max(0, jet.t - last) * jet.range / 0.62;
+    const reach = jet.reach - start;
+    if (reach < 8) return;
+    g.save();
+    g.translate(jet.origin.x, jet.origin.y);
+    g.rotate(jet.a);
+    g.globalAlpha *= Math.min(1, (jet.duration - jet.t) * 8);
+    jetCore(g, frame(18), start + reach * 0.5, 0, reach, 2 * jet.width);
+    g.restore();
+  }
+
   const smoke = sheet(26, 22, 5, (c, i, phase) => {
     pixoval(c, 11, 12, 9, 6, '#4d344a');
     pixoval(c, 9, 9, 6, 6, '#76505a');
@@ -118,18 +138,26 @@ const evolvedFx = (() => {
   });
 
   function plume(g, z) {
+    if (z.angle == null) return;
     const t = (clock - z.born) / (z.until - z.born);
     const lite = lightEffects();
     g.globalAlpha *= Math.min(1, (1 - t) * 4);
     g.translate(Math.round(z.x), Math.round(z.y));
     g.rotate(z.angle - Math.PI / 2);
-    const d = z.r * 2.7, phase = frame(21, z.born * 10);
+    const d = z.r * 2.7, phase = frame(19, z.born * 53);
     if (t < 0.81) {
       if (!lite) glow(g, 0, 0, d * 0.88, 1, 0.74);
       const jet = t < 0.51 ? hotJet : warmJet;
-      const length = Math.min(4.2 * z.r, Math.hypot(z.x - z.origin.x, z.y - z.origin.y) + z.r);
-      jet(g, phase, z.r - length * 0.5, 0, length, d * 0.84);
-      if (t < 0.45) rect(g, -z.r * 0.9, -2, z.r * 1.2, 4, '#fffed3');
+      const length = Math.min(5 * z.r, Math.hypot(z.x - z.origin.x, z.y - z.origin.y) + 1.6 * z.r);
+      jet(g, phase, 1.6 * z.r - length * 0.5, 0, length, d * 1.25);
+      if (!lite) {
+        for (let i = 0; i < 5; i++) {
+          const f = (t * 2.7 + i * 0.42) % 1;
+          const x = z.r * (1.25 - f * 2.9);
+          const y = z.r * (i % 2 ? 1 : -1) * (0.78 + 0.8 * f);
+          rect(g, x, y, 6 - 4 * f, 2, f < 0.5 ? fire[4] : fire[2]);
+        }
+      }
     }
     if (t > 0.64) {
       g.globalAlpha *= Math.min(1, (t - 0.64) * 5) * 0.75;
@@ -290,5 +318,140 @@ const evolvedFx = (() => {
     if (!lightEffects()) glow(g, z.x, z.y, r * 1.65, 1, 0.77);
     flame(g, frame(15, z.born * 8), z.x, z.y - r * 0.4, r * 1.6);
   }
-  return { plume, ground, lantern, wispShot, spin, dash, starFire };
+
+  // Um segmento de água é periódico nas bordas. O feixe inteiro reaproveita a mesma textura.
+  const water = ['#102d80', '#145ac7', '#148cfc', '#2ccff9', '#afffff', '#ffffff'];
+  const current = sheet(56, 24, 6, (c, i, phase) => {
+    for (let x = 0; x < 56; x++) {
+      const a = 2 * TAU * x / 56 - phase;
+      const mid = 11 + Math.round(1.3 * Math.sin(a));
+      const width = 10 + Math.round(Math.sin(a * 2 + phase));
+      rect(c, x, mid - width, 1, 2 * width, water[0]);
+      rect(c, x, mid - width + 1, 1, 2 * width - 2, water[1]);
+      rect(c, x, mid - 8, 1, 16, water[2]);
+      rect(c, x, mid - 6, 1, 12, water[3]);
+      rect(c, x, mid - 4, 1, 8, water[4]);
+      rect(c, x, mid - 2, 1, 4, water[5]);
+      for (const side of [-1, 1]) {
+        if (Math.sin(a + side) > 0) rect(c, x, mid + side * (width - 2), 1, 1, water[4]);
+        if (Math.sin(a * 2 + side) > 0.4) rect(c, x, mid + side * 5, 1, 1, water[5]);
+      }
+      // Ondulações inclinadas cruzam o núcleo.
+      for (let y = -8; y <= 8; y++)
+        if ((x + y * y * 0.08 + 28 - i * 28 / 6) % 28 < 2)
+          rect(c, x, mid + y, 1, 1, Math.abs(y) > 3 ? water[5] : water[3]);
+    }
+  });
+  const spout = sheet(22, 26, 5, (c, i, phase) => {
+    for (let y = -10; y <= 10; y++) {
+      const r = Math.round(Math.sqrt(100 - y * y)), x = Math.round(3 * Math.sin(y * 1.4 + phase));
+      rect(c, 5 + x, 13 + y, r + 4 - x, 1, water[1]);
+      rect(c, 6 + x, 13 + y, r + 2 - x, 1, water[3]);
+      if (r > 3) rect(c, 4 + x, 13 + y, r + 2 - x, 1, water[5]);
+    }
+    rect(c, 15, 11, 7, 2, water[4]);
+    rect(c, 16, 6 + i, 2, 5, water[5]);
+  });
+  function jet(g, start, end, r, age) {
+    const segment = end - start;
+    if (segment <= 0) return;
+    const left = Math.round(start), right = Math.round(end);
+    const count = Math.max(1, Math.round(segment / 112));
+    const width = r * Math.min(1, 0.54 + age * 10) * (1 + 0.06 * Math.sin(clock * 28));
+    const f = frame(23);
+    for (let i = 0; i < count; i++) {
+      const x = Math.round(left + i * segment / count);
+      const next = Math.round(left + (i + 1) * segment / count);
+      current(g, f, (x + next) / 2, 0, next - x + 1, width * 2.4);
+    }
+    const lite = lightEffects();
+    if (!lite) glow(g, right, 0, width * 2.1, 2, 0.78);
+    spout(g, f, right, 0, width * 2.15);
+    for (let i = 0; i < (lite ? 4 : 9); i++) {
+      const t = (age * 4.6 + i * 0.34) % 1;
+      const side = i % 2 ? 1 : -1;
+      const x = end - t * Math.min(segment, 58);
+      const y = side * width * (0.7 + t * (1.3 + i * 0.08));
+      rect(g, x - 1, y - 1, 6 - 2 * t, 5 - 2 * t, water[2]);
+      rect(g, x, y, 4 - 2 * t, 3 - 2 * t, water[5]);
+    }
+  }
+  const crown = sheet(76, 76, 10, (c, i) => {
+    const t = (i + 1) / 10, r = 29 * Math.sqrt(t);
+    for (let j = 0; j < 180; j++) {
+      const a = TAU * j / 180;
+      const x = 38 + r * Math.cos(a), y = 42 + 0.55 * r * Math.sin(a);
+      rect(c, x, y + 1, 2, 2, water[1]);
+      rect(c, x, y, 2, 2, j % 4 ? water[4] : water[5]);
+      if (i < 6) rect(c, 38 + 0.6 * r * Math.cos(a), 42 + 0.3 * r * Math.sin(a), 1, 1, water[3]);
+    }
+    for (let j = 0; j < 13; j++) {
+      const a = TAU * j / 13;
+      const d = r * (0.9 + (j % 3) * 0.15);
+      const h = (22 + (j % 4) * 4) * t * (1 - t) * 4;
+      const x = 38 + d * Math.cos(a), y = 42 + d * 0.55 * Math.sin(a);
+      if (t < 0.65) {
+        for (let v = 0; v < h * (0.82 - t); v++) {
+          const shift = Math.cos(a) * v * 0.48;
+          rect(c, x + shift - 1, y - v, 4 - v / h * 3, 2, water[2]);
+          rect(c, x + shift, y - v, 2, 1, v > h * 0.18 ? water[5] : water[4]);
+        }
+      }
+      const dropX = x + 4 * Math.cos(a);
+      rect(c, dropX - 2, y - h - 2, 4, 5, water[1]);
+      rect(c, dropX - 1, y - h - 2, 3, 4, water[3]);
+      rect(c, dropX - 1, y - h - 2, 2, 2, water[5]);
+    }
+  });
+  function splash(g, z) {
+    const age = (clock - z.born) / (z.until - z.born);
+    g.globalAlpha *= Math.min(1, (1 - age) * 2);
+    if (!lightEffects()) glow(g, z.x, z.y, z.r * 1.8, 2, 0.85 * (1 - age));
+    crown(g, Math.min(9, Math.floor(age * 10)), z.x, z.y - z.r * 0.14, z.r * 2.6);
+  }
+
+  const breaker = sheet(32, 36, 6, (c, i, phase) => {
+    for (let y = 0; y < 36; y++) {
+      const a = y * 0.38 + phase, edge = Math.round(25 + 2 * Math.cos(a));
+      const foam = 4 + Math.round(2 * Math.sin(a + phase));
+      rect(c, 0, y, edge, 1, '#0066d53d');
+      rect(c, 5, y, edge - 5, 1, '#1671e2af');
+      rect(c, 10 + Math.sin(a) * 2, y, edge - 11, 1, water[2]);
+      rect(c, edge - 10, y, 10, 1, water[3]);
+      rect(c, edge - foam, y, foam, 1, water[4]);
+      rect(c, edge - 2, y, 3, 1, water[5]);
+      if (Math.cos(a) > 0.3) rect(c, edge - 8 - 3 * Math.sin(a), y, 1, 1, water[4]);
+    }
+    for (let j = 0; j < 5; j++)
+      rect(c, 25 + (j * 3 + i) % 6, 3 + j * 7, 2, 2, water[5]);
+  });
+  function surf(g, z) {
+    const dx = z.x - z.origin.x, dy = z.y - z.origin.y;
+    if (dx === 0 && dy === 0) return;
+    g.save();
+    g.translate(Math.round(z.x), Math.round(z.y));
+    g.rotate(Math.atan2(dy, dx));
+    breaker(g, frame(15), 0, 0, z.r * 2, z.r * 1.6);
+    g.restore();
+  }
+  function storm(g, z) {
+    if (z.angle == null) return;
+    const a = z.angle;
+    const width = z.r * 2, spin = a + 8 * (clock - z.born);
+    g.save();
+    const alpha = g.globalAlpha;
+    if (!lightEffects()) {
+      g.globalAlpha = alpha * 0.35;
+      stamp(g, 'leaf', 0, z.x - width * 0.4 * Math.cos(a), z.y - width * 0.4 * Math.sin(a),
+        width * 0.8, spin - 0.35);
+      g.globalAlpha = alpha;
+    }
+    stamp(g, 'leaf', 0, z.x, z.y, width, spin);
+    const d = 0.32 * width;
+    const x = z.x + d * Math.cos(spin - 0.7), y = z.y + d * Math.sin(spin - 0.7);
+    rect(g, x - 3, y - 1, 7, 2, '#fcffca');
+    rect(g, x - 1, y - 3, 2, 7, '#fcffca');
+    g.restore();
+  }
+  return { plume, stream, ground, lantern, wispShot, spin, dash, starFire, jet, splash, surf, storm };
 })();

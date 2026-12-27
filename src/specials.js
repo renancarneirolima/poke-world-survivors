@@ -451,34 +451,10 @@ function paintWaterJet(g, f) {
     front = Math.min(f.len, age * f.speed),
     back = Math.max(0, (age - f.time) * f.speed);
   if (front <= back) return;
-  const color = tones[2];
   g.save();
   g.translate(f.x, f.y);
   g.rotate(f.dir);
-  for (let d = back; d < front; d += 5) {
-    const a = d * 0.09 - age * 31;
-    const h = f.r * (1 + 0.12 * Math.sin(a));
-    rect(g, d, -h, 6, h * 2, color[0]);
-    rect(g, d, -h * 0.89, 6, h * 1.78, color[1]);
-    rect(g, d, -h * 0.66, 6, h * 1.32, color[2]);
-    rect(g, d, h * (Math.sin(a) * 0.19 - 0.36), 6, h * 0.72, color[3]);
-    rect(g, d, h * (Math.sin(a) * 0.19 - 0.13), 6, h * 0.26, color[4]);
-  }
-  for (let i = 0; i < f.len / 30; i++) {
-    const d = (i * 31 + age * 580) % f.len;
-    if (d < back || d > front) continue;
-    stamp(
-      g,
-      'drop',
-      2,
-      d,
-      (i % 2 ? 1 : -1) * f.r * (1 + 0.3 * Math.sin(i + age * 25)),
-      11 + (i % 5),
-      Math.PI / 2,
-    );
-  }
-  glow(g, front, 0, f.r * 2.6, 2, 0.95);
-  stamp(g, 'star', 2, front, 0, 2 * f.r, age * 8);
+  evolvedFx.jet(g, back, front, f.r, age);
   g.restore();
 }
 function paintRootRings(g, f) {

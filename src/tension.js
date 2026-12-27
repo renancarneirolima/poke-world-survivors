@@ -302,13 +302,13 @@ function spitterStep(e, dt) {
       const pace = stride * foeSpeed(e) * dt;
       e.moving = pace !== 0;
       if (e.moving) {
-        e.x += Math.cos(a) * pace;
-        e.y += Math.sin(a) * pace;
+        advanceWild(e, pace, a);
         settleTerrain(e, dt);
       }
     }
   }
-  if (d < e.r + p.r) damage(p, bodyDamage(e), 4, false, false, hitSource(e, e.flyby ? 'Debandada' : 'Contato'), e);
+  if (wildContact(e, d))
+    damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Contato'), e);
 }
 function activeVenom(pool) {
   return !pool.inFlight && clock >= pool.at && clock < pool.at + 2.3;

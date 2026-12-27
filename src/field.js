@@ -29,6 +29,7 @@ let spent = new Set(),
   fieldDrops = [],
   siteCache = new Map();
 function resetField() {
+  wildRoutes = new WeakMap();
   spent.clear();
   siteCache.clear();
   fieldArea = '';

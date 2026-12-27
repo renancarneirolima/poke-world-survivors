@@ -625,10 +625,13 @@ function pushOffLand(o, r, phase, slide) {
       }
   }
 }
+function wildFoot(o) {
+  return Math.min(20, (o.r ?? 10) * 0.8);
+}
 function settleTerrain(o, dt = 0) {
   if (o === p) pushOffLand(o, 8, terrainType(o, 7), 0);
   else if (floatsOver(o)) return;
-  else pushOffLand(o, Math.min(20, (o.r ?? 10) * 0.8), false, dt * (o.s || 0) * 0.5);
+  else pushOffLand(o, wildFoot(o), false, dt * (o.s || 0) * 0.5);
   if (typeof collideLandmark === 'function') collideLandmark(o);
 }
 function clearTerrainDrop(o) {

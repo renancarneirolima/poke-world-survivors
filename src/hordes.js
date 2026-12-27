@@ -336,6 +336,8 @@ function pursuit(e, d, a) {
 }
 function relocate(e) {
   if (!e.big) {
+    e.detour = e.routeBlock = null;
+    e.probeAt = 0;
     e.x = p.x + 0.7 * (p.x - e.x);
     e.y = p.y + 0.7 * (p.y - e.y);
     return;
@@ -417,9 +419,9 @@ function spreadHorde() {
         const bucket = cells.get(at + i + j * 65536);
         if (!bucket) continue;
         for (const b of bucket) {
-          const dx = a.x - b.x,
-            dy = a.y - b.y,
-            r = a.r + b.r - 3;
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const queue = a.routeBlock && a.routeBlock === b.routeBlock;
+          const r = (a.r + b.r - 3) * (queue && a.routeBlock.site === 'maze' ? 0.78 : 1);
           const sq = dx * dx + dy * dy;
           if (sq >= r * r) continue;
           if (!sq) {
@@ -428,10 +430,20 @@ function spreadHorde() {
             continue;
           }
           const k = 0.28 * (r / Math.sqrt(sq) - 1);
-          a.x += dx * k;
-          a.y += dy * k;
-          b.x -= dx * k;
-          b.y -= dy * k;
+          // Em passagens estreitas a prioridade acompanha a distância restante
+          // pelo corredor, inclusive na curva entre dois trechos da fila.
+          if (queue) {
+            const first = dist(a, a.detour) + a.detour.remaining < dist(b, b.detour) + b.detour.remaining;
+            const back = first ? b : a;
+            const push = first ? -2 * k : 2 * k;
+            back.x += dx * push;
+            back.y += dy * push;
+          } else {
+            a.x += dx * k;
+            a.y += dy * k;
+            b.x -= dx * k;
+            b.y -= dy * k;
+          }
         }
       }
     if (!cells.has(at)) cells.set(at, []);

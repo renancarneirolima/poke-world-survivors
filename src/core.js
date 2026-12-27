@@ -592,8 +592,7 @@ function opponents(dt) {
       const step = Math.min(Math.max(0, d - e.r - 6 * unitScale), foeSpeed(e) * dt);
       e.angle = angle(e, e.nest);
       e.moving = step > 0;
-      e.x += step * Math.cos(e.angle);
-      e.y += step * Math.sin(e.angle);
+      advanceWild(e, step, e.angle, e.nest);
       tickPose(e, dt);
       continue;
     }
@@ -611,7 +610,7 @@ function opponents(dt) {
       a = angle(e, p);
     }
     const stride = e.legend ? legendStride(e, d) : e.big ? bossFootwork(e, d) : 1;
-    let move = pursuit(e, d, a);
+    const move = pursuit(e, d, a);
     e.angle = move;
     e.moving = d > 10 && stride > 0;
     if (!e.big && e.dash && p.buffs[4] > clock && d < 135) e.dash = null;
@@ -625,24 +624,24 @@ function opponents(dt) {
         e.x += Math.cos(z.a) * 610 * dt;
         e.y += Math.sin(z.a) * 610 * dt;
         z.life -= dt;
-        if (d < e.r + p.r) damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Investida'), e);
+        if (wildContact(e, d))
+          damage(p, bodyDamage(e), 4, false, false, hitSource(e, 'Investida'), e);
         if (z.life <= 0) e.dash = null;
       }
       continue;
     }
     const repelled = !e.big && p.buffs[4] > clock && d < 135;
-    if (e.moving || repelled) {
-      let speed = foeSpeed(e) * stride;
-      if (e.runner) e.angle = move = intercept(e, d, speed);
-      if (repelled) {
-        e.angle = move = a + Math.PI;
-        speed = Math.max(speed, 185);
-      }
-      e.x += Math.cos(move) * speed * dt;
-      e.y += Math.sin(move) * speed * dt;
+    if (repelled) {
+      e.angle = a + Math.PI;
+      const step = Math.max(foeSpeed(e), 185) * dt;
+      e.x += Math.cos(e.angle) * step;
+      e.y += Math.sin(e.angle) * step;
+    } else if (e.moving) {
+      const speed = foeSpeed(e) * stride;
+      advanceWild(e, speed * dt, e.runner ? intercept(e, d, speed) : move);
     }
-    if (!repelled && !e.cast && d > 94 && d < 228) windUpRush(e, d);
-    if (!repelled && d < e.r + p.r) basicHit(e);
+    if (!repelled && !e.detour && !e.cast && d > 94 && d < 228) windUpRush(e, d);
+    if (!repelled && wildContact(e, d)) basicHit(e);
     tickPose(e, dt);
     e.cd -= dt;
     if (!e.dash && e.cd <= 0 && !e.cast && (e.big || (e.shot && clock > 12 && d < 394))) {

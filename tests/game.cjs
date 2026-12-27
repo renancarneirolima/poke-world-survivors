@@ -27,6 +27,7 @@ const files = [
 ];
 files.push(
   'hordes',
+  'navigation',
   'encounters',
   'alphas',
   'tension',
@@ -2057,6 +2058,7 @@ require('./arc.cjs')(run);
 require('./flight.cjs')(run);
 require('./sites.cjs')(run);
 require('./landmarks.cjs')(run);
+require('./navigation.cjs')(run);
 require('./lakes.cjs')(run);
 require('./roads.cjs')(run);
 require('./biomes.cjs')(run);

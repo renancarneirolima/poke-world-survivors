@@ -205,7 +205,7 @@ function skipChoice() {
 }
 function canRemoveMove(key) {
   return (
-    clock >= 600 && key !== opening() && key !== 'fusion' && p.moves[key] && Object.keys(p.moves).length > 1
+    rifts.time >= 600 && key !== opening() && key !== 'fusion' && p.moves[key] && Object.keys(p.moves).length > 1
   );
 }
 function removeMove(key) {
@@ -441,7 +441,7 @@ function hold() {
       ? 'Forma final'
       : 'Próxima forma · ' + (p.form === 1 ? third : second)[starter] + ' no nível ' + formLevels[p.form + 1];
   panel(
-    'Pausa · ' + fmt(clock),
+    'Pausa · ' + fmt(rifts.time),
     '<div class="panel-scroll"><h3>' +
       monName() +
       ' · Nv. ' +

@@ -190,14 +190,14 @@ function captureStep(dt) {
     recordAction('direction', angle, dt, W, H, strength);
   }
   tape.steps++;
-  if (clock >= tape.next) {
+  if (rifts.time >= tape.next) {
     tape.samples.push(runSnapshot(tape));
     tape.next += 30;
   }
 }
 function runSnapshot(data) {
   return {
-    t: Math.round(clock * 100) / 100,
+    t: Math.round(rifts.time * 100) / 100,
     hp: p.hp,
     kills,
     lv: p.lv,
@@ -353,7 +353,7 @@ function replayFrame(dt) {
     f.bank -= f.dt;
     f.step++;
   }
-  $('#filmTime').textContent = fmt(clock) + ' / ' + fmt(f.run.result.t);
+  $('#filmTime').textContent = fmt(rifts.time) + ' / ' + fmt(f.run.result.t);
   if (f.step >= f.run.steps || (mode !== 'play' && commands[f.index]?.[0] !== f.step)) {
     const result = f.run.result;
     const actual = runSnapshot({});

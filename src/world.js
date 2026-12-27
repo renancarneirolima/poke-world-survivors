@@ -544,10 +544,12 @@ function containsFoot(o, x, y, r) {
   return ((x - o.x) / (o.rx + r)) ** 2 + ((y - o.cy) / (o.ry + r)) ** 2 < 1;
 }
 function terrainSurface(x, y) {
+  if (rifts.active) return 'land';
   const { lake } = terrainCell(x, y);
   return lake && lakeDepth(lake, x, y) >= 0 ? lake.surface : 'land';
 }
 function terrainBlocked(x, y, r = 0) {
+  if (rifts.active) return false;
   for (const o of terrainCell(x, y).stuff) if (containsFoot(o, x, y, r)) return true;
   return false;
 }
@@ -634,6 +636,7 @@ function wildFoot(o) {
   return Math.min(20, (o.r ?? 10) * 0.8);
 }
 function settleTerrain(o, dt = 0) {
+  if (rifts.active) return rifts.bound(o);
   if (o === p) pushOffLand(o, 8, terrainType(o, 7), 0);
   else if (floatsOver(o)) return;
   else pushOffLand(o, wildFoot(o), false, dt * (o.s || 0) * 0.5);

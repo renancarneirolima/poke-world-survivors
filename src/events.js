@@ -10,7 +10,7 @@ function resetEvents() {
   secretArea.reset();
 }
 function eventSites() {
-  return [...fieldEvents, ...missionMarks(), ...secretArea.marks()];
+  return [...rifts.marks(), ...fieldEvents, ...missionMarks(), ...secretArea.marks()];
 }
 function eventMarker(kind, x, y, eventLabel) {
   return { kind, x, y, eventLabel, key: 'event/' + ++encounterSeq };
@@ -341,7 +341,9 @@ function drawEventPins(g, b, large) {
     const radius = large ? 10 : 5;
     if (x < b.x - radius || x > b.x + b.w + radius || y < b.y - radius || y > b.y + b.h + radius) continue;
     disk(g, x, y, radius + 1, '#171831');
-    if (o.kind === 'secret' || o.kind === 'secretFind') {
+    if (o.kind === 'rift' || o.kind === 'raid') {
+      rifts.pin(g, o, x, y, large);
+    } else if (o.kind === 'secret' || o.kind === 'secretFind') {
       disk(g, x, y, radius - 1, o.kind === 'secret' ? '#7046bd' : '#9f6524');
       stamp(g, o.kind === 'secret' ? 'star' : 'gem', 6, x, y, large ? 19 : 11);
     } else if (task) {

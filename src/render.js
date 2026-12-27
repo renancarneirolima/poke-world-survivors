@@ -178,11 +178,11 @@ function drawPanels(g, span, tall, scale) {
   g.save();
   const secondRow = statsRight - span / 2 < 120;
   if (secondRow) g.translate(0, 64);
-  label(g, fmt(clock), span / 2, 30, '#fff', span < 375 ? 20 : sm ? 26 : 31, 4);
+  label(g, fmt(rifts.time), span / 2, 30, '#fff', span < 375 ? 20 : sm ? 26 : 31, 4);
   if (boss) {
     let w = Math.min(290, span * 0.35);
     const duel = boss.duel;
-    const phase = boss.legend
+    const phase = boss.raid ? '' : boss.legend
       ? 'Fase ' + (1 + boss.legend.stage) + '/3'
       : duel
         ? duel.far
@@ -193,7 +193,8 @@ function drawPanels(g, span, tall, scale) {
     label(g, title, span / 2, sm ? 65 : 54, boss.shiny ? '#ffe573' : duel?.rage ? '#ffd285' : 'white', 19);
     rect(g, span / 2 - w / 2 - 1, sm ? 76 : 66, w + 2, 7, '#191932');
     rect(g, span / 2 - w / 2, sm ? 77 : 67, w * Math.max(0, boss.hp / boss.max), 5, '#ff5363');
-    if (boss.legend) legendBar(g, boss, w, sm ? 77 : 67, span);
+    if (boss.legend && !boss.raid) legendBar(g, boss, w, sm ? 77 : 67, span);
+    if (boss.raid) rifts.shieldBar(g, boss, span / 2, sm ? 77 : 67, w);
   }
   paintMessages(g, sm, span, secondRow ? 0 : span - radar.x / scale);
   if (!urgent && clock >= msgUntil && !boss) {
@@ -223,8 +224,11 @@ function drawPanels(g, span, tall, scale) {
   g.restore();
   g.save();
   g.translate(0, -(touchSkill?.bottom || 0) / scale);
-  defenseHud(g);
-  eventHud(g);
+  if (rifts.active) rifts.hud(g);
+  else {
+    defenseHud(g);
+    eventHud(g);
+  }
   g.restore();
   g.save();
   g.translate((touchSkill?.left || 0) / scale, 0);
@@ -363,14 +367,15 @@ function playfield(g) {
   }
   g.translate(-l, -u);
   if (p.training) paintTraining(g);
-  let scenery = p.training ? [] : terrain(g, l, u, W, H, m);
+  if (rifts.active) rifts.floor(g, l, u);
+  let scenery = p.training || rifts.active ? [] : terrain(g, l, u, W, H, m);
   // Paint ground details first. Sort canopies against feet, keeping threats visible.
   let trees = [];
   for (let o of scenery) {
     if (o.type === 'stone') decor(g, o, o.m);
     else trees.push(o);
   }
-  if (!p.training) {
+  if (!p.training && !rifts.active) {
     paintCabins(g, trees);
     beaconBase(g, trees);
   }
@@ -386,8 +391,9 @@ function playfield(g) {
     oval(g, l.x, l.y + 5, 6, 2, '#1a2b454a');
     stamp(g, l.kind === 1 ? 'heart' : 'star', l.kind === 1 ? 4 : 6, l.x, y, 18);
   }
-  if (!p.training) {
+  if (!p.training && !rifts.active) {
     paintField(g);
+    rifts.paint(g);
     paintEvents(g);
     paintVenom(g);
   }
@@ -530,8 +536,10 @@ function playfield(g) {
   g.restore();
   if (p.training) return;
   const density = m.id === 0 ? 84 : 24;
-  weather(g, W, H, m, clock, lightEffects() ? density / 4 : density, p.x, p.y);
-  paintClimate(g);
+  if (!rifts.active) {
+    weather(g, W, H, m, clock, lightEffects() ? density / 4 : density, p.x, p.y);
+    paintClimate(g);
+  }
   hud(g);
 }
 function preview(c, id, s, t, card = false) {

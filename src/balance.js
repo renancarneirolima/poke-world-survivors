@@ -1188,7 +1188,7 @@ function fieldBody(id) {
   return bodyMetrics[id] || [18, 20, 6];
 }
 function fieldScale(o) {
-  return unitScale * (o.alpha || o.id === 493 ? 2 : 1);
+  return unitScale * (o.raid ? 1.5 : o.alpha || o.id === 493 ? 2 : 1);
 }
 function bodyRadius(id, player = false) {
   const size = fieldBody(id)[0];

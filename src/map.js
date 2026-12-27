@@ -371,6 +371,11 @@ function paintRadar(g, b, large) {
   g.beginPath();
   g.rect(x + inset, y + inset, w - inset * 2, h - inset * 2);
   g.clip();
+  if (rifts.active) {
+    rifts.map(g, b);
+    g.restore();
+    return;
+  }
   radarGround(g, b, large);
   rect(g, x, y, w, h, '#171d4148');
   g.strokeStyle = '#f6fdffa6';

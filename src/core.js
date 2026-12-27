@@ -182,6 +182,7 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
   p.shiny = seed(1762, mapSeed) < 1 / 64;
   resetField();
   camp.start();
+  rifts.reset();
   journalStart();
   if (practice) {
     mode = 'training';
@@ -290,7 +291,10 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     const multiplier = hitMultiplier(element, o) * (shatter ? 1.5 : 1);
     d = Math.max(1, Math.round(d * multiplier * (0.9 + 0.2 * runRandom())));
   }
-  if (o.legend) {
+  if (o.raid) {
+    d = rifts.guard(o, d, element);
+    if (!d) return;
+  } else if (o.legend) {
     d = legendDamage(o, d);
     if (!d) return;
   }
@@ -622,7 +626,7 @@ function opponents(dt) {
     }
     let d = dist(e, p),
       a = angle(e, p);
-    if (e.big && d > bossLimit) {
+    if (e.big && !rifts.active && d > bossLimit) {
       relocate(e);
       d = dist(e, p);
       a = angle(e, p);
@@ -773,8 +777,10 @@ function step(dt) {
   if (p.buddy) followPartner(dt);
   tickActions(dt);
   tickPose(p, dt);
-  schedule(dt);
-  journalTick();
+  if (!rifts.active) {
+    schedule(dt);
+    journalTick();
+  }
   opponents(dt);
   if (!transit) {
     let tar = nearest(p);
@@ -784,9 +790,11 @@ function step(dt) {
   }
   project(dt);
   en = en.filter((e) => e.hp > 0);
+  if (rifts.active) return rifts.fight(dt);
   if (p.hp <= 0) return end(false);
   if (boss && boss.hp <= 0) finishBoss();
   if (mode !== 'play') return;
   updateField(dt);
   collect(dt);
+  if (mode === 'play') rifts.tick(dt);
 }

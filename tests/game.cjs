@@ -60,7 +60,7 @@ files.push(
   'legend-look',
 );
 files.push('props', 'field', 'world', 'cabins', 'beacons', 'map', 'climate');
-files.push('events', 'missions', 'secret', 'journal', 'mobile');
+files.push('events', 'missions', 'secret', 'journal', 'mobile', 'rifts');
 const catalog = require('./catalog.json');
 const catalogSize = Object.values(catalog).flat().length;
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');

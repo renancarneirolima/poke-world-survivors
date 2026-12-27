@@ -206,6 +206,7 @@ defineMove(
           b.len = 1.2;
           const speed = Math.hypot(b.vx, b.vy),
             grinding = repeatTargets(b, 0.1);
+          b.drillSpeed = speed;
           ongoingMove('drill', b.len, (dt) => {
             const target = speed * (grinding() ? 0.22 : 1);
             const v = Math.hypot(b.vx, b.vy);

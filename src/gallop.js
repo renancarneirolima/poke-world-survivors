@@ -88,6 +88,25 @@ Object.assign(extraIcons, {
   ],
 });
 
+// A rosca gira com o tempo do golpe. As faíscas só aparecem na perfuração.
+function paintDrillGrooves(g, age, r, grinding) {
+  for (let i = 0; i < 3; i++) {
+    const f = (i / 3 + age * 5) % 1;
+    const h = r * (0.56 - f * 0.4);
+    const x = (f * 1.68 - 0.91) * r;
+    oval(g, x, 0, 1.7, h, '#3f405296');
+    rect(g, x, -h, 2, h, '#fff7c8');
+    rect(g, -r * (1.1 + f), (i - 1) * r * 0.45, 6, 2, '#fffae2');
+  }
+  if (!grinding) return;
+  for (let j = 0; j < (lightEffects() ? 4 : 8); j++) {
+    const phase = (age * 9 + j * 0.39) % 1;
+    const a = j * 2.4;
+    const x = r * (1.15 + phase * Math.cos(a)), y = r * phase * 1.42 * Math.sin(a);
+    rect(g, x - 2, y - 1, 5 - phase * 3, 3, j % 2 ? '#ffe462' : '#fff');
+  }
+}
+
 function paintGallopRock(g, z) {
   const age = clock - z.born;
   if (z.interval) {
@@ -352,8 +371,14 @@ extraMove(
         z.angle = (t * TAU) / (step * 2);
       },
       paint: (g, z) => {
-        const point = offsetAt(z, z.angle, z.origin.r + 8 * unitScale);
-        stamp(g, z.icon, k, point.x, point.y, unitScale * 18, z.angle + Math.PI * 1.25);
+        // A ponta perfura sempre pelo lado de entrada, não orbita o alvo.
+        const age = clock - z.born, r = z.r * 1.14;
+        const push = Math.min(1, age / step) * (0.8 + 0.2 * Math.cos(TAU * age / step));
+        g.translate(z.x, z.y);
+        g.rotate(dir);
+        g.translate(-r - (1 - push) * z.origin.r, 0);
+        stamp(g, 'drillCone', 6, 0, 0, r * 2.6);
+        paintDrillGrooves(g, age, r, age >= step * 0.6);
       },
     });
     for (let i = 1; i <= 6; i++) {

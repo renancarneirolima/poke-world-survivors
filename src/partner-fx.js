@@ -496,6 +496,23 @@ const partnerFx = (() => {
     if (!key || p?.evolved?.[key]) return false;
     const lean = lightEffects();
     if (v.style === 'mark') return mark(g, v, t, lean);
+    if (key === 'hornDrill') {
+      const final = v.style === 'ring';
+      const r = v.r * (0.28 + t * 0.82);
+      if (final) {
+        const color = t < 0.25 ? ivory : '#ff7237';
+        g.translate(0, -12);
+        stamp(g, 'star', 1, 0, 0, v.r * (1.42 - t), t);
+        star(g, 0, 0, v.r * (1 - t) * 0.66, color);
+        for (let i = 0; i < 8; i++) {
+          const a = i * TAU / 8 + t;
+          pulseArc(g, 0, 0, r, a, a + 0.34, i % 2 ? '#ffcc54' : color, 3);
+        }
+      } else {
+        burstDots(g, r, t, '#ffeb90', 6, 16);
+      }
+      return true;
+    }
     const r = v.r, d = r * (1 - (1 - t) ** 3);
     if (v.style === 'cut') {
       if (key === 'lariat') {
@@ -608,5 +625,23 @@ const partnerFx = (() => {
     g.restore();
     return true;
   }
-  return { paint, draw, action, whirl, movement };
+  function thorns(g) {
+    if (transit || p.hidden || !(p.thornsUntil > clock)) return;
+    const left = p.thornsUntil - clock;
+    const pulse = Math.sin(left * 14);
+    const count = lightEffects() ? 10 : 14;
+    const base = Math.max(p.r + 5, 20);
+    g.save();
+    g.translate(Math.round(p.x), Math.round(p.y) - 13);
+    if (left < 0.32) g.globalAlpha *= 0.44 + 0.56 * Math.cos(left * 22) ** 2;
+    for (let i = 0; i < count; i++) {
+      const a = i * TAU / count + 0.13, c = Math.cos(a), s = Math.sin(a) * 0.86;
+      const len = (i % 2 ? 11 : 15) + 2.5 * pulse;
+      const x = c * (base + len * 0.38), y = s * (base + len * 0.38);
+      stamp(g, 'barb', 0, x, y, len * 1.46, a);
+      rect(g, x + c * len * 0.68 - 1, y + s * len * 0.68 - 1, 3, 3, '#ecffc4');
+    }
+    g.restore();
+  }
+  return { paint, draw, action, whirl, movement, thorns };
 })();

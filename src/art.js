@@ -576,7 +576,8 @@ function paintAimedShot(g, b, [shape, k]) {
   const turn = shape === 'leaf' ? Math.PI / 4 + 0.24 * flutter : 0;
   stamp(g, shape, k, 0, 0, r * (shape === 'barb' ? 2.94 : 2.5), turn);
   if (shape === 'drillCone') {
-    for (let i = -1; i <= 1; i++) rect(g, i * r * 0.4, flutter * r * 0.22, 3, 2, t[4]);
+    const grinding = b.drillSpeed > 0 && Math.hypot(b.vx, b.vy) < b.drillSpeed * 0.68;
+    paintDrillGrooves(g, b.age, r, grinding);
   }
   g.restore();
 }

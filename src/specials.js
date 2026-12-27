@@ -62,6 +62,7 @@ function tickActions(dt = 1 / 90) {
 }
 function paintActions(g) {
   partnerFx.movement(g);
+  catalogImpact.movement(g);
   for (let v of effects) {
     if (upgradeFx.action(g, v)) continue;
     const age = clamp((clock - v.start) / v.time, 0, 1),
@@ -70,7 +71,7 @@ function paintActions(g) {
     g.translate(Math.round(v.x), Math.round(v.y));
     g.rotate(v.a);
     g.globalAlpha = Math.min(1, (1 - age) * 2);
-    if (partnerFx.action(g, v, age)) {
+    if (partnerFx.action(g, v, age) || catalogImpact.action(g, v, age)) {
       g.restore();
       continue;
     }

@@ -114,6 +114,43 @@ const fusionFx = (() => {
     }
   }
 
+  // Cada núcleo tem quatro poses de 32 px. O elétrico é cortado por um raio,
+  // enquanto as placas de basalto do cometa ígneo giram sobre a lava.
+  const cores = [];
+  function cometCore(electric, pose) {
+    const index = (electric ? 4 : 0) + pose;
+    if (cores[index]) return cores[index];
+    const c = cv(32), ink = c.getContext('2d');
+    const a = pose * TAU / 4;
+    const cos = Math.cos(a), sin = Math.sin(a);
+    for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) {
+      const x = i - 15.5, y = j - 15.5;
+      const d = Math.hypot(x, y);
+      if (d > 15.65) continue;
+      let color;
+      if (electric) {
+        const zig = y < 1 ? 0.8 - y * 0.69 : 2.1 - y * 0.78;
+        const edge = Math.abs(x - zig + (y > 0 ? -2.1 : 1.9));
+        const arc = Math.cos(Math.atan2(y, x) * 3 + d * 0.41 + a);
+        if (d > 14.5) color = '#32194a';
+        else if (edge < 4.9 - Math.abs(y) * 0.29) color = edge < 2.4 ? '#fffef2' : '#ffef59';
+        else if (edge < 6 - Math.abs(y) * 0.24) color = '#ef8925';
+        else if (d > 12 && arc > -0.52) color = arc > 0.5 ? '#e0fcff' : '#5beafe';
+        else color = arc > 0.71 ? '#9164ff' : d > 8 ? '#3f379f' : '#7025b9';
+      } else {
+        const u = x * cos - y * sin, v = y * cos + x * sin;
+        const fault = Math.min(Math.abs(u + v * 0.34 + Math.abs(v + 4) * 0.28),
+          Math.abs(v - Math.abs(u - 3) * 0.45 + 2), Math.abs(u - v - 11));
+        if (d > 14.7) color = '#9e2b24';
+        else if (d > 12.4) color = y > x ? '#ff8d21' : '#ffe460';
+        else if (fault < 1.1 || d < 4.5) color = d < 5.5 ? '#fffada' : '#ffcf38';
+        else if (fault < 2.4 || d > 10.6) color = '#fe5721';
+        else color = x + y < 0 ? '#ab362a' : '#521e32';
+      }
+      rect(ink, i, j, 1, 1, color);
+    }
+    return (cores[index] = c);
+  }
   function comet(g, electric, r, phase, lean) {
     const k = electric ? 6 : 1;
     const light = electric ? '#fff897' : '#ff9f31';
@@ -128,9 +165,9 @@ const fusionFx = (() => {
         for (let i = 7; i >= 1; i--)
           stamp(g, 'flame', k, -5 * i + Math.sin(i + phase * 30) * 4, -10 * i, r * (1.14 - 0.12 * i), -0.46);
       }
-      disk(g, 0, 0, r * 0.44, light);
-      disk(g, 0, 0, r * 0.32, '#fffbd6');
-      g.drawImage(moveIconCanvas('fusion'), -r * 0.56, -r * 0.56, r * 1.12, r * 1.12);
+      const core = cometCore(electric, Math.floor(clock * 16) % 4);
+      const radius = Math.round(r * 0.53);
+      g.drawImage(core, -radius, -radius, 2 * radius, 2 * radius);
     } else {
       const pulse = 1 - phase / 0.4;
       const w = 0.38 * r * pulse;

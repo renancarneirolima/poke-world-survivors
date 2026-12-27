@@ -293,8 +293,31 @@ function art(name, type = 0) {
 function icon(n, k, cls = '') {
   return '<img class="ico ' + cls + '" alt="" src="' + art(n, k).toDataURL() + '">';
 }
-const halos = [];
+// Luzes dos golpes em faixas de cor, com pontilhado entre a chama e o ar.
+// Cada tipo reutiliza a mesma textura pequena em todo o combate.
+const halos = [], attackHalos = [];
+function attackGlow(k) {
+  if (attackHalos[k]) return attackHalos[k];
+  const c = cv(32), g = c.getContext('2d');
+  const ramp = [tones[k][3] + 'e0', tones[k][3] + '9c', tones[k][2] + '66',
+    tones[k][2] + '39', tones[k][1] + '21'];
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const distance = Math.hypot(x - 15.5, y - 15.5);
+      const band = Math.floor(distance / 3.15 + ((x + y) % 2 ? 0.23 : -0.11));
+      if (band < ramp.length) rect(g, x, y, 1, 1, ramp[band]);
+    }
+  }
+  return (attackHalos[k] = c);
+}
 function glow(g, x, y, size, k, str = 0.5) {
+  if (g.canvas === moveSurface) {
+    const alpha = g.globalAlpha;
+    g.globalAlpha *= str;
+    g.drawImage(attackGlow(k), x - size, y - size, size * 2, size * 2);
+    g.globalAlpha = alpha;
+    return;
+  }
   if (!halos[k]) {
     let c = cv(64),
       gg = c.getContext('2d'),
@@ -440,6 +463,8 @@ function paintFX(g, includeShots = true) {
     rect(g, s.x, s.y, s.w * (1 - f) + 1, s.w * (1 - f) + 1, tones[s.k][4 - Math.floor(f * 4)]);
   }
   g.globalAlpha = 1;
+}
+function paintDamageNumbers(g) {
   // Prioridade aos PV do parceiro, à cura e aos itens. Preserva a
   // contabilização de dano dos alvos mesmo com muitos impactos na tela.
   let remaining = lightEffects() ? 28 : Infinity;

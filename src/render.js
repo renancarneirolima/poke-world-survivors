@@ -279,14 +279,13 @@ function frostWarning(g, z) {
   stamp(g, 'gem', 2, 0, -(1 - t) * 13, 18 + t * 7);
   g.restore();
 }
-// As habilidades no chão e os disparos têm profundidades diferentes. A mesma
-// superfície temporária serve às duas passadas, inclusive na arena de treino.
-// Com 100% de opacidade, desenha direto no cenário.
+// A arte tem um pixel a cada unitScale unidades. Desenha as curvas e os
+// projéteis nessa grade, depois amplia sem interpolar, como os parceiros.
+// A câmera já se move em múltiplos de unitScale, inclusive no treino.
 let moveSurface;
-function movePass(g, left, top, paint) {
-  const choice = mobilePrefs.opacity;
-  if (!choice) return paint(g);
-  const { width, height } = g.canvas;
+function movePass(g, left, top, paint, choice = mobilePrefs.opacity) {
+  const width = Math.ceil(g.canvas.width / unitScale);
+  const height = Math.ceil(g.canvas.height / unitScale);
   if (!moveSurface || moveSurface.width !== width || moveSurface.height !== height) {
     moveSurface = cv(width, height);
   }
@@ -294,19 +293,31 @@ function movePass(g, left, top, paint) {
   layer.save();
   layer.clearRect(0, 0, width, height);
   layer.imageSmoothingEnabled = false;
+  layer.scale(1 / unitScale, 1 / unitScale);
   layer.translate(-left, -top);
   paint(layer);
   layer.restore();
   g.save();
-  g.globalAlpha = choice === 1 ? 0.7 : 0.4;
-  g.drawImage(moveSurface, left, top);
+  g.imageSmoothingEnabled = false;
+  g.globalAlpha *= choice === 1 ? 0.7 : choice === 2 ? 0.4 : 1;
+  g.drawImage(moveSurface, left, top, width * unitScale, height * unitScale);
   g.restore();
 }
 function foregroundMoves(g) {
   fusionFx.paint(g, true);
   if (!transit) paintOrbit(g);
-  for (const shot of shots) if (!shot.bad) paintBullet(g, shot);
-  for (const impact of rings) if (impact.shot) shotFx.paint(g, impact);
+  if (mobilePrefs.opacity) {
+    for (const shot of shots) if (!shot.bad) paintBullet(g, shot);
+    for (const impact of rings) if (impact.shot) shotFx.paint(g, impact);
+  } else {
+    for (const shot of shots) paintBullet(g, shot);
+    paintFX(g);
+  }
+}
+// A preferência de transparência afeta apenas os golpes do jogador.
+function enemyAndContactFx(g) {
+  for (const shot of shots) if (shot.bad) paintBullet(g, shot);
+  paintFX(g, false);
 }
 function groundMoves(g) {
   if (p.patches)
@@ -504,15 +515,11 @@ function playfield(g) {
     else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8 - (e.lift || 0), 18);
   }
   if (transit) paintBurrow(g);
-  if (mobilePrefs.opacity) {
-    if (p.fusion || p.moves.orbit || shots.length || rings.length) movePass(g, l, u, foregroundMoves);
-    for (const shot of shots) if (shot.bad) paintBullet(g, shot);
-  } else {
-    fusionFx.paint(g, true);
-    if (!transit) paintOrbit(g);
-    for (const shot of shots) paintBullet(g, shot);
-  }
-  paintFX(g, !mobilePrefs.opacity);
+  if (p.fusion || p.moves.orbit || shots.length || rings.length || sparks.length)
+    movePass(g, l, u, foregroundMoves);
+  if (mobilePrefs.opacity && (sparks.length || rings.some(o => !o.shot) || shots.some(b => b.bad)))
+    movePass(g, l, u, enemyAndContactFx, 0);
+  paintDamageNumbers(g);
   g.restore();
   if (p.training) return;
   const density = m.id === 0 ? 84 : 24;

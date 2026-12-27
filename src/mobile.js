@@ -132,7 +132,6 @@ function mobileSettings() {
   const change = () => {
     fxLoad.reduced = null;
     fxLoad.pressure = fxLoad.calm = 0;
-    if (!mobilePrefs.opacity) moveSurface = null;
     for (const btn of ui.querySelectorAll('button[data-setting]')) {
       btn.setAttribute(
         'aria-pressed',

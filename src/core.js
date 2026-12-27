@@ -212,6 +212,11 @@ function spawnWild(big = false, a = wildRandom() * TAU, range, override, event =
     shot: false,
     born: clock,
     cycle: 0,
+    moving: false,
+    cast: null,
+    detour: null,
+    routeBlock: null,
+    probeAt: 0,
     ...statsAt(id, clock, big),
   };
 

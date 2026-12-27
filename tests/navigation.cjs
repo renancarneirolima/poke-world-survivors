@@ -31,6 +31,13 @@ module.exports = (run) => {
       assert.equal(en.length, 0, 'não alcançou o alvo em ' + h.key);
     }
     const home = district(0, 0).find(h => h.tutorial);
+    // Da direita para a esquerda a primeira parede da lista é a mais distante.
+    const east = { x: home.x + 100, y: home.y - 45 };
+    const west = { x: home.x - 100, y: east.y };
+    assert.equal(wallFraction(home, east, west, footRadius), 35 / 200);
+    assert(wallFraction(home, east, west, footRadius, true) < 1);
+    const edge = home.y - 101 - footRadius;
+    assert.equal(wallFraction(home, { x: east.x, y: edge }, { x: west.x, y: edge }, footRadius, true), 1);
     chase(home, [0, -160], [0, -45]);
     chase(home, [-15, -54], [-24, -151]);
     chase(district(0, 0).find(h => h.kind === -2), [-130, -44], [130, -44]);
@@ -43,6 +50,11 @@ module.exports = (run) => {
       const shape = JSON.stringify(mazeWalls(h));
       if (seen.has(shape)) continue;
       seen.add(shape);
+      for (let i = 0; i < 100; i++) {
+        const a = { x: h.x - 115, y: h.y - 110 + i * 2 };
+        const b = { x: h.x + 80 - i * 2, y: h.y + 110 };
+        assert.equal(wallFraction(h, a, b, footRadius, true) < 1, wallFraction(h, a, b, footRadius) < 1);
+      }
       chase(h, [0, -161], [0, 0]);
       chase(h, [-64, -64], [0, -165]);
       if (seen.size === 1) chase(h, [-50, -155], [0, 0], 12);

@@ -208,10 +208,11 @@ function collideLandmark(actor) {
     if (Math.abs(actor.x - h.x) > 96 || actor.y < h.y - 130 || actor.y > h.y + 96) continue;
     const walls = landmarkWalls(h);
     if (!walls) continue;
-    for (const [x, y, w, v] of walls) {
-      const dx = actor.x - h.x - x, dy = actor.y - h.y - y;
-      const mx = w + footRadius - Math.abs(dx), my = v + footRadius - Math.abs(dy);
-      if (mx <= 0 || my <= 0) continue;
+    for (const wall of walls) {
+      const dx = actor.x - h.x - wall[0], mx = wall[2] + footRadius - Math.abs(dx);
+      if (mx <= 0) continue;
+      const dy = actor.y - h.y - wall[1], my = wall[3] + footRadius - Math.abs(dy);
+      if (my <= 0) continue;
       if (mx < my) actor.x += dx < 0 ? -mx : mx;
       else actor.y += dy < 0 ? -my : my;
     }
@@ -220,18 +221,27 @@ function collideLandmark(actor) {
 
 // Interseção do segmento com a primeira parede. O passo pode ser maior que
 // a parede inteira. Um movimento paralelo à borda continua permitido.
-function wallFraction(h, from, to, pad = 0) {
+// Para ver se o caminho está livre basta achar uma parede. O dash precisa
+// da interseção mais próxima, então continua a busca até o fim.
+function wallFraction(h, from, to, pad = 0, anyHit = false) {
   const dx = to.x - from.x, dy = to.y - from.y;
+  const ox = from.x - h.x, oy = from.y - h.y;
+  const left = Math.min(0, dx), right = Math.max(0, dx);
+  const top = Math.min(0, dy), bottom = Math.max(0, dy);
   let first = 1;
-  for (const [cx, cy, w, v] of landmarkWalls(h)) {
-    const x = from.x - h.x - cx, y = from.y - h.y - cy;
-    const rx = w + pad, ry = v + pad;
-    if ((!dx && Math.abs(x) >= rx) || (!dy && Math.abs(y) >= ry)) continue;
+  for (const wall of landmarkWalls(h)) {
+    const x = ox - wall[0], rx = wall[2] + pad;
+    if (x + left >= rx || x + right <= -rx) continue;
+    const y = oy - wall[1], ry = wall[3] + pad;
+    if (y + top >= ry || y + bottom <= -ry) continue;
     const ax = dx ? (-rx - x) / dx : -Infinity, bx = dx ? (rx - x) / dx : Infinity;
     const ay = dy ? (-ry - y) / dy : -Infinity, by = dy ? (ry - y) / dy : Infinity;
     const start = Math.max(Math.min(ax, bx), Math.min(ay, by));
     const end = Math.min(Math.max(ax, bx), Math.max(ay, by));
-    if (start >= 0 && start < end && start < first) first = start;
+    if (start >= 0 && start < end && start < first) {
+      if (anyHit) return start;
+      first = start;
+    }
   }
   return first;
 }

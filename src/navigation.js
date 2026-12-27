@@ -17,16 +17,16 @@ function crossesFeet(pieces, from, to, pad) {
   return false;
 }
 
-function wildBarrier(e, to, pad = wildFoot(e)) {
+function wildBarrier(e, to, pad = wildFoot(e), checked = null) {
   // Para uma sondagem curta, só as estruturas do distrito atual alcançam o segmento.
   for (const h of district(Math.round(e.x / districtSize), Math.round(e.y / districtSize))) {
-    if (Math.abs(e.x - h.x) > 180 || Math.abs(e.y - h.y) > 200 || !landmarkWalls(h)) continue;
-    if (wallFraction(h, e, to, footRadius) < 1) return h;
+    if (h === checked || Math.abs(e.x - h.x) > 180 || Math.abs(e.y - h.y) > 200 || !landmarkWalls(h)) continue;
+    if (wallFraction(h, e, to, footRadius, true) < 1) return h;
   }
   for (let j = Math.floor(Math.min(e.y, to.y) / TILE); j <= Math.floor(Math.max(e.y, to.y) / TILE); j++) {
     for (let i = Math.floor(Math.min(e.x, to.x) / TILE); i <= Math.floor(Math.max(e.x, to.x) / TILE); i++) {
       const cell = landCell(i, j);
-      if (crossesFeet(cell.stuff, e, to, pad)) return cell;
+      if (cell !== checked && crossesFeet(cell.stuff, e, to, pad)) return cell;
     }
   }
   return null;
@@ -43,7 +43,7 @@ function buildPassages(obstacle, pad) {
   const walls = stuff ? null : landmarkWalls(obstacle);
   const clear = stuff
     ? (a, b) => !crossesFeet(stuff, a, b, pad)
-    : (a, b) => wallFraction(obstacle, a, b, footRadius) === 1;
+    : (a, b) => wallFraction(obstacle, a, b, footRadius, true) === 1;
   function add(x, y) {
     if (stuff) {
       if (stuff.some(o => containsFoot(o, x, y, pad))) return;
@@ -87,7 +87,7 @@ function buildPassages(obstacle, pad) {
 function passagePoint(e, obstacle, goal) {
   const pad = obstacle.stuff ? wildFoot(e) : footRadius;
   if (obstacle.stuff ? !crossesFeet(obstacle.stuff, e, goal, pad) :
-      wallFraction(obstacle, e, goal, footRadius) === 1) return null;
+      wallFraction(obstacle, e, goal, footRadius, true) === 1) return null;
   let sizes = wildRoutes.get(obstacle);
   if (!sizes) wildRoutes.set(obstacle, sizes = new Map());
   let graph = sizes.get(pad);
@@ -140,17 +140,19 @@ function advanceWild(e, step, heading, goal = p) {
       e.probeAt = 0;
     }
     if (!(e.probeAt > clock)) {
-      const look = Math.min(64, dist(e, goal));
-      const ahead = { x: e.x + look * Math.cos(heading), y: e.y + look * Math.sin(heading) };
+      let obstacle = e.routeBlock;
+      if (!obstacle) {
+        const look = Math.min(64, dist(e, goal));
+        obstacle = wildBarrier(e, { x: e.x + look * Math.cos(heading), y: e.y + look * Math.sin(heading) });
+      }
       // Preserve o contorno até enxergar o alvo, mesmo que o próximo passo
       // já esteja livre. A saída de uma casa pode ficar atrás do selvagem.
-      const obstacle = e.routeBlock || wildBarrier(e, ahead);
       let point = obstacle && passagePoint(e, obstacle, goal);
       e.routeBlock = point ? obstacle : null;
       if (point) {
         // Uma fileira de pedras pode estar entre o perseguidor e a quina da casa.
-        const other = wildBarrier(e, point);
-        if (other && other !== obstacle) point = passagePoint(e, other, point) || point;
+        const other = wildBarrier(e, point, wildFoot(e), obstacle);
+        if (other) point = passagePoint(e, other, point) || point;
       } else if (obstacle) {
         // Se só o flanco está bloqueado, volte a perseguir diretamente.
         point = { x: goal.x, y: goal.y };

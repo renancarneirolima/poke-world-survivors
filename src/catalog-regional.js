@@ -46,12 +46,34 @@ catalogMove(
       paint(g,z) {
         const t = (clock-z.born) / 0.22, side = c.rank%2 ? -1 : 1;
         for (let j = -1; j <= 1; j++) stamp(g,'dex_slash',c.k,z.x + (j*10+18*t-9)*side,z.y - 18 + t*17,
-          (42+stacks)*c.size, side>0 ? Math.PI/2 : 0);
+          (42 + stacks) * c.size * (0.75 + 0.53 * t), side > 0 ? Math.PI / 2 : 0);
+        if (stacks >= 3) {
+          for (let i = 0; i < 3; i++) {
+            const x = z.x + 14 * (i - 1), y = z.y + 12 * Math.cos(5 * t + i);
+            rect(g, x - 5, y, 11, 2, '#ffdc6d');
+            rect(g, x, y - 5, 2, 11, '#fffed6');
+          }
+        }
       },
     });
   },
   (s) => 92 * s.area,
 );
+
+function paintShellBolt(g, b) {
+  g.save();
+  g.translate(b.x, b.y);
+  g.rotate(Math.atan2(b.vy, b.vx));
+  for (let i = 4; i > 0; i--) {
+    const y = 5 * Math.sin(b.age * 21 - i * 0.9);
+    disk(g, -7 * i, y, 6 - i, '#b542ce');
+    rect(g, -7 * i - 1, y - 2, 3, 2, '#ffbbff');
+  }
+  oval(g, 0, 0, 16, 9, '#662382');
+  oval(g, 1, -1, 14, 7, '#c655d9');
+  oval(g, 4, -3, 8, 3, '#ffe4ff');
+  g.restore();
+}
 
 catalogMove(
   'regional',
@@ -69,12 +91,31 @@ catalogMove(
         startHit:clock+0.05, endHit:clock+0.12,
         paint(g,z) {
           const drop = Math.max(0, 1-(clock-z.born)/0.06);
-          stamp(g,'dex_guard',2,z.x,z.y-9-40*drop,48*c.size,c.a);
+          const t = (clock - z.born) / 0.28;
+          if (!drop) oval(g, z.x, z.y + 4, z.r * (0.8 + t * 0.5), z.r * 0.45, '#aa50cc52');
+          g.translate(z.x, z.y - 8 - 45 * drop);
+          g.rotate(drop * 1.25);
+          g.scale(c.size, c.size);
+          // A concha abre em leque. A parte mais estreita toca o solo.
+          for (let j = -3; j <= 3; j++) {
+            g.save();
+            g.rotate(j * 0.34);
+            oval(g, 0, -7, 8, 18, '#493660');
+            oval(g, 0, -7, 6, 16, j % 2 ? '#b880ca' : '#d8a3df');
+            rect(g, -2, -21, 3, 11, '#ffe6fe');
+            g.restore();
+          }
+          oval(g, 0, 8, 12, 6, '#773769');
+          oval(g, 0, 6, 10, 5, '#ffcedf');
         }
       });
       effect('ring', at, 2, 31 * c.size, 0.27);
       shake = Math.max(shake,1.5);
-    } else c.fire(angle(p,t), 1, 380, 1, 12).len = 1.2;
+    } else {
+      const b = c.fire(angle(p,t), 1, 380, 1, 12);
+      b.len = 1.2;
+      b.drawMachine = paintShellBolt;
+    }
   },
   380,
 );
@@ -95,8 +136,21 @@ catalogMove(
     const guard = earlyField(c.key,c.k,'dex_guard',p,27,duration,null,{
       startHit:Infinity,motion(z){Object.assign(z, movePoint(p))},
       paint(g,z){
-        stamp(g,'dex_guard',c.k,z.x,z.y-16,50+Math.sin(clock*12)*3);
-        for (const j of [-1,1]) stamp(g,'dex_slash',c.k,z.x,z.y-16,40,j>0 ? 0 : Math.PI/2);
+        const y = -47 - 2 * Math.cos(10 * clock);
+        g.translate(z.x, z.y);
+        oval(g, 0, 5, 25, 8, '#3619338a');
+        for (let j = 0; j < 8; j++) {
+          const a = j * TAU / 8 + clock * 3;
+          rect(g, Math.cos(a) * 23, Math.sin(a) * 8 + 4, 5, 3, '#e53a58');
+        }
+        g.translate(0, y);
+        g.rotate(Math.PI / 4);
+        for (let i = 0; i < 2; i++) {
+          rect(g, -13, -5, 26, 10, '#281732');
+          rect(g, -11, -3, 22, 6, '#ec4a67');
+          rect(g, -9, -2, 18, 2, '#ffb7c5');
+          g.rotate(Math.PI / 2);
+        }
       }
     });
     const counter = blocked => {
@@ -114,8 +168,9 @@ catalogMove(
         paint(g,z){
           g.translate(z.x,z.y);g.rotate(Math.PI/4);
           for(let i=0;i<2;i++){
-            rect(g,-z.r,-8,z.r*2,16,'#402960');
-            rect(g,-z.r,-4,z.r*2,8,blocked?'#f5bcff':'#af96d4');
+            rect(g,-z.r,-8,z.r*2,16,'#291331');
+            rect(g,-z.r,-5,z.r*2,10,blocked?'#e4294e':'#a32e56');
+            rect(g,-z.r,-2,z.r*2,4,blocked?'#ffd1ce':'#ef7b95');
             g.rotate(Math.PI/2);
           }
         }
@@ -143,8 +198,19 @@ catalogMove(
       startHit:Infinity, motion(z){Object.assign(z,offsetAt(p,dir,32));},
       paint(g,z){
         g.translate(z.x,z.y-8); g.rotate(dir);
-        rect(g,-22,-4,39,8,'#d1f4a7');
-        stamp(g,'leaf',0,18,0,32,0.75);
+        if (!lightEffects()) for (let j = 0; j < 4; j++) {
+          const trail = ((clock - z.born) * 450 + j * 22) % 49;
+          rect(g, -24 - trail, j * 11 - 17, 25, 2, j % 2 ? '#eaff9e' : '#ffffff');
+        }
+        rect(g, -25, -5, 49, 10, '#377846');
+        rect(g, -24, -3, 45, 6, '#edffdb');
+        for (let j = -1; j <= 1; j++) {
+          g.save();
+          g.rotate(j * 0.29);
+          oval(g, 29, 0, 20, 5, '#4f9d39');
+          rect(g, 11, -2, 33, 3, '#aeec70');
+          g.restore();
+        }
       }
     });
     moveLunge(dir,236,{time:0.26,inv:0.41,radius:22*c.size,
@@ -180,6 +246,8 @@ catalogMove(
         z.r = c.size*(39.6+123*t);
       },paint(g,z){
         const t = clock-z.born;
+        if (t < 0.11) oval(g, z.x, z.y, z.r * 0.87, z.r * 0.5, '#ebffafa5');
+        g.globalAlpha *= 1 - t * 1.8;
         for (let i=0;i<14;i++){
           const a = i*TAU/14+t*2;
           const q = offsetAt(z,a,z.r);
@@ -206,11 +274,18 @@ catalogMove(
       slowFoe(e,1.6,0.35);
     },{ startHit:clock+0.08,endHit:clock+0.16,
       paint(g,z){
-        for(let i=0;i<7;i++){
-          const a = TAU*i/7+8*(clock-z.born),q=offsetAt(z,a,z.r*0.74);
-          stamp(g,'flame',i%2?3:4,q.x,q.y-30*(clock-z.born),26,a);
+        const t = (clock - z.born) / 0.5;
+        const r = z.r * (1 - t * 0.78);
+        const n = lightEffects() ? 4 : 7;
+        oval(g, z.x, z.y + 4, r, r * 0.57, '#733f975b');
+        for (let i = 0; i < n; i++) {
+          const a = TAU * i / n + 4 * t;
+          const x = z.x + Math.cos(a) * r;
+          const y = z.y + Math.sin(a) * r * 0.57;
+          rect(g, x - 3, y + 2, 7, 3, '#d6ccff');
+          stamp(g, 'flame', i % 2 ? 3 : 4, x, y - 24 * t, 26, 0.32 * Math.sin(a));
         }
-        stamp(g,'dex_fang',c.k,z.x,z.y-12,54);
+        stamp(g, 'dex_fang', c.k, z.x, z.y - 12, 54 - t * 18);
       }
     });
   },
@@ -292,9 +367,23 @@ catalogMove(
     earlyField(c.key,color,'dex_fang',p,26,0.24,null,{
       startHit:Infinity,motion(z){Object.assign(z,offsetAt(p,dir,21));},
       paint(g,z){
-        for(const sign of [-1,1]) {
-          const horn = offsetAt(z,dir+sign*1.24,18);
-          stamp(g,'dex_slash',color,horn.x,horn.y-6,37,dir+sign*0.32+0.75);
+        const t = (clock - z.born) / 0.24;
+        g.translate(z.x, z.y - 8);
+        g.rotate(dir);
+        for (const side of [-1, 1]) {
+          g.save();
+          g.scale(1, side);
+          pulseArc(g, 13, 5, 17, 0.97, 3.44, '#572c4e', 11);
+          pulseArc(g, 13, 5, 17, 0.97, 3.44, tones[color][3], 7);
+          pulseArc(g, 13, 5, 17, 0.87, 2.09, '#fff9d3', 4);
+          const n = lightEffects() ? 2 : 4;
+          for (let i = 0; i < n; i++) {
+            const f = (t * 2 + i / n) % 1;
+            const x = -54 * f, y = 14 + 13 * f;
+            if (tag === 11) rect(g, x, y, 14, 3, '#f8dbb6');
+            else stamp(g, tag === 1 ? 'flame' : 'drop', color, x, y, 19 - f * 11, -2.2);
+          }
+          g.restore();
         }
       }
     });

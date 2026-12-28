@@ -611,6 +611,8 @@ function frame(now) {
       lobby();
       skyCacheStamp = now;
     }
+  } else if (mode === 'arena') {
+    arena.frame(dt);
   } else if (mode === 'training') {
     if (!skyCache) lobby();
     trainFrame(dt);

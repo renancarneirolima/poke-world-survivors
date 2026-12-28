@@ -232,7 +232,7 @@ const partners = (() => {
       preload(iconId);
       return '<button data-partner="' + i + '" aria-pressed="' + (starter === i) +
         '" onclick="partners.pick(' + i + ',' + route + ')"' + (enabled ? '' : ' disabled') +
-        '><canvas width="66" height="64" data-buddy="' + iconId + '"></canvas><b>' + label +
+        '><canvas width="108" height="98" data-buddy="' + iconId + '"></canvas><b>' + label +
         '</b><small>' + detail + '</small></button>';
     }).join('');
     const header = route ? name(page) + ' · Evolução' : 'Parceiros';

@@ -151,6 +151,7 @@ function campOptions() {
   return `${daily.card()}<div class="camp-grid camp-tools">
  <button onclick="rush.open()"><canvas width="108" height="98" style="height:32px;image-rendering:pixelated" data-buddy="720"></canvas>Anéis de Hoopa</button>
  <button onclick="mobileSettings()">${icon('ring', 2)}Controles e minimapa</button>
+ <button onclick="arena.open()">${icon('star', 6)}Arena offline</button>
  <button onclick="openTraining()">${icon('flame', 1)}Treinar golpes</button>
  <button onclick="startPlayback()" ${savedRun ? '' : 'disabled'}>${icon('star', 6)}${savedRun ? 'Último replay' : 'Sem replay salvo'}</button>
  <button onclick="demoForm=0;demoAction='Walk';demo()">${icon('leaf', 0)}Animações</button>

@@ -31,7 +31,7 @@ const assert = require('node:assert/strict');
       }
       check(Object.keys(owned).length === 16 && !partners.egg(4, () => 0, {}), 'Famílias por categoria');
       for (let i = ids.length; partners.valid(i); i++) paths.push(i);
-      check(paths.filter(i => partners.isLegend(i)).length === 26, 'Lendários e errantes');
+      check(paths.filter(i => partners.isLegend(i)).length === 36, 'Lendários e errantes');
       for (const i of paths.filter(i => partners.isLegend(i))) seen[partners.dex(i)] = 3;
       const route = id => paths.find((i) => partners.dex(i) === id);
       check(!partners.allowed(route(172)) && !partners.allowed(route(150)), 'Trava de captura');
@@ -49,7 +49,7 @@ const assert = require('node:assert/strict');
       check(ui.textContent.includes('Sylveon') && !ui.textContent.includes('undefined'), 'Guia de Eevee');
       menu();
       partners.open(-1);
-      check(document.querySelectorAll('[data-partner]:enabled').length === 26, 'Seleção dos lendários');
+      check(document.querySelectorAll('[data-partner]:enabled').length === 36, 'Seleção dos lendários');
       document.querySelector('[data-partner="' + route(150) + '"]').click();
       check(partners.dex(starter) === 150 && mode === 'menu', 'Escolha Mewtwo');
       begin(5514);

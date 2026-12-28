@@ -348,7 +348,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     if (p.rush) return;
     journalKO(o);
     if (o.sword) return;
-    camp.knockout(o);
+    if (!o.domainCapture) camp.knockout(o);
     if (o.big || o.mythical)
       camp.rollEgg(
         o.id === 493 ? 'endless' : o.id === 150 || o.mythical ? 'final' : o.legend ? 'legend' : 'boss',

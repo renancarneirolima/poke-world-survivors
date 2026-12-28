@@ -147,6 +147,26 @@ const partners = (() => {
     'dex_sacredSword blade quick dex_magicalLeaf leech swordsDance energyBall drainPunch petals solar');
   legend(647, 'Keldeo', 7, 'steadfast',
     'dex_secretSword waterPulse bubbleBeam swift icyWind dex_jetPunch auraSphere dex_waterfall dex_sacredSword brine');
+  legend(249, 'Lugia', 7, 'thickFat',
+    'dex_whirlwind gust psybeam roost waterPulse dex_ancientPower psyshock fly future dex_airCutter');
+  legend(250, 'Ho-Oh', 4, 'flameBody',
+    'dex_sacredFire gust sunnyDay roost dex_ancientPower wisp heatWave fly dex_braveBird dex_overheat');
+  legend(382, 'Kyogre', 7, 'rain',
+    'dex_originPulse waterPulse rainDance thunderWave dex_dive icyWind thunder iceBeam dex_waterfall brine');
+  legend(383, 'Groudon', 158, 'heavyMetal',
+    'dex_scorchingSands sunnyDay dex_sandTomb rockSlide dex_ancientPower lavaPlume quake dex_hammerArm eruption solar');
+  legend(384, 'Rayquaza', 252, 'speedBoost',
+    'dex_dragonAscent dragonPulse gust quick dex_twister dex_ancientPower dex_dualWingbeat fly dragonDarts hyperBeam');
+  legend(483, 'Dialga', 7, 'heavyMetal',
+    'dex_roarOfTime dex_metalClaw dragonPulse dex_ancientPower dex_ironDefense dex_rockThrow ironHead auraSphere dex_meteorMash hyperBeam');
+  legend(380, 'Latias', 152, 'naturalCure',
+    'dex_mistBall psybeam dragonPulse dex_wish swift roost psyshock dex_magicCoat fly future');
+  legend(381, 'Latios', 155, 'competitive',
+    'dex_lusterPurge psybeam dragonPulse quick swift dex_telekinesis psyshock fly future auraSphere');
+  legend(386, 'Deoxys', 252, 'protean',
+    'dex_psychoBoost psybeam quick swift dex_telekinesis dex_nastyPlot psyshock dex_zenHeadbutt future hyperBeam');
+  legend(484, 'Palkia', 7, 'sharpness',
+    'dex_spacialRend dragonPulse waterPulse dex_ancientPower dex_dive icyWind auraSphere iceBeam dex_waterfall brine');
   function egg(tier, rng, owned = {}) {
     if (!Number.isInteger(tier) || tier < 0 || tier > 3) return 0;
     const choices = bases.map((i) => row(i))

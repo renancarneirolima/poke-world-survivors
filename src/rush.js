@@ -18,7 +18,7 @@ const rush = (() => {
     return Math.min(saved, memory[i] || Infinity);
   }
   function eligible() {
-    return [...trios.flat(), ...mythicals, ...duels.roster, threats[5], threats[6]].filter(s => camp.caught(s.id));
+    return [...trios.flat(), ...mythicals, ...duels.roster, ...domains.roster, threats[5], threats[6]].filter(s => camp.caught(s.id));
   }
   function lineup(i, key) {
     const available = i === 0 ? threats.slice(0, 2) : eligible();

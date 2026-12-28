@@ -378,7 +378,7 @@ function legendSpecial(e) {
     a = angle(e, p);
   warn(e.name + ' · ' + move, 1.35);
   f.nextSpecial = clock + 18;
-  const hold = trioSpecial(e, move, a) ?? primarySpecial(e, move, a);
+  const hold = e.domain ? domains.special(e, move, a) : trioSpecial(e, move, a) ?? primarySpecial(e, move, a);
   f.lockUntil = clock + hold;
   e.cd = hold + 0.45;
   attack(e, a, hold, null);

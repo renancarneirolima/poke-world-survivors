@@ -540,7 +540,7 @@ function playfield(g) {
     if (me && (p.guardUntil > clock || p.obstructUntil > clock)) stamp(g, 'ring', 2, e.x, e.y, s * 1.55, clock * 9);
     if (!me) ailmentIcon(g, e, s, h);
     if (e.alpha) alphaBar(g, e, e.y - h - 10);
-    else if (e.mythical || e.hunt) guestBar(g, e, e.y - h - 10);
+    else if (e.mythical || e.hunt || (e.domainCapture && e !== boss)) guestBar(g, e, e.y - h - 10);
     else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8 - (e.lift || 0), 18);
   }
   if (transit) paintBurrow(g);

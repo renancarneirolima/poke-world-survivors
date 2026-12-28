@@ -19,7 +19,7 @@ const rifts = (() => {
     room = portal = floorImage = null;
     // A data vai para a fita. Um replay assistido no dia seguinte conserva a raid.
     day = p.watching ? playback?.run.riftDay : daily.day ?? daily.today();
-    if (tape) tape.riftDay = day;
+    if (tape) { tape.riftDay = day; tape.domains = true; }
   }
   function marks() {
     return portal ? [portal] : [];
@@ -43,13 +43,15 @@ const rifts = (() => {
     const entry = lineups[index] || { kind: index % 2 ? 'raid' : 'rift' };
     const raid = entry.kind === 'raid', key = entry.daily ? day : mapSeed;
     const draw = (choices, offset) => choices[Math.floor(seed(key, 14040 + index * 7 + offset) * choices.length)];
-    // Os lendários de uma fenda vêm de outro trio que o da horda.
-    const roster = raid ? [...trios.flat(), ...mythicals] :
-      trios.filter((group) => group[0].id !== threatFor(2).id).flat();
+    // Uma fita anterior às novas fendas ainda usa o sorteio original.
+    const classic = p.watching && !playback.run.domains;
+    const roster = raid ? [...trios.flat(), ...mythicals] : classic ?
+      trios.filter((group) => group[0].id !== threatFor(2).id).flat() : domains.draws();
     const spec = draw(roster.filter((foe) => !p.pressure || foe.id !== p.id), 1), type = draw(crystals, 3);
     const lap = Math.max(0, Math.floor((index - 2) / 2));
     const stars = raid ? (entry.daily ? draw([5, 6, 7], 4) : Math.min(7, 3 + draw([0, 1], 4) + lap)) : 0;
     preload(spec.id);
+    if (spec.id === 380) preload(381);
     return {
       ...point, index, spec, type, kind: entry.kind, stars, lap, daily: !!entry.daily,
       eventLabel: raid ? (entry.daily ? 'Raid do dia ' : 'Tera Raid ') + stars + '★' : 'Fenda lendária',
@@ -137,6 +139,7 @@ const rifts = (() => {
     boss.hp = boss.max = Math.round(base * rules().life * (raid ? 0.8 + 0.05 * (gate.stars - 3) : 1));
     boss.contact = (18 + 3 * Math.min(6, gate.index)) * (1 + gate.lap * 0.09);
     boss.r = Math.round(boss.r * (raid ? 1.36 : 1.09));
+    if (gate.spec.domain) room.guardians = domains.open(gate, boss);
     if (raid) {
       boss.types = [gate.type];
       boss.raid = {
@@ -189,7 +192,8 @@ const rifts = (() => {
   function finish(won, fallen) {
     const { saved, gate } = room;
     const prizeDrops = fieldDrops, candy = loot;
-    const name = boss.name;
+    const name = room.guardians?.length === 2 ? 'Latias e Latios' : boss.name;
+    if (won && room.guardians) for (const foe of room.guardians) camp.knockout(foe);
     room = floorImage = null;
     restore(saved, fallen);
     if (won) {
@@ -221,14 +225,17 @@ const rifts = (() => {
   function roomColors() {
     if (room.gate.rush) return rush.colors();
     if (room.gate.duel) return duels.colors();
-    return room.visit ? expeditions.colors(room.gate.i) : aura[room.gate.kind];
+    return room.visit ? expeditions.colors(room.gate.i) : room.gate.spec?.colors || aura[room.gate.kind];
   }
   function fight() {
     bound(p);
     if (room.gate.rush) return rush.tick();
     if (room.gate.duel) return duels.fight(room);
     if (room.visit) return expeditions.step(room);
-    bound(boss);
+    if (room.guardians) {
+      for (const foe of room.guardians) bound(foe);
+      if (boss.hp <= 0) boss = room.guardians.find(e => e.hp > 0) || boss;
+    } else bound(boss);
     const fallen = p.hp <= 0;
     if (fallen || boss.hp <= 0 || clock >= room.end) finish(!fallen && boss.hp <= 0, fallen);
   }

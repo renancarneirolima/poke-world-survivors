@@ -20,6 +20,11 @@ const assert = require('node:assert/strict');
       const storage = 'pws.camp.v1';
       starter = 1;
       begin(2301); resume();
+      p.inv = 0;
+      const before = p.hp;
+      damage(p, 8, 1);
+      check(Number.isFinite(p.hp) && p.hp < before, 'dano do parceiro separado dos PV de errantes');
+      check(Number.isFinite(tape.hpLost) && tape.hpLost > 0, 'perda de PV gravada no replay');
       const seeds = {};
       for(let i = 1; i <= 3000; i++) {
         mapSeed = i;

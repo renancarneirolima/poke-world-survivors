@@ -68,6 +68,7 @@ const pw = require('playwright-core'),
         }
         if (clock > 1 && clock < 25 && p.ult <= 0) superMove();
         step(1 / 90);
+        check(Number.isFinite(p.hp), 'PV inválidos no combate');
       }
       check(!!savedRun, 'fim da partida');
       const { steps, samples, result, commands } = savedRun;

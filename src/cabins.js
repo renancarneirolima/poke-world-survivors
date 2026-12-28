@@ -295,55 +295,17 @@ function drawSite(g, o, actors = []) {
     g.translate(-o.x, -o.y);
     mazeArt.draw(g, o, actors);
     g.restore();
-  } else if (o.site === 'tunnel') {
-    for (let i = 0; i < 6; i++) {
-      const r = 39 - i * 5;
-      b(-r, -8 - i * 7, r * 2, 9, ink);
-      b(-r + 2, -7 - i * 7, r * 2 - 4, 6, i % 2 ? '#8c7c73' : '#9f9286');
-    }
-    disk(g, 0, -10, 16, ink);
-    b(-16, -11, 32, 15, ink);
-    if (used) {
-      // Pedras nas duas bocas sinalizam que a passagem se fechou.
-      for (const [x, y, w] of [[-7, -23, 14], [-13, -15, 15], [3, -15, 11], [-18, -7, 11], [-6, -7, 14], [9, -7, 10]]) {
-        b(x, y, w, 10, ink);
-        b(x + 1, y + 1, w - 2, 7, '#786965');
-        b(x + 2, y + 1, w - 5, 2, '#b2a08e');
-      }
-    } else b(-12, 2, 24, 4, '#e9bc79');
-    if (near && !used && !transit) {
+  } else {
+    siteArt.draw(g, o, actors, used);
+    if (o.site === 'tunnel' && near && !used && !transit) {
       const way = o.exit ? -1 : 1;
       for (let i = 0; i < 3; i++) {
         const bright = Math.floor(clock * 5) % 3 === i;
-        arrowOnMap(g, way * (26 + 11 * i), -8, o.exit ? Math.PI : 0, 0.85, bright ? '#fff6ac' : '#d7994e');
+        arrowOnMap(g, way * (23 + 10 * i), 11, o.exit ? Math.PI : 0, 0.85, bright ? '#fff6ac' : '#d7994e');
       }
     }
-  } else if (o.site === 'camp') {
-    pixoval(g, 0, -8, 66, 35, '#dec48d');
-    for (let r = 0; r < 20; r++) {
-      b(-35 - r, -39 + r * 2, r * 2 + 2, 3, ink);
-      b(-34 - r, -38 + r * 2, r * 2, 2, '#c04d28');
-      if (r > 6) b(-35 - r / 2, -37 + r * 2, r, 2, '#552835');
-    }
-    for (let n = 0; n < 8; n++)
-      disk(g, 33 + 12 * Math.cos(n * 0.78), -4 + 6 * Math.sin(n * 0.78), 4, '#574653');
-    glow(g, 33, -11, 26, 1, 0.9);
-    stamp(g, 'flame', 1, 33, -14, 23 + 2 * Math.sin(clock * 10));
-  } else {
-    pixoval(g, 0, -1, 60, 38, '#555077');
-    pixoval(g, 0, -1, 54, 34, '#9188a4');
-    for (const x of [-38, 38])
-      for (const y of [-22, 20]) {
-        const h = y < 0 ? 42 : 26;
-        b(x - 8, y - h, 16, h, ink);
-        b(x - 6, y - h + 1, 12, h - 3, '#847f99');
-        b(x - 5, y - h + 2, 3, h - 8, '#b8b1c3');
-        b(x - 11, y - h, 22, 8, ink);
-        b(x - 9, y - h + 2, 18, 4, '#d8cfe4');
-        if (!used) stamp(g, 'gem', 3, x, y - h / 2, 10);
-      }
   }
-  if (o.site !== 'tunnel') {
+  if (o.site === 'maze' || o.site === 'ruins') {
     pixoval(g, 0, 2, 11, 4, '#2418286c');
     if (!used) glow(g, 0, -3, 21, 6, 0.42);
     b(-9, -10, 18, 14, ink);

@@ -148,11 +148,16 @@ function campCaptures() {
 }
 function campOptions() {
   const id = partners.dex(starter), a = camp.data;
-  return `${daily.card()}<div class="camp-grid camp-tools">
- <button onclick="rush.open()"><canvas width="108" height="98" style="height:32px;image-rendering:pixelated" data-buddy="720"></canvas>Anéis de Hoopa</button>
+  const tile = (go, dex, name, sub) =>
+    `<button onclick="${go}"><canvas width="108" height="98" data-buddy="${dex}"></canvas><span>${name}<small>${sub}</small></span></button>`;
+  return `<div class="camp-games" aria-label="Modos de jogo">${daily.card()}<div class="mode-grid">
+ ${tile('arena.open()',145,'Arena offline','3×3 ou 4×4')}
+ ${tile('rush.open()',720,'Anéis de Hoopa','Sequência de chefes')}
+ ${tile("openTraining();document.querySelector('[data-tab=tower]').click()",891,'Torre de Kubfu','5 provas')}
+ ${tile('openTraining()',id,'Campo de treino','Golpes e builds')}
+ </div></div>
+ <div class="camp-grid camp-tools">
  <button onclick="mobileSettings()">${icon('ring', 2)}Controles e minimapa</button>
- <button onclick="arena.open()">${icon('star', 6)}Arena offline</button>
- <button onclick="openTraining()">${icon('flame', 1)}Treinar golpes</button>
  <button onclick="startPlayback()" ${savedRun ? '' : 'disabled'}>${icon('star', 6)}${savedRun ? 'Último replay' : 'Sem replay salvo'}</button>
  <button onclick="demoForm=0;demoAction='Walk';demo()">${icon('leaf', 0)}Animações</button>
  <button onclick="openJournal()">${icon('gem', 3)}Diário</button>

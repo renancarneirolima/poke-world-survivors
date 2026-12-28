@@ -582,7 +582,7 @@ function menu() {
   keys = {};
   ui.className = 'menu';
   ui.innerHTML =
-    '<header><div class="brand">POKÉ WORLD<span>S U R V I V O R S</span></div><h1>Escolha seu parceiro</h1><aside><button class="reel journal-menu" title="Diário e Pokédex (J)" onclick="openJournal()">Diário</button><button class="reel learn" title="Golpes e evoluções" aria-label="Golpes e evoluções" onclick="learnGuide()">Golpes</button><button class="reel camp-entry" title="Base e melhorias (B)" onclick="openCamp()">Base</button><button title="Animações e créditos" aria-label="Animações e créditos" onclick="imports()">⚙</button><button aria-label="Como jogar" title="Como jogar" onclick="guide()">?</button></aside></header><section class="scroll"><div class="regions">' +
+    '<header><div class="brand">POKÉ WORLD<span>S U R V I V O R S</span></div><h1>Escolha seu parceiro</h1><aside><button class="reel journal-menu" title="Diário e Pokédex (J)" onclick="openJournal()">Diário</button><button class="reel learn" title="Golpes e evoluções" aria-label="Golpes e evoluções" onclick="learnGuide()">Golpes</button><button class="reel modes-entry" title="Desafio, Arena, Anéis e treino" onclick="openCamp(4)">Modos</button><button class="reel camp-entry" title="Base e melhorias (B)" onclick="openCamp()">Base</button><button title="Animações e créditos" aria-label="Animações e créditos" onclick="imports()">⚙</button><button aria-label="Como jogar" title="Como jogar" onclick="guide()">?</button></aside></header><section class="scroll"><div class="regions">' +
     regions
       .map(
         (name, j) =>

@@ -54,8 +54,8 @@ const daily = (() => {
     return '<article id="dailyRun" class="daily-event camp-gift"><canvas data-buddy="' +
       partners.dex(c.who) + '" width="108" height="98"></canvas><div><b>Desafio do dia · ' + label +
       '</b><small>' + player + path + ' · ' + modes[c.difficulty] + ' · Surto de ' + journalName(c.outbreak) +
-      '</small><small>Sem itens ou melhorias da Base. Muda à meia-noite de Brasília.</small><small>' +
-      (previous ? 'Seu resultado · ' + scoreLine(previous) : 'Só a primeira tentativa concluída vale para o resultado local.') +
+      '</small><small>Sem bônus da Base · 0h de Brasília</small><small>' +
+      (previous ? 'Seu resultado · ' + scoreLine(previous) : 'Vale a primeira tentativa concluída.') +
       '</small></div><button class="go" onclick="daily.start(' + c.day + ')">' +
       (previous ? 'Treinar' : 'Jogar') + ' ▶</button></article>';
   }

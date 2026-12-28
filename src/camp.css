@@ -24,6 +24,76 @@
   background: #4e4439;
   border-color: #27203d;
 }
+.menu .modes-entry {
+  background: #20565b;
+  color: #acfce7;
+}
+@media (max-width: 1120px) and (min-height: 561px), (max-width: 515px) {
+  .menu .modes-entry { display: none; }
+}
+.camp-games {
+  display: grid;
+  grid-template-columns: 1.12fr 2fr;
+  gap: 10px;
+  margin: 8px 0;
+}
+.camp-games #dailyRun {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0;
+  background-color: #46364a;
+}
+.camp-games #dailyRun > div {
+  grid-column: 1/-1;
+  grid-row: 1;
+}
+.camp-games #dailyRun canvas { justify-self: center; }
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+}
+.camp-panel .mode-grid button {
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  text-align: left;
+  color: #fff;
+  background: #27485a;
+  border-color: #42758a;
+}
+.mode-grid canvas { width: 32%; max-width: 72px; image-rendering: pixelated; }
+.camp-panel .mode-grid button:nth-child(2) { background: #4e3860; border-color: #815e9b; }
+.camp-panel .mode-grid button:nth-child(3) { background: #523c3b; border-color: #9c6848; }
+.camp-panel .mode-grid button:nth-child(4) { background: #244d49; border-color: #427e6d; }
+.mode-grid button small { display: block; font-size: .88em; }
+@media (max-height: 560px) and (orientation: landscape) {
+  .camp-games { margin: 2px 0; gap: 7px; }
+  .camp-games #dailyRun { padding: 6px; gap: 2px; }
+  .camp-games #dailyRun canvas { height: 34px; }
+  .mode-grid { gap: 7px; }
+  .camp-panel .mode-grid button { gap: 2px; padding: 3px; }
+}
+@media (max-width: 615px), (max-height: 325px) {
+  .camp-games { grid-template-columns: 1.35fr 2fr; }
+  .camp-games #dailyRun small { font-size: 14px; }
+  .camp-games #dailyRun canvas { height: 27px; }
+  .camp-games #dailyRun button { padding: 3px; min-height: 30px; }
+  .mode-grid button small { display: none; }
+  .mode-grid button canvas { width: 36px; }
+}
+@media (orientation: landscape) and (max-height: 305px) {
+  .camp-games #dailyRun small:nth-child(3) { display: none; }
+  .camp-games #dailyRun { padding: 4px; }
+  .camp-games #dailyRun > div { line-height: 1.05; }
+  .camp-games #dailyRun small { margin: 2px 0; }
+}
+@media (max-width: 462px) {
+  .camp-games { grid-template-columns: 1fr; }
+}
 .panel.camp-panel {
   display: flex;
   flex-direction: column;

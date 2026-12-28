@@ -29,6 +29,7 @@ function validRecording(run) {
   const setup = run.camp;
   if (
     !Array.isArray(setup?.ranks) ||
+    !duels.valid(setup.duel) ||
     setup.ranks.length !== camp.upgrades.length ||
     !setup.ranks.every((n, i) => int(n, camp.upgrades[i][2])) ||
     !Array.isArray(setup.items) ||

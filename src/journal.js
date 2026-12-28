@@ -957,5 +957,6 @@ function openJournal() {
 }
 
 function journalName(id) {
+  if (duels.owns(+id)) return duels.roster.find(o => o.id === +id).name;
   return +id === 720 ? 'Hoopa' : fieldJournal.nameFor(id);
 }

@@ -18,7 +18,7 @@ const rush = (() => {
     return Math.min(saved, memory[i] || Infinity);
   }
   function eligible() {
-    return [...trios.flat(), ...mythicals, threats[5], threats[6]].filter(s => camp.caught(s.id));
+    return [...trios.flat(), ...mythicals, ...duels.roster, threats[5], threats[6]].filter(s => camp.caught(s.id));
   }
   function lineup(i, key) {
     const available = i === 0 ? threats.slice(0, 2) : eligible();
@@ -141,7 +141,8 @@ const rush = (() => {
       spawned: clock, mass: spec.mass * 3, rushDamage: tier.harm * (1 + index * 0.03) / rules().hit });
     e.hp = e.max = Math.round(tier.hp * (1 + index * 0.15) * (final ? 2.4 : 1));
     e.contact = final ? 29 : 22;
-    if (final || legends[e.id]) openLegendPhase(e, 0);
+    if (duels.owns(e.id)) duels.arm(e);
+    else if (final || legends[e.id]) openLegendPhase(e, 0);
     if (final) {
       e.r *= 1.28;
       e.shiny = match.shiny = match.i > 0 && runRandom() < legendShinyChance;

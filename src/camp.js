@@ -196,7 +196,7 @@ const camp = (() => {
     return true;
   }
   function needed(id) {
-    if (+id === 720) return 1;
+    if ([638, 639, 640, 647, 720].includes(+id)) return 1;
     if (bossProfiles[id]) return [150, 151, 251, 385, 493].includes(+id) ? 1 : 3;
     return [1, 3, 3, 2, 2, 1][wildProfiles[id]?.[0]] || 1;
   }
@@ -360,6 +360,7 @@ const camp = (() => {
         shiny: !!account.shiny[account.buddy],
         partnerShiny: account.looks[id] === 1,
         shadow: id === 150 && account.shadow ? (account.purified ? 2 : 1) : 0,
+        duel: typeof duels !== 'undefined' ? duels.plan(account) : null,
         roaming: typeof roamers !== 'undefined' ? roamers.plan(account) : null,
         hunt: { dry: account.dry, missing: [151, 251, 385].filter((n) => !caught(n)) },
       };
@@ -394,6 +395,7 @@ const camp = (() => {
       }
     }
     if (cfg?.roaming) roamers.init(cfg.roaming);
+    if (cfg?.duel) duels.init(cfg.duel);
     p.shinyCards = cfg?.ranks?.[11] > 0;
     p.shadow = p.id === 150 && cfg?.shadow === 1;
     if (p.shadow) {
@@ -507,6 +509,16 @@ const camp = (() => {
       if (!room.apply(account, next, buy)) return false;
       save();
       return true;
+    },
+    sword(id, shiny) {
+      if (!progressAllowed() || ![638, 639, 640].includes(id)) return false;
+      load();
+      account.seen[id] = 1;
+      if (shiny) account.shiny[id] = account.looks[id] = 1;
+      const gift = !caught(647) && [638, 639, 640].every(caught);
+      if (gift) account.seen[647] = 1;
+      save();
+      return gift;
     },
     hoopa(shiny) {
       load();

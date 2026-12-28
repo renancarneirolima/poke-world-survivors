@@ -51,7 +51,7 @@ function campMissions() {
    <div class="gauge"><i style="width:${(100 * q.value) / q.goal}%"></i></div></div>
    <button class="cash" onclick="campAction('claim',${i},${q.period})" ${q.paid || q.value < q.goal ? 'disabled' : ''}>${q.paid ? 'Recebido' : (q.goal === q.value ? 'Receber ' : '') + campMoney(q.pay)}</button></article>`;
   });
-  return result;
+  return result + duels.notes();
 }
 function campUpgrades() {
   const icons = [

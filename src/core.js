@@ -299,7 +299,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   if (o.raid) {
     d = rifts.guard(o, d, element);
     if (!d) return;
-  } else if (o.legend) {
+  } else if (o.legend && !o.sword) {
     d = legendDamage(o, d);
     if (!d) return;
   }
@@ -347,6 +347,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     battleForms.ko(o);
     if (p.rush) return;
     journalKO(o);
+    if (o.sword) return;
     camp.knockout(o);
     if (o.big || o.mythical)
       camp.rollEgg(
@@ -627,6 +628,7 @@ function opponents(dt) {
       tickPose(e, dt);
       continue;
     }
+    if (e.sword) { duels.move(e, dt); continue; }
     if (e.hunt) { roamers.move(e, dt); continue; }
     if (wildTraitStep(e, dt)) continue;
     if (!e.big && !rifts.active && Math.abs(e.x - p.x) + Math.abs(e.y - p.y) > diagonal * 0.85 * 1.3) relocate(e);
@@ -813,4 +815,5 @@ function step(dt) {
   collect(dt);
   if (mode === 'play') rifts.tick(dt);
   if (mode === 'play' && !rifts.active) expeditions.tick(dt);
+  if (p.justice && mode === 'play' && !rifts.active) duels.tick(dt);
 }

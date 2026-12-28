@@ -149,7 +149,7 @@ const rifts = (() => {
     burst(0, p.y, raid ? 2 : 3, 55, 18);
   }
   function bound(o) {
-    const edge = radius - Math.max(10, Math.min(o.r || 10, 30));
+    const edge = (room?.gate.duel ? 200 : radius) - Math.max(10, Math.min(o.r || 10, 30));
     const d = Math.hypot(o.x, o.y);
     if (d <= edge) return;
     o.x *= edge / d;
@@ -220,11 +220,13 @@ const rifts = (() => {
   }
   function roomColors() {
     if (room.gate.rush) return rush.colors();
+    if (room.gate.duel) return duels.colors();
     return room.visit ? expeditions.colors(room.gate.i) : aura[room.gate.kind];
   }
   function fight() {
     bound(p);
     if (room.gate.rush) return rush.tick();
+    if (room.gate.duel) return duels.fight(room);
     if (room.visit) return expeditions.step(room);
     bound(boss);
     const fallen = p.hp <= 0;
@@ -287,13 +289,14 @@ const rifts = (() => {
     const colors = roomColors();
     rect(g, l, u, W, H, colors[0]);
     floorImage ??= makeFloor(colors);
-    const side = floorImage.width;
+    const side = room.gate.duel ? Math.round(floorImage.width * 200 / radius) : floorImage.width;
     g.drawImage(floorImage, -side, -side, side * 2, side * 2);
     for (let i = 0; i < (lightEffects() ? 16 : 40); i++) {
       const f = (clock * 0.47 + seed(i, 27)) % 1;
       const a = TAU * seed(i, 66), reach = radius + 7 + 100 * seed(i, 50);
       rect(g, Math.cos(a) * reach, Math.sin(a) * reach - f * 25, 3, 3, colors[f < 0.5 ? 2 : 3]);
     }
+    if (room.gate.duel) return duels.decor(g);
     if (room.visit) return expeditions.decor(g);
     if (boss.raid) {
       const r = boss.r;
@@ -340,11 +343,12 @@ const rifts = (() => {
     }
   }
   function map(g, b) {
-    const r = Math.min(b.w, b.h) / 2 - 4, s = r / radius;
+    const r = Math.min(b.w, b.h) / 2 - 4, s = r / (room.gate.duel ? 200 : radius);
     const colors = roomColors();
     rect(g, b.x, b.y, b.w, b.h, colors[0]);
     disk(g, b.X, b.Y, r, colors[3]);
     disk(g, b.X, b.Y, r - 2, colors[1]);
+    if (room.gate.duel && p.justice.mark) disk(g, b.X + p.justice.mark.x * s, b.Y + p.justice.mark.y * s, 4, '#baff69');
     if (room.visit) for (const e of en) disk(g, b.X+e.x*s,b.Y+e.y*s,2,'#ff7264');
     if (boss) disk(g, b.X + boss.x * s, b.Y + boss.y * s, b.w > 200 ? 8 : 4, '#ff6863');
     arrowOnMap(g, b.X + p.x * s, b.Y + p.y * s, p.angle, b.w > 200 ? 2 : 1, '#ffffff');
@@ -358,6 +362,7 @@ const rifts = (() => {
   }
   function hud(g) {
     if (room.gate.rush) return rush.hud(g);
+    if (room.gate.duel) return duels.hud(g);
     if (room.visit) return expeditions.hud(g,room);
     const left = Math.max(0, room.end - clock);
     const a = boss?.raid;
@@ -369,6 +374,6 @@ const rifts = (() => {
     reset, marks, tick, fight, paint, pin, map, hud, guard, floor, shieldBar, bound,
     visit:visitRoom, leave:leaveRoom,
     get active() { return !!room; },
-    get time() { return room && !room.gate.rush ? room.saved.clock : clock; },
+    get time() { return room && !room.gate.rush && !room.gate.duel ? room.saved.clock : clock; },
   };
 })();

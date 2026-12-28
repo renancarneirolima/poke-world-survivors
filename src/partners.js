@@ -139,6 +139,14 @@ const partners = (() => {
     'dex_fairyWind gust dex_wish dex_playRough dex_airCutter dex_dazzlingGleam fly dex_moonblast dex_hyperVoice dex_mysticalPower');
   legend(720, 'Hoopa', 155, 'magician',
     'shadowBall psybeam dex_telekinesis dex_magicCoat hex dex_nastyPlot psyshock dex_shadowPunch future dex_ominousWind');
+  legend(638, 'Cobalion', 7, 'steadfast',
+    'dex_sacredSword dex_metalClaw quick dex_ironDefense dex_forcePalm swordsDance ironHead dex_bodyPress dex_meteorMash auraSphere');
+  legend(639, 'Terrakion', 158, 'reckless',
+    'dex_sacredSword rockSlide dex_rockThrow dex_rockBlast lowKick dex_rollout dex_hammerArm quake dex_headSmash dex_rockWrecker');
+  legend(640, 'Virizion', 1, 'sharpness',
+    'dex_sacredSword blade quick dex_magicalLeaf leech swordsDance energyBall drainPunch petals solar');
+  legend(647, 'Keldeo', 7, 'steadfast',
+    'dex_secretSword waterPulse bubbleBeam swift icyWind dex_jetPunch auraSphere dex_waterfall dex_sacredSword brine');
   function egg(tier, rng, owned = {}) {
     if (!Number.isInteger(tier) || tier < 0 || tier > 3) return 0;
     const choices = bases.map((i) => row(i))

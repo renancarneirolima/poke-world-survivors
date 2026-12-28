@@ -15,6 +15,9 @@
   gap: 5px;
   margin-bottom: 6px;
 }
+#labTabs button {
+  min-width: 0;
+}
 #labTabs button,
 #labPlan button {
   flex: 1;

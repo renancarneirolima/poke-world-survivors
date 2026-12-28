@@ -38,8 +38,8 @@ function threatFor(index) {
 }
 function mythicalGuest() {
   const available = mythicals.filter((m) => !p?.pressure || m.id !== p.id);
-  const missing = available.filter((m) => p?.hunt?.missing?.includes(m.id));
-  const dry = missing.length ? p.hunt.dry : 0;
+  const missing = available.filter((m) => p?.mythicalHunt?.missing?.includes(m.id));
+  const dry = missing.length ? p.mythicalHunt.dry : 0;
   const odds = dry >= 20 ? 1 : 0.1 + Math.max(0, dry - 5) * 0.06;
   if (seed(mapSeed, 702) >= odds) return null;
   const pool = missing.length ? missing : available;

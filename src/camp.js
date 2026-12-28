@@ -387,7 +387,7 @@ const camp = (() => {
     };
     if (typeof cfg?.partnerShiny === 'boolean') p.shiny = cfg.partnerShiny;
     if (cfg?.hunt && Array.isArray(cfg.hunt.missing)) {
-      p.hunt = { dry: int(cfg.hunt.dry, 20), missing: cfg.hunt.missing };
+      p.mythicalHunt = { dry: int(cfg.hunt.dry, 20), missing: cfg.hunt.missing };
       if (typeof mythicalGuest === 'function') {
         const guest = mythicalGuest();
         if (guest) preload(guest.id);

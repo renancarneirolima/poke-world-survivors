@@ -24,7 +24,9 @@ const assert = require('node:assert/strict');
         const header=[...ui.querySelectorAll('header button,.brand')].map(b=>b.getBoundingClientRect()).filter(b=>b.width).sort((a,b)=>a.x-b.x);
         const check=(ok,s)=>{if(!ok)throw Error(innerWidth + '×' + innerHeight + ' · ' + s);};
         for(let i=1;i<header.length;i++)check(header[i].left>=header[i-1].right-1,'cabeçalho');
-        if($('.modes-entry').offsetWidth) $('.modes-entry').click(); else openCamp(4);
+        const shortcut = $('.modes-entry');
+        if(innerHeight <= 560 || innerWidth > 1120) check(shortcut.offsetWidth>0,'atalho Modos');
+        if(shortcut.offsetWidth) shortcut.click(); else openCamp(4);
         lobby();
         const bottom = $('.camp-list').getBoundingClientRect().bottom;
         for(const el of ui.querySelectorAll('.mode-grid button, #dailyRun button, #roomOpen')) {

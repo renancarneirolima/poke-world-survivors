@@ -28,8 +28,12 @@
   background: #20565b;
   color: #acfce7;
 }
-@media (max-width: 1120px) and (min-height: 561px), (max-width: 515px) {
+@media (max-width: 1120px) and (min-height: 561px), (max-width: 465px) {
   .menu .modes-entry { display: none; }
+}
+@media (orientation: landscape) and (min-width: 466px) and (max-width: 560px) {
+  .menu aside button.reel { padding-inline: 5px; }
+  #otherPartners { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
 }
 .camp-games {
   display: grid;

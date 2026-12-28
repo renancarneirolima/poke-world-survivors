@@ -195,6 +195,7 @@ const camp = (() => {
     return true;
   }
   function needed(id) {
+    if (+id === 720) return 1;
     if (bossProfiles[id]) return [150, 151, 251, 385, 493].includes(+id) ? 1 : 3;
     return [1, 3, 3, 2, 2, 1][wildProfiles[id]?.[0]] || 1;
   }
@@ -499,6 +500,12 @@ const camp = (() => {
   }
   return {
     grantPartner,
+    hoopa(shiny) {
+      load();
+      account.seen[720] = 1;
+      if (shiny) account.shiny[720] = 1;
+      save();
+    },
     toggleShiny,
     purify,
     hatch,

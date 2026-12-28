@@ -442,7 +442,7 @@ function hold() {
       ? 'Forma final'
       : 'Próxima forma · ' + partners.stage(starter, p.form + 1) + ' no nível ' + partners.level(starter, p.form + 1);
   panel(
-    daily.badge() + 'Pausa · ' + fmt(rifts.time),
+    (rush.active ? 'Anéis de Hoopa · ' : daily.badge()) + 'Pausa · ' + fmt(rifts.time),
     '<div class="panel-scroll"><h3>' +
       monName() +
       ' · Nv. ' +
@@ -508,7 +508,7 @@ function confirmExit() {
   mode = 'leave';
   panel(
     'Encerrar a partida?',
-    '<p>' + daily.notice() + ' Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();finishTape(false);journalEnd(false);camp.finish(false);daily.finish(false, true);menu()">Encerrar</button>',
+    '<p>' + (rush.active ? 'O progresso dos anéis será perdido.' : daily.notice()) + ' Ao sair você perde os golpes e itens desta partida.</p><button onclick="resume()">Continuar</button> <button onclick="saveBest();finishTape(false);journalEnd(false);camp.finish(false);daily.finish(false, true);menu()">Encerrar</button>',
   );
 }
 function saveBest() {
@@ -573,6 +573,7 @@ function end(won) {
   if (cause) ui.querySelector('.last-hit').textContent = cause;
 }
 function menu() {
+  rush.leave();
   daily.restore();
   lab = null;
   mode = 'menu';

@@ -345,6 +345,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     senseKill(o);
     passiveKill(o);
     battleForms.ko(o);
+    if (p.rush) return;
     journalKO(o);
     camp.knockout(o);
     if (o.big || o.mythical)

@@ -219,10 +219,12 @@ const rifts = (() => {
     restore(saved, fallen);
   }
   function roomColors() {
+    if (room.gate.rush) return rush.colors();
     return room.visit ? expeditions.colors(room.gate.i) : aura[room.gate.kind];
   }
   function fight() {
     bound(p);
+    if (room.gate.rush) return rush.tick();
     if (room.visit) return expeditions.step(room);
     bound(boss);
     const fallen = p.hp <= 0;
@@ -281,6 +283,7 @@ const rifts = (() => {
     return tile;
   }
   function floor(g, l, u) {
+    if (room.gate.rush) return rush.floor(g, l, u);
     const colors = roomColors();
     rect(g, l, u, W, H, colors[0]);
     floorImage ??= makeFloor(colors);
@@ -354,6 +357,7 @@ const rifts = (() => {
     rect(g, x - w / 2, y + 7, w * a.shield / a.strength, 4, '#8cfaff');
   }
   function hud(g) {
+    if (room.gate.rush) return rush.hud(g);
     if (room.visit) return expeditions.hud(g,room);
     const left = Math.max(0, room.end - clock);
     const a = boss?.raid;
@@ -365,6 +369,6 @@ const rifts = (() => {
     reset, marks, tick, fight, paint, pin, map, hud, guard, floor, shieldBar, bound,
     visit:visitRoom, leave:leaveRoom,
     get active() { return !!room; },
-    get time() { return room ? room.saved.clock : clock; },
+    get time() { return room && !room.gate.rush ? room.saved.clock : clock; },
   };
 })();

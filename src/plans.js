@@ -256,5 +256,5 @@ const plans = (() => {
     draw(id === 'planSlot' ? '' : 'Teste livre · Alterações não salvas');
     $('#' + id)?.focus({ preventScroll: true });
   }
-  return { attach, active, equip, ability, card, branch };
+  return { attach, active, equip, ability, card, branch, chosen: () => book().slots[book().active] };
 })();

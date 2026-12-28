@@ -346,6 +346,7 @@ function holdStrike(e, dt) {
   }
 }
 function bossTurn(e, a) {
+  if (e.id === 720) return rush.cast(e, a);
   if (e.index < 2) return heavyTurn(e, a);
   legendTurn(e, a);
 }

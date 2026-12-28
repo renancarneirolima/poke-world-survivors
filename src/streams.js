@@ -13,5 +13,5 @@ const runRandom = () => sampleRun('battle', 7231),
   lootRandom = () => sampleRun('loot', 13011),
   fxRandom = () => sampleRun('fx', 50196);
 function progressAllowed() {
-  return !!streams && !p?.training && !p?.watching;
+  return !!streams && !p?.training && !p?.watching && !p?.rush;
 }

@@ -137,6 +137,8 @@ const partners = (() => {
     'rock dex_sandTomb dex_dig dex_rockThrow sandstorm dex_hammerArm rockSlide fly quake dex_headSmash');
   legend(905, 'Enamorus', 152, 'contrary',
     'dex_fairyWind gust dex_wish dex_playRough dex_airCutter dex_dazzlingGleam fly dex_moonblast dex_hyperVoice dex_mysticalPower');
+  legend(720, 'Hoopa', 155, 'magician',
+    'shadowBall psybeam dex_telekinesis dex_magicCoat hex dex_nastyPlot psyshock dex_shadowPunch future dex_ominousWind');
   function egg(tier, rng, owned = {}) {
     if (!Number.isInteger(tier) || tier < 0 || tier > 3) return 0;
     const choices = bases.map((i) => row(i))

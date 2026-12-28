@@ -957,5 +957,5 @@ function openJournal() {
 }
 
 function journalName(id) {
-  return fieldJournal.nameFor(id);
+  return +id === 720 ? 'Hoopa' : fieldJournal.nameFor(id);
 }

@@ -173,7 +173,7 @@ function drawPanels(g, span, tall, scale) {
   const statsTop = radar.y / scale + 5;
   label(g, kills, statsRight, statsTop, 'white', 18, 3, 'right');
   stamp(g, 'star', 6, statsRight - g.measureText(kills).width - 12, statsTop, 17);
-  label(g, modes[difficulty], statsRight, statsTop + 18, '#ffe289', 16, 3, 'right');
+  label(g, rush.active && !difficulty ? 'Ensaio' : modes[difficulty], statsRight, statsTop + 18, '#ffe289', 16, 3, 'right');
   // Só em janelas muito estreitas o relógio precisa ficar na segunda linha.
   g.save();
   const secondRow = statsRight - span / 2 < 120;
@@ -244,7 +244,7 @@ function hud(g) {
   drawRadar(g, false, true);
   if (touchSkill) thumbSpecial(g, starter % 3);
   battleForms.hud(g);
-  if (boss) bossDirection(g);
+  if (boss && !rush.active) bossDirection(g);
   if (!stick && touchSkill?.anchor && !playback) {
     const { x, y, unit } = touchSkill.anchor;
     disk(g, x, y, 36 * unit, '#e4efff60');
@@ -289,8 +289,9 @@ function frostWarning(g, z) {
 // A câmera já se move em múltiplos de unitScale, inclusive no treino.
 let moveSurface;
 function movePass(g, left, top, paint, choice = mobilePrefs.opacity) {
-  const width = Math.ceil(g.canvas.width / unitScale);
-  const height = Math.ceil(g.canvas.height / unitScale);
+  const unit = unitScale * (rush.active ? rush.camera().zoom : 1);
+  const width = Math.ceil(g.canvas.width / unit);
+  const height = Math.ceil(g.canvas.height / unit);
   if (!moveSurface || moveSurface.width !== width || moveSurface.height !== height) {
     moveSurface = cv(width, height);
   }
@@ -365,6 +366,12 @@ function playfield(g) {
   if (p.training) {
     l = -160;
     u = -96;
+  }
+  if (rush.active) {
+    const view = rush.camera();
+    l = view.left;
+    u = view.top;
+    g.scale(view.zoom, view.zoom);
   }
   g.translate(-l, -u);
   if (p.training) paintTraining(g);
@@ -489,7 +496,7 @@ function playfield(g) {
       w = bw * k,
       s = Math.max(w, h),
       center = e.y - h / 2;
-    if (e.x < l - w || e.y < u - h || e.x > l + W + w || e.y > u + H + h) continue;
+    if (!rush.active && (e.x < l - w || e.y < u - h || e.x > l + W + w || e.y > u + H + h)) continue;
     oval(g, e.x, e.y + 2, w * 0.41, Math.min(12, w * 0.145), '#20234947');
     if (me) oval(g, e.x, e.y, w * 0.75, 10, '#ffffff33');
     if (e.elite || e.shiny) {

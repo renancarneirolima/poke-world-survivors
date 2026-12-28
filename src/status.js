@@ -13,7 +13,7 @@ function incomingFactor(e) {
   return e?.mark?.until > clock ? 1 + e.mark.power * e.mark.stacks : 1;
 }
 function outgoingFactor(e) {
-  return e.weaken?.until > clock ? 1 - e.weaken.power : 1;
+  return (e.rushDamage ?? 1) * (e.weaken?.until > clock ? 1 - e.weaken.power : 1);
 }
 function heldStill(e) {
   return e.frozen > clock || e.heldUntil > clock || e.stunUntil > clock || e.sleepUntil > clock;

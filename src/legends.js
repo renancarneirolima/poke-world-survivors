@@ -25,14 +25,14 @@ function clearBossAttacks(owner) {
 }
 
 function openLegendPhase(e, stage) {
-  const spec = legends[e.id];
+  const spec = e.id === 720 ? rush.hoopa : legends[e.id];
   const pause = !stage ? 0 : e.id === 150 && stage === 2 ? 1.5 : 1.2;
   const opens = clock + pause;
   e.legend = {
     ...spec,
     stage,
     opens,
-    nextSpecial: stage ? opens + 1.5 : Infinity,
+    nextSpecial: stage && e.id !== 720 ? opens + 1.5 : Infinity,
     nextJump: opens + 3.3,
     nextTrail: opens,
     zones: [],

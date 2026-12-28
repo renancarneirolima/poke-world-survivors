@@ -30,8 +30,9 @@ const domains = (() => {
     const list = [main];
     if (main.id === 380) {
       const mate = spawnChief(roster.find(o=>o.id===381),7,-Math.PI/2,200);
-      main.x = -82;
-      mate.x = 82;
+      main.x = -126;
+      mate.x = 126;
+      main.y = mate.y = 10;
       main.hp = main.max = mate.hp = mate.max = Math.round(main.max*.6);
       mate.cd += 1.25;
       mate.contact = main.contact;
@@ -43,6 +44,33 @@ const domains = (() => {
       e.s *= .9;
     }
     return list;
+  }
+  // Cada guardião ocupa um lado da arena enquanto os dois estiverem vivos.
+  // Se os dois forem empurrados até a borda, abre espaço ao longo da tangente.
+  function separate([a,b]) {
+    if (!b || a.hp <= 0 || b.hp <= 0) return;
+    const limit = 140;
+    if (dist(a,b) >= limit) return;
+    let x = (a.x+b.x)/2, y = (a.y+b.y)/2;
+    const h = Math.hypot(x,y);
+    let heading = angle(a,b);
+    if (h>215) {
+      heading = Math.atan2(y,x)+Math.PI/2;
+      if ((b.x-a.x)*Math.cos(heading)+(b.y-a.y)*Math.sin(heading)<0) heading+=Math.PI;
+      if(h>273){x*=273/h;y*=273/h;}
+    }
+    const dx = Math.cos(heading)*limit/2, dy=Math.sin(heading)*limit/2;
+    a.x=x-dx; a.y=y-dy; b.x=x+dx; b.y=y+dy;
+  }
+  function pairHud(g, pair, span, sm) {
+    const w=Math.min(153,span*.18), y=sm?77:67;
+    pair.forEach((e,i)=>{
+      const center=span/2+(i?1:-1)*(w/2+5);
+      label(g,e.name+' · '+(e.legend.stage+1)+'/3',center,y-16,e.shiny?'#ffe573':'white',w<114?14:17);
+      rect(g,center-w/2-1,y-1,w+2,7,'#191932');
+      rect(g,center-w/2,y,w*clamp(e.hp/e.max,0,1),5,i?'#58bdff':'#ff627b');
+      legendBar(g,e,w,y,center*2);
+    });
   }
   function special(e,move,a) {
     const last=e.legend.stage===2;
@@ -102,5 +130,5 @@ const domains = (() => {
         return last?2.6:2.3;
     }
   }
-  return { roster, draws, open, special };
+  return { roster, draws, open, special, separate, pairHud };
 })();

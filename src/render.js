@@ -179,7 +179,9 @@ function drawPanels(g, span, tall, scale) {
   const secondRow = statsRight - span / 2 < 120;
   if (secondRow) g.translate(0, 64);
   label(g, fmt(rifts.time), span / 2, 30, '#fff', span < 375 ? 20 : sm ? 26 : 31, 4);
-  if (boss) {
+  if (boss && rifts.pair) {
+    domains.pairHud(g, rifts.pair, span, sm);
+  } else if (boss) {
     let w = Math.min(290, span * 0.35);
     const duel = boss.duel;
     const phase = boss.raid || boss.sword ? '' : boss.legend
@@ -540,7 +542,7 @@ function playfield(g) {
     if (me && (p.guardUntil > clock || p.obstructUntil > clock)) stamp(g, 'ring', 2, e.x, e.y, s * 1.55, clock * 9);
     if (!me) ailmentIcon(g, e, s, h);
     if (e.alpha) alphaBar(g, e, e.y - h - 10);
-    else if (e.mythical || e.hunt || (e.domainCapture && e !== boss)) guestBar(g, e, e.y - h - 10);
+    else if (e.mythical || e.hunt) guestBar(g, e, e.y - h - 10);
     else if (e.big) stamp(g, 'star', 6, e.x, e.y - h - 8 - (e.lift || 0), 18);
   }
   if (transit) paintBurrow(g);

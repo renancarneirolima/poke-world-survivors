@@ -233,6 +233,7 @@ const rifts = (() => {
     if (room.gate.duel) return duels.fight(room);
     if (room.visit) return expeditions.step(room);
     if (room.guardians) {
+      if (room.guardians.length === 2) domains.separate(room.guardians);
       for (const foe of room.guardians) bound(foe);
       if (boss.hp <= 0) boss = room.guardians.find(e => e.hp > 0) || boss;
     } else bound(boss);
@@ -380,6 +381,10 @@ const rifts = (() => {
   return {
     reset, marks, tick, fight, paint, pin, map, hud, guard, floor, shieldBar, bound,
     visit:visitRoom, leave:leaveRoom,
+    get pair() {
+      const group = room?.guardians;
+      return group?.length === 2 && group[0].hp>0 && group[1].hp>0 ? group : null;
+    },
     get active() { return !!room; },
     get time() { return room && !room.gate.rush && !room.gate.duel ? room.saved.clock : clock; },
   };

@@ -32,6 +32,13 @@ const assert = require('node:assert/strict');
         p.inv=999;
         looks.add(gate.spec.colors.join(','));
         check(guardians.length===(gate.spec.id===380?2:1),'dupla');
+        if (guardians.length===2) {
+          check(!!rifts.pair,'HUD da dupla');
+          const [a,b] = guardians;
+          a.x=b.x=288;a.y=b.y=0;
+          rifts.fight();
+          check(dist(a,b)>135 && Math.hypot(a.x,a.y)<324 && Math.hypot(b.x,b.y)<324,'espaço na borda');
+        }
         for(const e of guardians) {
           idsFound.add(e.id);
           check(e.domainCapture && e.legend && e.legend.stage===0 && e.hp>0,'chefe');
@@ -52,7 +59,7 @@ const assert = require('node:assert/strict');
           check(e.hp<=0,'derrubar '+e.id);
           en=en.filter(o=>o.hp>0);
           rifts.fight();
-          if(e.id===380)check(rifts.active && boss.id===381 && !p.expedition.foes[380], 'dupla incompleta');
+          if(e.id===380)check(!rifts.pair && rifts.active && boss.id===381 && !p.expedition.foes[380], 'dupla incompleta');
         }
         check(!rifts.active && clock===251,'volta ao mapa');
         for(const e of guardians)check(p.expedition.foes[e.id]===1, 'contagem '+e.id);

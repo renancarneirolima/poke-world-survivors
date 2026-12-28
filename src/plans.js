@@ -100,14 +100,17 @@ const plans = (() => {
     const keys = signature();
     shelves = [['Da família', keys], ...groupedMoves(extraKeys().filter(k => !keys.includes(k))).map(([k, rows]) => [moveGroups[k], rows])];
     $('#labTabs').innerHTML = '<button data-tab="solo" aria-pressed="true">Um golpe</button>' +
-      '<button data-tab="build" aria-pressed="false">Builds</button>';
+      '<button data-tab="build" aria-pressed="false">Builds</button>' +
+      '<button data-tab="tower" aria-pressed="false">Torre</button>';
     $('#labTabs').onclick = e => {
       const next = e.target.dataset.tab;
       if (!next || next === tab) return;
       tab = next;
       for (const b of $('#labTabs').children) b.setAttribute('aria-pressed', b.dataset.tab === tab);
       $('#labSingle').hidden = tab !== 'solo';
-      $('#labPlan').hidden = tab !== 'build';
+      $('#labPlan').hidden = tab === 'solo';
+      if (tab === 'tower') return dojo.open();
+      if (lab.trial) dojo.leave();
       resetTraining();
       if (tab === 'build') draw();
     };

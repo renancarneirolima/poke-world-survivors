@@ -1,0 +1,70 @@
+#dojoFloors {
+  display: grid;
+  gap: 5px;
+}
+#labPlan #dojoFloors button {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+  font-size: 19px;
+  padding: 6px 5px;
+}
+#dojoFloors button span {
+  text-align: center;
+  color: #ffe699;
+  background: #1c213e;
+  border-radius: 5px;
+  padding: 2px;
+}
+#dojoFloors button[aria-pressed="true"] {
+  border-color: #efc77e;
+  background: #55444b;
+}
+.dojo-heading, #dojoMoves, #dojoMoves span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#dojoMoves {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 3px 12px;
+  font-size: 17px;
+  color: #dde3ff;
+  margin-bottom: 6px;
+}
+#dojoMoves .ico {
+  width: 25px;
+  height: 25px;
+}
+.dojo-heading {
+  font-size: 22px;
+  color: #ffde84;
+}
+.lab:has(#labPlan:not([hidden]) #dojoFloors) .lab-score {
+  display: none;
+}
+.lab:has(#labPlan:not([hidden]) #dojoFloors) #labArena {
+  touch-action: none;
+  cursor: crosshair;
+}
+.lab:has(#labPlan:not([hidden]) #dojoFloors) #labTargets {
+  color: #ffdf89;
+  font-size: 20px;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .lab:has(#labPlan:not([hidden]) #dojoFloors) .lab-stage {
+    width: min(100%, max(194px, (100cqh - 52px) * 2.4));
+  }
+}
+@media (max-width: 860px) {
+  #labPlan #dojoFloors button {
+    font-size: 17px;
+  }
+  #dojoFloors button small {
+    font-size: 15px;
+  }
+}

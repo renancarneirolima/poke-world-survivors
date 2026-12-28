@@ -738,6 +738,7 @@ function keydown(e) {
   }
   if (e.target.type === 'range' && e.key !== 'Escape') return;
   if (mode === 'training') {
+    if (lab.trial && dojo.keydown(e)) return;
     if (e.key === 'Escape') menu();
     return;
   }

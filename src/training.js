@@ -257,6 +257,7 @@ function equipSingle(form, field, wanted, oldGear, favorite) {
 }
 function trainingHit(target, amount, status) {
   if (!target.practice) return;
+  if (lab.trial) lab.trial.hits++;
   lab.total += amount;
   target.practice.damage += amount;
   if (status) lab.status += amount;
@@ -264,6 +265,7 @@ function trainingHit(target, amount, status) {
 function trainingStep() {
   const dt = 1 / 90;
   clock = ++lab.frames / 90;
+  if (lab.trial) dojo.step(dt);
   battleForms.tick(dt);
   if (p.passive) tickPassive(dt);
   tickFX(dt);
@@ -285,6 +287,7 @@ function trainingStep() {
   }
   auto(nearest(p), dt);
   project(dt);
+  if (lab.trial) return dojo.resolve();
   for (const e of en) {
     e.hp = e.max;
     e.x = e.practice.x;
@@ -304,6 +307,7 @@ function updateTrainingScore() {
     .join('　　 ');
 }
 function trainFrame(dt) {
+  if (lab.trial) return dojo.frame(dt);
   if (lab.frames >= labSteps) return;
   lab.bank += dt;
   while (lab.frames < labSteps && lab.bank + 1e-9 >= 1 / 90) {
@@ -314,6 +318,7 @@ function trainFrame(dt) {
   updateTrainingScore();
 }
 function paintTraining(g) {
+  if (lab.trial) return dojo.paint(g);
   rect(g, -160, -96, 420, 174, '#579276');
   for (let i = 0; i < 12; i++) rect(g, -160 + i * 36, -96, 18, 174, '#72ac851f');
   for (let i = 0; i < 174; i++) {

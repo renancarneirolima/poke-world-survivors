@@ -175,7 +175,7 @@ function openCamp(tab = 0) {
     )
     .join('');
   panel(
-    `<div class="camp-top"><button onclick="menu()">‹ Voltar</button><span>Base</span><strong>${campMoney(a.money)}</strong></div>`,
+    `<div class="camp-top"><button onclick="menu()">‹ Voltar</button><span>Base</span><button id="roomOpen" onclick="room.open()">Quarto</button><strong>${campMoney(a.money)}</strong></div>`,
     `<nav>${tabs}</nav>${camp.offline ? '<small>Armazenamento indisponível. Progresso só nesta aba.</small>' : ''}<section class="camp-list">${pages[tab]()}</section>`,
     'camp-panel',
   );

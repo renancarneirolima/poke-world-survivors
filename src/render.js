@@ -583,6 +583,7 @@ function lobby() {
   if (mode === 'menu')
     ui.querySelectorAll('.card canvas').forEach((c, i) => preview(c, ids[i], 70, i * 0.19, true));
 
+  if (mode === 'camp' && $('#roomScene')) room.paint();
   if (mode === 'camp')
     for (const c of ui.querySelectorAll('[data-buddy]')) preview(c, +c.dataset.buddy, 42, 0.5, true);
   if (mode === 'guide')

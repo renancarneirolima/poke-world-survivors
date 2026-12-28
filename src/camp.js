@@ -38,6 +38,7 @@ const camp = (() => {
     } catch {}
     return {
       money: int(a.money),
+      room: a.room && typeof a.room === 'object' ? a.room : null,
       outbreak: a.outbreak === true,
       shadow: a.shadow === true,
       purified: a.purified === true,
@@ -500,6 +501,13 @@ const camp = (() => {
   }
   return {
     grantPartner,
+    decorate(next, buy) {
+      if (mode !== 'camp' || playback) return false;
+      load();
+      if (!room.apply(account, next, buy)) return false;
+      save();
+      return true;
+    },
     hoopa(shiny) {
       load();
       account.seen[720] = 1;

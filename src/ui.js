@@ -733,6 +733,7 @@ function credits() {
   $('.creditList').textContent = artistText;
 }
 function keydown(e) {
+  if (mode === 'camp' && $('#roomScene')) return room.input(e);
   if (e.target.type === 'search' || e.target.closest?.('.move-filters')) {
     if (e.key === 'Escape') e.target.blur();
     return;

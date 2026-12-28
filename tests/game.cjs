@@ -10,7 +10,7 @@ const files = [
   'core',
   'streams',
   'roamers',
-  'camp', 'daily', 'rush',
+  'camp', 'room', 'daily', 'rush',
   'replay',
   'feedback',
   'balance',

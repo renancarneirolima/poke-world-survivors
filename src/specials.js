@@ -139,6 +139,7 @@ function specialKind(i = starter) {
 function specialName(stage = 0, i = starter) {
   if (mode !== 'guide' && i === starter && typeof battleForms !== 'undefined' && battleForms.element() < 0 && battleForms.title())
     return battleForms.title();
+  if (mode === 'guide' && partners.refKey(i) === 'honedge' && stage === 2) return 'Stance Change';
   if (i === starter && mode !== 'guide' && familyAbilities.stance()) return 'Stance Change';
   const typed = uniqueSpecials.title(stage, i);
   if (typed) return typed;

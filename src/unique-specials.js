@@ -49,12 +49,12 @@ const uniqueSpecials = (() => {
     base:'Focus Blast', last:'Focus Blast', symbol:'auraPalm', short:'AURA', shape:'bolt',
     cd:7, prep:0.3, a:70, b:70, n:10, m:10, area:1.4, text:'Dez explosões de aura atingem os inimigos em sequência.',
   });
-  function chain(id, name, tag, symbol, short, damage, orbs) {
+  function chain(id, name, tag, symbol, short, damage, orbs, first = 'Force Palm', start = 24, area = 1.2) {
     const close = !orbs;
     variant(id, tag, {
-      shape:'chain', symbol, short, orbs, base:close ? 'Force Palm' : name, last:name,
-      a:close ? 24 : damage, b:damage, n:close ? 3 : 6, m:close ? 4 : 6, cd:close ? 8 : 7,
-      area:close ? 1.2 : 1.3, prep:0,
+      shape:'chain', symbol, short, orbs, base:close ? first : name, last:name,
+      a:close ? start : damage, b:damage, n:close ? 3 : 6, m:close ? 4 : 6, cd:close ? 8 : 7,
+      area:close ? area : 1.3, prep:0,
       text:'Avança até o inimigo próximo. Aperte de novo em até 0,5 s para encadear até ' +
         (close ? 4 : 6) + ' ataques.' + (orbs ? ' Cada impacto lança ' + orbs + ' esferas.' : ''),
     });
@@ -64,13 +64,28 @@ const uniqueSpecials = (() => {
   chain('nightSlash','Night Slash',14,'crescent','CORTE',56,6);
   chain('phantomForce','Phantom Force',7,'orb','ESPECTRO',58,6);
 
+  chain('dragonRush','Dragon Rush',3,'crescent','DRAGÃO',44,0,'Dual Chop',26,1.25);
+  chain('braveBird','Brave Bird',5,'wing','VOO',38,0,'Aerial Ace',22);
+  chain('ironHead','Iron Head',15,'gem','AÇO',40,0,'Smart Strike');
+
   function activeStage(i = starter) {
     return mode === 'guide' || mode === 'menu' || i !== starter ? 0 : p?.form || 0;
   }
   function variantOf(i = starter, stage = activeStage(i)) {
     if (i < 27 || typeof partners === 'undefined') return;
     if (i === starter && mode !== 'guide' && mode !== 'menu' && battleForms.element() >= 0) return;
-    return routes.get(partners.branchSpecial(i, stage));
+    const branch = partners.branchSpecial(i, stage);
+    if (branch) return routes.get(branch);
+    switch (partners.refKey(i)) {
+      case 'gible': return routes.get('dragonRush');
+      case 'starly': return routes.get('braveBird');
+      case 'honedge': return stage < 2 ? routes.get('ironHead') : undefined;
+      case 'pidgey': return book.get(5);
+      case 'fletchling': return book.get(10);
+      case 'onix': return book.get(17);
+      case 'mimeJr': return book.get(13);
+      case 'gimmighoul': return book.get(7);
+    }
   }
   function resolved(i = starter, stage = activeStage(i)) {
     return variantOf(i, stage) || book.get(tag(i, stage));
@@ -286,6 +301,9 @@ const uniqueSpecials = (() => {
   // e a posição das partículas dependem só da fase do golpe.
   const dyes = {
     closeCombat:['#932339','#ff6725','#ffe872'],
+    dragonRush:['#351b63','#6d5aea','#8ffeff'],
+    braveBird:['#253f74','#76beda','#fbffd5'],
+    ironHead:['#283449','#93a7bd','#edfbff'],
     dragonClaw:['#331c70','#9351fa','#66f3ff'],
     nightSlash:['#170f32','#9e165b','#ff4068'],
     phantomForce:['#381053','#864bcf','#f394ff'],
@@ -333,7 +351,7 @@ const uniqueSpecials = (() => {
           block(g,r*t*Math.cos(a),r*t*Math.sin(a),7,ink[2]);
         }
       } else {
-        const count = v.id==='dragonClaw' ? 3 : v.id==='nightSlash' ? 2 : 1;
+        const count = ['dragonClaw', 'braveBird'].includes(v.id) ? 3 : ['nightSlash', 'dragonRush'].includes(v.id) ? 2 : 1;
         for (let j=0; j<count; j++) {
           g.save();
           if (v.id === 'nightSlash') g.rotate((j? -1:1)*0.72);

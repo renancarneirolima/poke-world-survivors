@@ -208,8 +208,6 @@ const lineTraits = (() => {
     };
   }
   function command(s,dt) {
-    if (mega() && !s.mega && !s.active && !s.rest) s.stacks = 36;
-    s.mega = mega();
     if (!s.active) {
       s.rest = Math.max(0,s.rest-dt);
       if (s.stacks < 36 || s.rest) return;

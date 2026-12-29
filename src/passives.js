@@ -293,7 +293,9 @@ function passiveOn(trait) {
   return !trait.when || trait.when();
 }
 function passiveStat(key) {
-  return (p.lineTrait?.stats[key] || 0) + (p.species?.stats[key] || 0) + (p.talent?.stats[key] || 0) + (p.legendKey ? legendTraits.stat(key) : 0) + talentBonus(key);
+  const a = p.apex?.active;
+  const stackBonus = a?.hits ? a.hits * (a.onHurt.stats[key] || 0) : 0;
+  return stackBonus + (p.lineTrait?.stats[key] || 0) + (p.species?.stats[key] || 0) + (p.talent?.stats[key] || 0) + (p.legendKey ? legendTraits.stat(key) : 0) + talentBonus(key);
 }
 function talentBonus(key) {
   const trait = abilityBook[p.passive];
@@ -317,20 +319,18 @@ function moveAffinity(id, row, up) {
 function talentAffinity(id, row, up) {
   const extra = extraMoves[id];
   const affinity = extra && (up ? extra.upTags : extra.tags);
+  const boost = p.apex?.active?.moveBoost;
+  const tag = boost?.tag || (p.passive === 'technician' ? 'weak' : p.passive === 'ironFist' ? 'punch'
+    : p.passive === 'sharpness' ? 'slice' : null);
+  if (tag === 'weak') return (row.damage[0] ?? row.damage) <= 10 ? 1 + (boost?.bonus ?? 0.4) : 1;
+  if (tag === 'punch') return affinity?.includes(tag) || id === 'mach' || id === 'focus' ? 1 + (boost?.bonus ?? 0.35) : 1;
+  if (tag === 'slice') return affinity?.includes(tag) || ['shuriken', 'leaf', 'blade', 'shell'].includes(id) ||
+    (up && (id === 'sucker' || id === 'stones')) ? 1 + (boost?.bonus ?? 0.35) : 1;
   switch (p.passive) {
-    case 'technician':
-      return (row.damage[0] ?? row.damage) <= 10 ? 1.4 : 1;
     case 'sheerForce':
       return row.status ? 1.25 : 1;
-    case 'ironFist':
-      return affinity?.includes('punch') || id === 'mach' || id === 'focus' ? 1.35 : 1;
     case 'strongJaw':
       return affinity?.includes('bite') || id === 'crunch' ? 1.4 : 1;
-    case 'sharpness':
-      return affinity?.includes('slice') || ['shuriken', 'leaf', 'blade', 'shell'].includes(id) ||
-        (up && (id === 'sucker' || id === 'stones'))
-        ? 1.35
-        : 1;
     case 'prankster':
       return row.status || affinity?.includes('status') ? 1.15 : 1;
     case 'punkRock':
@@ -351,6 +351,7 @@ function attackPower() {
   return familyAbilities.stance() ? power * (p.bladeForm ? 1.3 : 0.7) : power;
 }
 function passiveDamage(element, e) {
+  if (p.apex?.active?.hunter && (e?.big || e?.elite)) return 1 + p.apex.active.hunter;
   if (p.passive === 'multitype' && p.types.includes(element)) return 1.2;
   if (p.passive === 'sandForce' && sky?.id === 'sand' && [12, 15, 17].includes(element)) return 1.3;
   const trait = abilityBook[p.passive];
@@ -372,6 +373,7 @@ function passiveImmune(source) {
   return p.passive === 'damp' && isBlast(source);
 }
 function passiveDefense(types = [], source, attacker) {
+  if (p.apex?.active?.resist) return megaAbilities.guard(p.apex.active.resist, types, source, attacker);
   if (p.deoxys) return legendTraits.stances[p.deoxys].guard;
   const trait = abilityBook[p.passive];
   if (familyAbilities.stance()) return p.bladeForm ? 1.1 : 0.7;

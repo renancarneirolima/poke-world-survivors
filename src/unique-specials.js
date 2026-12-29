@@ -87,6 +87,8 @@ const uniqueSpecials = (() => {
     return mode === 'guide' || mode === 'menu' || i !== starter ? 0 : p?.form || 0;
   }
   function variantOf(i = starter, stage = activeStage(i)) {
+    const mega = megaSpecials.current(i);
+    if (mega) return mega;
     if (i < 27 || typeof partners === 'undefined') return;
     if (i === starter && mode !== 'guide' && mode !== 'menu' && battleForms.element() >= 0) return;
     const branch = partners.branchSpecial(i, stage);
@@ -135,6 +137,7 @@ const uniqueSpecials = (() => {
       hit(e) {
         if (mazeBlocks(e)) return;
         damage(e, power * 0.6, k, false, true, s.tag);
+        if (s.statusSpec) attackStatus(e,s.statusSpec,power * .6);
         knockBack(e,dir,90);
       },
       done() {
@@ -142,7 +145,7 @@ const uniqueSpecials = (() => {
         sliceProps(origin.x,origin.y,x,y,11 * scale);
         hitProps(x,y,r);
         const pulses = p.specialPulses ??= [];
-        const base = { id:s.id, x, y, dir, tag:s.tag, k, power, age:0 };
+        const base = { id:s.id, x, y, dir, tag:s.tag, k, power, age:0, mega:s.mega, statusSpec:s.statusSpec };
         pulses.push({ ...base, shape:'slash', r, force:220, life:0.3, hits:new Set() });
         for (let j = 0; j < s.orbs; j++) {
           const a = dir + TAU * j / s.orbs, speed = 210 * unitScale;
@@ -163,6 +166,7 @@ const uniqueSpecials = (() => {
     const play = mode !== 'guide' && mode !== 'menu' && i === starter;
     const tera = play ? battleForms.element() : -1;
     if (tera >= 0) return tera;
+    if (play && p?.apex?.active?.special) return megaSpecials.current(i).tag;
     if (i < 27) return i % 3;
     const spec = variantOf(i, stage);
     if (spec) return spec.tag;
@@ -173,6 +177,7 @@ const uniqueSpecials = (() => {
     return Number.isInteger(selected) && selected !== 6 ? selected : 10;
   }
   function kind(i = starter, stage = activeStage(i)) {
+    if (megaSpecials.current(i)) return 4;
     if ((i === 6 || i === 24) && (i !== starter || mode === 'guide' || battleForms.element() < 0)) return 3;
     const t = tag(i, stage);
     return t < 3 ? t : 4;
@@ -196,8 +201,7 @@ const uniqueSpecials = (() => {
     const t = tag();
     stamp(g, variantOf()?.symbol || symbols[t], paintType[t], x, y, w);
   }
-  function cast() {
-    const s = resolved();
+  function cast(s = resolved()) {
     if (!s) return false;
     if (s.shape === 'chain') {
       jump(s);
@@ -214,14 +218,15 @@ const uniqueSpecials = (() => {
   function release(s) {
     p.specialCharge = null;
     p.skillPose = { kind: 0, at: clock };
+    if (s.shape === 'dash') return megaSpecials.dash(s);
     comboMove(0);
     sfx('specialBlast');
     const final = partners.finalForm(), n = final ? s.m : s.n;
-    const size = (final ? s.area : s.tag === 15 ? 1.15 : 1) * unitScale * areaScale();
+    const size = (final || s.mega ? s.area : s.tag === 15 ? 1.15 : 1) * unitScale * areaScale();
     const { tag, shape } = s;
     const power = specialPower(s.a, s.b);
     const status = ailments[tag];
-    const statusSpec = status && { status: status[0], chance: status[1], time: status[2], power: status[3] };
+    const statusSpec = s.mega ? s.statusSpec : status && { status: status[0], chance: status[1], time: status[2], power: status[3] };
     const targets = shape === 'bolt' || shape === 'rain'
       ? s.id ? nearby(Infinity, p, shape === 'rain' ? 105 * unitScale : Infinity)
         .filter(e => inFieldView(e) && (shape === 'bolt' || dist(e,p) <= unitScale * 105))
@@ -229,7 +234,7 @@ const uniqueSpecials = (() => {
     const rot = p.angle;
     const pulses = p.specialPulses ??= [];
     for (let j = 0; j < n; j++) {
-      const v = { shape, tag, power, statusSpec, k: paintType[tag], age: 0, life: 0.45, size,
+      const v = { shape, tag, power, statusSpec, mega:s.mega, k: paintType[tag], age: 0, life: 0.45, size,
         x: p.x, y: p.y, dir: rot, r: 18 * size, hits: new Set() };
       if (s.id) {
         v.id = s.id;
@@ -237,7 +242,7 @@ const uniqueSpecials = (() => {
       }
       if (s.id && (shape === 'bolt' || shape === 'rain')) {
         const bolt = shape === 'bolt';
-        const spot = bolt ? targets[j] : targets.length && (j === 0 || runRandom() < 0.6)
+        const spot = bolt ? targets[j] : targets.length && ((!s.mega && j === 0) || runRandom() < 0.6)
           ? targets[Math.floor(runRandom() * targets.length)] : null;
         const a = runRandom()*TAU, radius = (bolt ? 30+60*runRandom() : 105*Math.sqrt(runRandom())) * unitScale;
         v.x = spot ? spot.x : p.x+Math.cos(a)*radius;
@@ -254,6 +259,8 @@ const uniqueSpecials = (() => {
         v.age = -(bolt ? 0.14 + 0.07 * j : 0.1 + 0.9 * j / n);
         v.r = (bolt ? 32 : 26) * size;
         v.life = 0.28;
+      } else if (shape === 'wave') {
+        megaSpecials.wave(v,j,n);
       } else if (shape === 'nova') {
         v.age = -0.18 * j;
       } else if (shape === 'trail') {
@@ -286,11 +293,17 @@ const uniqueSpecials = (() => {
         v.x = p.x;
         v.y = p.y;
       } else if (v.shape === 'trail') {
-        if (v.age <= dt) { v.x = p.x; v.y = p.y; }
+        if (v.age <= dt && !v.laid) {
+          v.x = p.x; v.y = p.y;
+          if (v.mega) { megaSpecials.trail(v); v.laid = true; }
+        }
+      } else if (v.shape === 'blast') {
+        if (v.age > .25) continue;
+        v.r = 8 * unitScale + (52 * v.size - 8 * unitScale) * (v.age / .25);
       } else if (v.dx != null) {
         v.x += v.dx * dt;
         v.y += v.dy * dt;
-      } else if (v.age > (v.shape === 'slash' ? 0.07 : 0.1)) continue;
+      } else if (v.shape !== 'flare' && v.age > (v.shape === 'slash' ? 0.07 : 0.1)) continue;
       if (v.age <= dt || v.dx != null) hitProps(v.x, v.y, v.r);
       for (const e of en) {
         if (e.hp <= 0 || v.hits.has(e) || dist(e, v) > e.r + v.r || mazeBlocks(e)) continue;
@@ -298,7 +311,7 @@ const uniqueSpecials = (() => {
         damage(e, v.power, v.k, false, true, v.tag);
         if (v.statusSpec) attackStatus(e, v.statusSpec, v.power);
         knockBack(e, v.shape === 'slash' ? v.dir : angle(p, e), v.force ?? (v.shape === 'nova' ? 240 : 82));
-        if (v.shape === 'ring') { v.age = v.life; break; }
+        if (!v.mega && v.shape === 'ring') { v.age = v.life; break; }
       }
     }
     p.specialPulses.length = n;
@@ -335,7 +348,7 @@ const uniqueSpecials = (() => {
   function chainFx(g) {
     const pose = p.skillPose, c = p.bladeChain;
     if (pose?.branchSpec && clock - pose.at < 0.21) {
-      const { origin, dir } = pose, d = dist(p,origin), ink=dyes[pose.branchSpec.id];
+      const { origin, dir } = pose, d = dist(p,origin), ink=pose.branchSpec.ink || dyes[pose.branchSpec.id];
       g.save();
       g.translate(origin.x,origin.y-9);
       g.rotate(dir);
@@ -349,7 +362,7 @@ const uniqueSpecials = (() => {
       g.restore();
     }
     if (!c?.branchSpec || c.jumping) return;
-    const s = c.branchSpec, ink=dyes[s.id];
+    const s = c.branchSpec, ink=s.ink || dyes[s.id];
     for (let j=0; j<c.left; j++)
       stamp(g,s.symbol,paintType[s.tag],p.x+(j-(c.left-1)/2)*15,p.y-43,15);
     rect(g,p.x-22,p.y-32,44,6,ink[0]);
@@ -444,7 +457,8 @@ const uniqueSpecials = (() => {
       g.save();
       g.translate(x, y - 8);
       g.globalAlpha *= 1 - t ** 3;
-      if (v.id) routeFx(g,v,t);
+      if (v.mega) megaSpecials.paint(g,v,t);
+      else if (v.id) routeFx(g,v,t);
       else if (age < 0) {
         const z = age * 610;
         stamp(g, symbols[tag], k, z * 0.4, z, 38, z * 0.04);

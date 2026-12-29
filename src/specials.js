@@ -397,7 +397,8 @@ function tickSpecialMoves(dt = 1 / 90) {
   if (!p) return;
   uniqueSpecials.tick(dt);
   const chain = p.bladeChain;
-  if (chain && !chain.jumping && clock >= chain.until) endBladeChain();
+  if (chain && !chain.jumping && (clock >= chain.until ||
+      (chain.branchSpec?.mega && !megaSpecials.current()))) endBladeChain();
   if (p.specialBuffered != null) {
     if (clock > p.specialBuffered) p.specialBuffered = null;
     else if (mode === 'play' && p.ult <= 0 && !p.lunge && !p.dash && !p.specialCharge) beginSpecial();

@@ -22,7 +22,7 @@ const files = [
   'attacks',
   'fire',
   'abilities',
-  'specials', 'forms', 'mega-dex', 'unique-specials',
+  'specials', 'forms', 'mega-dex', 'mega-specials', 'mega-abilities', 'unique-specials',
   'survival',
   'legends', 'domains', 'festival-fights', 'ultra-hunt',
 ];

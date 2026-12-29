@@ -31,7 +31,8 @@ function launchDash() {
 }
 function stepMotion(dt) {
   if (transit) return;
-  if (p.dash) {
+  if (p.dash?.mega) megaSpecials.dashStep(p.dash, dt);
+  else if (p.dash) {
     let z = p.dash;
     z.t += dt;
     const f = Math.min(1, z.t / DASH_TIME),

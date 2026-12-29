@@ -259,6 +259,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     }
     const weather = element === 'Neve' || element === 'Areia';
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
+    if (element === 'Lava' && p.apex?.active?.immune?.includes('lava')) return;
     if (familyAbilities.blocks(element, attacker, d, weather)) return;
     if (!weather && passiveImmune(element, attacker)) return;
     if (!weather) {
@@ -313,7 +314,8 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     d = legendDamage(o, d);
     if (!d) return;
   }
-  if (o.ward > 0 && o.wardUntil > clock && !o.ignoreWard && !(o !== p && abilityBook[p.passive]?.skipWard)) {
+  if (o.ward > 0 && o.wardUntil > clock && !o.ignoreWard && !(o !== p &&
+      (abilityBook[p.passive]?.skipWard || p.apex?.active?.immune?.includes('wards')))) {
     d = wardHit(o, d);
     if (!d) {
       o.flash = 0.16;
@@ -340,6 +342,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     if (p.lineTrait && element !== 'Neve' && element !== 'Areia') lineTraits.hurt(d, attacker);
     if (element !== 'Neve' && element !== 'Areia') {
       passiveHurt();
+      if (d > 0 && p.apex?.active?.onHurt) megaAbilities.hurt(p.apex.active);
       if (p.talent) familyKits.event('hurt', d, attacker);
     }
     if (o.hp <= 0 && !(p.species && speciesTraits.rescue()) && !familyAbilities.sturdy()) tryRevive();

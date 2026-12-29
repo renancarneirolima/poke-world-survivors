@@ -668,105 +668,282 @@ const arena = (() => {
     const { width: w, height: h } = m.rules,
       b = m.biome,
       c = cv(w + 240, h + 240),
-      g = c.getContext('2d');
-    const random = rng(47 + b.id);
-    const tx = w / 2 + 120,
-      ty = h / 2 + 120;
-    rect(g, 0, 0, c.width, c.height, b.g[0]);
-    g.translate(tx, ty);
-    for (const sign of [-1, 1]) {
-      for (let x = -tx; x < tx; x += 32) tree(g, x, sign * (h / 2 + 57), b, 1 + random() * 0.55, x);
-      for (let y = -ty; y < ty; y += 35) tree(g, sign * (w / 2 + 38), y, b, 1 + random() * 0.4, y);
+      g = c.getContext('2d'),
+      random = rng(47 + b.id),
+      left = -w / 2,
+      top = -h / 2;
+    rect(g, 0, 0, c.width, c.height, b.b[1]);
+    g.translate(c.width / 2, c.height / 2);
+    // O cenário além dos limites não participa da colisão.
+    for (const side of [-1, 1]) {
+      for (let x = left - 80; x < -left + 80; x += 25)
+        tree(g, x, side * (-top + 28), b, 1 + random() * 0.35, x);
+      for (let y = top - 80; y < -top + 80; y += 29)
+        tree(g, side * (-left + 35), y, b, 1 + random() * 0.35, y);
     }
-    rect(g, -w / 2 - 5, -h / 2 - 5, w + 10, h + 10, '#384266');
-    rect(g, -w / 2 - 3, -h / 2 - 3, w + 6, h + 6, '#eee5ca');
-    rect(g, -w / 2, -h / 2, w, h, b.g[2]);
-    for (let i = 0; i < 300; i++) {
-      const x = (random() - 0.5) * (w - 52),
-        y = (random() - 0.5) * (h - 32);
-      pixoval(g, x, y, 8 + random() * 19, 5 + random() * 9, b.g[i % 3 ? 3 : 1] + '66');
+    for (const [d, color] of [
+      [13, '#252542'],
+      [11, '#69617a'],
+      [7, '#fdf2c8'],
+      [4, '#7a6c77'],
+      [0, b.g[2]],
+    ])
+      rect(g, left - d, top - d, w + d * 2, h + d * 2, color);
+    for (let j = 0; j < 230; j++) {
+      const x = left + 40 + random() * (w - 80),
+        y = top + 22 + random() * (h - 44);
+      const shade = b.g[j % 3 ? 3 : 1] + '50';
+      pixoval(g, x, y, 18 + random() * 22, 9 + random() * 11, shade);
+      pixoval(g, x + 16, y - 6, 19, 9, shade);
     }
-    const path = (a, v) => {
-      const steps = Math.ceil(dist(a, v) / 5);
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const x = a.x + t * (v.x - a.x),
-          y = a.y + t * (v.y - a.y);
-        pixoval(g, x, y, 32 + random() * 6, 32 + random() * 5, b.p[1]);
+    for (let i = 0; i < (w * h) / 130; i++) {
+      const x = left + 6 + random() * (w - 16),
+        y = top + 7 + random() * (h - 13);
+      const tone = b.g[i % 3 ? 0 : 4];
+      rect(g, x, y, 2 + random() * 5, 2, tone + '55');
+      if (i % 5 === 0) {
+        rect(g, x - 2, y - 2, 2, 3, tone + '7a');
+        rect(g, x + 2, y - 3, 2, 3, tone + '7a');
       }
-    };
-    for (const goal of m.goals.filter((v) => !v.base)) {
-      path(goal, m.homes[goal.team]);
-      path(goal, { x: 0, y: goal.y });
+      if (i % 53 === 0) {
+        for (const dx of [0, 7, 13]) {
+          const dy = y + (dx ? random() * 12 - 6 : 0);
+          rect(g, x + dx - 1, dy + 1, 5, 3, b.g[0] + 'a0');
+          rect(g, x + dx, dy - 1, 4, 3, i % 2 ? '#fffde2' : b.a);
+          rect(g, x + dx + 1, dy, 2, 2, '#ffc54c');
+        }
+      }
     }
-    for (const home of m.homes) path(home, centre);
-    for (let i = 0; i < 5800; i++) {
-      const x = (random() - 0.5) * (w - 10),
-        y = (random() - 0.5) * (h - 10);
-      rect(g, x, y, 2 + random() * 5, 2, (i % 2 ? b.g[0] : b.g[4]) + '69');
-      if (i % 9 === 0) rect(g, x + 3, y - 3, 2, 3, b.g[0] + '5c');
-      if (i % 33 === 0) {
-        rect(g, x - 1, y, 7, 2, b.a);
-        rect(g, x + 1, y - 2, 3, 5, b.a);
-        rect(g, x + 1, y, 2, 2, '#fff2bd');
+
+    // Pedra talhada em baixa resolução, com a junta das placas interrompida nas bordas.
+    const lane = cv(w / 2, h / 2),
+      k = lane.getContext('2d');
+    k.translate(w / 4, h / 4);
+    k.beginPath();
+    for (const v of m.goals) {
+      if (v.base) continue;
+      const home = m.homes[v.team];
+      k.moveTo(home.x / 2, 0);
+      k.lineTo(v.x / 2, v.y / 2);
+      k.lineTo(0, v.y / 2);
+    }
+    k.moveTo(m.homes[0].x / 2, 0);
+    k.lineTo(m.homes[1].x / 2, 0);
+    k.lineJoin = k.lineCap = 'round';
+    for (const [size, shade] of [
+      [40, b.g[0] + '66'],
+      [38, b.p[0]],
+      [35, '#ffebc4'],
+      [33, b.p[0]],
+      [31, b.p[1]],
+    ]) {
+      k.lineWidth = size;
+      k.strokeStyle = shade;
+      k.stroke();
+    }
+    k.globalCompositeOperation = 'source-atop';
+    for (let j = -h / 4; j < h / 4; j += 9) {
+      for (let i = -w / 4 - (j % 2 ? 9 : 0); i < w / 4; i += 18) {
+        rect(k, i, j, 17, 8, random() < 0.4 ? '#fff9c612' : '#5127390b');
+        rect(k, i, j, 17, 1, '#fffada38');
+        rect(k, i, j + 8, 17, 1, '#64283b21');
+        rect(k, i + 17, j + 1, 1, 7, '#57273e1e');
+        rect(k, i + 3 + random() * 9, j + 2 + random() * 5, 2, 1, '#73294420');
+      }
+    }
+    g.imageSmoothingEnabled = false;
+    g.drawImage(lane, left, top, w, h);
+
+    for (const sign of [-1, 1]) {
+      const tint = colour[sign > 0 ? 1 : 0];
+      for (let x = left + 28; x < -left; x += 92) {
+        const y = sign * (-top + 3),
+          flag = colour[x > 0 ? 1 : 0];
+        rect(g, x - 6, y - 5, 12, 9, '#38344d');
+        rect(g, x - 4, y - 6, 8, 5, '#c5b6ad');
+        rect(g, x - 1, y - 25, 4, 22, '#2a2842');
+        rect(g, x, y - 24, 1, 20, '#eddec4');
+        rect(g, x - 1, y - 28, 4, 4, '#ffdc75');
+        for (let j = 0; j < 4; j++) {
+          const dy = y - 24 + (j === 1 ? -1 : j > 1 ? 1 : 0);
+          rect(g, x + 3 + j * 4, dy, 4, 12, '#393752');
+          rect(g, x + 3 + j * 4, dy, 4, 9, flag);
+          rect(g, x + 3 + j * 4, dy, 4, 2, '#fff6c5');
+        }
+        rect(g, x + 7, y - 21, 5, 3, '#fff8e3');
+      }
+      for (let y = top + 20; y < -top; y += 42) {
+        const x = sign * (-left + 9);
+        rect(g, x - 8, y - 13, 16, 19, '#35314e');
+        rect(g, x - 6, y - 13, 12, 15, '#77738a');
+        rect(g, x - 6, y - 13, 12, 8, '#dacbb8');
+        rect(g, x - 4, y - 11, 8, 4, tint);
+        rect(g, x - 3, y - 3, 6, 3, '#494357');
+      }
+      for (let y of [top * 0.62, 0, -top * 0.62]) {
+        for (let x = 101; x < w * 0.295 - 55; x += 80) {
+          for (const n of [0, 7])
+            for (let i = -3; i <= 3; i++) {
+              rect(g, (x + Math.abs(i) * 2 + n) * sign, y + i * 2, 4, 2, '#fff6d895');
+            }
+        }
       }
     }
     for (const patch of m.cover) {
-      pixoval(g, patch.x, patch.y, 42, 42, b.g[0] + '99');
-      for (let j = 0; j < 140; j++) {
-        const pos = point(patch, random() * TAU, Math.sqrt(random()) * 40);
-        rect(g, pos.x, pos.y - 5, 4, 8, b.b[2]);
-        rect(g, pos.x + 2, pos.y - 8, 2, 8, b.b[4]);
+      pixoval(g, patch.x, patch.y + 3, 42, 42, b.b[0] + '8c');
+      pixoval(g, patch.x, patch.y, 41, 40, b.b[1]);
+      for (let y = -38; y <= 39; y += 5) {
+        const span = Math.sqrt(1600 - y * y);
+        for (let x = -span; x < span; x += 5) {
+          const px = patch.x + x + random() * 3,
+            py = patch.y + y + random() * 3;
+          rect(g, px, py - 6, 5, 9, b.b[1]);
+          rect(g, px, py - 9, 2, 7, b.b[2]);
+          rect(g, px + 2, py - 6, 2, 8, b.b[3]);
+          rect(g, px + 4, py - 8, 2, 5, random() < 0.4 ? b.b[4] : b.b[3]);
+        }
       }
     }
-    for (const sign of [-1, 1]) {
-      for (let y = -h / 2 + 15; y < h / 2; y += 35) rock(g, sign * (w / 2 + 8), y, b, 0.9);
-      for (let x = -w / 2 + 33; x < w / 2 - 8; x += 68) {
-        const y = sign * (h / 2 - 3);
-        rect(g, x, y - 20, 3, 21, '#322944');
-        rect(g, x + 3, y - 20, 13, 9, colour[x > 0 ? 1 : 0]);
-        rect(g, x + 3, y - 20, 13, 2, '#fff8');
-      }
+    // Rosa dos ventos no ponto de chegada dos chefes.
+    for (const [r, dy, shade] of [
+      [76, 4, '#28264177'],
+      [75, 2, '#3e405b'],
+      [73, 0, '#706e82'],
+      [71, 0, '#fff0bd'],
+      [68, 0, '#585979'],
+      [57, 0, '#2d3455'],
+      [55, 0, '#f4de9d'],
+      [52, 0, '#8e93b1'],
+      [49, 0, '#b7bbcd'],
+    ])
+      pixoval(g, 0, dy, r, r, shade);
+    for (let i = 0; i < 32; i++) {
+      const v = point(centre, (i * TAU) / 32, 63);
+      if (i % 4) rect(g, v.x - 2, v.y - 2, 4, 4, '#d6d5c4');
+      else jewel(g, v.x, v.y, i % 8 ? b.a : i % 16 ? '#ffd04e' : colour[i ? 0 : 1]);
     }
-    pixoval(g, 0, 0, 74, 74, '#4e4c67');
-    pixoval(g, 0, 0, 69, 69, '#e6e2c8');
-    pixoval(g, 0, 0, 65, 65, '#8c8e9e');
-    pixoval(g, 0, 0, 61, 61, '#bab9bb');
-    for (let j = 0; j < 12; j++) {
-      const v = point(centre, (j * TAU) / 12, 49);
-      pixoval(g, v.x, v.y, 4, 4, j % 2 ? '#ffffff' : b.a);
-    }
-    rect(g, -61, -4, 122, 8, '#7b7b87');
-    pixoval(g, 0, 0, 24, 24, '#7b7b87');
-    pixoval(g, 0, 0, 17, 17, '#eae6dc');
+    rect(g, -51, -4, 102, 8, '#65647c');
+    pixoval(g, 0, 0, 24, 24, '#65647c');
+    pixoval(g, 0, 0, 18, 18, '#ebe5cb');
+    pixoval(g, 0, 0, 12, 12, '#acafc3');
     return c;
   }
+  function jewel(g, x, y, tint) {
+    for (let i = -3; i <= 3; i++) {
+      const w = 7 - Math.abs(i) * 2;
+      rect(g, x - w, y + i * 2, 2 * w, 2, '#282642');
+      if (w > 1) rect(g, x - w + 2, y + i * 2, 2 * w - 4, 2, tint);
+    }
+    rect(g, x - 2, y - 2, 3, 3, '#fffce6');
+  }
+  // Somente os glifos, o cristal da torre e o texto precisam mudar a cada quadro.
+  const arenaTiles = new Map();
+  function drawTile(g, key, x, y, size, painter) {
+    let tile = arenaTiles.get(key);
+    if (!tile) {
+      tile = cv(size * 2);
+      const art = tile.getContext('2d');
+      art.translate(size, size);
+      painter(art);
+      arenaTiles.set(key, tile);
+    }
+    g.drawImage(tile, Math.round(x) - size, Math.round(y) - size);
+  }
   function pad(g, o, home) {
-    const col = colour[o.team],
-      r = home ? 47 : o.r;
+    const r = home ? 47 : o.r,
+      x = Math.round(o.x),
+      y = Math.round(o.y);
     if (!home && !o.points) {
-      pixoval(g, o.x, o.y, r, r, '#28284538');
+      drawTile(g, 'ruin' + r, x, y, 58, (k) => {
+        pixoval(k, 0, 0, r, r, '#28284530');
+        for (let j = 0; j < 18; j++) {
+          const v = point(centre, (j * TAU) / 18, r - 2);
+          rect(k, v.x - 4, v.y + 1, 8, 4, '#403146');
+          rect(k, v.x - 4, v.y - 2, 8, 4, '#8d8291');
+        }
+      });
       return;
     }
-    const open = home || usable(o);
-    pixoval(g, o.x, o.y + 4, r + 3, r + 3, '#242748a0');
-    pixoval(g, o.x, o.y, r + 3, r + 3, open ? col : '#8891ac');
-    pixoval(g, o.x, o.y, r, r, '#303750');
-    pixoval(g, o.x, o.y, r - 3, r - 3, (open ? col : '#8891ac') + 'aa');
-    if (home) {
-      rect(g, o.x - 18, o.y - 5, 36, 10, '#ffffff8c');
-      rect(g, o.x - 5, o.y - 18, 10, 36, '#ffffff8c');
-    } else {
-      for (let i = 0; i < 12; i++) {
-        const v = point(o, (i * TAU) / 12 + match.t * 0.35, r - 9);
-        rect(g, v.x - 2, v.y - 2, 4, 4, '#ffffffbb');
+    const open = home || usable(o),
+      col = open ? colour[o.team] : '#bcc6d5',
+      deep = !open ? '#505578' : o.team ? '#ae443c' : '#235692',
+      mid = !open ? '#747b95' : o.team ? '#eb6940' : '#2aa6d7';
+    drawTile(g, 'pad' + r + col, x, y, 90, (k) => {
+      for (const [d, dy, shade] of [
+        [5, 5, '#26243f6b'],
+        [4, 3, '#242846'],
+        [3, 1, '#45465f'],
+        [2, 0, '#fff0c9'],
+        [0, 0, deep],
+        [-3, 0, col],
+        [-6, 0, '#232d4f'],
+        [-8, 0, deep],
+        [-12, 0, mid],
+        [-14, 0, deep],
+      ])
+        pixoval(k, 0, dy, r + d, r + d, shade);
+      for (let j = 0; j < 12; j++) {
+        const v = point(centre, (j * TAU) / 12, r - 3);
+        rect(k, v.x - 4, v.y - 3, 8, 7, '#272641');
+        rect(k, v.x - 2, v.y - 2, 4, 4, '#ffebae');
       }
-      label(g, open ? o.points + '/' + o.max : 'Fechado', o.x, o.y + r + 12, col, 16, 4);
+      if (home) {
+        for (const [n, shade] of [
+          [2, '#222b50'],
+          [0, '#eafcff'],
+        ]) {
+          rect(k, -17 - n, -5 - n, 34 + n * 2, 10 + n * 2, shade);
+          rect(k, -5 - n, -17 - n, 10 + n * 2, 34 + n * 2, shade);
+        }
+      } else {
+        // Baliza com torre no limite superior, deixando livre toda a área de pontuação.
+        const v = -r;
+        rect(k, -16, v - 5, 32, 12, '#2d2e4c');
+        rect(k, -13, v - 4, 26, 8, '#7a7692');
+        rect(k, -11, v - 26, 22, 27, '#282844');
+        rect(k, -9, v - 23, 18, 21, '#f4e6cf');
+        rect(k, -7, v - 23, 14, 21, '#8985a5');
+        rect(k, -4, v - 19, 8, 17, deep);
+        rect(k, -2, v - 17, 4, 13, col);
+        rect(k, -15, v - 26, 30, 9, '#2d2e49');
+        rect(k, -13, v - 24, 26, 4, '#ffe9a9');
+        for (const side of [-1, 1]) {
+          rect(k, side * 12 - 3, v - 30, 6, 8, '#242944');
+          rect(k, side * 12 - 2, v - 29, 4, 6, col);
+          rect(k, side * 12 - 4, v - 3, 8, 4, '#f4deb6');
+        }
+        if (open) {
+          pixoval(k, 0, 0, 17, 17, mid);
+          pixoval(k, 0, 0, 14, 14, deep);
+          jewel(k, 0, 0, col);
+        } else {
+          rect(k, -7, -11, 14, 15, '#d4dfea');
+          rect(k, -4, -8, 8, 10, deep);
+          rect(k, -11, -3, 22, 14, '#d4dfea');
+          rect(k, -2, 0, 4, 8, deep);
+        }
+      }
+    });
+    if (!home) {
+      const float = Math.round(Math.sin(match.t * 3) * 2);
+      jewel(g, x, y - r - 32 + float, col);
+      const text = open ? o.points + '/' + o.max : 'Fechado';
+      rect(g, x - 25, y + r + 5, 50, 15, '#242340');
+      rect(g, x - 23, y + r + 19, 46, 2, col);
+      label(g, text, x, y + r + 12, col, 16, 2);
     }
+    if (open)
+      for (let i = 0; i < 4; i++) {
+        const v = point(o, (i * TAU) / 4 + match.t, r - 10);
+        rect(g, v.x - 2, v.y - 2, 5, 5, col);
+        rect(g, v.x - 1, v.y - 1, 3, 3, '#fff');
+      }
   }
   function bar(g, x, y, w, h, ratio, color) {
-    rect(g, x - 1, y - 1, w + 2, h + 2, '#20253e');
-    rect(g, x, y, Math.ceil(w * clamp(ratio, 0, 1)), h, color);
+    const fill = Math.ceil(w * clamp(ratio, 0, 1));
+    rect(g, x - 1, y - 1, w + 2, h + 2, '#181c39');
+    rect(g, x, y, fill, h, color);
+    if (h > 2) rect(g, x, y, fill, 1, '#ffffff69');
   }
   function actor(g, o) {
     if (o.team === 1 && !targetable(me(), o)) return;
@@ -784,9 +961,16 @@ const arena = (() => {
     if (o.hidden || o.immune > 0) g.globalAlpha = 0.72;
     draw(g, o.id, x, y, size, o);
     g.restore();
-    const w = o.large ? 68 : o.team === 2 ? 24 : 36,
+    const w = o.large ? 68 : o.team === 2 ? 24 : 34,
       top = y - size * 0.64 - 6;
     bar(g, x - w / 2, top, w, 4, o.hp / o.max, o === me() ? '#67fc69' : colour[o.team]);
+    if (o === me()) {
+      const dy = top - 15 + Math.round(Math.sin(match.t * 4) * 2);
+      for (let d = 0; d < 4; d++) {
+        rect(g, x - 8 + d * 2, dy + d * 2, 16 - d * 4, 3, '#222341');
+        rect(g, x - 6 + d * 2, dy + d * 2, 12 - d * 4, 2, '#ffef57');
+      }
+    }
     if (o.shield) bar(g, x - w / 2, top - 4, w, 2, o.shield / (o.max * 0.25), '#b6faff');
     if (o.channel) bar(g, x - w / 2, y + 18, w, 5, o.channel, '#ffdd41');
     if (o.team !== 2) {
@@ -821,81 +1005,163 @@ const arena = (() => {
       stickX: mirror ? w - 65 : 65,
     };
   }
-  function radar(g) {
+  function frameBox(g, x, y, w, h, border) {
+    rect(g, x + 3, y + 2, w - 6, h + 1, '#111429a8');
+    rect(g, x, y + 3, w, h - 6, '#11152e');
+    rect(g, x + 3, y, w - 6, h, '#11152e');
+    rect(g, x + 2, y + 3, w - 4, h - 6, '#292f50');
+    rect(g, x + 4, y + 2, w - 8, 2, border);
+    rect(g, x + 4, y + h - 4, w - 8, 2, '#485574');
+  }
+  function radar(g, L) {
     const m = match,
-      w = 113,
-      h = 65,
+      w = 112,
+      h = 64,
       x = 11,
-      y = 9;
+      y = 10;
     const sx = w / m.rules.width,
       sy = h / m.rules.height;
-    rect(g, x - 2, y - 2, w + 4, h + 4, '#111831');
-    rect(g, x, y, w, h, '#29394f');
-    rect(g, x, y + h / 2, w, 2, '#80959955');
-    for (const goal of m.goals)
-      if (goal.points) pixoval(g, x + w / 2 + goal.x * sx, y + h / 2 + goal.y * sy, 4, 4, colour[goal.team]);
+    const cx = x + w / 2,
+      cy = y + h / 2;
+    drawTile(g, 'radar' + m.format, cx, cy, 64, (k) => {
+      frameBox(k, -60, -36, 120, 72, '#9baaca');
+      rect(k, -w / 2, -h / 2 + 2, w, h - 4, '#1d3546');
+      rect(k, -w / 2, -1, w, 3, '#59727d');
+      for (const v of m.goals) {
+        if (v.base) continue;
+        const a = m.homes[v.team].x * sx,
+          b = v.x * sx,
+          d = v.y * sy;
+        for (let i = 0; i <= 21; i++) rect(k, a + ((b - a) * i) / 21 - 1, (d * i) / 21 - 1, 3, 3, '#59727d');
+        rect(k, Math.min(b, 0), d - 1, Math.abs(b) + 1, 3, '#59727d');
+      }
+      pixoval(k, 0, -1, 7, 7, '#718c9a');
+      for (const [i, v] of m.homes.entries()) {
+        rect(k, v.x * sx - 4, -1, 8, 3, colour[i]);
+        rect(k, v.x * sx - 1, -4, 3, 9, colour[i]);
+      }
+    });
+    for (const goal of m.goals) {
+      if (!goal.points) continue;
+      const gx = cx + goal.x * sx,
+        gy = cy + goal.y * sy;
+      rect(g, gx - 4, gy - 4, 8, 8, '#171930');
+      rect(g, gx - 3, gy - 3, 6, 6, usable(goal) ? colour[goal.team] : '#9294af');
+      rect(g, gx - 1, gy - 1, 2, 2, '#23314e');
+    }
+    const vx = cx - L.x * sx,
+      vy = cy - L.y * sy;
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    for (const dx of [0, L.w * sx]) rect(g, vx + dx, vy, 1, L.h * sy, '#ffffff88');
+    for (const dy of [0, L.h * sy]) rect(g, vx, vy + dy, L.w * sx, 1, '#ffffff88');
+    g.restore();
     for (const v of m.units) {
-      if (!living(v) || (v.team === 1 && !targetable(me(), v))) continue;
-      const size = v.large || v === me() ? 6 : v.team === 2 ? 2 : 4;
-      rect(
-        g,
-        x + (w - size) / 2 + v.x * sx,
-        y + (h - size) / 2 + v.y * sy,
-        size,
-        size,
-        v === me() ? '#fff' : colour[v.team],
-      );
+      if (v === me() || !living(v) || (v.team === 1 && !targetable(me(), v))) continue;
+      const size = v.large ? 7 : v.team === 2 ? 2 : 4;
+      const dx = cx + v.x * sx - size / 2,
+        dy = cy + v.y * sy - size / 2;
+      if (size > 2) rect(g, dx - 1, dy - 1, size + 2, size + 2, '#191d36');
+      rect(g, dx, dy, size, size, colour[v.team]);
+    }
+    if (living(me())) {
+      const dx = cx + me().x * sx,
+        dy = cy + me().y * sy;
+      rect(g, dx - 4, dy - 4, 8, 8, '#171e37');
+      rect(g, dx - 3, dy - 3, 6, 6, '#fff');
     }
   }
-  function control(g, pos, text, paint, size) {
-    pixoval(g, pos.x, pos.y, size + 2, size + 2, '#151835b0');
-    pixoval(g, pos.x, pos.y, size, size, paint);
-    pixoval(g, pos.x, pos.y, size - 3, size - 3, '#282b46ef');
-    if (text) label(g, text, pos.x, pos.y, '#fff', 16);
+  function control(g, pos, paint, size) {
+    drawTile(g, 'ctrl' + size + paint, pos.x, pos.y, size + 6, (k) => {
+      pixoval(k, 0, 2, size + 2, size + 2, '#12132cbb');
+      pixoval(k, 0, 0, size + 2, size + 2, '#171a31');
+      pixoval(k, 0, 0, size, size, paint);
+      pixoval(k, 0, 0, size - 3, size - 3, '#333953');
+      pixoval(k, 0, 1, size - 5, size - 5, '#202641');
+      rect(k, -5, -size, 10, 2, '#fffcdf');
+      rect(k, -5, size - 2, 10, 2, '#28345266');
+    });
   }
   function overlay(g, L) {
     const { w, h, buttons, stickX } = L,
+      mid = Math.round(w / 2),
       m = match,
       a = me();
-    radar(g);
-    rect(g, w / 2 - 91, 6, 182, 32, '#1f2548f5');
-    label(g, m.score[0], w / 2 - 62, 22, colour[0], 23);
-    label(g, fmt(Math.ceil(Math.max(0, m.rules.time - m.t))), w / 2, 22, m.double ? '#ffed64' : '#fff', 21);
-    label(g, m.score[1], w / 2 + 62, 22, colour[1], 23);
-    if (m.notice?.until > m.t) label(g, m.notice.text, w / 2, 53, colour[m.notice.team], 18, 4);
-    else if (m.double) label(g, 'Gols ×2', w / 2, 52, '#ffe651', 17, 4);
-    control(g, L.pause, 'II', '#d4d9ec', 17);
+    radar(g, L);
+    frameBox(g, mid - 96, 5, 192, 32, m.double ? '#ffe65e' : '#7e8ca8');
+    for (const side of [-1, 1]) {
+      const team = side > 0 ? 1 : 0;
+      for (let i = 0; i < 11; i++) {
+        const dx = 34 + Math.abs(5 - i);
+        rect(g, mid + (side > 0 ? dx : -92), 10 + 2 * i, 92 - dx, 2, team ? '#893d46' : '#234f82');
+      }
+      rect(g, mid + (side > 0 ? 88 : -92), 10, 4, 22, colour[team]);
+      label(g, m.score[team], mid + side * 61, 21, team ? '#ffcd9d' : '#a8eeff', 23);
+    }
+    label(g, fmt(Math.ceil(Math.max(0, m.rules.time - m.t))), mid, 21, m.double ? '#ffed64' : '#fff', 21);
+    if (m.notice?.until > m.t) label(g, m.notice.text, mid, 53, colour[m.notice.team], 18, 4);
+    else if (m.double) label(g, 'Gols ×2', mid, 52, '#ffe651', 17, 4);
+    control(g, L.pause, '#cad7e9', 17);
+    for (const dx of [-6, 2]) rect(g, L.pause.x + dx, L.pause.y - 6, 4, 12, '#fff');
     const stick = m.stick || { x: stickX, y: h - 61, dx: 0, dy: 0 };
     g.save();
-    g.globalAlpha = m.stick ? 0.82 : 0.4;
-    control(g, stick, '', '#fff', 35);
-    pixoval(g, stick.x + stick.dx * 25, stick.y + stick.dy * 25, 13, 13, '#fff');
+    g.globalAlpha = m.stick ? 0.78 : 0.43;
+    control(g, stick, '#d7eaf4', 35);
+    for (const d of [-1, 1]) {
+      rect(g, stick.x + d * 24 - 1, stick.y - 4, 3, 8, '#fff');
+      rect(g, stick.x - 4, stick.y + d * 24 - 1, 8, 3, '#fff');
+    }
+    drawTile(g, 'thumb', stick.x + stick.dx * 23, stick.y + stick.dy * 23, 16, (k) => {
+      pixoval(k, 0, 0, 14, 14, '#fff');
+      pixoval(k, 0, 1, 11, 11, '#abbed4');
+    });
     g.restore();
-    control(g, L.lock, m.lock ? '◎' : '⊕', m.lock ? '#ffbe50' : '#b2bbd4', 17);
+    const accent = m.lock ? '#ffbe50' : '#d4e1ff';
+    control(g, L.lock, accent, 17);
+    const aim = L.lock;
+    for (const d of [-1, 1]) {
+      rect(g, aim.x + d * 8 - 1, aim.y - 3, 2, 6, accent);
+      rect(g, aim.x - 3, aim.y + d * 8 - 1, 6, 2, accent);
+      for (const u of [-1, 1]) rect(g, aim.x + d * 5 - 1, aim.y + u * 5 - 1, 3, 3, accent);
+    }
+    rect(g, aim.x - 2, aim.y - 2, 4, 4, accent);
     buttons.forEach((v, j) => {
       const offline = j === 1 && a.level < 3,
         t = element(a, j),
         k = paintType[t];
-      control(g, v, '', offline || a.cd[j] ? '#939cb4' : tones[k][3], 23);
-      if (offline || a.cd[j]) label(g, offline ? 'Nv3' : Math.ceil(a.cd[j]), v.x, v.y, '#fff', 18);
-      else {
+      const rim = j === 2 ? '#ffcd53' : tones[k][3];
+      control(g, v, offline || a.cd[j] ? '#8995ac' : rim, 23);
+      if (offline || a.cd[j]) {
+        label(g, offline ? 'Nv3' : Math.ceil(a.cd[j]), v.x, v.y, '#fff', 18);
+        if (!offline) {
+          const ready = 1 - a.cd[j] / [4.2, 6.1, 19][j];
+          for (let i = 0; i < Math.floor(ready * 24); i++) {
+            const q = point(v, TAU * (i / 24 - 0.25), 22);
+            rect(g, q.x - 1, q.y - 1, 3, 3, rim);
+          }
+        }
+      } else {
         const picture = j < 2 && moveIconCanvas(kitMove(a, j));
         if (picture) g.drawImage(picture, Math.round(v.x) - 13, Math.round(v.y) - 13, 26, 26);
         else stamp(g, j === 2 ? 'star' : symbol[t], k, v.x, v.y, 26);
       }
-      label(g, actionKeys[j], v.x - 17, v.y - 17, '#fff', 15, 3);
+      rect(g, v.x - 23, v.y - 23, 13, 14, '#15172f');
+      label(g, actionKeys[j], v.x - 16, v.y - 16, '#fff', 15, 2);
     });
-    const energy = a.energy + '/30';
-    rect(g, w / 2 - 111, h - 41, 222, 37, '#181e3bdf');
-    label(g, partners.title(a.i, a.form) + '  Nv.' + a.level, w / 2 - 102, h - 28, '#fff', 16, 2, 'left');
-    label(g, energy, w / 2 + 99, h - 28, '#ffdc55', 17, 2, 'right');
-    bar(g, w / 2 - 103, h - 14, 206, 5, a.xp / (16 + 5 * a.level), '#74eaff');
-    if (!living(a)) label(g, 'Retorno em ' + Math.ceil(a.respawn) + ' s', w / 2, h / 2, '#fff', 27, 5);
+    frameBox(g, mid - 110, h - 45, 220, 39, '#748ab9');
+    label(g, partners.title(a.i, a.form) + '  Nv.' + a.level, mid - 99, h - 30, '#fff', 16, 2, 'left');
+    stamp(g, 'gem', 6, mid + 54, h - 30, 14);
+    label(g, a.energy + '/30', mid + 99, h - 30, '#ffdf74', 17, 2, 'right');
+    bar(g, mid - 99, h - 19, 198, 5, a.xp / (16 + 5 * a.level), '#74eaff');
+    if (!living(a)) label(g, 'Retorno em ' + Math.ceil(a.respawn) + ' s', mid, h / 2, '#fff', 27, 5);
     if (m.aim?.dragged) {
       const v = buttons[m.aim.slot];
       const angle = Math.atan2(m.aim.y - v.y, m.aim.x - v.x);
       for (let j = 1; j < 13; j++) {
         const z = point(a, angle, j * 14);
+        rect(g, z.x + L.x - 3, z.y + L.y - 3, 6, 6, '#17283b');
         rect(g, z.x + L.x - 2, z.y + L.y - 2, 4, 4, '#fff');
       }
     }
@@ -906,25 +1172,51 @@ const arena = (() => {
       m = match,
       { x, y, w, h, scale } = L;
     g.save();
+    g.imageSmoothingEnabled = false;
     g.scale(scale, scale);
     rect(g, 0, 0, w, h, '#242842');
     g.save();
     g.translate(x, y);
     g.drawImage(m.floor, -m.floor.width / 2, -m.floor.height / 2);
-    for (const [team, home] of m.homes.entries()) pad(g, { ...home, team }, true);
-    for (const goal of m.goals) pad(g, goal, false);
-    for (const o of m.orbs) stamp(g, 'gem', 6, o.x, o.y + Math.sin(6 * m.t + o.x) * 2, 14);
+    const visible = (o, r) => x + o.x > -r && x + o.x < w + r && y + o.y > -r && y + o.y < h + r;
+    for (const [team, home] of m.homes.entries()) if (visible(home, 58)) pad(g, { ...home, team }, true);
+    for (const goal of m.goals) if (visible(goal, 90)) pad(g, goal, false);
+    for (const o of m.orbs)
+      if (visible(o, 14)) {
+        rect(g, o.x - 4, o.y + 6, 8, 2, '#47324670');
+        stamp(g, 'gem', 6, o.x, o.y + Math.sin(6 * m.t + o.x) * 2, 14);
+      }
     const seen = m.units.filter(
       (v) => living(v) && x + v.x > -60 && x + v.x < w + 60 && y + v.y > -60 && y + v.y < h + 60,
     );
     for (const a of seen.sort((a, b) => a.y - b.y)) actor(g, a);
-    for (const s of m.shots) stamp(g, symbol[s.type], paintType[s.type], s.x, s.y, s.radius * 2.4, s.angle);
+    for (const s of m.shots) {
+      if (!visible(s, 40)) continue;
+      const tone = paintType[s.type];
+      for (let j = 1; j <= 3; j++) {
+        const offset = point(s, s.angle, -j * s.radius * 0.9);
+        const d = Math.max(2, Math.ceil(s.radius * (0.95 - j * 0.21)));
+        rect(g, offset.x - d / 2, offset.y - d / 2, d, d, tones[tone][4 - j]);
+      }
+      stamp(g, symbol[s.type], tone, s.x, s.y, s.radius * 2.4, s.angle);
+    }
     for (const s of m.sparks) {
+      if (!visible(s, s.radius + 12)) continue;
       const t = 1 - s.life / s.total;
+      const tone = paintType[s.type],
+        radius = s.radius * (1 - (1 - t) ** 2);
+      if (s.radius >= 30) {
+        g.globalAlpha = 0.86 * (1 - t);
+        for (let j = 0; j < 24; j++) {
+          const q = point(s, (j * TAU) / 24, radius);
+          rect(g, q.x - 2, q.y - 2, 5, 5, tones[tone][1]);
+          rect(g, q.x - 1, q.y - 1, 3, 3, tones[tone][4]);
+        }
+      }
       g.globalAlpha = 1 - t;
       for (let j = 0; j < 8; j++) {
         const q = point(s, (j * TAU) / 8 + t, s.radius * (0.25 + 0.75 * t));
-        stamp(g, symbol[s.type], paintType[s.type], q.x, q.y, 10);
+        stamp(g, symbol[s.type], tone, q.x, q.y, s.radius >= 30 ? 14 : 10);
       }
     }
     g.globalAlpha = 1;

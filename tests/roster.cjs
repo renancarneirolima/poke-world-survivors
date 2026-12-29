@@ -16,7 +16,17 @@ vm.runInNewContext(
     '\n(' +
     function () {
       const IDs = Object.keys(library);
-      assert.equal(IDs.length, 997);
+      assert.equal(IDs.length, 1029);
+      // Cada Mega usa sua própria animação nas oito direções.
+      const megas = IDs.filter((key) => +key >= 70000 || +key === 10006 || +key === 10254);
+      assert.equal(megas.length, 34);
+      for (const key of megas) {
+        const form = motion(+key);
+        for (const clip of [form.walk, form.idle, form.attack, form.melee, form.hurt]) {
+          assert.equal(clip.rows, 8, key);
+          assert(clip.d.every((t) => t > 0) && clip.hit >= 0 && clip.hit < clip.d.length, key);
+        }
+      }
       let alt = 0;
       for (const k of IDs) {
         const m = motion(+k);

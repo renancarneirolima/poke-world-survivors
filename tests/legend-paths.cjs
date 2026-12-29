@@ -57,7 +57,7 @@ const assert = require('node:assert/strict');
       for (const key of ['rifts', 'raids', 'elites', 'stars']) {
         check(a.legendGoals[key] === 1, 'Depósito único de ' + key);
       }
-      check(a.legendGoals.nuts >= 6, 'Porcas do chefe');
+      check(!a.legendGoals.nuts, 'Porcas só com Meltan');
       check(partners.allowed(slots.nihilego) && !partners.allowed(slots.buzzwole), 'Primeira fenda');
       check(partners.allowed(slots.ogerpon) && !partners.allowed(slots.terapagos), 'Primeira raid');
       for (const flag of ['watching', 'training', 'rush']) {
@@ -68,7 +68,7 @@ const assert = require('node:assert/strict');
       camp.finish(false);
       check(camp.load().legendGoals.rifts === 1, 'Fendas fora da partida normal');
       const seen = Object.fromEntries(Object.keys(wildProfiles).map(id => [id, 5]));
-      const legendGoals = { quests: 5, raids: 3, rifts: 10, elites: 50, stars: 8, nuts: 400, stones: 3, giant: 4 };
+      const legendGoals = { quests: 5, raids: 3, rifts: 10, elites: 50, stars: 8, nuts: 400, box: 1, diamond: 1, giant: 4 };
       localStorage.setItem('pws.camp.v1', JSON.stringify({ ...camp.data, legendGoals,
         seen: { ...seen, 377: 3, 378: 3, 379: 3 } }));
       camp.load();

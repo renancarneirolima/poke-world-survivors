@@ -23,7 +23,16 @@ const dojo = (() => {
   const hasStyle = name => floors.some((floor, i) => floor.style === name && wins()[i]);
   const unlocked = i => i === 0 || wins()[Math.min(i, 3) - 1];
   function advance(t) {
-    if (playback || !p.training || !unlocked(t.i) || wins()[t.i]) return;
+    if (playback || !p.training || !unlocked(t.i)) return;
+    if (wins()[t.i]) {
+      if (t.i === 2 && !camp.load().shiny[891]) {
+        const shiny = Math.random() < legendShinyChance;
+        t.hunt = shiny ? 'Kubfu shiny liberado!' : 'Kubfu · Tente o shiny de novo';
+        if (shiny) camp.grantPartner(891, true);
+        buttons(t);
+      }
+      return;
+    }
     wins()[t.i] = true;
     if (t.i === 2) camp.grantPartner(891);
     if (t.def.style) camp.grantPartner(892);
@@ -38,7 +47,7 @@ const dojo = (() => {
     }).join('');
     const floorList = floors.map((def, i) =>
       `<button data-floor="${i}" aria-pressed="${i === t.i}" ${unlocked(i) ? '' : 'disabled'}>
-        <span>${wins()[i] ? '✓' : i + 1}</span> ${def.name}
+        <span>${wins()[i] ? '✓' : i + 1}</span> ${def.name}${i===2 && wins()[2] && !camp.data.shiny[891] ? ' · ★' : ''}
         <small>${def.target} ${def.goal} · ${def.time} s</small></button>`
     ).join('');
     $('#labPlan').innerHTML = `<section id="dojoFloors">
@@ -74,6 +83,7 @@ const dojo = (() => {
     if (!def || !unlocked(i) || playback) return;
     begin(780531 + i, true);
     resetProps();
+    p.talent = p.lineTrait = p.species = p.legendKey = p.pathLegend = null;
     // A família em destaque no menu não entra no cálculo dos atributos da prova.
     const id = def.style ? 891 : 66;
     Object.assign(p, {
@@ -198,7 +208,7 @@ const dojo = (() => {
       t.started && t.ready ? 'Prepare-se · ' + Math.ceil(t.ready / 90) : left.toFixed(1).replace('.', ',') + ' s';
     $('#labBar').style.width = Math.min(100, 100 * t.progress / def.target) + '%';
     $('#labTargets').textContent = def.name + ' · ' + t.progress + ' / ' + def.target + ' ' + def.goal;
-    const reward = ['2º andar liberado', '3º andar liberado', 'Kubfu liberado', 'Urshifu · Trevas liberado', 'Urshifu · Água liberado'][t.i];
+    const reward = t.hunt || ['2º andar liberado', '3º andar liberado', 'Kubfu liberado', 'Urshifu · Trevas liberado', 'Urshifu · Água liberado'][t.i];
     $('#labTip').textContent = t.done ?
       (t.won ? reward + (t.sessionOnly ? ' · Só nesta sessão' : '') : 'Tente de novo') :
       'Ande com as setas, WASD ou toque no tatame';

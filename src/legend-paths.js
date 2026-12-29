@@ -18,10 +18,10 @@ const legendPaths = (() => {
     zygarde: ['Elites', 50, a => value(a, 'elites')],
     solgaleo: ['Partidas de 5 min', 4, a => value(a, 'stars')],
     lunala: ['Partidas de 5 min', 8, a => value(a, 'stars')],
-    meltan: ['Porcas', 400, a => value(a, 'nuts')],
+    meltan: ['Caixa misteriosa', 1, a => value(a, 'box')],
     regigigas: ['Regis capturados', 3, trio],
     manaphy: ['Espécies de água', 20, a => species(a, 2, true)],
-    diancie: ['Tesouros', 3, a => value(a, 'stones')],
+    diancie: ['Diamante rosa', 1, a => value(a, 'diamond')],
     zeraora: ['Elétrico', 180, a => species(a, 8)],
     ogerpon: ['Raids', 1, a => value(a, 'raids')],
     regieleki: ['Chefes com Regigigas', 2, a => value(a, 'giant')],
@@ -52,12 +52,41 @@ const legendPaths = (() => {
   function goal(key, a) {
     if (!has(key)) return '';
     const [label, need, count] = rules[key];
+    if (key === 'meltan' || key === 'diancie') {
+      const limit = key === 'meltan' ? 12 : 45;
+      return label + ' · Escave ' + (value(a,'walls') % limit) + '/' + limit;
+    }
     return label + ' · ' + Math.min(need, count(a)) + '/' + need;
   }
   function advance(key, n = 1) {
     if (!p?.expedition || !progressAllowed()) return;
     const pending = p.expedition.legendGoals ??= {};
     pending[key] = (pending[key] || 0) + n;
+  }
+  // Um cristal do Subterrâneo ou o tesouro da Caverna vale uma parede de escavação.
+  // O resultado não consome o sorteio de inimigos, golpes ou escolhas.
+  const treasures = [
+    { key:'diamond', id:719, name:'Diancie', every:45, chance:.015, coins:3000 },
+    { key:'box', id:808, name:'Meltan', every:12, chance:.06, coins:1500 },
+  ];
+  function dig() {
+    if (!p?.expedition || !progressAllowed()) return '';
+    const a = camp.data;
+    advance('walls');
+    const pending = k => value(a,k) + (p.expedition.legendGoals[k] || 0);
+    const wall = pending('walls');
+    // Em uma colisão o novo parceiro tem prioridade sobre uma variante.
+    const pool = treasures.filter(t => !pending(t.key+'shiny') && !a.shiny[t.id] &&
+      (wall % t.every === 0 || seed(mapSeed ^ t.id,wall) < t.chance));
+    const t = pool.find(t => !pending(t.key)) || pool[0];
+    if (!t) return '';
+    const shiny = seed(mapSeed ^ (t.id + 80081),wall) < legendShinyChance;
+    const owned = pending(t.key);
+    if (!owned) advance(t.key);
+    if (shiny) advance(t.key+'shiny');
+    if (!owned || shiny) return t.name + (shiny ? ' shiny!' : '!');
+    p.expedition.coins += t.coins;
+    return t.name + ' · +' + t.coins + ' moedas';
   }
   function bank(a, r) {
     if (!r || !progressAllowed()) return;
@@ -69,6 +98,14 @@ const legendPaths = (() => {
     for (const [key, n] of Object.entries(r.legendGoals || {})) {
       if (Number.isSafeInteger(n) && n > 0) a.legendGoals[key] = Math.min(1e8, value(a, key) + n);
     }
+    for (const t of treasures) {
+      if (!value(a,t.key)) continue;
+      a.seen[t.id] ||= 1;
+      if (value(a,t.key+'shiny')) {
+        a.shiny[t.id] = 1;
+        a.looks[t.id] ||= 1;
+      }
+    }
     // No modo sem fim a vitória já efetuou um depósito. Só o saldo novo entra no segundo.
     r.legendGoals = {};
   }
@@ -77,10 +114,10 @@ const legendPaths = (() => {
     if (e.elite || e.alpha) advance('elites');
     if (e.big || e.mythical) {
       if (p.pathLegend === 'regigigas') advance('giant');
-      advance('nuts', 6);
-    } else if (seed(mapSeed ^ 39485, e.uid) < (e.types?.includes(15) ? 0.15 : 0.02)) {
-      advance('nuts');
     }
+    if (p.pathLegend !== 'meltan' || !p.baseOnly) return;
+    if (e.big || e.mythical) advance('nuts', 6);
+    else if (seed(mapSeed ^ 39485, e.uid) < (e.types?.includes(15) ? 0.15 : 0.02)) advance('nuts');
   }
 
   // As outras oito habilidades das lendas são compartilhadas com as famílias de ovos.
@@ -169,6 +206,7 @@ const legendPaths = (() => {
     meltan: [null, null, { maxHp: 55, armor: 2, speed: -3 }],
   };
   function bonus(base, key, form) {
+    if (key === 'meltan' && p.baseOnly) return base;
     const delta = upgrades[key]?.[form];
     if (!delta) return base;
     const gains = { ...base };
@@ -250,6 +288,6 @@ const legendPaths = (() => {
       p.perkStacks = fighter.perkStacks;
     } else if (p.passive === 'badDreams') p.dreams = fighter.dreams;
   }
-  return { has, goal, allowed, advance, bank, knockout, bonus, stage, tick, chain, stat, masks, mask,
+  return { has, goal, allowed, advance, dig, bank, knockout, bonus, stage, tick, chain, stat, masks, mask,
     embody, sprite, power, strike, crown, restore };
 })();

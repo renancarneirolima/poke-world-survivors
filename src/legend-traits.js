@@ -69,7 +69,9 @@ const legendTraits = (() => {
       for (const [k, delta] of Object.entries(extra)) bonus[2][k] = (second[k] || 0) + delta;
     }
     const moves = deck.split(' ');
-    return { ...row, key, numbers, titles, abilities: [skill], stats: [types, bonus], levels: [1, 12, 28], color,
+    const untrained = id === 891 ? { numbers: [891,891,891], titles: ['Kubfu','Kubfu','Kubfu'],
+      stats: [[base,base,base], [start,first,second]] } : null;
+    return { ...row, key, numbers, titles, untrained, abilities: [skill], stats: [types, bonus], levels: [1, 12, 28], color,
       family: { sets: [moves], signature: moves[0], health: start.maxHp || 0,
         speed: start.speed || 0, power: Math.round(100 * (start.might || 0)) } };
   }
@@ -217,10 +219,15 @@ const legendTraits = (() => {
     if (id === 720) return 'Vença os Anéis de Hoopa';
     if (id === 647) return 'Vença os três duelos';
     if (id >= 638 && id <= 640) return 'Vença o duelo';
-    if (id === 493) return 'Vença no modo sem fim';
+    if (id === 493) {
+      const missing = camp.missingForArceus(a);
+      return missing.length ? 'Lendas · ' + (22 - missing.length) + '/22' : 'Vença no modo sem fim';
+    }
     if (id === 891) return 'Vença as três provas';
     if (roamers.has(id)) return 'Errante · ' + Math.ceil(100 * (a.roamers[id]?.left ?? 1)) + '% PV';
-    return 'Vitórias · ' + (a.seen?.[id] || 0) + '/' + camp.needed(id);
+    const source = id === 150 ? 'Final' : [151,251,385].includes(id) ? 'Mítico' :
+      [144,145,146,243,244,245,377,378,379].includes(id) ? 'Trio' : 'Fenda';
+    return source + ' · ' + (a.seen?.[id] || 0) + '/' + camp.needed(id);
   }
   return { revise, stage, tick, hurt, note, stat, stances, cycle, deoxys, hint, territory, restore, canRoam, goal };
 })();

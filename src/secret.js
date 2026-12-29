@@ -152,7 +152,7 @@ const secretArea = (() => {
     sfx('whoosh');
   }
   function treasure(o, site) {
-    legendPaths.advance('stones');
+    const legend = o.place === mine && legendPaths.dig();
     const stone = held().length < 6 && pairedItems().find((k) => !p[k] && !p.banished?.has(k));
     const table = o.place.finds.filter(([k]) => (k === 'stone' ? stone : k !== 'amber' || !o.amber));
     const find = weightedDraw(table, 1, roll)[0];
@@ -172,6 +172,7 @@ const secretArea = (() => {
       const amount = Math.round(12 * (1 + clock / 150));
       loot.push({ x: site.x, y: site.y, kind: 0, value: amount, pull: true });
     }
+    if (legend) say(legend, 2.1);
     sfx('chat');
     burst(site.x, site.y, 6, 40, 14);
   }

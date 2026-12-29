@@ -7,9 +7,18 @@ const partners = (() => {
   const valid = (i) => Number.isInteger(i) && i >= 0 && i < offset + rows.length;
   const isLegend = (i = starter) => row(i)?.tier === -1 || row(i)?.key === 'kubfu';
   const family = (i = starter) => row(i)?.family ?? families[i];
-  const dex = (i = starter, form = 0) => row(i)?.numbers[form] ?? ids[i] + form;
-  const title = (i = starter, form = 0) => row(i)?.titles[form] ?? [names, second, third][form][i];
-  const stats = (i = starter) => row(i)?.stats ?? partnerStats[ids[i]];
+  // A terceira forma de Kubfu e de Meltan depende da conquista no início da partida.
+  // O índice da rota se mantém mesmo durante um despertar sem mudança de espécie.
+  function profile(i) {
+    const r = row(i);
+    if (r?.untrained && i === starter && p?.baseOnly && r.key === p.legendKey) return r.untrained;
+    if (i === starter && p?.baseOnly && r?.key === 'meltan' && p.pathLegend === 'meltan') return dormantMeltan;
+    return r;
+  }
+  const dormantMeltan = { numbers: [808,808,808], titles: ['Meltan','Meltan','Meltan'] };
+  const dex = (i = starter, form = 0) => profile(i)?.numbers[form] ?? ids[i] + form;
+  const title = (i = starter, form = 0) => profile(i)?.titles[form] ?? [names, second, third][form][i];
+  const stats = (i = starter) => profile(i)?.stats ?? row(i)?.stats ?? partnerStats[ids[i]];
   const awake = (i, f) => f > 0 && dex(i, f) === dex(i, f - 1);
   const stage = (i, f) => title(i, f) + (awake(i, f) ? (f === 1 ? ' II' : ' III') : '');
   const refKey = (i = starter) => row(i)?.key;
@@ -240,7 +249,10 @@ const partners = (() => {
     }
   }
   function style(i) {
-    return dex(i) === 891 ? (stats(i)[0][2][1] === 2 ? 'water' : 'dark') : '';
+    return dex(i) === 891 ? (row(i).stats[0][2][1] === 2 ? 'water' : 'dark') : '';
+  }
+  function hasTower(i) {
+    return typeof dojo !== 'undefined' && dojo.hasStyle(style(i));
   }
   function tower(i) {
     return style(i) === 'water' ? 'Água' : 'Trevas';
@@ -254,8 +266,7 @@ const partners = (() => {
     if (!camp.data.partners?.[id]) return false;
     // Ao terminar as provas já é possível jogar, mesmo antes da primeira torre.
     if (id !== 891) return true;
-    const has = (s) => typeof dojo !== 'undefined' && dojo.hasStyle(s);
-    return has(style(i)) || (style(i) === 'dark' && !has('water'));
+    return hasTower(i) || (style(i) === 'dark' && !variants(891).some(hasTower));
   }
   function allowed(i) {
     return unlocked(i) && !evolutionItems.missing(row(i)?.branch);
@@ -293,7 +304,7 @@ const partners = (() => {
     button.setAttribute('aria-pressed', i >= offset);
     button.textContent = i >= offset && (variants(dex(i)).length > 1 || row(i).tier === -2) && !style(i)
       ? title(i) + ' → ' + title(i, maxForm(i)) + ' ▾'
-      : style(i) ? 'Kubfu · ' + tower(i) + ' ▾' : 'Mais parceiros ▾';
+      : style(i) ? 'Kubfu' + (hasTower(i) ? ' · ' + tower(i) : '') + ' ▾' : 'Mais parceiros ▾';
   }
 
   // Desenhe apenas os retratos visíveis, inclusive após uma busca na grade.
@@ -313,15 +324,18 @@ const partners = (() => {
     const list = view.map((i) => {
       const id = dex(i), tier = row(i).tier, others = variants(id);
       const f = route || tier === -2 ? maxForm(i) : 0;
-      const iconId = dex(i, f);
+      const baseBear = id === 891 && route && !practice && allowed(i) && !hasTower(i);
+      const iconId = baseBear ? id : row(i).numbers[f];
       const enabled = route ? allowed(i) : selectable(i);
       const offer = !practice && (route || others.length === 1) && unlocked(i) &&
         evolutionItems.missing(row(i).branch);
-      let label = title(i, f);
-      if (style(i) && route) label += ' · ' + tower(i);
+      let label = baseBear ? 'Kubfu' : row(i).titles[f];
+      if (style(i) && route && !baseBear) label += ' · ' + tower(i);
       let detail;
       if (offer) detail = '<em>' + evolutionItems.name(offer) + ' ›</em>';
-      else if (route) detail = enabled || practice ? tags[stats(i)[0][f].at(-1)] : 'Torre de ' + tower(i);
+      else if (baseBear) detail = 'Sem estilo · Torre de Trevas';
+      else if (route) detail = enabled || practice ? tags[row(i).stats[0][f].at(-1)] : 'Torre de ' + tower(i);
+      else if (id === 808 && enabled && !practice) detail = 'Porcas · ' + Math.min(400, camp.data.legendGoals.nuts || 0) + '/400';
       else if (tier === -2) detail = title(i) + ' · Hisui';
       else if (legends) detail = enabled || practice ? abilityBook[perks(i)[0]].name :
         legendPaths.has(refKey(i)) ? legendPaths.goal(refKey(i), camp.data) : legendTraits.goal(id, camp.data);
@@ -393,7 +407,7 @@ const partners = (() => {
   }
 
   return {
-    valid, dex, title, stats, family, perks, level, stage, awake, otherMoves,
+    valid, dex, title, stats, family, perks, level, stage, awake, otherMoves, hasTower,
     refKey, maxForm, finalForm, branchSpecial, requirement, element, eggIds,
     branch: (i = starter) => row(i)?.branch,
     isLegend, name, egg, register, start, mount, highlight, allowed, open, pick,

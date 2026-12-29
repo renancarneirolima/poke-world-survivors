@@ -81,6 +81,8 @@ const assert = require('node:assert/strict');
         check([p.hp,p.max,walkSpeed(),attackPower(),...en.map(e => e.hp)].every(Number.isFinite), 'Combate ' + key);
       }
       const bears = all.filter(i => partners.refKey(i) === 'kubfu');
+      const hasStyle = dojo.hasStyle;
+      dojo.hasStyle = () => true;
       check(bears.length === 2, 'Dois estilos');
       for (const i of bears) {
         start(i, 1);
@@ -90,6 +92,7 @@ const assert = require('node:assert/strict');
         check(p.id === 892 && battleForms.sprite(p.id) === (water ? 20892 : 892), 'Estilo de Urshifu');
         check(water ? near(p.cooldown, -0.1) : near(p.power, 1.69), 'Bônus do estilo');
       }
+      dojo.hasStyle = hasStyle;
       start('deoxys');
       const initial = attackPower(), speed = walkSpeed();
       for (const [shape, atk, def, pace] of [[20386,1.35,1.25,1],[30386,0.75,0.6,0.9],[40386,0.9,1.05,1.35],[386,1,1,1]]) {

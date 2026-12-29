@@ -70,6 +70,13 @@ const camp = (() => {
     try {
       a = JSON.parse(raw) || {};
     } catch {}
+    const legendGoals = Object.fromEntries(Object.entries(a.legendGoals || {}).filter(([k, n]) =>
+      /^[a-z]{1,18}$/.test(k) && int(n) > 0));
+    // A antiga Beta concedia o parceiro por tesouros ou porcas, sem a escavação.
+    if (!a.pathVersion) {
+      if (legendGoals.stones >= 3) legendGoals.diamond = 1;
+      if (legendGoals.nuts >= 400) legendGoals.box = 1;
+    }
     return {
       money: int(a.money),
       evo: typeof evolutionItems === 'undefined' ? [] : evolutionItems.read(a.evo),
@@ -82,8 +89,8 @@ const camp = (() => {
       shadowSteps: int(a.shadowSteps, 18000),
       dry: int(a.dry, 20),
       roamers: typeof roamers === 'undefined' ? {} : roamers.clean(a.roamers),
-      legendGoals: Object.fromEntries(Object.entries(a.legendGoals || {}).filter(([k, n]) =>
-        /^[a-z]{1,18}$/.test(k) && int(n) > 0)),
+      pathVersion: 1,
+      legendGoals,
       looks: counts(a.looks),
       partners: Object.fromEntries(Object.entries(a.partners || {}).filter(([id,v]) =>
         /^[1-9]\d{0,4}$/.test(id) && v === true)),
@@ -113,6 +120,7 @@ const camp = (() => {
       armed: products.map((_, i) => a.armed?.[i] === true),
       seen: counts(a.seen),
       shiny: counts(a.shiny),
+      escapedShiny: counts(a.escapedShiny),
       periods: [0, 1].map((i) => ({
         key: int(a.periods?.[i]?.key, 1e12),
         totals: Array.from({ length: 6 }, (_, j) => int(a.periods?.[i]?.totals?.[j])),
@@ -264,6 +272,13 @@ const camp = (() => {
   }
   function caught(id) {
     return !!account.shiny[id] || account.seen[id] >= needed(+id);
+  }
+  // O trio de cada região, os três míticos, o final e as nove lendas das fendas.
+  // Palkia e os encontros de eventos não integram a coleção exigida por Arceus.
+  const regular = [144,145,146,243,244,245,377,378,379,151,251,385,150,249,250,382,383,384,483,380,381,386];
+  function missingForArceus(a = account, run) {
+    return regular.filter(id => !a.shiny?.[id] &&
+      (a.seen?.[id] || 0) + (run?.foes?.[id] || 0) < needed(id));
   }
   function canFollow(id) {
     return !!(wildProfiles[id] || bossProfiles[id] ||
@@ -544,10 +559,14 @@ const camp = (() => {
     r.eggs = [];
     return { eggs, refund };
   }
-  function grantPartner(id) {
+  function grantPartner(id, shiny = false) {
     if (!Number.isInteger(id) || id < 1 || id > 99999 || (typeof playback !== 'undefined' && playback)) return false;
     load();
     account.partners[id] = true;
+    if (shiny) {
+      account.shiny[id] = 1;
+      account.looks[id] ||= 1;
+    }
     save();
     return true;
   }
@@ -634,7 +653,8 @@ const camp = (() => {
     else {
       load();
       const id = p.id;
-      const unlocked = !!id && !account.looks[id] && (p.shiny || !!account.shiny[id]);
+      const legend = typeof partners !== 'undefined' && partners.isLegend();
+      const unlocked = !!id && !account.looks[id] && ((!legend && p.shiny) || !!account.shiny[id]);
       if (unlocked) account.looks[id] = 1;
       const items = account.armed
         .map((a, i) => (a && account.stock[i] ? i : -1))
@@ -647,6 +667,9 @@ const camp = (() => {
         buddy: account.buddy,
         shiny: !!account.shiny[account.buddy],
         partnerShiny: account.looks[id] === 1,
+        // Guarda a forma disponível no começo da partida, independente de conquistas futuras.
+        baseOnly: (id === 891 && !partners.hasTower(starter)) ||
+          (id === 808 && (account.legendGoals.nuts || 0) < 400),
         shadow: id === 150 && account.shadow ? (account.purified ? 2 : 1) : 0,
         duel: typeof duels !== 'undefined' ? duels.plan(account) : null,
         roaming: typeof roamers !== 'undefined' ? roamers.plan(account) : null,
@@ -676,6 +699,7 @@ const camp = (() => {
       walked: 0,
       distance: 0,
     };
+    p.baseOnly = cfg?.baseOnly === true;
     if (typeof cfg?.partnerShiny === 'boolean') p.shiny = cfg.partnerShiny;
     if (cfg?.hunt && Array.isArray(cfg.hunt.missing)) {
       p.mythicalHunt = { dry: int(cfg.hunt.dry, 20), missing: cfg.hunt.missing };
@@ -733,6 +757,7 @@ const camp = (() => {
     if (typeof legendPaths !== 'undefined') legendPaths.knockout(o);
     if (o.big || o.mythical) r.bosses++;
     if (r.finale && o.mythical && [151, 251, 385].includes(o.id) && !o.raid) r.guestDown = true;
+    if (o.id === 493 && (!endless || (!caught(493) && missingForArceus(account, r).length))) return;
     r.foes[o.id] = (r.foes[o.id] || 0) + 1;
     if (o.shiny) r.shiny[o.id] = 1;
   }
@@ -777,9 +802,16 @@ const camp = (() => {
     for (const [id, n] of Object.entries(r.foes)) {
       const had = caught(id);
       account.seen[id] = (account.seen[id] || 0) + n;
-      if (r.shiny[id]) {
-        account.shiny[id] = 1;
-        if (bossProfiles[id] || (typeof roamers !== 'undefined' && roamers.has(id))) account.looks[id] ||= 1;
+      // A cor do lendário fica registrada na fuga. Só fica disponível na captura.
+      // Cores já conquistadas nas versões anteriores continuam válidas.
+      if (r.shiny[id] || account.escapedShiny[id]) {
+        if ((regular.includes(+id) || +id === 484) && !caught(id)) {
+          account.escapedShiny[id] = 1;
+        } else {
+          delete account.escapedShiny[id];
+          account.shiny[id] = 1;
+          if (bossProfiles[id] || (typeof roamers !== 'undefined' && roamers.has(id))) account.looks[id] ||= 1;
+        }
       }
       if (!had && caught(id)) captures++;
     }
@@ -857,6 +889,7 @@ const camp = (() => {
     finish,
     needed,
     caught,
+    missingForArceus,
     buddy,
     load,
     claim,

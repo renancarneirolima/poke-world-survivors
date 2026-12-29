@@ -63,6 +63,18 @@ const { pathToFileURL } = require('node:url');
         if (kills || p.xp || loot.length || !p.training || tape) throw Error('Vazamento de progresso');
       }
       if (!camp.data.partners[892]) throw Error('Urshifu');
+      const draw = Math.random;
+      try {
+        for (const lucky of [false,true]) {
+          ui.querySelector('[data-floor="2"]').click();
+          $('#labReset').click();
+          Math.random = () => lucky ? .09999 : .10;
+          const t = lab.trial;
+          t.hits = t.def.target;
+          dojo.resolve();
+          if (!!camp.load().shiny[891] !== lucky) throw Error('Shiny de Kubfu ao repetir o 3º andar');
+        }
+      } finally { Math.random = draw; }
     });
     await page.reload();
     await open();

@@ -108,8 +108,8 @@ const expeditions = (() => {
       if (!won) { say(lost?'Resgate · 30% dos PV':'Tempo esgotado'); return; }
       for (const l of drops) loot.push({...l, x:p.x, y:p.y, pull:true});
       gift(17, [500,400,650,350][id]);
+      const legend = id===0 && legendPaths.dig();
       if (id===0) {
-        legendPaths.advance('stones');
         camp.rollEgg('place');
       }
       if (id===1) {
@@ -123,7 +123,7 @@ const expeditions = (() => {
       }
       if (id===3) { p.pace+=8; p.max+=10; heal(10); }
       grantPrize(sites[id][0]);
-      say(['Tesouro da caverna','Spiritomb derrotado','Mewtwo Shadow','Asas · +8 velocidade e +10 PV'][id]);
+      say(legend || ['Tesouro da caverna','Spiritomb derrotado','Mewtwo Shadow','Asas · +8 velocidade e +10 PV'][id]);
       sfx('pickup');
       return;
     }

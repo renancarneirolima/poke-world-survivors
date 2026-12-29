@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
     await page.goto(process.env.PWS_URL || pathToFileURL(path.resolve(file)).href, {timeout:90000});
     await page.locator('.card').first().waitFor();
     const stats = await page.evaluate(() => {
-      const unique = new Set(), moves = new Set(), forms = new Set();
+      const unique = new Set(), moves = new Set(), forms = new Set(), talents = new Set();
       function ok(value, error) {
         if (!value) throw Error(starter + ' · ' + monName() + ' · ' + error);
       }
@@ -24,10 +24,12 @@ const assert = require('node:assert/strict');
       for (let i = 0; partners.valid(i); i++) {
         total++;
         unique.add(partners.dex(i));
-        if (!partners.refKey(i)) continue;
         if (i >= 88) newLines++;
         starter = i;
         begin(4476, true);
+        const talentsHere = [p.species,p.lineTrait,p.talent].filter(Boolean);
+        ok(talentsHere.length<=1, 'talento duplicado');
+        if(talentsHere.length) talents.add(talentsHere[0].key);
         const openingKeys = rollOffer(true).cards.map(c=>c.key);
         ok(new Set(openingKeys).size === 3 && !openingKeys.includes(opening()), 'escolha inicial');
         for (let f = 0; f <= partners.maxForm(); f++) {
@@ -62,15 +64,20 @@ const assert = require('node:assert/strict');
           clock+=dt;
           p.cd -= dt;
           if (p.passive) tickPassive(dt);
+          if (p.species) speciesTraits.tick(dt);
+          if (p.lineTrait) lineTraits.tick(dt);
+          if (p.talent) familyKits.tick(dt);
           tickActions(dt); tickPose(p,dt); auto(e,dt); project(dt);
         }
-        ok([e.hp,p.x,p.y,p.hp,p.max,p.power].every(Number.isFinite),'simulação de ' + opening());
+        ok(!p.talent || Object.values(p.talent.stats).every(Number.isFinite), 'atributos do talento');
+        ok([e.hp,p.x,p.y,p.hp,p.max,p.power,walkSpeed(),attackPower(),areaScale()].every(Number.isFinite),'simulação de ' + opening());
       }
-      return { total, unique:unique.size, newLines, moves:moves.size, forms:forms.size, simulated };
+      return { total, unique:unique.size, talents:talents.size, newLines, moves:moves.size, forms:forms.size, simulated };
     });
     assert.equal(stats.unique,267);
     assert.equal(stats.total,297);
     assert.equal(stats.newLines,209);
+    assert.equal(stats.talents,80);
     assert.deepEqual(errors,[]);
     console.log('OK · catálogo e simulação de combate',JSON.stringify(stats));
   } finally {

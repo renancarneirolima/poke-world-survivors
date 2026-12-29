@@ -25,6 +25,7 @@
       s.still=s.dx>.01 ? 0 : s.still+dt;
       s.coil=clamp(s.coil+(s.still>.4 ? 4 : -4)*dt,0,1);
       const strike=(s.wait-=dt)<=0;
+      const radius=strike ? unitScale*at(8,9)*areaScale() : 0;
       if (strike) s.wait=.5;
       const behind=p.angle+Math.PI;
       let prev=p;
@@ -39,7 +40,7 @@
         z.y=chain.y+(coil.y-chain.y)*k;
         prev=z;
         if (strike) for (const e of en) {
-          if (e.hp<=0 || dist(e,z)>unitScale*at(8,9)+e.r || mazeBlocks(e)) continue;
+          if (e.hp<=0 || dist(e,z)>radius+e.r || mazeBlocks(e)) continue;
           damage(e,power(at(4,6)),6,false,false,at(17,15));
           knockBack(e,angle(z,e),at(24,40));
         }
@@ -120,8 +121,8 @@
       s.wait=burrow ? at(8,6.5,5) : 15;
       if(burrow) {
         p.inv=Math.max(p.inv,.35);
-        pulse(p,at(38,50,64),12,at(10,18,28)*(1+.05*s.n),null,150);
-      } else pulse(p,at(44,66),12,at(14,30),null,140);
+        pulse(p,at(38,50,64)*areaScale(),12,at(10,18,28)*(1+.05*s.n),null,150);
+      } else pulse(p,at(44,66)*areaScale(),12,at(14,30),null,140);
     } else if ((s.wait-=dt)<=0 && !p.hidden && !p.flight && !p.dash && p.inv<=0 && closest(burrow?34:110)) {
       s.air=s.span=burrow ? at(.8,1,1.2) : at(.5,1.3);
       s.poseAt=clock;
@@ -155,7 +156,7 @@
     tick(s,dt) {
       if((s.wait-=dt)>0) return;
       s.wait=at(12,9);
-      pulse(p,at(64,96),13,at(6,12),e=>confuseFoe(e,at(1.6,2.4)));
+      pulse(p,at(64,96)*areaScale(),13,at(6,12),e=>confuseFoe(e,at(1.6,2.4)));
     },
     note:s => 'Libera um anel de confusão em '+seconds(s.wait)+'.',
   });
@@ -183,14 +184,15 @@
       s.stats.ice=at(.1,.2);
       if ((s.wait-=dt)>0) return;
       s.wait=.6;
+      const radius=at(46,62)*unitScale*areaScale();
       for(const e of en) {
-        if(e.hp<=0 || dist(p,e)>at(46,62)*unitScale+e.r || mazeBlocks(e)) continue;
+        if(e.hp<=0 || dist(p,e)>radius+e.r || mazeBlocks(e)) continue;
         damage(e,power(at(1.5,2.5)),2,false,false,9);
         slowFoe(e,.8,.3);
       }
     },
     paint(s,g) {
-      const radius=at(46,62)*unitScale;
+      const radius=at(46,62)*unitScale*areaScale();
       for(let i=0;i<18;i++) {
         const t=(i*.35+clock*.58)%1;
         const x=p.x+Math.sin(i*39.3+clock*.32)*radius*.9;
@@ -207,7 +209,7 @@
       if (s.wait>0) return d;
       s.wait=at(15,11);
       p.inv=Math.max(.8,p.inv);
-      pulse(p,at(40,58),2,at(12,24));
+      pulse(p,at(40,58)*areaScale(),2,at(12,24));
       return 0;
     },
     paint(s,g) { if(s.wait<=0) dots(g,29,16,'#9cf2ff'); },

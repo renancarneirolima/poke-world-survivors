@@ -610,6 +610,7 @@ function castFusion() {
     s = fusionStatsFor();
   f.next = clock + s.cooldown;
   curses.cast();
+  if (p.talent) familyKits.event('cast','fusion',s);
   const pillar = (at, r, delay, rise, window) =>
     placeFusion('pillar', at, s, r, delay, rise + 0.42, { rise, window, force: s.knockback });
   switch (f.id) {

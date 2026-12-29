@@ -1199,7 +1199,10 @@ function shotAngle(a, j, count, step) {
   return a + (j - (count - 1) / 2) * step;
 }
 function basicVolley(k, target, s, up, echo = false, key = 'basic') {
-  if (!echo) curses.cast();
+  if (!echo) {
+    curses.cast();
+    if (p.talent) familyKits.event('cast',key,s,target);
+  }
   if (!echo) echoCast(key, () => basicVolley(k, target, { ...s, damage: s.damage * 0.5 }, up, true, key));
   if (up) sfx(['whirl', 'heatWave', 'splash'][k], 250);
   const foe = target.hp > 0 ? target : nearest(p) || target;
@@ -1304,6 +1307,7 @@ function dragonBreath(target) {
   sfx('blast', 300);
   p.dragon = s.cooldown;
   curses.cast();
+  if (p.talent) familyKits.event('cast','dragon',s,target);
   function puff(dir) {
     const shot = attackShot(origin, dir + (runRandom() - 0.5) * 0.16, 3, s, 3 * width, 3, 'dragon');
     const speed = 1.1 - runRandom() * (rage ? 0.5 : 0.55);
@@ -1420,6 +1424,7 @@ function wheelTrail(k, dt) {
   if (walking && (!p.lastTrail || dist(p, p.lastTrail) >= gap)) {
     const s = attackStats('trail');
     curses.cast();
+    if (p.talent) familyKits.event('cast','trail',s);
     p.lastTrail = { x: p.x, y: p.y };
     zones.push({ ...p.lastTrail, life: s.duration, k, cd: 0, s, r: (up ? 22 : 18) * s.area });
   }
@@ -1480,6 +1485,7 @@ function auto(target, dt) {
     sfx('kick', 200);
     p.ball = s.cooldown;
     curses.cast();
+    if (p.talent) familyKits.event('cast','ball',s,target);
     const ballType = partners.element('ball');
     fireBallVolley(ballType, s);
     echoCast('ball', () => fireBallVolley(ballType, { ...s, damage: s.damage * 0.5 }));
@@ -1547,6 +1553,7 @@ function orbitHits(k) {
   if (!p.orbitState || p.orbitState.up !== up || clock >= p.orbitState.until) {
     const s = attackStats('orbit');
     curses.cast();
+    if (p.talent) familyKits.event('cast','orbit',s);
     const state = (p.orbitState = {
       ...s,
       up,

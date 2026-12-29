@@ -382,9 +382,11 @@ function tickPatches() {
   });
 }
 function echoCast(key, fn) {
-  if (hasPath(key, 'echo'))
+  // A segunda cabeça ocupa o mesmo eco da especialização.
+  const twin = p.talent?.key === 'vanillite' && p.form === 2;
+  if (twin || hasPath(key, 'echo'))
     later(
-      0.3,
+      twin ? 0.24 : 0.3,
       () => {
         if (p.moves[key]) fn();
       },

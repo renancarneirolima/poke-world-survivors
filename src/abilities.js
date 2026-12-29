@@ -95,6 +95,7 @@ function extraAttacks(dt, target) {
     sfx('discharge', 250);
     p.bolt = clock + s.cooldown;
     curses.cast();
+    if (p.talent) familyKits.event('cast','bolt',s,target);
     function discharge(power) {
       // A descarga evoluída pode se dividir em dois ramos por alvo.
       // Irmãos perdem a mesma fração de força e nunca dividem o destino.
@@ -128,6 +129,7 @@ function extraAttacks(dt, target) {
     const s = attackStats('wisp');
     p.wisp = clock + s.cooldown;
     curses.cast();
+    if (p.talent) familyKits.event('cast','wisp',s,target);
     const place = (s) =>
       wisps.push({
         x: p.x,
@@ -147,9 +149,12 @@ function extraAttacks(dt, target) {
   }
   if (m.ice && target && clock >= p.ice) {
     sfx('iceBeam', 250);
-    p.ice = clock + attackStats('ice').cooldown;
+    const s = attackStats('ice'), aim = angle(p, target);
+    p.ice = clock + s.cooldown;
     curses.cast();
-    coldWave(m.ice, angle(p, target));
+    if (p.talent) familyKits.event('cast','ice',s,target);
+    coldWave(m.ice, aim, 'ice', s);
+    echoCast('ice', () => coldWave(m.ice, aim, 'ice', { ...s, damage: s.damage * .5 }));
   }
 }
 function paintExtras(g) {

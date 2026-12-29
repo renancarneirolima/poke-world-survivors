@@ -12,7 +12,8 @@
     tick(s,dt) {
       s.wait -= dt;
       s.left -= dt;
-      if (s.wait <= 0 && p.hp >= p.max*.7) {
+      const activate = s.wait <= 0 && p.hp >= p.max*.7;
+      if (activate) {
         p.hp -= p.max*.18;
         s.left = 10;
         s.wait = 26;
@@ -23,6 +24,7 @@
       s.stats.area = s.left > 0 ? .05*(n+1) : 0;
       s.stats.speed = s.left > 0 ? 4+2*n : 0;
       s.stats.cooldown = s.left > 0 ? -.04-.02*n : 0;
+      if (activate) pulse(p,62*areaScale(),3,12,null,120);
     },
     paint(s,g) { if (s.left>0) meter(g,s.left/10,'#d6a5ff'); },
     note:s => 'Com pelo menos 70% de PV, gasta 18% dos PV máximos para reforçar dano, área, velocidade e recarga. ' +
@@ -165,7 +167,7 @@
       if (s.charge<1-1e-9) return;
       s.charge=1;
       if (p.form===2&&!s.used) s.stats.might=.15;
-      else { s.charge=0; pulse(p,56,8,18,e=>paralyzeFoe(e,1)); }
+      else { s.charge=0; pulse(p,56*areaScale(),8,18,e=>paralyzeFoe(e,1)); }
     },
     hurt(s) {
       if (p.hp>0 || p.form!==2 || s.used || s.charge<.5) return;
@@ -222,7 +224,7 @@
       if(s.wait>0) return;
       if(++s.n>=16+p.form*4) {
         s.wait=3; s.n=0;
-        pulse(p,70,1,26,e=>inflict(e,1,true));
+        pulse(p,70*areaScale(),1,26,e=>inflict(e,1,true));
       }
     },
     tick(s,dt) {

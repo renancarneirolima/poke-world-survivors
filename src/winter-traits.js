@@ -21,7 +21,7 @@
   }
   function strike(e, strength, type, center, push = 0) {
     if (e.hp <= 0 || mazeBlocks(e)) return false;
-    damage(e, attackPower() * power(strength), paintType[type], false, false, type);
+    damage(e, power(strength), paintType[type], false, false, type);
     if (push) knockBack(e, angle(center, e), push);
     return e.hp > 0;
   }
@@ -61,7 +61,7 @@
         if (t < flight) return;
         if (!healBox) {
           z.dead = true;
-          pulse(z, radius * areaScale(), 10, attackPower() * powerBox * 13);
+          pulse(z, radius * areaScale(), 10, powerBox * 13);
         } else if (p.hp > 0 && p.hp < p.max && dist(p, z) <= z.r + p.r) {
           z.dead = true;
           heal(.08 * p.max);
@@ -144,18 +144,9 @@
       e => freezeFoe(e, [1.2, 1.5, 1.8][f]));
   }
   add('vanillite', 'Geada', {
-    start(s) { s.cold = s.scan = s.near = s.next = 0; s.echoes = []; },
-    room(s) { s.echoes = []; s.next = s.scan = 0; },
-    cast(s, key, stats, target) {
-      if (p.form === 2) s.echoes.push({ key, target, delay: .24 });
-    },
+    start(s) { s.cold = s.scan = s.near = s.next = 0; },
+    room(s) { s.next = s.scan = 0; },
     tick(s, dt) {
-      for (let i = s.echoes.length - 1; i >= 0; i--) {
-        const q = s.echoes[i];
-        if ((q.delay -= dt) > 0) continue;
-        s.echoes.splice(i, 1);
-        if (p.moves[q.key]) act(q.key, q.target?.hp > 0 ? q.target : nearest(p) || q.target, true);
-      }
       if (s.next && !(s.next = countdown(s.next, dt))) frost(.6);
       if ((s.scan -= dt) <= 0) {
         s.near = 0;
@@ -178,7 +169,7 @@
   function toll(bells, bell, raw) {
     const links = bells.filter(z => z !== bell && dist(z, bell) <= phase(84, 96) * unitScale).length;
     const radius = phase(26, 32) * (1 + .12 * links) * areaScale();
-    const strength = (raw ? raw * .6 / power(1) : attackPower() * phase(3, 4.5)) * (1 + links * .4);
+    const strength = (raw ? raw * .6 / power(1) : phase(3, 4.5)) * (1 + links * .4);
     pulse(bell, radius, raw ? 10 : 13, strength);
     bell.tone = .32;
   }
@@ -299,7 +290,7 @@
       stats.area *= 1 + .5 * s.snow;
       if (s.snow >= 1) {
         s.burst = .2;
-        s.blast = stats.damage * .6 / (power(1) * Math.max(.01, attackPower()));
+        s.blast = stats.damage * .6 / power(1);
       }
       s.snow = 0;
     },

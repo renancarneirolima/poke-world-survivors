@@ -753,6 +753,7 @@ const eventKit = (() => {
     'fang',
     'Cada abate fortalece a mordida em 8%. A sequência perde força após quatro segundos sem abates.',
     (c) => {
+      if (p.talent?.key==='sandile') return jab(c, 40, 26, { power: 1 + p.talent.n * .08 });
       if (!p.tripChain) {
         const chain = p.tripChain = { kills: kills || 0, count: 0, next: Infinity };
         // Os abates contam para a sequência mesmo quando outra técnica deu o último golpe.

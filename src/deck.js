@@ -35,7 +35,10 @@ function damageBonus(tag) {
   const key = tag === partners.element('item') ? 'item' : typeGear[tag];
   const trait = abilityBook[p.passive];
   const bonus = trait?.typeDamage && trait.tag === tag ? trait.typeDamage : 0;
-  return bonus + (trait?.elements?.[tag] || 0) + (p.species ? speciesTraits.typeBonus(tag) : 0) + (tag === 18 ? p.talent?.stats.fairy || 0 : 0) + (key ? 0.1 * (p[key] || 0) : 0);
+  const talent = p.talent?.stats;
+  const element = tag === 18 ? talent?.fairy : tag === 9 ? talent?.ice : tag === 2 ? talent?.water : 0;
+  return bonus + (trait?.elements?.[tag] || 0) + (p.species ? speciesTraits.typeBonus(tag) : 0)
+    + (element || 0) + (key ? 0.1 * (p[key] || 0) : 0);
 }
 const typeGear = Object.fromEntries(Object.entries(gearType).map(([k, v]) => [v, k]));
 function moveType(k) {

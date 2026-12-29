@@ -158,6 +158,32 @@ function flashFrame(g, c, sx, sy, x, y, w, h, strength) {
   g.drawImage(voltMask, x, y, w, h);
   g.restore();
 }
+// Só a forma sem folha própria recebe a borda. Reutiliza a máscara enquanto
+// a animação continuar no mesmo quadro e direção, inclusive em passos lentos.
+let megaEdge;
+function outlineMega(g, clip, sx, sy, dx, dy, w, h) {
+  const phase = Math.floor(clock * 8) % 6;
+  if (!megaEdge || megaEdge.clip !== clip || megaEdge.sx !== sx || megaEdge.sy !== sy || megaEdge.phase !== phase) {
+    const layer = megaEdge?.canvas || cv(clip.w + 2, clip.h + 2);
+    if (layer.width !== clip.w + 2) layer.width = clip.w + 2;
+    if (layer.height !== clip.h + 2) layer.height = clip.h + 2;
+    const ctx = layer.getContext('2d');
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, layer.width, layer.height);
+    for (const [x,y] of [[0,1],[2,1],[1,0],[1,2]])
+      ctx.drawImage(clip.b, sx, sy, clip.w, clip.h, x, y, clip.w, clip.h);
+    const colors = ['#ff7586','#ffc458','#fff795','#7cffab','#70ddff','#d487ff'];
+    ctx.globalCompositeOperation = 'source-in';
+    const band = Math.ceil(layer.height / 6);
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = colors[(i + phase) % 6];
+      ctx.fillRect(0, i * band, layer.width, band);
+    }
+    megaEdge = { canvas: layer, clip, sx, sy, phase };
+  }
+  const k = Math.max(1, Math.round(w / clip.w));
+  g.drawImage(megaEdge.canvas, dx - k, dy - k, w + 2*k, h + 2*k);
+}
 function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
   let m = motion(id);
   if (!m) return;
@@ -215,6 +241,8 @@ function draw(g, id, x, y, s, obj = null, phase = 0, card = false) {
     ? unitScale * Math.round((y - h / 2 - fieldBody(id)[2] * k) / unitScale)
     : Math.round(y - h / 2 - (card ? 0 : m.offset * k));
   const sx = col * c.w, sy = row * c.h;
+  if (field && obj === p && p.apex?.active?.effect && !p.apex.active.sprite)
+    outlineMega(g,c,sx,sy,dx,dy,w,h);
   g.drawImage(c.b, sx, sy, c.w, c.h, dx, dy, w, h);
   if (field && obj !== p) {
     const strength = id === 100 && voltFlash(obj);

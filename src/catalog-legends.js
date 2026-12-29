@@ -847,9 +847,58 @@ function legendBonus(stat) {
       }
     });
 
+  // Um feixe por grupo. A zona ativa avança do núcleo à ponta e os
+  // acertos ficam no feixe, de modo que um alvo só seja atingido uma vez.
+  function nihilLight(c) {
+    const origin = { x: p.x, y: p.y - 8*unitScale };
+    const reach = 230*unitScale*c.size, radius = 10*unitScale*c.size;
+    const points = groups(c.target,c.amount,110*unitScale,reach);
+    for (let j = 0; j < c.amount; j++) {
+      const heading = points[j] ? angle(origin,points[j]) : p.angle + (j - (c.amount-1)/2)*.5;
+      const co = Math.cos(heading), si = Math.sin(heading);
+      earlyField(c.key,3,'gem',origin,radius,.60, e => {
+        const ward = e.ignoreWard;
+        e.ignoreWard = true;
+        try { c.hit(e, 1, false, origin); } finally { e.ignoreWard = ward; }
+      }, {
+        delay: .12*j, angle: heading, sweep: reach/.14, span: 0,
+        motion(z, t) {
+          const last = z.span;
+          z.span = Math.min(1,t/.14)*reach;
+          if (z.span > last)
+            sliceProps(z.x+last*co,z.y+last*si,z.x+z.span*co,z.y+z.span*si,z.r);
+          if (t > .45) z.next = Infinity;
+        },
+        touch(e,z) {
+          const x=e.x-z.x, y=e.y-z.y, d=clamp(x*co+y*si,0,z.span);
+          return Math.hypot(x-d*co,y-d*si) <= e.r+z.r;
+        },
+        paint(g,z) {
+          g.translate(z.x,z.y);
+          g.rotate(z.angle);
+          const time = clock-z.born;
+          g.globalAlpha *= Math.min(1, (.60-time)/.15);
+          for (let x=0; x<z.span; x+=8) {
+            const r = Math.round(radius*(.82+.14*Math.cos(x*.12-time*45)));
+            rect(g,x,-r-2,8,2*r+4,'#2b356f');
+            rect(g,x,-r,8,2*r,'#52ef9e');
+            rect(g,x,-r*.58,8,r*1.16,'#caff68');
+            rect(g,x,-3,8,6,'#ffffef');
+          }
+          for(let x=(time*370)%43;x<z.span;x+=43) {
+            const y = Math.round(radius*Math.cos(x*.05));
+            rect(g,x,y-3,6,6,'#fff');
+            rect(g,x+1,-y-3,4,4,'#9bfcff');
+          }
+          stamp(g,'gem',0,z.span,0,30,time*5);
+        },
+      });
+    }
+  }
   legend('coreEnforcer', 'Core Enforcer', 'DRAGON', 'beam',
     'Desenha um Z de luz sobre o grupo em três traços. Cada traço causa dano e desacelera.',
     (c) => {
+      if (p.apex?.active?.id === 'zygarde') return nihilLight(c);
       sites(c, 220, 480).forEach((center, index) => {
         const w = 120 * c.size, h = 76 * Math.min(1.3, c.size);
         const corners = [[-w,-h], [w,-h], [-w,h], [w,h]].map(([x,y]) => ({ x: center.x + x, y: center.y + y }));

@@ -113,6 +113,10 @@ function info(key) {
     description = technique(key);
   }
   if (!passive && typeof moveIcons !== 'undefined') symbol = moveIcons.symbol(key, boost, type, symbol);
+  if (key === 'dex_coreEnforcer' && mode !== 'guide' && p?.apex?.active?.id === 'zygarde') {
+    name = 'Nihil Light';
+    description = 'Um feixe de luz por grupo atravessa barreiras e desacelera os inimigos. Cada feixe acerta uma vez por alvo.';
+  }
   return { name, symbol, type, description, passive, lv: passive ? (key === 'hp' ? 0 : p?.[key] || 0) : l };
 }
 function tag(k) {

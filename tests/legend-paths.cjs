@@ -119,14 +119,52 @@ const assert = require('node:assert/strict');
       start('meltan', 2);
       check(p.id === 809 && formBonus().armor === (partners.stats(starter)[1][2].armor || 0) + 2, 'Melmetal');
       start('ogerpon', 2);
+      const cudgel = 'dex_ivyCudgel';
+      const surface = document.createElement('canvas').getContext('2d');
+      const icons = { 0: 'leaf', 1: 'flame', 2: 'drop', 17: 'gem' };
       for (const [type, id] of [[2, 3017], [1, 5017], [17, 7017], [0, 1017]]) {
         const { max, pace, power, armor } = p;
         battleForms.tera(type);
         battleForms.tera(8);
         check(p.types.includes(type) && battleForms.sprite(p.id) === id, 'Máscara ' + type);
+        for (let uid = 1; uid <= 16; uid++) {
+          battleForms.shards({ x: p.x, y: p.y, uid, types: [type] });
+          const pair = p.apex.gems.pop();
+          check(pair?.length === 2 && pair[0].tag !== pair[1].tag &&
+            pair.every(g => g.tag !== type && legendPaths.masks.includes(g.tag)), 'Fragmentos alternativos de ' + type);
+        }
+        const foe = dummy();
+        act(cudgel, foe);
+        check(p.moveFields.length === 2, 'Clava sem Terastalização');
+        p.moveFields = [];
         check(battleForms.activate(1), 'Tera em ' + type);
         check(type === 2 ? p.max === max + 20 : type === 1 ? p.power > power :
           type === 17 ? p.armor === armor + 2 : p.pace === pace + 8, 'Embody Aspect de ' + type);
+        act(cudgel, foe);
+        const bursts = p.moveFields.filter(z => z.icon === icons[type]);
+        check(bursts.length === 6 && bursts.every((z, i) => z.k === paintType[type] &&
+          Math.abs(z.born - clock - 0.22 - 0.03 * i) < 1e-8 && Math.abs(z.endHit - z.born - 0.1) < 1e-8),
+          'Seis explosões em sequência de ' + type);
+        const first = bursts[0];
+        Object.assign(foe, { x: first.x, y: first.y, r: 1 });
+        const hp = foe.hp;
+        clock = first.born - 0.001;
+        tickEarlyMoves();
+        check(foe.hp === hp, 'Sem dano antes da primeira explosão');
+        clock = first.born + 0.01;
+        tickEarlyMoves();
+        check(foe.hp < hp && first.hits.has(foe), 'Acerto do anel de ' + type);
+        surface.save();
+        surface.translate(80 - first.x, 75 - first.y);
+        first.paint(surface, first);
+        surface.restore();
+        const late = dummy();
+        Object.assign(late, { x: first.x, y: first.y, r: 1 });
+        clock = first.endHit + 0.01;
+        tickEarlyMoves();
+        check(!first.hits.has(late), 'Fim da janela de dano do anel');
+        en = [];
+        p.moveFields = [];
         battleForms.tick(20);
         check(p.max === max && Math.abs(p.power - power) < 1e-8 && p.armor === armor && p.pace === pace,
           'Fim de Embody Aspect de ' + type);

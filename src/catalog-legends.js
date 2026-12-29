@@ -1139,12 +1139,37 @@ function legendBonus(stat) {
       }
     });
 
+  function paintMaskBurst(g, z) {
+    const t = (clock - z.born) / (z.until - z.born);
+    const lift = z.r * 4 * t * (1 - t);
+    glow(g, z.x, z.y, z.r * 1.3, z.k, 0.75 * (1 - t));
+    stamp(g, z.icon, z.k, z.x, z.y - lift, z.r * (1.4 - t));
+    if (lightEffects()) return;
+    for (const side of [-1, 1]) {
+      const dx = side * z.r * (0.28 + t);
+      stamp(g, z.icon, z.k, z.x + dx, z.y - lift * 0.48, z.r * 0.61, side * t * 3);
+    }
+  }
+  function maskBursts(c, center) {
+    const icon = { 0: 'leaf', 1: 'flame', 2: 'drop', 17: 'gem' }[p.maskType];
+    const scale = unitScale * c.size;
+    for (let i = 0; i < 6; i++) {
+      const a = c.a + i * TAU / 6;
+      const at = { x: center.x + 40 * scale * Math.cos(a), y: center.y + 32 * scale * Math.sin(a) };
+      const delay = 0.22 + 0.03 * i;
+      // Os fragmentos continuam visíveis após a janela de dano.
+      earlyField(c.key, c.k, icon, at, 13 * scale, 0.42,
+        (e, z) => c.hit(e, 0.6, false, z, false, { knockback: c.stats.knockback * 0.5 }),
+        { delay, endHit: clock + delay + 0.1, paint: paintMaskBurst });
+    }
+  }
   legend('ivyCudgel', 'Ivy Cudgel', 'GRASS', 'strike',
-    'Varre a frente com uma clava de folhas e bate no chão. O segundo caminho inverte o sentido do arco.',
+    'Varre a frente com a clava e bate no chão. O segundo caminho inverte o arco. Ogerpon Terastalizada causa seis explosões do tipo da máscara ao redor do impacto.',
     (c) => {
       const center = offsetAt(p, c.a, 92.8 * c.size);
       sweep(c, 2.2, 116 * c.size, 20, 0.16, 0, fork(c, 1) ? -1 : 1);
       nova(c, center, 56, 0.1, 1, c.k, 0.16);
+      if (p.pathLegend === 'ogerpon' && battleForms.element() >= 0) maskBursts(c, center);
       later(0.16, () => {
         effect('root', center, c.k, 56 * c.size);
         burst(center.x, center.y, c.k, 47 * c.size, 9);

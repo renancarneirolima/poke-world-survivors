@@ -81,7 +81,7 @@ const battleForms = (() => {
   function shards(e) {
     if (p.stellar) return;
     if (p.training || !Number.isFinite(e.x + e.y) || !e.types?.length) return;
-    const masks = p.pathLegend === 'ogerpon' && legendPaths.masks;
+    const masks = p.pathLegend === 'ogerpon' && legendPaths.masks.filter(t => t !== p.maskType);
     const s = state(), a = masks ? masks[Math.floor(seed(mapSeed + 89, e.uid || 0) * masks.length)] : e.types.find(valid);
     if (!valid(a)) return;
     const own = (p.types || []).filter(t => valid(t) && t !== a);

@@ -386,6 +386,7 @@ const partners = (() => {
   return {
     valid, dex, title, stats, family, perks, level, stage, awake, otherMoves,
     refKey, maxForm, finalForm, branchSpecial, requirement, element, eggIds,
+    branch: (i = starter) => row(i)?.branch,
     isLegend, name, egg, register, start, mount, highlight, allowed, open, pick,
   };
 })();

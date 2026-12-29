@@ -61,7 +61,7 @@ function equipmentRank(key, rank) {
   p[key] = rank;
 }
 function tickEquipment(dt) {
-  const rate = (p.recovery || 0) + 0.3 * (p.left || 0);
+  const rate = (p.recovery || 0) + (p.talent?.stats.regen || 0) + 0.3 * (p.left || 0);
   if (!rate || p.hp >= p.max || p.hp <= 0) return;
   p.regen = (p.regen || 0) + rate * dt;
   if (p.regen >= 1) {

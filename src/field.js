@@ -152,6 +152,7 @@ function addBoost(kind, duration = boostSeconds[kind]) {
   p.buffs[kind] = Math.max(until, Math.min(clock + duration * 2, Math.max(clock, until) + duration));
 }
 function gift(kind, value) {
+  if (p.talent) familyKits.event('collect', [0,7,13].includes(kind) ? 'berry' : 'item');
   if (kind === 19) {
     (p.discs ??= []).push(value);
     sfx('pickup', 55);

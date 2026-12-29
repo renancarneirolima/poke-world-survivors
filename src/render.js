@@ -518,8 +518,10 @@ function playfield(g) {
     g.globalAlpha = 1;
     if (e.ward > 0 && e.wardUntil > clock) paintWard(g, e, center, w, h);
     if (me) {
+      if (p.talent) familyKits.event('paint', g);
       battleForms.paint(g, h, w);
       if (p.species) speciesTraits.meter(g);
+      if (p.lineTrait) lineTraits.paint(g);
       const y = e.y + 9;
 
       rect(g, e.x - 19, y, 38, 6, '#172234');

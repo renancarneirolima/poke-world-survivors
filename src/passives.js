@@ -293,7 +293,7 @@ function passiveOn(trait) {
   return !trait.when || trait.when();
 }
 function passiveStat(key) {
-  return (p.species?.stats[key] || 0) + talentBonus(key);
+  return (p.lineTrait?.stats[key] || 0) + (p.species?.stats[key] || 0) + (p.talent?.stats[key] || 0) + talentBonus(key);
 }
 function talentBonus(key) {
   const trait = abilityBook[p.passive];
@@ -309,6 +309,12 @@ function talentBonus(key) {
   return trait[key] * (trait.stacked ? p.perkStacks || 0 : 1);
 }
 function moveAffinity(id, row, up) {
+  const n = talentAffinity(id, row, up);
+  if (p.lineTrait?.key !== 'tyrogue') return n;
+  const entry = extraMoves[id];
+  return n + lineTraits.affinity(id, row, up ? entry?.upTags : entry?.tags);
+}
+function talentAffinity(id, row, up) {
   const extra = extraMoves[id];
   const affinity = extra && (up ? extra.upTags : extra.tags);
   switch (p.passive) {

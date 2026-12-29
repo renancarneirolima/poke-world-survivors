@@ -268,7 +268,9 @@ function trainingStep() {
   if (lab.trial) dojo.step(dt);
   battleForms.tick(dt);
   if (p.species) speciesTraits.tick(dt);
+  if (p.lineTrait) lineTraits.tick(dt);
   if (p.passive) tickPassive(dt);
+  if (p.talent) familyKits.tick(dt);
   tickFX(dt);
   for (const key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
   if (trainingRoute(lab.key)) {

@@ -163,6 +163,8 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
   familyBonus();
   partners.start();
   speciesTraits.start();
+  lineTraits.start();
+  familyKits.start();
   clock = spawn = seq = shake = kills = 0;
 
   resetFeedback();
@@ -269,6 +271,10 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
         return;
       }
       if (d > 0 && p.species && speciesTraits.block()) return;
+      if (p.talent && d > 0) {
+        d = familyKits.guard(d, attacker, element);
+        if (d <= 0) return;
+      }
       p.echoStreak = p.songStreak = p.chargeFist = 0;
       if (p.guardUntil > clock || p.obstructUntil > clock) d *= 0.6;
       p.inv = rules().inv;
@@ -277,7 +283,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       if (p.shadow) d *= 1.2;
       if (p.rotom) d *= [1.05, 0.95, 1, 1, 1][p.appliance];
       d *= battleForms.guard(types);
-      d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker) * (p.species?.stats.guard ?? 1));
+      d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker) * (p.species?.stats.guard ?? 1) * (p.lineTrait?.stats.guard ?? 1));
     }
     if (d > 0) {
       if (!weather && p.moves?.dex_metalBurst) p.receivedHits = (p.receivedHits || 0) + 1;
@@ -329,7 +335,11 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   if (o === p) {
     sfx('hurt', 120);
     senseHit(d);
-    if (element !== 'Neve' && element !== 'Areia') passiveHurt();
+    if (p.lineTrait && element !== 'Neve' && element !== 'Areia') lineTraits.hurt(d, attacker);
+    if (element !== 'Neve' && element !== 'Areia') {
+      passiveHurt();
+      if (p.talent) familyKits.event('hurt', d, attacker);
+    }
     if (o.hp <= 0 && !(p.species && speciesTraits.rescue()) && !familyAbilities.sturdy()) tryRevive();
   }
   if (o.shiny) eliteWarning(o);
@@ -349,8 +359,10 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     sfx(o.big ? 'explosion' : 'kill', 65);
     senseKill(o);
     passiveKill(o);
+    if (p.talent) familyKits.event('kill', o, element);
     battleForms.ko(o);
     if (p.species) speciesTraits.ko();
+    if (p.lineTrait) lineTraits.ko(o);
     if (p.rush) return;
     journalKO(o);
     if (o.sword) return;
@@ -652,7 +664,8 @@ function opponents(dt) {
       a = angle(e, p);
     }
     const stride = e.legend ? legendStride(e, d) : e.big ? bossFootwork(e, d) : 1;
-    const move = pursuit(e, d, a);
+    const lure = p.lineTrait?.key === 'tandemaus' && lineTraits.lure(e, dt);
+    const move = lure ? angle(e, lure) : pursuit(e, d, a);
     e.angle = move;
     e.moving = d > 10 && stride > 0;
     if (!e.big && e.dash && p.buffs[4] > clock && d < 135) e.dash = null;
@@ -680,7 +693,8 @@ function opponents(dt) {
       e.y += Math.sin(e.angle) * step;
     } else if (e.moving) {
       const speed = foeSpeed(e) * stride;
-      advanceWild(e, speed * dt, e.runner ? intercept(e, d, speed) : move);
+      if (lure) advanceWild(e, Math.min(speed * dt, dist(e, lure)), move, lure);
+      else advanceWild(e, speed * dt, e.runner ? intercept(e, d, speed) : move);
     }
     if (!repelled && !e.detour && !e.cast && d > 94 && d < 228) windUpRush(e, d);
     if (!repelled && wildContact(e, d)) basicHit(e);
@@ -759,9 +773,11 @@ function collect(dt) {
       const gained = (l.value || 1) * growthRate() * (p.buffs[2] > clock ? 2 : 1);
       sfx('pickup', 55);
       p.xp += gained;
+      if (p.talent) familyKits.event('collect', 'xp');
       if (tape) tape.xp += gained;
     } else if (l.kind === 1) {
       sfx('chat');
+      if (p.talent) familyKits.event('collect', 'berry');
       heal([14, 10, 8, 7][difficulty]);
     } else {
       sfx('whoosh');
@@ -795,8 +811,10 @@ function step(dt) {
   for (let key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;
   battleForms.tick(dt);
   tickEquipment(dt);
+  if (p.talent) familyKits.tick(dt);
   curses.tick(dt);
   if (p.species) speciesTraits.tick(dt);
+  if (p.lineTrait) lineTraits.tick(dt);
   tickPassive(dt);
   if (!p.lunge || p.dash) stepMotion(dt);
   if (p.buddy) followPartner(dt);

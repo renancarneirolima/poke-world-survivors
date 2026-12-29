@@ -1,0 +1,140 @@
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+(async () => {
+  const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'msedge'});
+  try {
+    const page = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+    const errors=[];
+    page.on('pageerror',e => errors.push(e.message));
+    await page.addInitScript(() => { window.requestAnimationFrame = () => 1; });
+    const file = process.env.GAME || path.join(__dirname,'..','Poke World Survivors.html');
+    await page.goto(pathToFileURL(path.resolve(file)).href);
+    await page.locator('.card').first().waitFor();
+    await page.evaluate(() => {
+      const check = (ok,note) => { if (!ok) throw Error(note); };
+      const near = (a,b) => Math.abs(a-b)<1e-6;
+      const g = document.createElement('canvas').getContext('2d');
+      const foe = (data={}) => Object.assign(spawnWild(false,0,45,613,true),
+        { x:p.x+16,y:p.y,hp:1000,max:1000,types:[],s:80,big:false,r:9 },data);
+      function choose(id,evolved=0) {
+        starter = ids.length;
+        while (partners.valid(starter) && (partners.dex(starter) !== id || evolved && partners.dex(starter,1) !== evolved)) starter++;
+        check(partners.valid(starter),'Família '+id);
+        begin(350013);
+        take(0);
+        resetClimate();
+        Object.assign(p,{ x:0,y:0,max:100,hp:100,power:1,area:0,armor:0,angle:0,inv:0,shiny:false,
+          buffs:{},moves:{[opening()]:1},id:evolved||id,form:+!!evolved,passive:null });
+        check(p.lineTrait && lineTraits.summary().length,'Traço '+id);
+        en=[];
+        return p.lineTrait;
+      }
+      function advance(dt) {
+        clock += dt;
+        lineTraits.tick(dt);
+        tickEarlyMoves();
+        lineTraits.paint(g);
+        for(const z of p.moveFields||[]) if (z.lineTrait) z.paint(g,z);
+      }
+      difficulty=0;
+      let s=choose(56);
+      damage(p,2,4,false,false,'Contato');
+      check(s.stacks===1 && near(attackPower(),1.035),'Fúria após dano');
+      for(let i=0;i<10;i++) lineTraits.hurt(1);
+      check(s.stacks===6 && passiveStat('speed')===3,'Limite inicial de Fúria');
+      advance(4.7);
+      check(s.stacks===5,'Queda de Fúria');
+      s=choose(624);
+      lineTraits.ko({big:true,alpha:{}});
+      check(!s.stacks,'Alfa não vale como chefe');
+      for(let i=0;i<7;i++) lineTraits.ko({big:true});
+      check(near(attackPower(),1.42) && near(areaScale(),1.12),'Seis chefes');
+      s=choose(704);
+      p.x=36; p.hp=30;
+      const target=foe();
+      advance(1);
+      check(target.hp<1000 && target.slowUntil>clock && s.budget<0.8,'Rastro de gosma');
+      advance(0.51);
+      check(p.hp===31,'Cura de gosma com limite');
+      s=choose(924);
+      const prey=foe({x:110});
+      for(let i=0;i<7;i++) act('dex_populationBomb',prey);
+      advance(0.1);
+      check(p.moveFields.filter(z=>z.mouse).length===5 && lineTraits.lure(prey,0.01),'Cinco ratos e distração');
+      prey.big=true;
+      check(!lineTraits.lure(prey,0.01),'Chefe ignora distração');
+      s=choose(351);
+      for(const [id,sprite] of [['sun',20351],['rain',30351],['snow',40351],['sand',351]]) {
+        sky={id};
+        check(battleForms.sprite(351)===sprite,'Forma de Castform '+id);
+      }
+      s=choose(554,555);
+      foe(); p.hp=49; advance(0.01);
+      check(battleForms.sprite(555)===20555 && shots.at(-1).element===13 && passiveStat('armor')===4,'Modo Zen');
+      shots.at(-1).drawMachine(g,shots.at(-1));
+      p.hp=66; advance(0.01);
+      check(!s.active && battleForms.sprite(p.id)===555,'Fim do modo Zen');
+      s=choose(767);
+      foe(); p.hp=45; lineTraits.hurt(10);
+      check(p.lunge && Math.cos(p.lunge.dir)<0 && s.timer===32,'Fuga');
+      p.lunge=null; lineTraits.hurt(20);
+      check(!p.lunge,'Recarga de Fuga');
+      s=choose(978);
+      const enemy=foe();
+      for(let i=0;i<36;i++) lineTraits.ko({});
+      advance(0.01);
+      check(s.active && battleForms.sprite(p.id)===977 && enemy.hp<1000 && near(s.stats.guard,0.75),'Dondozo');
+      act('dex_orderUp',enemy);
+      check(near(shots.at(-1).r,44),'Onda maior');
+      advance(6);
+      lineTraits.ko({});
+      check(s.rest && !s.stacks && !s.active,'Intervalo de Comandante');
+      s=choose(359);
+      const common=foe(),boss=foe({big:true,hp:500});
+      advance(1.5);
+      check(s.target===boss && boss.mark.power===0.35,'Presságio prioriza chefe');
+      lineTraits.ko(boss);
+      advance(0.02);
+      check(common.hp<1000 && !s.target,'Queda do alvo marcado');
+      s=choose(303);
+      const front=foe({x:64}),back=foe({x:-61});
+      advance(0.1);
+      check(front.hp===1000 && back.hp<1000,'Mordida para trás');
+      s=choose(664);
+      p.form=1; advance(0.51);
+      check(passiveStat('armor')===2,'Spewpa parado');
+      p.form=2;
+      for(let i=0;i<3;i++){p.x+=65;advance(0.1);}
+      check(!s.active && p.moveFields.map(f=>f.powder).join(',')==='poison,paralysis,sleep','Pó de Vivillon');
+      s=choose(236,106); advance(0.1);
+      check(near(areaScale(),1.12) && passiveStat('speed')===4,'Hitmonlee');
+      s=choose(236,107); advance(0.1);
+      const e=foe();
+      lineTraits.hurt(4,e);advance(0.01);
+      check(e.hp<1000 && near(moveAffinity('mach',{damage:5},false),1.2),'Hitmonchan');
+      s=choose(236,237);advance(0.01);
+      check(near(moveAffinity('quick',{damage:[10]},false),1.25),'Hitmontop');
+      s=choose(311);
+      const mouse=foe();
+      for(let i=0;i<24;i++) lineTraits.ko({});
+      advance(0.11);
+      check(passiveStat('speed')===10 && mouse.hp<1000,'Descarga do Plusle');
+      advance(4);
+      check(!passiveStat('speed'),'Fim da carga');
+      s=choose(312);
+      p.hp=65;
+      const weak=foe();
+      advance(3); advance(0.15);
+      check(weak.weaken?.until>clock && weak.slowUntil>clock && p.hp===69,'Pulso do Minun');
+      s=choose(10263);
+      p.expedition.coins=999;
+      check(advanceLevel() && p.form===1,'999 moedas');
+      starter=1; begin(350013);
+      check(!p.lineTrait && !lineTraits.summary(),'Limpar partida');
+    });
+    assert.deepEqual(errors,[]);
+    console.log('OK · quinze famílias, três rotas de Tyrogue, clima, rastros, invocações e medidores');
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

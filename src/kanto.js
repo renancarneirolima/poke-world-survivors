@@ -635,7 +635,7 @@ function tickEarlyMoves() {
   let n = 0;
   for (const z of live) {
     const t = clock - z.born;
-    if (!p.moves[z.key] || clock >= z.until || z.dead) continue;
+    if ((!z.lineTrait && !p.moves[z.key]) || clock >= z.until || z.dead) continue;
     live[n++] = z;
     if (t < 0) continue;
     z.motion?.(z, t);

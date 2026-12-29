@@ -106,6 +106,10 @@ const rifts = (() => {
       ongoingMoves: [], orbitState: null, roar: null, lastTrail: null, siphons: {},
       fusion: p.fusion ? { ...p.fusion, fields: [] } : null,
     };
+    if (p.talent) {
+      p.talent = { ...p.talent, stats: { ...p.talent.stats }, x:p.x, y:p.y };
+      familyKits.event('room', true);
+    }
     const amount = Object.getOwnPropertyDescriptor(saved.p, 'amount');
     if (amount) Object.defineProperty(p, 'amount', amount);
     return saved;
@@ -121,9 +125,16 @@ const rifts = (() => {
     battleForms.returnFromRoom(fighter);
     legendPaths.restore(fighter);
     if (fighter.species) speciesTraits.restore(fighter);
+    if (fighter.lineTrait) lineTraits.restore(fighter);
     p.hp = fallen ? Math.max(1, Math.round(p.max * 0.3)) : Math.min(p.max, fighter.hp);
     p.revive = fighter.revive;
     if (p.rotom) p.appliance = fighter.appliance;
+    if (fighter.talent) {
+      p.talent = fighter.talent;
+      p.talent.x = p.x;
+      p.talent.y = p.y;
+      familyKits.event('room', false);
+    }
     p.ult = fighter.ult;
     p.ultDuration = fighter.ultDuration;
     p.manualLunges = fighter.manualLunges;

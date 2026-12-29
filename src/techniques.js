@@ -37,6 +37,7 @@ function performTechnique(key, target, echo, invoked) {
     k = skill.k,
     up = invoked?.up ?? !!p.evolved[key];
   const stats = invoked?.stats ?? attackStats(key, rank, up);
+  if (p.talent && !echo && !invoked) familyKits.event('cast',key,stats,target);
   const size = stats.area,
     a = angle(p, target),
     force = stats.damage * (echo ? 0.5 : 1);

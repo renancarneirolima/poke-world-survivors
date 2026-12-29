@@ -484,11 +484,13 @@ function hold() {
           '</div>'
         : '') +
       curses.summary() +
+      familyKits.summary() +
       lessonMenu() +
       gameSound.controls() +
       activeStats() +
       passiveRow() +
       speciesTraits.summary() +
+      lineTraits.summary() +
       fusionButton() +
       '<div class="build-grid">' +
       Object.keys(p.moves).map(buildRow).join('') +

@@ -407,19 +407,21 @@ const eventKit = (() => {
           motion(z, t) {
             const dt = t - last;
             last = t;
-            const prey = earlyTargets(1, 300, z)[0];
+            const prey = lineTraits.is('tandemaus') ? nearby(1, z, 300)[0] : earlyTargets(1, 300, z)[0];
             const goal = prey || p;
             const gap = dist(z, goal) - (prey ? prey.r + z.r : 28);
             z.angle = angle(z, goal);
             if (gap > 0) Object.assign(z, offsetAt(z, z.angle, Math.min(gap, dt * 264)));
-            let touching = 0;
-            for (const e of en) {
-              if (!e.big && e.hp > 0 && dist(e, z) < 144) {
-                if (dist(e, z) <= e.r + z.r) touching++;
-                else knockBack(e, angle(e, z), 35);
+            if (!lineTraits.is('tandemaus')) {
+              let touching = 0;
+              for (const e of en) {
+                if (!e.big && e.hp > 0 && dist(e, z) < 144) {
+                  if (dist(e, z) <= e.r + z.r) touching++;
+                  else knockBack(e, angle(e, z), 35);
+                }
               }
+              z.until -= touching * dt * 0.25;
             }
-            z.until -= touching * dt * 0.25;
             if (!prey || gap > 0 || t < next) return;
             next = t + 0.55;
             impact(c, movePoint(z), 16 / c.size, 0, { icon: 'dex_fang', knockback: 12, active: 0.05 });
@@ -558,7 +560,7 @@ const eventKit = (() => {
     'Order Up',
     'DRAGON',
     'wave',
-    'Uma onda atravessa a horda. Após 36 abates, lança ondas maiores com 50% mais dano por nove segundos.',
+    'Uma onda atravessa a horda. A cada 36 abates, Tatsugiri comanda Dondozo por 6 s e lança ondas maiores com 50% mais dano.',
     (c) => {
       const wave = p.commandWave ??= { from: kills || 0, until: 0, ready: 0 };
       if (clock >= wave.ready && (kills || 0) - wave.from >= 36) {
@@ -566,7 +568,7 @@ const eventKit = (() => {
         wave.ready = clock + 29;
       }
       if (clock < wave.ready) wave.from = kills || 0;
-      const active = clock < wave.until;
+      const active = lineTraits.is('tatsugiri') ? p.lineTrait.active : clock < wave.until;
       const b = c.fire(c.a, active ? 1.5 : 1, 0, Infinity, active ? 44 : 28);
       b.len = 1.2;
       b.drawMachine = (g, shot) => {
@@ -927,6 +929,10 @@ const eventArea = (() => {
     'wave',
     'Emite uma onda de escamas. Com 70% dos PV ou mais, aumenta o alcance por dez segundos a cada 26 s.',
     (c) => {
+      if (p.talent?.key === 'jangmoo') {
+        pulse(c, p.talent.left > 0 ? 119.6 : 92, 0.3, 1, 'gem');
+        return;
+      }
       if (p.hp >= 0.7 * p.max && !(p.scaleSoul > clock - 26)) p.scaleSoul = clock;
       pulse(c, p.scaleSoul > clock - 10 ? 119.6 : 92, 0.3, 1, 'gem');
     },
@@ -945,7 +951,9 @@ const eventArea = (() => {
         dance.since = last - Math.floor((last - dance.since) / 7) * 3.5;
         dance.lastHit = last;
       }
-      if (p.form >= 2 && clock - dance.since >= 17.5) {
+      const own = p.talent?.key === 'axew';
+      if (p.form >= 2 && (own ? p.talent.n === 5 : clock - dance.since >= 17.5)) {
+        if (own) p.talent.n = p.talent.calm = 0;
         dance.since = clock;
         jab(c, 52, 48, {
           life: 0.32, icon: 'dex_fang',
@@ -981,7 +989,7 @@ const eventArea = (() => {
     'slash',
     'Duas garras golpeiam em sequência. Cada três abates rápidos acrescentam um golpe, até cinco no total.',
     (c) => {
-      if (!p.packHunt) {
+      if (!p.packHunt && p.talent?.key !== 'sneasel') {
         const pack = p.packHunt = { kills: kills || 0, streak: 0, at: clock };
         ongoingMove(c.key, Infinity, () => {
           if (clock - pack.at > 2.2) pack.streak = 0;
@@ -992,7 +1000,7 @@ const eventArea = (() => {
           }
         });
       }
-      const hunt = p.packHunt;
+      const hunt = p.talent?.key === 'sneasel' ? p.talent : p.packHunt;
       const count = Math.min(5, 2 + Math.floor(hunt.streak / 3));
       const foes = earlyTargets(count, 260);
       for (let i = 0; i < count; i++) {
@@ -1103,12 +1111,13 @@ const eventArea = (() => {
     'field',
     'Derrama chá quente por 3,2 s. As poças podem queimar os inimigos e curam 1,2% dos seus PV por segundo enquanto você pisa nelas.',
     (c) => {
-      const count = p.form ? 3 : 2;
+      const antique = p.form && p.talent?.key === 'sinistea' && partners.branch() === 'polteageistAntique';
+      const count = antique ? 2 : p.form ? 3 : 2;
       for (let i = 0; i < count; i++) {
         const point = offsetAt(p, clock * 0.7 + i * TAU / count, 52 * c.size);
         point.y = p.y + (point.y - p.y) * 0.7;
         let last = clock;
-        earlyField(c.key, paintType[7], null, point, 26 * c.size, 3.2, (e, z) => {
+        earlyField(c.key, paintType[7], null, point, 26 * c.size, antique ? 4.8 : 3.2, (e, z) => {
           c.hit(e, 0.65, false, z, false, { tag: 7, k: z.k });
           attackStatus(e, status('burn', 0.15, 2, 0.2), 0.65 * c.stats.damage * (c.echo ? 0.5 : 1));
         }, {
@@ -1116,7 +1125,7 @@ const eventArea = (() => {
           motion(z) {
             if (!c.echo && dist(p, z) <= z.r && p.teaSip !== clock) {
               p.teaSip = clock;
-              heal((clock - last) * 0.012 * p.max);
+              heal((clock - last) * (antique ? .024 : .012) * p.max);
             }
             last = clock;
           },
@@ -1140,6 +1149,7 @@ const eventArea = (() => {
     'strike',
     'Finge se render e golpeia o local marcado após 0,22 s. Pode confundir os inimigos que estiverem na área.',
     (c) => {
+      if (p.talent?.key === 'impidimp') p.mischief = p.talent;
       if (!p.mischief) {
         const stage = p.mischief = { meter: 0, next: clock, until: 0 };
         ongoingMove(c.key, Infinity, () => {
@@ -1287,7 +1297,7 @@ const eventArea = (() => {
     'shot',
     'Mira as lâminas em um alvo marcado e causa 30% mais dano contra marcas ativas.',
     (c) => {
-      const marked = earlyTargets(Infinity, 480).find((e) => e.mark?.until > clock);
+      const marked = (lineTraits.is('absol') && p.lineTrait.target) || earlyTargets(Infinity, 480).find((e) => e.mark?.until > clock);
       if (marked) c.a = angle(p, marked);
       fan(c, 0.22, 16, 1.1, (b) => {
         b.icon = 'dex_slash';
@@ -1316,12 +1326,14 @@ const eventArea = (() => {
     'Vise Grip',
     'NORMAL',
     'fang',
-    'Fecha as mandíbulas na direção do alvo e pode atrasá-lo. Na forma final, também morde do lado oposto.',
+    'Mawile morde atrás de si, podendo atrasar os inimigos. Na Mega, também morde na frente.',
     (c) => {
-      const h = Math.cos(c.a) * 40, v = Math.sin(c.a) * 28;
+      const facing = lineTraits.is('mawile') ? p.angle + Math.PI : c.a;
+        const h = Math.cos(facing) * 40, v = Math.sin(facing) * 28;
       const distance = Math.hypot(h, v);
       const dir = Math.atan2(v, h);
-      for (let i = 0; i <= (p.form === 2 ? 1 : 0); i++) {
+      const both = lineTraits.is('mawile') ? lineTraits.mega() : p.form === 2;
+        for (let i = 0; i <= (both ? 1 : 0); i++) {
         jab(c, distance, 36, { dir: dir + i * Math.PI, life: 0.24, active: 0.08, delay: 0.1 });
       }
     },

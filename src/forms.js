@@ -464,6 +464,10 @@ const battleForms = (() => {
   }
   function sprite(id) {
     if (p?.species?.sprite) return speciesTraits.sprite(id);
+    if (p?.lineTrait && id === p.id) {
+      const alternate = lineTraits.sprite(id);
+      if (alternate !== id && (typeof library === 'undefined' || library[alternate])) return alternate;
+    }
     if (id === 479 && p?.rotom) return 20479 + p.appliance * 10000;
     if (id === 681 && p?.bladeForm && typeof library !== 'undefined' && library[20681]) return 20681;
     const a = current();

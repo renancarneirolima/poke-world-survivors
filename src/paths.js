@@ -305,6 +305,11 @@ function pathSplash(key, source, point, radius, span, power, k, tag, stats, push
 
 function pathHit(key, e, d, k, tag = k, crit = false, center = p, cast = null) {
   if (!e || e.hp <= 0) return;
+  if (p.talent) {
+    if (mazeBlocks(e)) return;
+    d = familyKits.event('hit',key,e,d) ?? d;
+    if (d <= 0) return;
+  }
   const mods = p.mods?.[key] || [];
   const share = moveDrain(key);
   if (!mods.length && !share) return damage(e, d, k, crit, false, tag);

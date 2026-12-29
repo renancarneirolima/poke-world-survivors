@@ -1251,6 +1251,13 @@ const bodyMetrics = {
   10807: [25,25,4],
   20681: [29,26,4],
   20892: [29,34,6],
+  // Formas de combate das famílias.
+  20746: [71,70,9],
+  20774: [23,20,2],
+  20778: [25,21,5],
+  20875: [15,32,4],
+  20877: [13,14,5],
+  20964: [23,33,5],
   // Formas especiais e visitantes fora da tabela normal de geração.
   52: [20,20,4],
   249: [79,41,1],

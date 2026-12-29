@@ -356,10 +356,10 @@ function fusionStatsFor(rank = p.moves.fusion, f = p.fusion) {
   if (stats.status) {
     stats.chance = Math.min(
       1,
-      stats.chance + (p.crown || 0) * 0.06 + (p.curses?.includes('flameOrb') ? 0.10 : 0) + passiveStat('statusChance') + fusionStatusBonus(),
+      stats.chance + (p.crown || 0) * 0.06 + (p.curses?.includes('flameOrb') ? 0.10 : 0) + (p.statusChance || 0) + passiveStat('statusChance') + fusionStatusBonus(),
     );
     stats.time *= durationScale();
-    stats.power *= 1 + passiveStat('statusDamage');
+    stats.power *= 1 + (p.statusDamage || 0) + passiveStat('statusDamage');
   }
   return stats;
 }

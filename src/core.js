@@ -256,6 +256,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     }
     const weather = element === 'Neve' || element === 'Areia';
     if ((!weather && p.inv > 0) || p.buffs?.[4] > clock) return;
+    if (familyAbilities.blocks(element, attacker, d, weather)) return;
     if (!weather && passiveImmune(element, attacker)) return;
     if (!weather) {
       if (p.ironGuard?.until > clock && p.moves?.ironHead && p.ironGuard.block()) return;
@@ -303,7 +304,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     d = legendDamage(o, d);
     if (!d) return;
   }
-  if (o.ward > 0 && o.wardUntil > clock && !o.ignoreWard) {
+  if (o.ward > 0 && o.wardUntil > clock && !o.ignoreWard && !(o !== p && abilityBook[p.passive]?.skipWard)) {
     d = wardHit(o, d);
     if (!d) {
       o.flash = 0.16;
@@ -325,7 +326,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     sfx('hurt', 120);
     senseHit(d);
     if (element !== 'Neve' && element !== 'Areia') passiveHurt();
-    if (o.hp <= 0) tryRevive();
+    if (o.hp <= 0 && !familyAbilities.sturdy()) tryRevive();
   }
   if (o.shiny) eliteWarning(o);
   o.flash = o === p ? 0.14 : 0.16;
@@ -353,7 +354,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       camp.rollEgg(
         o.id === 493 ? 'endless' : o.id === 150 || o.mythical ? 'final' : o.legend ? 'legend' : 'boss',
       );
-    if ((special || p.bladeChain) && p.herb) reduceSpecialTime();
+    if ((special || p.bladeChain) && (p.herb || p.specialRecharge || p.passive === 'innerFocus')) reduceSpecialTime();
     burst(o.x, o.y, k, 15, 6);
     if (o.alpha) {
       alphaPrize(o);
@@ -400,6 +401,7 @@ function shoot(o, a, k, d, speed, r, pierce, arc = 0) {
     bad: o.uid !== undefined,
     bossShot: o.big,
     source: o.uid === undefined ? '' : hitSource(o, 'Disparo'),
+    ownerUid: o.uid,
     arc,
     ric: 0,
   });
@@ -546,7 +548,8 @@ function project(dt) {
       if (b.puddle && (hit || b.age >= b.len))
         Object.assign(b.puddle, { x: b.x, y: b.y, at: clock, inFlight: null });
       if (hit) {
-        damage(p, b.d, 4, false, false, projectileSource(b.source));
+        damage(p, b.d, 4, false, false, projectileSource(b.source),
+          p.passive === 'magicBounce' && b.ownerUid != null ? en.find(e => e.uid === b.ownerUid) : undefined);
         b.len = 0;
         burst(b.x, b.y, 4, 12, 4);
       }

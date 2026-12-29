@@ -35,7 +35,7 @@ function damageBonus(tag) {
   const key = tag === partners.element('item') ? 'item' : typeGear[tag];
   const trait = abilityBook[p.passive];
   const bonus = trait?.typeDamage && trait.tag === tag ? trait.typeDamage : 0;
-  return bonus + (key ? 0.1 * (p[key] || 0) : 0);
+  return bonus + (trait?.elements?.[tag] || 0) + (key ? 0.1 * (p[key] || 0) : 0);
 }
 const typeGear = Object.fromEntries(Object.entries(gearType).map(([k, v]) => [v, k]));
 function moveType(k) {
@@ -146,7 +146,7 @@ function applyCard(card, choice) {
   else p.moves[key] = Math.min(capFor(key), levelOf(key) + gain);
 }
 function areaScale() {
-  return 1 + (p.area || 0) + legendBonus('area') + (p.wideLens || 0) * 0.1;
+  return 1 + (p.area || 0) + passiveStat('area') + legendBonus('area') + (p.wideLens || 0) * 0.1;
 }
 function durationScale() {
   return 1 + (p.duration || 0) + legendBonus('duration') + (p.clay || 0) * 0.12;

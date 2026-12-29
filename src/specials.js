@@ -139,6 +139,7 @@ function specialKind(i = starter) {
 function specialName(stage = 0, i = starter) {
   if (mode !== 'guide' && i === starter && typeof battleForms !== 'undefined' && battleForms.element() < 0 && battleForms.title())
     return battleForms.title();
+  if (i === starter && mode !== 'guide' && familyAbilities.stance()) return 'Stance Change';
   const typed = uniqueSpecials.title(stage, i);
   if (typed) return typed;
   return [
@@ -151,6 +152,7 @@ function specialName(stage = 0, i = starter) {
 function rechargeTime() {
   const kind = specialKind();
   const preview = mode === 'guide' || !p;
+  if (!preview && familyAbilities.stance()) return 2;
   if (kind === 4) return Math.max(4, uniqueSpecials.recharge() * (preview ? 1 : paceOf()));
   if (kind === 1) {
     const claw = preview ? 0 : clamp(p.speed || 0, 0, ranks.speed);
@@ -161,7 +163,7 @@ function rechargeTime() {
 
 // Power Herb encurta a duração total, sem reiniciar o tempo já transcorrido.
 function reduceSpecialTime() {
-  const cut = (p.herb || 0) * 0.25;
+  const cut = (p.herb || 0) * 0.25 + (p.specialRecharge || 0) + passiveStat('specialRecharge');
   if (p.bladeChain) {
     p.bladeChain.cut += cut;
     return;
@@ -198,6 +200,7 @@ function specialPose() {
 function specialHint() {
   const form = typeof battleForms !== 'undefined' && battleForms.hint();
   if (form) return form;
+  if (mode !== 'guide' && familyAbilities.stance()) return abilityBook.stanceChange.note;
   const typed = uniqueSpecials.hint();
   if (typed) return typed;
   const stage = mode === 'guide' ? 0 : p?.form || 0;
@@ -231,6 +234,7 @@ function beginSpecial() {
   const kind = specialKind();
   p.specialBuffered = null;
   if (typeof battleForms !== 'undefined' && battleForms.special()) return;
+  if (familyAbilities.switchStance()) return;
   if (uniqueSpecials.cast()) return;
   if (kind === 1) {
     journalMission('dash');

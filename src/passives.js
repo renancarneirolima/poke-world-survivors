@@ -297,6 +297,7 @@ function passiveStat(key) {
   if (p.passive === 'unburden' && (key === 'speed' || key === 'cooldown')) {
     return Math.max(0, 6 - held().length) * (key === 'speed' ? 4 : -0.02);
   }
+  if (p.passive === 'moody') return p.mood?.[key] || 0;
   if (!trait?.[key] || !passiveOn(trait)) return 0;
   return trait[key] * (trait.stacked ? p.perkStacks || 0 : 1);
 }
@@ -317,6 +318,8 @@ function moveAffinity(id, row, up) {
         (up && (id === 'sucker' || id === 'stones'))
         ? 1.35
         : 1;
+    case 'punkRock':
+      return affinity?.includes('sound') || ['drum','voice','song','echoed','aria'].includes(id) ? 1.35 : 1;
     case 'liquidVoice':
       return affinity?.includes('sound') || ['drum', 'voice', 'song', 'echoed', 'aria'].includes(id) ? 1.3 : 1;
     default:
@@ -328,10 +331,12 @@ function attackPower() {
     + (p.moves?.dex_fieryDance && p.danceMightUntil > clock ? 0.15 : 0)
     + (p.moves?.dex_chargeBeam && p.chargeMightUntil > clock ? 0.10 : 0);
   const extra = typeof extraMight === 'function' ? extraMight() : 0;
-  return p.power + 0.1 * (p.band || 0) + passiveStat('might') + legendBonus('might') + (p.buffs?.[1] > clock ? 0.5 : 0) + extra + bonus;
+  const power = p.power + 0.1 * (p.band || 0) + passiveStat('might') + legendBonus('might') + (p.buffs?.[1] > clock ? 0.5 : 0) + extra + bonus;
+  return familyAbilities.stance() ? power * (p.bladeForm ? 1.3 : 0.7) : power;
 }
 function passiveDamage(element, e) {
   const trait = abilityBook[p.passive];
+  if (trait?.ownType && element != null && p.types?.includes(element)) return 1.25;
   if (trait?.offType && element != null) return (p.types || [starter % 3]).includes(element) ? 1 : 1.2;
   if (!trait?.boost || element == null || (trait.tag != null && trait.tag !== element) || !passiveOn(trait))
     return 1;
@@ -350,6 +355,9 @@ function passiveImmune(source) {
 }
 function passiveDefense(types = [], source, attacker) {
   const trait = abilityBook[p.passive];
+  if (familyAbilities.stance()) return p.bladeForm ? 1.1 : 0.7;
+  if (p.passive === 'moody') return p.mood?.guard || 1;
+  if (p.passive === 'magicGuard' && (familyAbilities.zone(source, attacker) || familyAbilities.blast(source))) return 0.5;
   if (trait?.resist && types.includes(trait.tag)) return trait.resist;
   switch (p.passive) {
     case 'thickFat':
@@ -372,11 +380,14 @@ function passiveDefense(types = [], source, attacker) {
   }
 }
 function passiveHurt() {
+  const seconds = abilityBook[p.passive]?.afterHit;
+  if (seconds) p.perkUntil = clock + seconds;
   if (p.passive === 'competitive') p.perkUntil = clock + 4;
   if (p.passive === 'steadfast') p.perkUntil = clock + 3;
   if (p.passive === 'contrary') p.perkStacks = Math.min(15, (p.perkStacks || 0) + 1);
 }
 function passiveKill(e) {
+  familyAbilities.loot(e);
   if (p.passive === 'moxie') {
     p.perkStacks = Math.min(30, (p.perkStacks || 0) + 1);
     p.decayAt = clock + 1;
@@ -394,6 +405,9 @@ function passiveContact() {
   for (const e of en) {
     if (e.hp <= 0 || dist(p, e) > e.r + p.r + 4 * unitScale) continue;
     switch (p.passive) {
+      default:
+        familyAbilities.contact(e, power);
+        break;
       case 'roughSkin':
         damage(e, power, 5, false, false, null);
         break;
@@ -425,6 +439,7 @@ function tickPassive(dt) {
   if (p.passive === 'speedBoost') {
     p.perkStacks = Math.min(10, Math.floor((clock - (p.perkStarted || 0)) / 20));
   }
+  if (trait.family) familyAbilities.tick(trait);
   if (trait.contact && !(p.nextContact > clock)) {
     p.nextContact = clock + 0.5;
     passiveContact();
@@ -497,6 +512,10 @@ function afterEvolution() {
   offerAbility();
 }
 function offerAbility() {
+  if (passiveOptions().length === 1) {
+    grantPassive(passiveOptions()[0]);
+    return draft(false);
+  }
   mode = 'passive';
   const cards = passiveOptions()
     .map((id, i) => {
@@ -542,6 +561,7 @@ function choosePassive(index) {
 function grantPassive(id) {
   p.passive = id;
   p.perkStarted = clock;
+  familyAbilities.grant(id);
   if (id === 'heavyMetal') {
     p.max += 20;
     p.hp += 20;

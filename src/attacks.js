@@ -1120,12 +1120,12 @@ function attackStats(key, rank = p.moves[key] ?? 1, up = !!p.evolved[key], previ
       stats.chance +
         (stats.statusChance || 0) +
         (p.crown || 0) * 0.06 + (p.curses?.includes('flameOrb') ? 0.10 : 0) +
-        passiveStat('statusChance') +
+        (p.statusChance || 0) + passiveStat('statusChance') +
         fusionStatusBonus(),
     );
     stats.time *= durationScale();
     if (['burn', 'poison', 'seed'].includes(stats.status))
-      stats.power *= 1 + (stats.statusDamage || 0) + passiveStat('statusDamage');
+      stats.power *= 1 + (stats.statusDamage || 0) + (p.statusDamage || 0) + passiveStat('statusDamage');
   }
   return stats;
 }

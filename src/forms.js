@@ -448,6 +448,7 @@ const battleForms = (() => {
     transform(s, !opt.stone);
   }
   function sprite(id) {
+    if (id === 681 && p?.bladeForm && typeof library !== 'undefined' && library[20681]) return 20681;
     const a = current();
     if (!a || a.kind === 'tera' || typeof library === 'undefined') return id;
     const key = p.apex.stone === 'CharizardY' ? 20006 : id + 10000;

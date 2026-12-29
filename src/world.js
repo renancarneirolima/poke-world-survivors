@@ -649,7 +649,7 @@ function clearTerrainDrop(o) {
 function walkTerrain(a, dt, strength = 1) {
   const surface = terrainSurface(p.x, p.y);
   const water = terrainType(p, 2),
-    fly = terrainType(p, 5),
+    fly = terrainType(p, 5) || ['levitate','clearBody','fullMetalBody'].includes(p.passive),
     ice = terrainType(p, 9);
   const pace = surface === 'water' ? (water ? 1.15 : fly ? 1 : 0.62) : surface === 'ice' && ice ? 1.1 : 1;
   const speed = a === null ? 0 : walkSpeed() * pace * strength;

@@ -120,6 +120,7 @@ const rifts = (() => {
     } = saved);
     battleForms.returnFromRoom(fighter);
     legendPaths.restore(fighter);
+    if (fighter.species) speciesTraits.restore(fighter);
     p.hp = fallen ? Math.max(1, Math.round(p.max * 0.3)) : Math.min(p.max, fighter.hp);
     p.revive = fighter.revive;
     p.ult = fighter.ult;

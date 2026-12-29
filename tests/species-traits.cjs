@@ -1,0 +1,146 @@
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+(async () => {
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
+  try {
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(() => { window.requestAnimationFrame = () => 1; });
+    const file = process.env.GAME || path.join(__dirname, '..', 'Poke World Survivors.html');
+    await page.goto(pathToFileURL(path.resolve(file)).href);
+    await page.locator('.card').first().waitFor();
+    await page.evaluate(() => {
+      function check(ok, why) { if (!ok) throw Error(why); }
+      const near = (a,b) => Math.abs(a-b) < 1e-7;
+      const sprite = () => battleForms.sprite(p.id);
+      const ctx = document.createElement('canvas').getContext('2d');
+      const playerHit = n => damage(p, n, 4, false, false, { kind: 'Contato', types: [] });
+      function choose(key) {
+        starter = ids.length;
+        while (partners.valid(starter) && partners.refKey() !== key) starter++;
+        check(partners.valid(starter), 'Família ' + key);
+        begin(72014);
+        take(0);
+        resetClimate();
+        Object.assign(p, { max: 100, hp: 100, x: 0, y: 0, lv: 1, inv: 0, area: 0, power: 1, cooldown: 0,
+          moves: { [opening()]: 1 }, shiny: false, passive: null, mods: {}, buffs: {}, extraShots: 0 });
+        check(speciesTraits.is(key) && speciesTraits.summary().length > 0, 'Traço de ' + key);
+        en = [];
+      }
+      function foe(data = {}) {
+        return Object.assign(spawnWild(false, 0, 34, 613, true),
+          { hp: 1000, max: 1000, x: 34, y: 0, r: 10, big: false, elite: false, types: [9] }, data);
+      }
+      difficulty = 0;
+      choose('wishiwashi');
+      const solo = p.r;
+      const enemy = foe({ x: 100 });
+      act('waterPulse', enemy);
+      check(shots.length === 1, 'Pulso solitário');
+      shots = [];
+      for (let j=0; j<39; j++) speciesTraits.ko();
+      check(sprite() === 746, 'Não antecipar o cardume');
+      damage(foe({ hp: 1 }), 4, 2, false, false, null);
+      check(sprite() === 20746 && p.r > solo && p.r <= 16 * unitScale, 'Cardume, sprite e colisão');
+      check(near(attackPower(),1.9) && near(areaScale(),1.25), 'Atributos do cardume');
+      act('waterPulse', enemy);
+      check(shots.length === 9 && shots.every(b => b.pierce === 2), 'Nove pulsos em anel');
+      speciesTraits.meter(ctx);
+      speciesTraits.tick(9);
+      speciesTraits.ko();
+      check(p.r === solo && p.species.count === 0 && near(attackPower(),1), 'Retorno e bloqueio');
+      speciesTraits.tick(16);
+      speciesTraits.ko();
+      check(p.species.count === 1, 'Cardume volta a carregar');
+      choose('mimikyu');
+      p.inv = 1;
+      playerHit(40);
+      check(sprite() === 778, 'Invulnerabilidade preserva o Disfarce');
+      p.inv = 0;
+      playerHit(40);
+      check(p.hp === 100 && sprite() === 20778 && near(p.inv,0.8), 'Disfarce absorve um golpe');
+      p.inv = 0;
+      playerHit(40);
+      check(p.hp < 100, 'Sem absorver o segundo golpe');
+      speciesTraits.tick(24);
+      check(sprite() === 778, 'Disfarce recomposto');
+      choose('finizen');
+      check(!speciesTraits.rescue(), 'Finizen não é Palafin');
+      Object.assign(p, { form: 1, id: 964, revive: true });
+      playerHit(1000);
+      check(p.revive && near(p.hp,60) && near(p.inv,2.5) && sprite() === 20964, 'Herói antes do Revive');
+      check(near(attackPower(),1.35) && passiveStat('speed') === 8, 'Herói permanente');
+      p.inv = 0;
+      playerHit(1000);
+      check(!p.revive && p.hp === 50 && sprite() === 20964, 'Segunda queda usa Revive');
+      choose('eiscue');
+      check(passiveStat('armor') === 2, 'Proteção de gelo');
+      const frozen = foe({ x: 0, y: -16 });
+      playerHit(18);
+      check(p.hp === 100 && sprite() === 20875 && shots.length === 9, 'Gelo quebrado e estilhaços');
+      for (const b of shots) b.drawMachine(ctx, b);
+      project(1/90);
+      check(frozen.hp < 1000 && frozen.frozen > clock, 'Congelamento');
+      check(near(paceOf(),0.9) && passiveStat('speed') === 14 && !passiveStat('armor'), 'Sem o bloco');
+      act('dex_headbutt', frozen);
+      check(p.moveFields.filter(f => f.key === 'dex_headbutt').length === 2, 'Bicadas duplas');
+      speciesTraits.tick(8);
+      sky = { id: 'snow' };
+      speciesTraits.tick(3);
+      check(sprite() === 875 && near(paceOf(),1), 'Neve acelera recuperação');
+      choose('minior');
+      p.hp = 50;
+      speciesTraits.tick(1/90);
+      check(sprite() === 774 && passiveStat('speed') === -6, 'Casca em 50%');
+      p.hp = 49;
+      speciesTraits.tick(1/90);
+      check(sprite() === 20774 && near(attackPower(),1.3) && near(p.inv,0.6), 'Núcleo');
+      check(shots.length === 1 && shots[0].element === 17, 'Estouro da casca');
+      shots[0].drawMachine(ctx, shots[0]);
+      p.hp = 61;
+      speciesTraits.tick(1/90);
+      act('dex_powerGem', foe());
+      check(shots.at(-1).pierce === 3 && sprite() === 20774, 'Power Gem segue o núcleo');
+      p.hp = 62;
+      speciesTraits.tick(1/90);
+      check(sprite() === 774 && near(attackPower(),1), 'Casca recomposta em 62%');
+      choose('morpeko');
+      check(passiveStat('speed') === 8, 'Saciado');
+      for (let i = 0; i < 540; i++) speciesTraits.tick(1/90);
+      check(sprite() === 20877 && passiveStat('speed') === -5 && near(attackPower(),1.2), 'Faminto');
+      act('dex_auraWheel',foe());
+      check(shots.at(-1).element === 14, 'Roda sombria');
+      speciesTraits.tick(6);
+      check(sprite() === 877 && passiveStat('speed') === 8, 'Ciclo de Fome');
+      choose('ditto');
+      const plain = foe({ s: 12, types: [2] });
+      const elite = foe({ elite:true, id: 25, x: 120, types: [8] });
+      const prior = p.max;
+      act('dex_transform', plain);
+      check(sprite() === 25 && p.max === prior + 30 && passiveStat('armor') === 2, 'Prioridade da elite');
+      check(near(damageBonus(8),0.35) && !damageBonus(2), 'Afinidade elétrica emprestada');
+      p.hp -= 12;
+      speciesTraits.copy(elite);
+      check(p.hp === p.max - 12 && p.max === prior + 30, 'Cópia não acumula PV');
+      speciesTraits.copy(plain);
+      check(p.max === prior && near(attackPower(),1.1) && near(areaScale(),1.06), 'Trocar de forma');
+      speciesTraits.copy({ ...plain, s: 62 * unitScale });
+      check(near(paceOf(),0.95) && passiveStat('speed') === 9, 'Cópia veloz');
+      speciesTraits.copy({ ...plain, big:true });
+      check(near(attackPower(),1.22) && near(p.species.stats.guard,0.9), 'Cópia de chefe');
+      speciesTraits.tick(14);
+      check(sprite() === 132 && !damageBonus(2) && near(attackPower(),1), 'Fim da cópia');
+      starter = 1;
+      begin(72014);
+      check(!p.species && !speciesTraits.summary(), 'Estado limpo ao reiniciar');
+    });
+    assert.deepEqual(errors, []);
+    console.log('OK · sete mecânicas de espécie, sprites, estatísticas, golpes e retorno à forma normal');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

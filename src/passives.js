@@ -293,6 +293,9 @@ function passiveOn(trait) {
   return !trait.when || trait.when();
 }
 function passiveStat(key) {
+  return (p.species?.stats[key] || 0) + talentBonus(key);
+}
+function talentBonus(key) {
   const trait = abilityBook[p.passive];
   if (p.passive === 'unburden' && (key === 'speed' || key === 'cooldown')) {
     return Math.max(0, 6 - held().length) * (key === 'speed' ? 4 : -0.02);

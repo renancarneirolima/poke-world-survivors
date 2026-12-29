@@ -456,7 +456,7 @@ const eventKit = (() => {
     'orb',
     'Troca de forma a cada seis segundos. A roda elétrica pode paralisar e a sombria viaja mais devagar, com 35% de dano extra.',
     (c) => {
-      const dark = Math.floor(clock / 6) % 2;
+      const dark = speciesTraits.is('morpeko') ? speciesTraits.active('morpeko') : Math.floor(clock / 6) % 2;
       fan(c, 0.32, dark ? 16 : 12, 1.3, (b) => {
         tint(c, b, dark ? 14 : 8, 'ring', dark ? null : c.stats, dark ? 0.7 : 1);
         b.drawMachine = (g, shot) => {
@@ -1238,29 +1238,32 @@ const eventArea = (() => {
     'Transform',
     'NORMAL',
     'star',
-    'Copia o tipo do inimigo mais forte nas proximidades e ataca em pequenas áreas. A cópia visual acompanha você por 14 s.',
+    'Ataca em pequenas áreas com o tipo do alvo mais forte por perto. Por 14 s, Ditto assume sua forma e recebe +35% de dano nesse tipo.',
     (c) => {
-      const list = earlyTargets(Infinity, 360);
-      const weight = (e) => e.big || e.legend ? 3 : e.elite || e.alpha ? 2 : 1;
+      const list = earlyTargets(Infinity, 360).filter(e => !mazeBlocks(e));
+      const weight = (e) => e.big || e.legend || e.alpha ? 3 : e.elite ? 2 : 1;
       const model = list.reduce((best, e) => !best || weight(e) > weight(best) ? e : best, null);
       if (!model) return;
       const tag = model.types?.[0] ?? 10;
       const color = paintType[tag];
-      const source = { id: model.id, angle: angle(p, model), moving: true, walk: 0 };
-      if (p.eventCopy) p.eventCopy.dead = true;
-      p.eventCopy = earlyField(c.key, color, null, p, 22, 14, null, {
-        startHit: Infinity,
-        motion(z, t) {
-          source.walk = t;
-          Object.assign(z, offsetAt(p, source.angle + Math.PI * 0.66, 34));
-        },
-        paint(g, z) {
-          g.globalAlpha *= 0.75;
-          oval(g, z.x, z.y + 6, 17, 7, tones[color][2] + '99');
-          if (source.id) draw(g, source.id, z.x, z.y - 9, 37, source);
-          else stamp(g, 'orb', color, z.x, z.y, 28);
-        },
-      });
+      if (speciesTraits.is('ditto')) speciesTraits.copy(model);
+      else {
+        const source = { id: model.id, angle: angle(p, model), moving: true, walk: 0 };
+        if (p.eventCopy) p.eventCopy.dead = true;
+        p.eventCopy = earlyField(c.key, color, null, p, 22, 14, null, {
+          startHit: Infinity,
+          motion(z, t) {
+            source.walk = t;
+            Object.assign(z, offsetAt(p, source.angle + Math.PI * 0.66, 34));
+          },
+          paint(g, z) {
+            g.globalAlpha *= 0.75;
+            oval(g, z.x, z.y + 6, 17, 7, tones[color][2] + '99');
+            if (source.id) draw(g, source.id, z.x, z.y - 9, 37, source);
+            else stamp(g, 'orb', color, z.x, z.y, 28);
+          },
+        });
+      }
       const targets = [model, ...list.filter((e) => e !== model && dist(p, e) <= 320)];
       targets.slice(0, c.amount).forEach((foe, i) => {
         const splash = impact(c, movePoint(foe), 28, i * 0.08, { k: color, tag, icon: 'orb' });
@@ -1750,7 +1753,8 @@ const eventArea = (() => {
     'shot',
     'Abaixo de 50% dos PV, as gemas ganham força, velocidade e dois acertos extras. O núcleo se fecha aos 62% dos PV.',
     (c) => {
-      const core = p.openGem = p.hp / p.max < (p.openGem ? 0.62 : 0.5);
+      const core = speciesTraits.is('minior') ? speciesTraits.active('minior') :
+        (p.openGem = p.hp / p.max < (p.openGem ? 0.62 : 0.5));
       fan(c, core ? 0.22 : 0.34, core ? 10 : 12, 1.2, (b) => {
         b.icon = core ? 'gem' : 'rockRise';
         if (core) {

@@ -519,6 +519,7 @@ function playfield(g) {
     if (e.ward > 0 && e.wardUntil > clock) paintWard(g, e, center, w, h);
     if (me) {
       battleForms.paint(g, h, w);
+      if (p.species) speciesTraits.meter(g);
       const y = e.y + 9;
 
       rect(g, e.x - 19, y, 38, 6, '#172234');

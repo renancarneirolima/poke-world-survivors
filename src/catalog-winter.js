@@ -294,8 +294,9 @@
     });
 
   winter('headbutt', 'Headbutt', 'NORMAL', 'strike', s => 44 + 36 * s.area,
-    'Uma cabeçada com um bloco de gelo atinge a área à frente, empurra os inimigos e pode congelá-los.',
+    'Uma cabeçada com um bloco de gelo empurra e pode congelar os inimigos à frente. Sem gelo, Eiscue dá duas bicadas rápidas.',
     (c) => {
+      if (speciesTraits.active('eiscue')) return speciesTraits.peck(c);
       const at = offsetAt(p, c.a, 44);
       earlyField(c.key, 2, 'gem', at, 36 * c.size, 0.26, (e) => {
         c.hit(e, 1.5, false, p, false, { knockback: c.stats.knockback * 1.7, k: 2, tag: 9 });

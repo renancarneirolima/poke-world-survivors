@@ -162,6 +162,7 @@ function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = fals
   };
   familyBonus();
   partners.start();
+  speciesTraits.start();
   clock = spawn = seq = shake = kills = 0;
 
   resetFeedback();
@@ -267,6 +268,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
         if (attacker) p.retaliate?.(attacker);
         return;
       }
+      if (d > 0 && p.species && speciesTraits.block()) return;
       p.echoStreak = p.songStreak = p.chargeFist = 0;
       if (p.guardUntil > clock || p.obstructUntil > clock) d *= 0.6;
       p.inv = rules().inv;
@@ -274,7 +276,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       for (const type of types) d *= climateFactor(type);
       if (p.shadow) d *= 1.2;
       d *= battleForms.guard(types);
-      d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker));
+      d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker) * (p.species?.stats.guard ?? 1));
     }
     if (d > 0) {
       if (!weather && p.moves?.dex_metalBurst) p.receivedHits = (p.receivedHits || 0) + 1;
@@ -327,7 +329,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     sfx('hurt', 120);
     senseHit(d);
     if (element !== 'Neve' && element !== 'Areia') passiveHurt();
-    if (o.hp <= 0 && !familyAbilities.sturdy()) tryRevive();
+    if (o.hp <= 0 && !(p.species && speciesTraits.rescue()) && !familyAbilities.sturdy()) tryRevive();
   }
   if (o.shiny) eliteWarning(o);
   o.flash = o === p ? 0.14 : 0.16;
@@ -347,6 +349,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     senseKill(o);
     passiveKill(o);
     battleForms.ko(o);
+    if (p.species) speciesTraits.ko();
     if (p.rush) return;
     journalKO(o);
     if (o.sword) return;
@@ -792,6 +795,7 @@ function step(dt) {
   battleForms.tick(dt);
   tickEquipment(dt);
   curses.tick(dt);
+  if (p.species) speciesTraits.tick(dt);
   tickPassive(dt);
   if (!p.lunge || p.dash) stepMotion(dt);
   if (p.buddy) followPartner(dt);

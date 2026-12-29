@@ -488,6 +488,7 @@ function hold() {
       gameSound.controls() +
       activeStats() +
       passiveRow() +
+      speciesTraits.summary() +
       fusionButton() +
       '<div class="build-grid">' +
       Object.keys(p.moves).map(buildRow).join('') +

@@ -267,6 +267,7 @@ function trainingStep() {
   clock = ++lab.frames / 90;
   if (lab.trial) dojo.step(dt);
   battleForms.tick(dt);
+  if (p.species) speciesTraits.tick(dt);
   if (p.passive) tickPassive(dt);
   tickFX(dt);
   for (const key of ['inv', 'cd', 'ult', 'dragon', 'ball', 'trail']) p[key] -= dt;

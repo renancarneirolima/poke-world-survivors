@@ -463,6 +463,7 @@ const battleForms = (() => {
     transform(s, !opt.stone);
   }
   function sprite(id) {
+    if (p?.species?.sprite) return speciesTraits.sprite(id);
     if (id === 681 && p?.bladeForm && typeof library !== 'undefined' && library[20681]) return 20681;
     const a = current();
     if (p?.pathLegend === 'ogerpon') return legendPaths.sprite(id);

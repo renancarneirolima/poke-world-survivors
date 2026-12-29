@@ -163,6 +163,7 @@ extraMove(
   },
   ({ fire, a, amount }) => {
     const from = movePoint(p);
+    if (speciesTraits.active('wishiwashi')) return speciesTraits.schoolPulse(fire, amount, from);
     multiple(amount, 0.05, (i) => {
       const heading = a + (i - (amount - 1) / 2) * 0.3;
       const b = fire(heading, 1, 0, 1, 5 * unitScale, null, from);

@@ -15,9 +15,9 @@ const legendPaths = (() => {
     cresselia: ['Missões', 5, a => value(a, 'quests')],
     terapagos: ['Raids ou uma de 7★', 3, a => value(a, 'stellar') ? 3 : value(a, 'raids')],
     poipole: ['Fendas vencidas', 10, a => value(a, 'rifts')],
-    zygarde: ['Elites', 50, a => value(a, 'elites')],
-    solgaleo: ['Partidas de 5 min', 4, a => value(a, 'stars')],
-    lunala: ['Partidas de 5 min', 8, a => value(a, 'stars')],
+    zygarde: ['Cubo', 10, pieces],
+    solgaleo: ['Cosmog', 1, a => value(a, 'solgaleo')],
+    lunala: ['Cosmog', 1, a => value(a, 'lunala')],
     meltan: ['Caixa misteriosa', 1, a => value(a, 'box')],
     regigigas: ['Regis capturados', 3, trio],
     manaphy: ['Espécies de água', 20, a => species(a, 2, true)],
@@ -51,6 +51,8 @@ const legendPaths = (() => {
   }
   function goal(key, a) {
     if (!has(key)) return '';
+    if (key === 'zygarde') return cubeStatus(a);
+    if (skies.includes(key)) return research(a);
     const [label, need, count] = rules[key];
     if (key === 'meltan' || key === 'diancie') {
       const limit = key === 'meltan' ? 12 : 45;
@@ -88,6 +90,66 @@ const legendPaths = (() => {
     p.expedition.coins += t.coins;
     return t.name + ' · +' + t.coins + ' moedas';
   }
+  // O horário local só entra na liquidação da partida. A gravação já guarda as formas abertas.
+  const skies = ['solgaleo', 'lunala'];
+  const skyId = { solgaleo:791, lunala:792 };
+  function celestial(a, r) {
+    if (r.cosmogBanked) return;
+    r.cosmogBanked = true;
+    const goals = a.legendGoals;
+    const hour = new Date().getHours(), day = hour >= 6 && hour < 18;
+    const period = day ? 'day' : 'night';
+    if (!goals.day || !goals.night || !goals.rift) {
+      if (r.won && !goals[period]) goals[period] = 1;
+      else if (r.legendGoals?.rifts) goals.rift = 1;
+      return;
+    }
+    if (clock < 300 || skies.every(key => a.shiny[skyId[key]])) return;
+    const mark = day ? 'sun' : 'moon';
+    goals[mark] = value(a, mark) + 1;
+    const sun = value(a, 'sun'), moon = value(a, 'moon');
+    if (sun + moon < 24) return;
+    const missing = skies.filter(key => !goals[key]);
+    const pool = missing.length ? missing : skies.filter(key => !a.shiny[skyId[key]]);
+    const key = pool.length === 1 ? pool[0] : sun > moon || (day && sun === moon) ? 'solgaleo' : 'lunala';
+    const id = skyId[key];
+    if (goals[key] && seed(mapSeed, 58031) < legendShinyChance) {
+      a.shiny[id] = 1;
+      a.looks[id] ||= 1;
+    }
+    a.seen[id] ||= 1;
+    goals[key] = 1;
+    goals.sun = goals.moon = 0;
+  }
+  function research(a) {
+    const steps = [['day','Vença de dia'], ['night','Vença à noite'], ['rift','Vença uma fenda']];
+    const pending = steps.filter(([k]) => !value(a,k));
+    if (pending.length) return pending[0][1] + ' · ' + (3 - pending.length) + '/3';
+    const n = value(a,'sun') + value(a,'moon');
+    return (n < 8 ? 'Cosmog' : 'Cosmoem') + ' · 5 min · ' + n + '/24';
+  }
+  function pieces(a) {
+    return Math.min(95, value(a,'cells')) + Math.min(5, value(a,'cores'));
+  }
+  function cubeStatus(a) {
+    const n = pieces(a);
+    return 'Cubo · ' + n + '/' + (n < 10 ? 10 : n < 50 ? 50 : 100) + (n < 50 ? '' : ' · ' + Math.min(5,value(a,'cores')) + '/5 núcleos');
+  }
+  function collectPiece(core, shiny) {
+    const c = p.cubePath;
+    if (core && c.cores < 5) {
+      c.cores++;
+      advance('cores');
+    } else {
+      const gain = Math.min(95 - c.cells, core ? 10 : 1);
+      if (gain > 0) {
+        c.cells += gain;
+        advance('cells',gain);
+      }
+    }
+    if (core && shiny) advance('brightcore');
+    return c.cells + c.cores;
+  }
   function bank(a, r) {
     if (!r || !progressAllowed()) return;
     if (!r.creditedStar && clock >= 300) {
@@ -95,8 +157,16 @@ const legendPaths = (() => {
       r.creditedStar = true;
     }
     a.legendGoals ??= {};
+    celestial(a, r);
     for (const [key, n] of Object.entries(r.legendGoals || {})) {
       if (Number.isSafeInteger(n) && n > 0) a.legendGoals[key] = Math.min(1e8, value(a, key) + n);
+    }
+    if (pieces(a) >= 10) {
+      a.seen[2718] ||= 1;
+      if (value(a,'brightcore')) {
+        a.shiny[2718] = 1;
+        a.looks[2718] ||= 1;
+      }
     }
     for (const t of treasures) {
       if (!value(a,t.key)) continue;
@@ -207,6 +277,7 @@ const legendPaths = (() => {
   };
   function bonus(base, key, form) {
     if (key === 'meltan' && p.baseOnly) return base;
+    if (key === 'zygarde' && p.cubePath?.maxForm < form) return base;
     const delta = upgrades[key]?.[form];
     if (!delta) return base;
     const gains = { ...base };
@@ -289,5 +360,6 @@ const legendPaths = (() => {
     } else if (p.passive === 'badDreams') p.dreams = fighter.dreams;
   }
   return { has, goal, allowed, advance, dig, bank, knockout, bonus, stage, tick, chain, stat, masks, mask,
+    pieces, collectPiece,
     embody, sprite, power, strike, crown, restore };
 })();

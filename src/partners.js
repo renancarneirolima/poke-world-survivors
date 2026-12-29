@@ -13,9 +13,15 @@ const partners = (() => {
     const r = row(i);
     if (r?.untrained && i === starter && p?.baseOnly && r.key === p.legendKey) return r.untrained;
     if (i === starter && p?.baseOnly && r?.key === 'meltan' && p.pathLegend === 'meltan') return dormantMeltan;
+    if (i === starter && r?.key === 'zygarde' && p?.pathLegend === 'zygarde')
+      return cubeStages[p.cubePath?.maxForm] || r;
     return r;
   }
   const dormantMeltan = { numbers: [808,808,808], titles: ['Meltan','Meltan','Meltan'] };
+  const cubeStages = [
+    { numbers: [2718,2718,2718], titles: Array(3).fill('Zygarde 10%') },
+    { numbers: [2718,718,718], titles: ['Zygarde 10%','Zygarde 50%','Zygarde 50%'] },
+  ];
   const dex = (i = starter, form = 0) => profile(i)?.numbers[form] ?? ids[i] + form;
   const title = (i = starter, form = 0) => profile(i)?.titles[form] ?? [names, second, third][form][i];
   const stats = (i = starter) => profile(i)?.stats ?? row(i)?.stats ?? partnerStats[ids[i]];
@@ -335,6 +341,7 @@ const partners = (() => {
       if (offer) detail = '<em>' + evolutionItems.name(offer) + ' ›</em>';
       else if (baseBear) detail = 'Sem estilo · Torre de Trevas';
       else if (route) detail = enabled || practice ? tags[row(i).stats[0][f].at(-1)] : 'Torre de ' + tower(i);
+      else if (id === 2718 && enabled && !practice) detail = legendPaths.goal('zygarde', camp.data);
       else if (id === 808 && enabled && !practice) detail = 'Porcas · ' + Math.min(400, camp.data.legendGoals.nuts || 0) + '/400';
       else if (tier === -2) detail = title(i) + ' · Hisui';
       else if (legends) detail = enabled || practice ? abilityBook[perks(i)[0]].name :

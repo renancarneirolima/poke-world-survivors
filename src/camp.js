@@ -77,6 +77,17 @@ const camp = (() => {
       if (legendGoals.stones >= 3) legendGoals.diamond = 1;
       if (legendGoals.nuts >= 400) legendGoals.box = 1;
     }
+    if (int(a.pathVersion) < 2) {
+      if (legendGoals.elites >= 50) {
+        legendGoals.cells = 95;
+        legendGoals.cores = 5;
+      }
+      if (legendGoals.stars >= 4) {
+        legendGoals.day = legendGoals.night = legendGoals.rift = 1;
+        legendGoals.solgaleo = 1;
+      }
+      if (legendGoals.stars >= 8) legendGoals.lunala = 1;
+    }
     return {
       money: int(a.money),
       evo: typeof evolutionItems === 'undefined' ? [] : evolutionItems.read(a.evo),
@@ -89,7 +100,7 @@ const camp = (() => {
       shadowSteps: int(a.shadowSteps, 18000),
       dry: int(a.dry, 20),
       roamers: typeof roamers === 'undefined' ? {} : roamers.clean(a.roamers),
-      pathVersion: 1,
+      pathVersion: 2,
       legendGoals,
       looks: counts(a.looks),
       partners: Object.fromEntries(Object.entries(a.partners || {}).filter(([id,v]) =>
@@ -669,6 +680,11 @@ const camp = (() => {
         buddy: account.buddy,
         shiny: !!account.shiny[account.buddy],
         partnerShiny: account.looks[id] === 1,
+        cube: {
+          cells: int(account.legendGoals.cells, 95),
+          cores: int(account.legendGoals.cores, 5),
+          bright: !!account.legendGoals.brightcore,
+        },
         // Guarda a forma disponível no começo da partida, independente de conquistas futuras.
         baseOnly: (id === 891 && !partners.hasTower(starter)) ||
           (id === 808 && (account.legendGoals.nuts || 0) < 400),
@@ -702,6 +718,11 @@ const camp = (() => {
       distance: 0,
     };
     p.baseOnly = cfg?.baseOnly === true;
+    if (cfg?.cube) {
+      const cells = int(cfg.cube.cells, 95), cores = int(cfg.cube.cores, 5);
+      const maxForm = cells + cores === 100 ? 2 : cells + cores >= 50 ? 1 : 0;
+      p.cubePath = { cells, cores, maxForm, bright: cfg.cube.bright === true };
+    }
     if (typeof cfg?.partnerShiny === 'boolean') p.shiny = cfg.partnerShiny;
     if (cfg?.hunt && Array.isArray(cfg.hunt.missing)) {
       p.mythicalHunt = { dry: int(cfg.hunt.dry, 20), missing: cfg.hunt.missing };

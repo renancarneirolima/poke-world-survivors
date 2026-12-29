@@ -10,9 +10,77 @@ const expeditions = (() => {
   // Em uma partida curta a posição das rotas varia, mas a geração não usa
   // o sorteio das cartas ou das hordas. Há sempre um acesso ao primeiro local.
   const slots = [125, 323, 529, 700];
+  // Uma sequência por semente, independente dos portais e da geração dos inimigos.
+  let pieces, shard;
+  function schedule() {
+    const draw = seed(mapSeed,58041);
+    const n = draw < .15 ? 0 : draw < .5 ? 1 : draw < .8 ? 2 : 3;
+    const core = seed(mapSeed,58042) < 1/7;
+    const total = n + Number(core);
+    const coreAt = core ? Math.floor(seed(mapSeed,58043)*total) : -1;
+    const span = 735 / Math.max(total,1);
+    return Array.from({length:total},(_,i) => ({
+      due: Math.round(75+i*span+(span-120)*seed(mapSeed,58055+i)),
+      core: i===coreAt, shiny: i===coreAt && seed(mapSeed,58044)<legendShinyChance,
+    }));
+  }
+  function updateCube(dt) {
+    const cube = p.cubePath;
+    if (!cube || !p.expedition || p.rush) return;
+    if (shard) {
+      if (shard.core) {
+        const a = angle(p,shard)+.75*Math.sin(clock*2.2);
+        const x = shard.x + Math.cos(a)*16*unitScale*dt;
+        const y = shard.y + Math.sin(a)*16*unitScale*dt;
+        if (walkableEventSpot(x,y,6)) { shard.x=x; shard.y=y; }
+      }
+      if (clock < shard.until && dist(p,shard)<=p.r+7*unitScale && !mazeBlocks(shard)) {
+        const n = legendPaths.collectPiece(shard.core,shard.shiny);
+        sfx('pickup');
+        burst(shard.x,shard.y,0,50,14);
+        say(shard.eventLabel+' · '+n+'/100',1.4);
+      } else if (clock < shard.until) return;
+      clearEventPin(shard);
+      shard=null;
+    }
+    const next = pieces[0];
+    if (boss || !next || clock < next.due) return;
+    if ((!next.core && cube.cells>=95) || (next.core && cube.cores>=5 && cube.cells>=95 && cube.bright)) {
+      pieces.shift();
+      return;
+    }
+    for(let i=0;i<20;i++) {
+      const a = seed(mapSeed ^ next.due,58059+i)*TAU;
+      const pos = pointAlong(p,a,(120+55*seed(mapSeed ^ next.due,58121+i))*unitScale);
+      if (!fitsEncounter(pos,[],9)) continue;
+      pieces.shift();
+      shard = { ...pos, ...next, key:'cube/'+next.due, kind:'cube', until:clock+40,
+        eventLabel: next.shiny ? 'Núcleo shiny' : next.core ? 'Núcleo de Zygarde' : 'Célula de Zygarde' };
+      say(shard.eventLabel,1.3);
+      return;
+    }
+    next.due = clock+1;
+  }
+  function paintCube(g) {
+    if (!shard || !inFieldView(shard,60)) return;
+    const x=Math.round(shard.x), y=Math.round(shard.y);
+    const tint=shard.shiny ? '#ffd15b' : '#baf85c';
+    const top=y-14+Math.round(3*Math.sin(clock*5));
+    pixoval(g,x,y,13,5,'#16322966');
+    rect(g,x-12,top-7,24,14,'#134439');
+    rect(g,x-7,top-11,14,22,'#134439');
+    rect(g,x-9,top-5,18,10,tint);
+    rect(g,x-5,top-8,10,16,tint);
+    rect(g,x-4,top-5,8,10,shard.core?'#eb4952':'#31bd6c');
+    rect(g,x-5,top-6,5,4,'#fff');
+    if (shard.shiny) stamp(g,'star',6,x+10,top-9,12);
+    if (dist(p,shard)<150) siteCaption(g,shard,shard.eventLabel,40,tint,(shard.until-clock)/40);
+  }
   let index, entry, pass, order, route;
   function reset() {
     index = 0;
+    shard = null;
+    pieces = schedule();
     entry = pass = route = null;
     order = sites.map((_, i) => i).sort((a,b) => seed(mapSeed, 3132+a) - seed(mapSeed, 3132+b));
   }
@@ -32,6 +100,7 @@ const expeditions = (() => {
   }
   function tick(dt) {
     if (p.training || transit || route) return;
+    updateCube(dt);
     if (entry && (clock > entry.until || dist(entry,p) > 1400)) clear();
     if (!entry && !boss && index < slots.length && clock >= slots[index]) {
       const i = order[index], at = locate(77 + index, 216);
@@ -194,6 +263,7 @@ const expeditions = (() => {
     }
   }
   function draw(g) {
+    paintCube(g);
     for (const o of marks()) {
       if (!inFieldView(o,94))continue;
       const [name,c]=sites[o.i];
@@ -222,5 +292,5 @@ const expeditions = (() => {
         o.card?30:68,c[4],o.hold?o.hold/0.38:null);
     }
   }
-  return {reset,marks,tick,step,draw,hud,decor,colors:i=>sites[i][1]};
+  return {reset,marks,tick,step,draw,hud,decor,colors:i=>sites[i][1],cube:()=>shard};
 })();

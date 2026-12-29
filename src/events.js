@@ -12,7 +12,10 @@ function resetEvents() {
   expeditions.reset();
 }
 function eventSites() {
-  return [...duels.marks(), ...rifts.marks(), ...expeditions.marks(), ...fieldEvents, ...missionMarks(), ...secretArea.marks()];
+  const sites = [...duels.marks(), ...rifts.marks(), ...expeditions.marks(), ...fieldEvents, ...missionMarks(), ...secretArea.marks()];
+  const piece = expeditions.cube();
+  if (piece) sites.push(piece);
+  return sites;
 }
 function eventMarker(kind, x, y, eventLabel) {
   return { kind, x, y, eventLabel, key: 'event/' + ++encounterSeq };
@@ -356,6 +359,9 @@ function drawEventPins(g, b, large) {
     if (o.kind === 'sword') {
       disk(g, x, y, radius, o.color);
       stamp(g, 'star', o.k, x, y, large ? 17 : 10);
+    } else if (o.kind === 'cube') {
+      disk(g, x, y, radius - 1, o.shiny ? '#ffe26a' : '#a8ec4f');
+      disk(g, x, y, large ? 4 : 2, o.core ? '#db3147' : '#219b5d');
     } else if (o.kind === 'rift' || o.kind === 'raid') {
       rifts.pin(g, o, x, y, large);
     } else if (o.kind === 'secret' || o.kind === 'secretFind') {

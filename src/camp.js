@@ -278,6 +278,7 @@ const camp = (() => {
   }
   function needed(id) {
     if ([807,1017,1024].includes(+id)) return 1;
+    if (typeof festivalFights !== 'undefined' && festivalFights.needed(id)) return festivalFights.needed(id);
     if ([638, 639, 640, 647, 720].includes(+id)) return 1;
     if (+id === 150) return account.legacyMewtwo ? 1 : 5;
     if (bossProfiles[id]) return [151, 251, 385, 493].includes(+id) ? 1 : 3;
@@ -699,6 +700,7 @@ const camp = (() => {
         baseOnly: (id === 891 && !partners.hasTower(starter)) ||
           (id === 808 && (account.legendGoals.nuts || 0) < 400),
         shadow: id === 150 && account.shadow ? (account.purified ? 2 : 1) : 0,
+        festival: typeof festivalFights !== 'undefined' ? festivalFights.plan(account) : 0,
         duel: typeof duels !== 'undefined' ? duels.plan(account) : null,
         roaming: typeof roamers !== 'undefined' ? roamers.plan(account) : null,
         hunt: { dry: account.dry, missing: [151, 251, 385].filter((n) => !caught(n)) },
@@ -727,6 +729,7 @@ const camp = (() => {
       walked: 0,
       distance: 0,
     };
+    p.festival = int(cfg?.festival,9999);
     p.baseOnly = cfg?.baseOnly === true;
     if (cfg?.cube) {
       const cells = int(cfg.cube.cells, 95), cores = int(cfg.cube.cores, 5);
@@ -839,7 +842,7 @@ const camp = (() => {
       // A cor do lendário fica registrada na fuga. Só fica disponível na captura.
       // Cores já conquistadas nas versões anteriores continuam válidas.
       if (r.shiny[id] || account.escapedShiny[id]) {
-        if ((regular.includes(+id) || +id === 484) && !caught(id)) {
+        if ((regular.includes(+id) || [484,491,646].includes(+id)) && !caught(id)) {
           account.escapedShiny[id] = 1;
         } else {
           delete account.escapedShiny[id];

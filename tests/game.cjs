@@ -24,7 +24,7 @@ const files = [
   'abilities',
   'specials', 'forms', 'unique-specials',
   'survival',
-  'legends', 'domains',
+  'legends', 'domains', 'festival-fights',
 ];
 files.push(
   'hordes',

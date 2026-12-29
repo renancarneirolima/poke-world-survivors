@@ -10,41 +10,24 @@ const legendPaths = (() => {
     naganadel: ['might', 0.035], poipole: ['speed', 2],
   };
   const rules = {
-    darkrai: ['Fantasma', 120, a => species(a, 7)],
-    kyurem: ['Gelo', 140, a => species(a, 9)],
-    cresselia: ['Missões', 5, a => value(a, 'quests')],
     poipole: ['Fendas vencidas', 10, a => value(a, 'rifts')],
     zygarde: ['Cubo', 10, pieces],
     solgaleo: ['Cosmog', 1, a => value(a, 'solgaleo')],
     lunala: ['Cosmog', 1, a => value(a, 'lunala')],
     meltan: ['Caixa misteriosa', 1, a => value(a, 'box')],
-    regigigas: ['Regis capturados', 3, trio],
     diancie: ['Diamante rosa', 1, a => value(a, 'diamond')],
-    regieleki: ['Chefes com Regigigas', 2, a => value(a, 'giant')],
-    regidrago: ['Chefes com Regigigas', 4, a => value(a, 'giant')],
   };
   ultra.forEach((key, i) => { rules[key] = ['Fendas vencidas', i + 1, a => value(a, 'rifts')]; });
-  const route = key => legendQuests.has(key) ? legendQuests : null;
+  const route = key => legendQuests.has(key) ? legendQuests :
+    festivalFights.has(key) ? festivalFights : null;
   const has = key => Object.hasOwn(rules, key) || !!route(key);
   function migrate(a) {
     legendQuests.migrate(a);
+    festivalFights.migrate(a);
   }
   function value(a, key) {
     const n = a?.legendGoals?.[key];
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
-  }
-  const byType = new Map();
-  function species(a, type, distinct = false) {
-    if (!byType.has(type)) byType.set(type, Object.keys(wildProfiles).filter(id => wildProfiles[id][6]?.includes(type)));
-    let count = 0;
-    for (const id of byType.get(type)) {
-      const n = a?.seen?.[id];
-      if (n > 0) count += distinct ? 1 : n;
-    }
-    return count;
-  }
-  function trio(a) {
-    return [377, 378, 379].filter(id => a?.shiny?.[id] || a?.seen?.[id] >= camp.needed(id)).length;
   }
   function allowed(key, a) {
     const entry = route(key);

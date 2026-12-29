@@ -12,11 +12,14 @@ const rifts = (() => {
     rift: ['#211844', '#422669', '#8153be', '#d596ff', '#fff3ff'],
     raid: ['#102844', '#244075', '#408bba', '#7be2ee', '#ecffff'],
   };
-  let day, next, portal, room, floorImage;
+  let day, next, portal, room, floorImage, visits;
 
   function reset() {
     next = 0;
     room = portal = floorImage = null;
+    // A espécie vem da fita, não da coleção atual de quem assiste.
+    visits = [];
+    if (p.festival) visits.push({ from:688, until:776, slot:9, gate:festivalFights.gate(p.festival) });
     // A data vai para a fita. Um replay assistido no dia seguinte conserva a raid.
     day = p.watching ? playback?.run.riftDay : daily.day ?? daily.today();
     if (tape) { tape.riftDay = day; tape.domains = true; }
@@ -76,6 +79,24 @@ const rifts = (() => {
       portal = arrival(next++, point);
       sfx('whoosh');
       say(portal.eventLabel, 1.75);
+    }
+    // Uma janela entre as fendas comuns. Nunca adie uma entrada da campanha.
+    if (!portal && !boss && !transit && visits.length) {
+      while (visits.length && clock >= visits[0].until) visits.shift();
+      const visit = visits[0];
+      if (visit && clock >= visit.from) {
+        if (!visit.gate) { visits.shift(); return; }
+        const point = location(visit.slot);
+        if (!point) return;
+        portal = {
+          ...point, ...visit.gate, kind:'rift', key:'visit/'+visit.slot, bonus:true,
+          index:visit.slot, until:Math.min(visit.until,clock+62), charge:0, lap:0,
+        };
+        visits.shift();
+        preload(portal.spec.id);
+        sfx('whoosh');
+        say(portal.eventLabel,1.75);
+      }
     }
     if (!portal) return;
     const open = !boss && !transit && !p.dash && !p.lunge && !p.flight && !p.hidden &&
@@ -152,13 +173,15 @@ const rifts = (() => {
     const saved = stash();
     const raid = gate.kind === 'raid';
     const duration = raid ? 90 + (gate.stars - 3) * 10 : 90;
-    const span = gate.spec.id===1024 ? 150 : duration;
+    const span = gate.spec.id===1024 ? 150 : gate.spec.festival ? 120 : duration;
     room = { saved, gate, duration:span, end: clock + span };
     p.y = 100;
     boss = spawnChief(gate.spec, 7, -Math.PI / 2, 200);
-    const base = [3100, 5800, 8700, 12200][gate.index] || (15500 * 1.45 ** Math.min(30, gate.lap));
-    boss.hp = boss.max = Math.round(base * rules().life * (raid ? 0.8 + 0.05 * (gate.stars - 3) : 1));
-    boss.contact = (18 + 3 * Math.min(6, gate.index)) * (1 + gate.lap * 0.09);
+    if (!gate.bonus) {
+      const base = [3100, 5800, 8700, 12200][gate.index] || (15500 * 1.45 ** Math.min(30, gate.lap));
+      boss.hp = boss.max = Math.round(base * rules().life * (raid ? 0.8 + 0.05 * (gate.stars - 3) : 1));
+      boss.contact = (18 + 3 * Math.min(6, gate.index)) * (1 + gate.lap * 0.09);
+    }
     boss.r = Math.round(boss.r * (raid ? 1.36 : 1.09));
     if (gate.spec.domain) room.guardians = domains.open(gate, boss);
     if (raid) {
@@ -218,10 +241,12 @@ const rifts = (() => {
     const prizeDrops = fieldDrops, candy = loot;
     const name = room.guardians?.length === 2 ? 'Latias e Latios' : boss.name;
     if (won && room.guardians) for (const foe of room.guardians) camp.knockout(foe);
+    // Na campanha solo, o presente do Festival das Lanternas é por participar.
+    if (gate.spec.gift && !won && p.expedition && progressAllowed()) p.expedition.foes[boss.id] = 1;
     room = floorImage = null;
     restore(saved, fallen);
     if (won) {
-      legendPaths.advance(gate.kind === 'raid' ? 'raids' : 'rifts');
+      if (!gate.bonus) legendPaths.advance(gate.kind === 'raid' ? 'raids' : 'rifts');
       if (gate.kind === 'raid' && gate.stars >= 7) legendPaths.advance('stellar');
       if (gate.kind === 'raid') legendQuests.raidWon(gate);
       // Doces e prêmios voltam para os pés do parceiro, não para o centro da arena.
@@ -349,7 +374,7 @@ const rifts = (() => {
   function paint(g) {
     const o = portal;
     if (!o || !inFieldView(o, 92)) return;
-    const colors = aura[o.kind], x = o.x, y = o.y;
+    const colors = o.bonus ? o.spec.colors : aura[o.kind], x = o.x, y = o.y;
     pixoval(g, x, y + 3, 37, 12, '#110f2d77');
     pixoval(g, x, y, 32, 10, colors[1]);
     pixoval(g, x, y, 25, 8, colors[2]);

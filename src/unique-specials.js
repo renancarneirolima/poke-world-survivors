@@ -31,43 +31,147 @@ const uniqueSpecials = (() => {
   };
   const weatherTags = { rain: 2, sun: 1, snow: 9 };
   const appliance = [1, 2, 9, 5, 0];
-  function tag(i = starter, stage = 0) {
+  // As ramificações têm prioridade sobre o primeiro tipo da família, exceto
+  // enquanto uma forma de batalha estiver ativa. Os valores usam unidades do mapa.
+  const routes = new Map();
+  function variant(id, tag, changes) {
+    routes.set(id, { ...book.get(tag), id, ...changes });
+  }
+  variant('astralBarrage', 7, { symbol:'orb' });
+  variant('diamondStorm', 17, { symbol:'gem' });
+  variant('expandingForce', 13, { symbol:'ring' });
+  variant('dracoMeteor', 3, { symbol:'coal' });
+  variant('heavySlam', 15, {
+    base:'Heavy Slam', last:'Heavy Slam', symbol:'gem', short:'IMPACTO',
+    cd:7, prep:0.35, a:78, b:78, n:8, m:8, area:1.5, text:'Oito impactos de aço esmagam os alvos mais próximos.',
+  });
+  variant('focusBlast', 11, {
+    base:'Focus Blast', last:'Focus Blast', symbol:'auraPalm', short:'AURA', shape:'bolt',
+    cd:7, prep:0.3, a:70, b:70, n:10, m:10, area:1.4, text:'Dez explosões de aura atingem os inimigos em sequência.',
+  });
+  function chain(id, name, tag, symbol, short, damage, orbs) {
+    const close = !orbs;
+    variant(id, tag, {
+      shape:'chain', symbol, short, orbs, base:close ? 'Force Palm' : name, last:name,
+      a:close ? 24 : damage, b:damage, n:close ? 3 : 6, m:close ? 4 : 6, cd:close ? 8 : 7,
+      area:close ? 1.2 : 1.3, prep:0,
+      text:'Avança até o inimigo próximo. Aperte de novo em até 0,5 s para encadear até ' +
+        (close ? 4 : 6) + ' ataques.' + (orbs ? ' Cada impacto lança ' + orbs + ' esferas.' : ''),
+    });
+  }
+  chain('closeCombat','Close Combat',11,'auraPalm','COMBATE',40,0);
+  chain('dragonClaw','Dragon Claw',3,'crescent','GARRAS',54,8);
+  chain('nightSlash','Night Slash',14,'crescent','CORTE',56,6);
+  chain('phantomForce','Phantom Force',7,'orb','ESPECTRO',58,6);
+
+  function activeStage(i = starter) {
+    return mode === 'guide' || mode === 'menu' || i !== starter ? 0 : p?.form || 0;
+  }
+  function variantOf(i = starter, stage = activeStage(i)) {
+    if (i < 27 || typeof partners === 'undefined') return;
+    if (i === starter && mode !== 'guide' && mode !== 'menu' && battleForms.element() >= 0) return;
+    return routes.get(partners.branchSpecial(i, stage));
+  }
+  function resolved(i = starter, stage = activeStage(i)) {
+    return variantOf(i, stage) || book.get(tag(i, stage));
+  }
+
+  // A investida passa pela mesma colisão das investidas comuns. Só o percurso
+  // efetivamente percorrido pode acertar um alvo ou quebrar uma caixa.
+  function jump(s) {
+    if (p.lunge || p.bladeChain?.jumping) {
+      p.specialBuffered = clock + 0.25;
+      return;
+    }
+    if (!p.bladeChain) {
+      p.bladeChain = { branchSpec:s, left:partners.finalForm() ? s.m : s.n, cut:0 };
+      journalMission('special');
+      say(title(p.form), 1.05);
+    }
+    const c = p.bladeChain;
+    const target = nearby(Infinity, p, 170 * unitScale).find(e =>
+      e !== c.last && dist(e,p) <= 170 * unitScale && (!W || !H || inFieldView(e, -8 * unitScale)));
+    const dir = target ? angle(p,target) : p.angle;
+    const distance = target ? dist(p,target) + 10 * unitScale : 70 * unitScale;
+    const scale = specialScale(s.area), power = specialPower(s.a, s.b), k = paintType[s.tag];
+    const origin = { x:p.x, y:p.y };
+    c.jumping = true;
+    c.last = target;
+    c.left--;
+    p.skillPose = { kind:3, at:clock, dir, origin, branchSpec:s };
+    sfx('specialCharge');
+    moveLunge(dir, distance, {
+      time:0.1, inv:0.3, radius:11 * scale,
+      hit(e) {
+        if (mazeBlocks(e)) return;
+        damage(e, power * 0.6, k, false, true, s.tag);
+        knockBack(e,dir,90);
+      },
+      done() {
+        const {x,y} = p, r = 22 * scale;
+        sliceProps(origin.x,origin.y,x,y,11 * scale);
+        hitProps(x,y,r);
+        const pulses = p.specialPulses ??= [];
+        const base = { id:s.id, x, y, dir, tag:s.tag, k, power, age:0 };
+        pulses.push({ ...base, shape:'slash', r, force:220, life:0.3, hits:new Set() });
+        for (let j = 0; j < s.orbs; j++) {
+          const a = dir + TAU * j / s.orbs, speed = 210 * unitScale;
+          pulses.push({ ...base, shape:'ring', r:6*scale, force:150, life:0.595, power:power/2,
+            dir:a, dx:Math.cos(a)*speed, dy:Math.sin(a)*speed, hits:new Set() });
+        }
+        burst(x,y,k,r,target ? 16 : 8);
+        sfx('specialBlast');
+        c.jumping = false;
+        if (!target || !c.left) endBladeChain();
+        else c.until = clock + 0.5;
+        comboMove(0,p.bladeChain ? 1 : Infinity);
+      },
+    });
+  }
+
+  function tag(i = starter, stage = activeStage(i)) {
     const play = mode !== 'guide' && mode !== 'menu' && i === starter;
     const tera = play ? battleForms.element() : -1;
     if (tera >= 0) return tera;
     if (i < 27) return i % 3;
+    const spec = variantOf(i, stage);
+    if (spec) return spec.tag;
     if (play && p?.id === 351) return weatherTags[sky?.id] ?? 10;
     if (play && p?.id === 479) return appliance[p.appliance] ?? 8;
     const initial = !play && typeof partners !== 'undefined' && partners.stats(i)?.[0]?.[stage]?.[0];
     const selected = play ? p?.types?.[0] : initial;
     return Number.isInteger(selected) && selected !== 6 ? selected : 10;
   }
-  function kind(i, stage = 0) {
+  function kind(i = starter, stage = activeStage(i)) {
     if ((i === 6 || i === 24) && (i !== starter || mode === 'guide' || battleForms.element() < 0)) return 3;
     const t = tag(i, stage);
     return t < 3 ? t : 4;
   }
   function title(stage, i = starter) {
-    const spec = book.get(tag(i, stage));
-    if (spec) return stage === 2 ? spec.last : spec.base;
+    const spec = resolved(i, stage);
+    if (spec) return stage >= partners.maxForm(i) ? spec.last : spec.base;
     return '';
   }
   function hint() {
-    const spec = book.get(tag());
+    const spec = resolved();
     if (!spec) return '';
     return title(mode === 'guide' ? 0 : p?.form) + ' · ' + spec.text + ' Recarga de ' + prettyStat(rechargeTime()) + ' s.';
   }
   function short() {
-    return book.get(tag())?.short || '';
+    return resolved()?.short || '';
   }
-  function recharge() { return book.get(tag())?.cd || 0; }
+  function recharge() { return resolved()?.cd || 0; }
   function icon(g, x, y, w) {
     const t = tag();
-    stamp(g, symbols[t], paintType[t], x, y, w);
+    stamp(g, variantOf()?.symbol || symbols[t], paintType[t], x, y, w);
   }
   function cast() {
-    const s = book.get(tag());
+    const s = resolved();
     if (!s) return false;
+    if (s.shape === 'chain') {
+      jump(s);
+      return true;
+    }
     journalMission('special');
     const at = clock;
     p.ult = p.ultDuration = rechargeTime();
@@ -81,19 +185,36 @@ const uniqueSpecials = (() => {
     p.skillPose = { kind: 0, at: clock };
     comboMove(0);
     sfx('specialBlast');
-    const final = p.form === 2, n = final ? s.m : s.n;
+    const final = partners.finalForm(), n = final ? s.m : s.n;
     const size = (final ? s.area : s.tag === 15 ? 1.15 : 1) * unitScale * areaScale();
     const { tag, shape } = s;
     const power = specialPower(s.a, s.b);
     const status = ailments[tag];
     const statusSpec = status && { status: status[0], chance: status[1], time: status[2], power: status[3] };
-    const targets = shape === 'bolt' || shape === 'rain' ? nearby(n, p, shape === 'rain' ? 210 : 420) : [];
+    const targets = shape === 'bolt' || shape === 'rain'
+      ? s.id ? nearby(Infinity, p, shape === 'rain' ? 105 * unitScale : Infinity)
+        .filter(e => inFieldView(e) && (shape === 'bolt' || dist(e,p) <= unitScale * 105))
+      : nearby(n, p, shape === 'rain' ? 210 : 420) : [];
     const rot = p.angle;
     const pulses = p.specialPulses ??= [];
     for (let j = 0; j < n; j++) {
       const v = { shape, tag, power, statusSpec, k: paintType[tag], age: 0, life: 0.45, size,
         x: p.x, y: p.y, dir: rot, r: 18 * size, hits: new Set() };
-      if (shape === 'bolt' || shape === 'rain') {
+      if (s.id) {
+        v.id = s.id;
+        v.force = { bolt:120, rain:160, nova:240, ring:150 }[shape];
+      }
+      if (s.id && (shape === 'bolt' || shape === 'rain')) {
+        const bolt = shape === 'bolt';
+        const spot = bolt ? targets[j] : targets.length && (j === 0 || runRandom() < 0.6)
+          ? targets[Math.floor(runRandom() * targets.length)] : null;
+        const a = runRandom()*TAU, radius = (bolt ? 30+60*runRandom() : 105*Math.sqrt(runRandom())) * unitScale;
+        v.x = spot ? spot.x : p.x+Math.cos(a)*radius;
+        v.y = spot ? spot.y : p.y+Math.sin(a)*radius*0.8;
+        v.age = -(bolt ? 0.14+0.07*j : 0.15+j/n);
+        v.r = 14*size;
+        v.life = bolt ? 0.4 : 0.35;
+      } else if (shape === 'bolt' || shape === 'rain') {
         const bolt = shape === 'bolt';
         const focus = (bolt || j < n * 0.6) && targets[j];
         const q = rot + 2.4 * j, d = (bolt ? 180 : 210) * Math.sqrt((j + 0.5) / n);
@@ -113,7 +234,7 @@ const uniqueSpecials = (() => {
         const fan = shape === 'fan';
         v.dir += fan ? (j - (n - 1) / 2) * 0.21 : TAU * j / n;
         v.life = fan ? 0.9 : 0.85;
-        v.r = (fan ? 18 : 12) * size;
+        v.r = (s.id ? 6 : fan ? 18 : 12) * size;
         v.dx = (fan ? 350 : 420) * Math.cos(v.dir);
         v.dy = (fan ? 350 : 420) * Math.sin(v.dir);
       }
@@ -130,7 +251,7 @@ const uniqueSpecials = (() => {
       p.specialPulses[n++] = v;
       if (v.age < 0) continue;
       if (v.shape === 'nova') {
-        v.r = 12 + 190 * v.size * v.age / v.life;
+        v.r = 12 + (v.id ? 95 : 190) * v.size * v.age / v.life;
         v.x = p.x;
         v.y = p.y;
       } else if (v.shape === 'trail') {
@@ -138,14 +259,14 @@ const uniqueSpecials = (() => {
       } else if (v.dx != null) {
         v.x += v.dx * dt;
         v.y += v.dy * dt;
-      } else if (v.age > 0.1) continue;
+      } else if (v.age > (v.shape === 'slash' ? 0.07 : 0.1)) continue;
       if (v.age <= dt || v.dx != null) hitProps(v.x, v.y, v.r);
       for (const e of en) {
         if (e.hp <= 0 || v.hits.has(e) || dist(e, v) > e.r + v.r || mazeBlocks(e)) continue;
         v.hits.add(e);
         damage(e, v.power, v.k, false, true, v.tag);
         if (v.statusSpec) attackStatus(e, v.statusSpec, v.power);
-        knockBack(e, angle(p, e), v.shape === 'nova' ? 240 : 82);
+        knockBack(e, v.shape === 'slash' ? v.dir : angle(p, e), v.force ?? (v.shape === 'nova' ? 240 : 82));
         if (v.shape === 'ring') { v.age = v.life; break; }
       }
     }
@@ -161,7 +282,126 @@ const uniqueSpecials = (() => {
       rect(g, x - 1, y - 1, 3, 3, '#fff');
     }
   }
+  // Traços em blocos, sem interpolação nem ruído aleatório na pintura. O brilho
+  // e a posição das partículas dependem só da fase do golpe.
+  const dyes = {
+    closeCombat:['#932339','#ff6725','#ffe872'],
+    dragonClaw:['#331c70','#9351fa','#66f3ff'],
+    nightSlash:['#170f32','#9e165b','#ff4068'],
+    phantomForce:['#381053','#864bcf','#f394ff'],
+    astralBarrage:['#230f62','#8735d2','#ef61fc'],
+    diamondStorm:['#582a21','#bb7336','#fee8b1'],
+    dracoMeteor:['#492066','#c14569','#ffbc43'],
+    heavySlam:['#28304c','#8891bd','#c5f5ff'],
+    focusBlast:['#542349','#e53634','#fff77d'],
+    expandingForce:['#581951','#d32f90','#ff94da'],
+  };
+  const block = (g,x,y,w,color) => rect(g,2*Math.round(x/2),2*Math.round(y/2),w,w,color);
+
+  function chainFx(g) {
+    const pose = p.skillPose, c = p.bladeChain;
+    if (pose?.branchSpec && clock - pose.at < 0.21) {
+      const { origin, dir } = pose, d = dist(p,origin), ink=dyes[pose.branchSpec.id];
+      g.save();
+      g.translate(origin.x,origin.y-9);
+      g.rotate(dir);
+      g.globalAlpha *= 1-(clock-pose.at)/0.21;
+      for (let j=0; j<d; j+=6) {
+        const gap = Math.sin(j*0.22)*4;
+        rect(g,j,-6+gap,7,13,ink[0]);
+        rect(g,j,-3+gap,7,7,ink[1]);
+        rect(g,j,-1+gap,7,3,ink[2]);
+      }
+      g.restore();
+    }
+    if (!c?.branchSpec || c.jumping) return;
+    const s = c.branchSpec, ink=dyes[s.id];
+    for (let j=0; j<c.left; j++)
+      stamp(g,s.symbol,paintType[s.tag],p.x+(j-(c.left-1)/2)*15,p.y-43,15);
+    rect(g,p.x-22,p.y-32,44,6,ink[0]);
+    rect(g,p.x-21,p.y-31,42*clamp((c.until-clock)*2,0,1),4,ink[2]);
+  }
+
+  function routeFx(g,v,t) {
+    const ink=dyes[v.id], r=v.r, age=v.age;
+    if (v.shape === 'slash') {
+      g.rotate(v.dir);
+      if (v.id === 'closeCombat') {
+        stamp(g,'auraPalm',1,0,0,r*(0.62+t));
+        for (let j=0; j<8; j++) {
+          const a=j*TAU/8;
+          block(g,r*t*Math.cos(a),r*t*Math.sin(a),7,ink[2]);
+        }
+      } else {
+        const count = v.id==='dragonClaw' ? 3 : v.id==='nightSlash' ? 2 : 1;
+        for (let j=0; j<count; j++) {
+          g.save();
+          if (v.id === 'nightSlash') g.rotate((j? -1:1)*0.72);
+          else g.translate((j-(count-1)/2)*10,0);
+          for (let i=-12; i<=12; i++) {
+            const frac = i/12;
+            const x = r*(0.42-0.6*frac*frac+0.22*t), y = frac*r;
+            const w = Math.round((1-Math.abs(frac))*9)+3;
+            block(g,x-2,y,w+3,ink[0]);
+            block(g,x,y,w,ink[1]);
+            block(g,x+3,y,w/2,ink[2]);
+          }
+          g.restore();
+        }
+        if (v.id === 'phantomForce') stamp(g,'orb',3,0,0,r*(1.1-t));
+      }
+      return;
+    }
+    if (v.shape === 'ring') {
+      g.rotate(v.dir);
+      for (let j=0; j<6; j++)
+        block(g,-j*6,Math.sin(age*25-j)*4-3,10-j,ink[j%2]);
+      const pulse = r*(0.9+0.2*Math.cos(age*30));
+      pixoval(g,0,0,pulse,pulse,ink[0]);
+      pixoval(g,1,-1,pulse*0.73,pulse*0.73,ink[1]);
+      pixoval(g,2,-3,pulse*0.42,pulse*0.42,ink[2]);
+      block(g,2,-6,4,'#fff');
+      return;
+    }
+    if (v.shape === 'nova') {
+      const n = Math.ceil(r/7)+32;
+      for (let j=0;j<n;j++) {
+        const a=j*TAU/n+t;
+        const x=r*Math.cos(a), y=r*Math.sin(a);
+        block(g,x-5,y-4,10,ink[0]);
+        block(g,x-3,y-2,7,ink[1]);
+        block(g,x-1,y,4,ink[2]);
+        if (j%5===0) stamp(g,'star',4,x,y,15);
+      }
+      return;
+    }
+    if (age<0) {
+      const offset = 870*age, x = v.shape==='rain' ? offset*0.51 : 0;
+      for (let j=0; j<6; j++) block(g,x-4-j*3,offset-j*7,13-j,ink[j%3]);
+      if (v.id === 'heavySlam') {
+        rect(g,x-18,offset-12,36,24,ink[0]);
+        rect(g,x-15,offset-10,30,17,ink[1]);
+        rect(g,x-15,offset-8,30,4,ink[2]);
+      } else if (v.id==='focusBlast') pixelFx.aura(g,(0.15+age)*36,x,offset,37);
+      else stamp(g,v.id==='diamondStorm'?'gem':'coal',v.id==='diamondStorm'?6:1,x,offset,34,offset*0.025);
+      return;
+    }
+    if (v.id==='focusBlast') pixelFx.aura(g,age*27,0,0,r*(1.6-t));
+    const ground = v.id==='heavySlam';
+    for (let j=0;j<16;j++) {
+      const a=j*TAU/16, d=r*(0.25+0.9*t);
+      const x=d*Math.cos(a), y=d*Math.sin(a)*(ground ? 0.45:1);
+      block(g,x-4,y-3,9,ink[0]);
+      block(g,x-3,y-2,7,ink[1]);
+      block(g,x-2,y-1,4,ink[2]);
+      if (j%2) continue;
+      const h = Math.sin(Math.PI*t)*r*(0.28+0.13*(j%3));
+      if (ground) block(g,x-4,y-h,8,ink[2]);
+      else stamp(g,v.id==='diamondStorm'?'gem':v.id==='dracoMeteor'?'flame':'star',v.k,x,y-h,18-10*t,a);
+    }
+  }
   function field(g) {
+    chainFx(g);
     if (!p.specialPulses?.length) return;
     for (const v of p.specialPulses) {
       const { x, y, tag, shape, k, r, age } = v;
@@ -170,7 +410,8 @@ const uniqueSpecials = (() => {
       g.save();
       g.translate(x, y - 8);
       g.globalAlpha *= 1 - t ** 3;
-      if (age < 0) {
+      if (v.id) routeFx(g,v,t);
+      else if (age < 0) {
         const z = age * 610;
         stamp(g, symbols[tag], k, z * 0.4, z, 38, z * 0.04);
         rect(g, -8, 6, 16, 3, tones[k][3]);

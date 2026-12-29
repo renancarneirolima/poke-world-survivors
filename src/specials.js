@@ -471,7 +471,7 @@ function paintSpecialMoves(g) {
     }
     g.restore();
   }
-  if (chain && !chain.jumping) {
+  if (chain && !chain.jumping && !chain.branchSpec) {
     const fraction = clamp((chain.until - clock) / 0.5, 0, 1);
     for (let i = 0; i < chain.left; i++)
       stamp(g, 'leaf', 0, p.x + (i - (chain.left - 1) / 2) * 16, p.y - 39, 17, -0.4);

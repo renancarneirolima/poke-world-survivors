@@ -113,24 +113,48 @@ function campNursery() {
   const unlocked = a.partners[a.lastHatch] && partners.name(a.lastHatch);
   const last = unlocked || journalName(a.lastHatch);
   const queue = a.eggs.slice(slots).map((e) => camp.eggNames[e.tier]).join(' · ');
+  const n = a.nursery;
+  const full = a.eggs.length >= slots + 6;
   const shop = camp.eggTiers.map((tier) => {
     const { known, total, available } = camp.eggStock(tier);
     const ids = partners.eggIds?.(tier) || [];
-    const missing = ids.filter((id) => !a.partners[id]).map((id) => partners.name(id));
-    const info = missing.length
-      ? `<details><summary>${known}/${total} famílias</summary>${missing.join(' · ')}</details>`
-      : `${known}/${total} famílias`;
-    const buy = available
-      ? campPrice('buyEgg', tier, camp.eggPrices[tier], a.eggs.length >= slots + 6)
-      : `<button disabled>${known === total ? 'Completo' : 'Em espera'}</button>`;
-    return `<article><div><b>Ovo ${camp.eggNames[tier]}</b><small>${camp.eggSteps[tier]} passos</small>
-      <div style="color:#8edcd4;font-size:.85em">${info}</div></div>${buy}</article>`;
+    const { cost, note } = camp.offer(tier);
+    const direct = tier === 5 || tier === 10;
+    const missing = ids.filter(id => !a.partners[id]);
+    const groups = new Map();
+    for (const id of missing) {
+      const hint = tier === 10 ? camp.familyHint(tier, id) : '';
+      if (!groups.has(hint)) groups.set(hint, []);
+      groups.get(hint).push(partners.name(id));
+    }
+    const info = Array.from(groups, ([hint, names]) =>
+      `<div>${names.join(' · ')}${hint ? '<small>' + hint + '</small>' : ''}</div>`).join('');
+    const summary = known + '/' + total + ' famílias';
+    let buy = '';
+    if (available && cost != null) {
+      const alt = tier === 7 ? ['candy', 1000, 'doces'] : tier === 14 ? ['gifts', 500, 'presentes'] : null;
+      const button = `<button class="cash" onclick="campAction('buyEgg',${tier},${cost})" ${full || a.money < cost ? 'disabled' : ''}>${full ? 'Fila cheia' : cost ? campMoney(cost) : 'Receber'}</button>`;
+      buy = cost >= 80000 ? `<details><summary>${campMoney(cost)}</summary>Confirmar compra?${button}</details>` : button;
+      if (alt) buy = `<div>${button}<button onclick="campAction('buyEgg',${tier},0,'${alt[0]}')" ${full || n[alt[0]] < alt[1] ? 'disabled' : ''}>${alt[1]} ${alt[2]}</button></div>`;
+    } else if (!available) buy = '<button disabled>' + (known === total ? 'Completo' : 'Em espera') + '</button>';
+    return `<article><div><b>${direct ? tier === 5 ? 'Escavação' : 'Exploração' : 'Ovo ' + camp.eggNames[tier]}</b>
+      <small>${note}${direct ? '' : ' · ' + camp.eggSteps[tier] + ' passos'}</small>
+      <div style="color:#8edcd4;font-size:.85em">${info ? '<details><summary>' + summary + '</summary>' + info + '</details>' : summary}</div></div>${buy}</article>`;
   }).join('');
+  const counter = Object.entries(camp.rocket).filter(([id]) => !a.partners[id]).map(([id, cost]) =>
+    `<button onclick="campAction('redeem',${id})" ${n.tokens < cost ? 'disabled' : ''}>${partners.name(+id)} · ${cost}</button>`).join('');
+  const bonus = (i, at, label, claimed) => claimed ? '' :
+    `<button onclick="campAction('stampGift',${i})" ${full || n.stamps < at ? 'disabled' : ''}>${label} · ${at} selos</button>`;
   return `<div class="capture-nav"><button onclick="openCamp(3)">‹ Capturas</button><b>Incubadoras</b><span>Na fila · ${Math.max(0, a.eggs.length - slots)}/6</span></div>
     <p>Caminhe durante as partidas para chocar os ovos. Os passos ficam salvos ao encerrar a partida.</p>
-    ${last ? `<article class="daily-event"><canvas data-buddy="${a.lastHatch}" width="108" height="98"></canvas><div><b>Nasceu ${last}!</b><small>${unlocked ? 'Parceiro jogável' : 'Na sua coleção'} · ${a.hatched} ovos chocados</small></div></article>` : ''}
+    ${last ? `<article class="daily-event"><canvas data-buddy="${a.lastHatch}" width="108" height="98"></canvas><div><b>Nasceu ${last}!</b><small>${a.lastDuplicate ? 'Repetido · +' + campMoney(a.lastDuplicate) : unlocked ? 'Parceiro jogável' : 'Na sua coleção'} · ${a.hatched} ovos chocados</small></div></article>` : ''}
     ${rows.join('')}${queue ? `<p>Fila · ${queue}</p>` : ''}
-    <h3>Comprar ovos</h3><div class="camp-grid">${shop}</div>`;
+    <h3>Vitrine e descobertas</h3>
+    <p>Um selo por dia na Loja ou nas Incubadoras · ${n.stamps} selos</p>
+    ${bonus(1, 7, 'Ovo Raro', n.rareGift)} ${bonus(8, 100, 'Ovo de Kecleon ★', n.shinyGift)}
+    <p>Um presente, dois doces e duas fichas a cada 10 derrotados. Chefes valem dez vezes mais.</p>
+    <div class="camp-grid">${shop}</div>
+    ${counter ? `<h3>Rocket · ${n.tokens} fichas</h3>${campPrice('tradeTokens', 0, 2000).replace('₽ ', '+100 fichas · ₽ ')}<div>${counter}</div>` : ''}`;
 }
 function campCaptures() {
   const a = camp.data;
@@ -186,6 +210,7 @@ function openCamp(tab = 0) {
   campTab = tab;
   const a = camp.load(),
     pages = [campMissions, campUpgrades, campShop, campCaptures, campOptions, campNursery];
+  if (tab === 2 || tab === 5) camp.stamp();
   const tabs = campTabs
     .map(
       (title, i) =>

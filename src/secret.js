@@ -184,7 +184,10 @@ const secretArea = (() => {
       }
       site.hold += dt;
       if (dig && site.hold + 1e-8 < 1.1) continue;
-      if (dig) o.until -= 2;
+      if (dig) {
+        o.until -= 2;
+        camp.discover('dig');
+      }
       treasure(o, site);
       clearEventPin(site);
       o.finds.splice(o.finds.indexOf(site), 1);
@@ -238,7 +241,10 @@ const secretArea = (() => {
     for (let i = o.wild.length - 1; i >= 0; i--) {
       const foe = o.wild[i];
       if (foe.hp <= 0) {
-        if (foe.patch) o.caught++;
+        if (foe.patch) {
+          o.caught++;
+          if (o.place === clearing && !o.sampled && camp.discover('safari')) o.sampled = true;
+        }
         if (foe.sparkle) {
           scatterCoins(foe, [250, 50, 50]);
           dropSupply(foe.x + 10, foe.y, 6);

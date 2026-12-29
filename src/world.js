@@ -648,6 +648,7 @@ function clearTerrainDrop(o) {
 }
 function walkTerrain(a, dt, strength = 1) {
   const surface = terrainSurface(p.x, p.y);
+  if (p.expedition) camp.explore(surface, a === null, dt);
   const water = terrainType(p, 2),
     fly = terrainType(p, 5) || ['levitate','clearBody','fullMetalBody'].includes(p.passive),
     ice = terrainType(p, 9);

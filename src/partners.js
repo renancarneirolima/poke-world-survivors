@@ -56,7 +56,7 @@ const partners = (() => {
 
   line(0, [172, 25, 26], 'Pichu Pikachu Raichu', '8', 252, 'speedBoost technician keenEye',
     'bolt dex_nuzzle quick thunderWave dex_spark swift dex_ironTail discharge thunder dex_voltSwitch');
-  line(0, [92, 93, 94], 'Gastly Haunter Gengar', '7/4', 155, 'cursedBody magician synchronize',
+  line(1, [92, 93, 94], 'Gastly Haunter Gengar', '7/4', 155, 'cursedBody magician synchronize',
     'shadowBall hex dex_ominousWind sludge dex_curse wisp dex_dreamEater sucker dex_shadowPunch venom');
   line(0, [66, 67, 68], 'Machop Machoke Machamp', '11', 158, 'ironFist vitalSpirit steadfast',
     'mach drainPunch lowKick dex_crossChop dex_rockThrow focus dex_furyAttack dex_dynamicPunch quake dex_hammerArm');
@@ -65,7 +65,7 @@ const partners = (() => {
 
   // A eclosão libera Eevee uma vez. A rota escolhida antes da partida fica gravada no replay.
   function eevee(id, evolution, type, model, passives, moves) {
-    line(1, [133, id], 'Eevee ' + evolution, '10 ' + type, model, passives,
+    line(0, [133, id], 'Eevee ' + evolution, '10 ' + type, model, passives,
       'swift quick dex_bite dex_bodySlam dex_lastResort dex_sing ' + moves);
   }
   eevee(134, 'Vaporeon', 2, 7, 'torrent current rain', 'waterPulse dex_aquaRing iceBeam dex_dive');
@@ -78,23 +78,23 @@ const partners = (() => {
   eevee(700, 'Sylveon', 18, 152, 'cuteCharm liquidVoice naturalCure', 'dex_fairyWind dex_dazzlingGleam dex_hyperVoice dex_moonblast');
   line(1, [63, 64, 65], 'Abra Kadabra Alakazam', '13', 155, 'synchronize magician competitive',
     'psybeam dex_telekinesis dex_magicCoat shadowBall dex_dreamEater dex_zenHeadbutt psyshock future dex_psychoCut auraSphere');
-  line(1, [351], 'Castform', '10', 1, 'protean rain solar',
+  line(10, [351], 'Castform', '10', 1, 'protean rain solar',
     'dex_forecast dex_weatherBall sunnyDay rainDance snow icyWind heatWave waterPulse thunder dex_hail');
   line(1, [447, 448], 'Riolu Lucario', '11 11/15', 4, 'steadfast ironFist vitalSpirit',
     'auraSphere mach quick dex_forcePalm drainPunch dex_metalClaw ironHead dragonPulse dex_meteorMash dex_boneRush');
-  line(2, [479], 'Rotom', '8/7', 155, 'cursedBody magician unburden',
+  line(10, [479], 'Rotom', '8/7', 155, 'cursedBody magician unburden',
     'dex_rotomDischarge shadowBall dex_eerieImpulse dex_chargeBeam hex wisp dex_voltSwitch thunder dex_overheat dex_electroweb');
   line(2, [147, 148, 149], 'Dratini Dragonair Dragonite', '3 3 3/5', 158, 'strongJaw rain thickFat',
     'dragonPulse dex_twister thunderWave tail dex_dualChop swift dragonDarts auraSphere dex_dualWingbeat fly');
   line(2, [246, 247, 248], 'Larvitar Pupitar Tyranitar', '17/12 17/12 17/14', 7, 'intimidate strongJaw heavyMetal',
     'rock dex_bite rockSlide dex_dig dex_sandTomb dex_rockThrow crunch sandstorm quake dex_headSmash');
-  line(2, [280, 281, 282], 'Ralts Kirlia Gardevoir', '13/18', 1, 'synchronize cuteCharm naturalCure',
+  line(1, [280, 281, 282], 'Ralts Kirlia Gardevoir', '13/18', 1, 'synchronize cuteCharm naturalCure',
     'psybeam dex_fairyWind dex_telekinesis dex_sing dex_dazzlingGleam shadowBall psyshock dex_magicCoat future dex_moonblast');
-  line(2, [137, 233, 474], 'Porygon Porygon2 Porygon-Z', '10', 155, 'technician competitive protean',
+  line(8, [137, 233, 474], 'Porygon Porygon2 Porygon-Z', '10', 155, 'technician competitive protean',
     'psybeam swift dex_chargeBeam dex_electroweb dex_magicCoat dex_zapCannon iceBeam thunder dex_nastyPlot hyperBeam');
-  line(3, [138, 139], 'Omanyte Omastar', '17/2', 7, 'shell rain current',
+  line(5, [138, 139], 'Omanyte Omastar', '17/2', 7, 'shell rain current',
     'waterPulse bubbleBeam rock dex_rockBlast dex_rollout dex_ancientPower brine dex_spikeCannon iceBeam dex_dive');
-  line(3, [140, 141], 'Kabuto Kabutops', '17/2', 158, 'sharpness rain strongJaw',
+  line(5, [140, 141], 'Kabuto Kabutops', '17/2', 158, 'sharpness rain strongJaw',
     'dex_rockThrow leech dex_metalClaw rockSlide dex_ancientPower waterPulse dex_xScissor dex_nightSlash dex_waterfall swordsDance');
   line(3, [142], 'Aerodactyl', '17/5', 252, 'strongJaw intimidate reckless',
     'dex_ancientPower dex_bite gust dex_rockThrow dex_wingAttack fireFang fly thunderFang rockSlide dex_headSmash');
@@ -318,7 +318,7 @@ const partners = (() => {
         'Capturas · ' + (camp.data.seen?.[id] || 0) + '/' + camp.needed(id);
       else if (enabled || practice) detail = others.length > 1 ? 'Escolher evolução' :
         title(i, 2) !== label ? '→ ' + title(i, 2) : abilityBook[perks(i)[0]].name;
-      else detail = tier === 4 ? 'Provas do dojo' : 'Ovo ' + camp.eggNames[tier];
+      else detail = tier === 4 ? 'Provas do dojo' : camp.familyHint(tier, id);
       search.set(i, fold([id, ...others.flatMap(j => row(j).titles), camp.eggNames[tier] || '',
         ...others.flatMap(j => stats(j)[0].flat().map(t => tags[t]))].join(' ')));
       return '<button data-partner="' + i + '" aria-pressed="' + (route ? starter === i : dex(starter) === id) +

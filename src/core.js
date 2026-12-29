@@ -334,6 +334,8 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
   if (o !== p && element !== null) sfx(crit || shatter ? 'superHit' : 'hit', 55);
   if (o === p) {
     sfx('hurt', 120);
+    if (d > 0 && p.expedition && element !== 'Neve' && element !== 'Areia')
+      p.expedition.strikes = (p.expedition.strikes || 0) + 1;
     senseHit(d);
     if (p.lineTrait && element !== 'Neve' && element !== 'Areia') lineTraits.hurt(d, attacker);
     if (element !== 'Neve' && element !== 'Areia') {

@@ -110,9 +110,13 @@ const expeditions = (() => {
       gift(17, [500,400,650,350][id]);
       if (id===0) {
         legendPaths.advance('stones');
-        camp.rollEgg('amber');
+        camp.rollEgg('place');
       }
-      if (id===1) p.balls++;
+      if (id===1) {
+        p.balls++;
+        camp.rollEgg('place');
+        camp.discover(442);
+      }
       if (id===2) {
         p.shadowPrize=true;
         p.expedition.foes[150]=(p.expedition.foes[150]||0)+1;

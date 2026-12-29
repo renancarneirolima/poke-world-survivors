@@ -48,8 +48,19 @@ const camp = (() => {
   ];
   const eggNames = nursery.map(([name]) => name);
   const eggSteps = nursery.map(([, steps]) => steps);
-  const prices = nursery.map(([, , price]) => price);
-  const eggTiers = nursery.map((_, i) => i).filter((i) => prices[i] > 0);
+  // A tabela original também é a nota fiscal dos ovos já comprados na Beta.
+  const oldPrices = nursery.map(([, , price]) => price);
+  const prices = [1500, 4000, 9000, 0, 0, 0, 0, 6000, 10000, 8000, 0, 8000, 8000, 8000, 6000];
+  const eggTiers = nursery.map((_, i) => i).filter((i) => i !== 4);
+  const oldPools = { 92: 0, 133: 1, 351: 1, 479: 2, 280: 2, 137: 2, 138: 3, 140: 3 };
+  const travel = [11, 9, 12, 13];
+  const rocket = { 132: 3000, 10263: 4000, 303: 4000, 359: 5000, 29: 4500, 32: 4500,
+    173: 6000, 311: 4000, 312: 4000 };
+  const reserves = [
+    [924, 664, 115, 127, 427, 669], [778, 307, 690], [877, 227, 529, 780, 322, 774, 236],
+    [131, 489, 613, 974, 712],
+  ];
+  const marketDay = () => Math.floor((Date.now() - 10800000) / 86400000); // Brasília
   const int = (n, max = 1e9) => (Number.isSafeInteger(n) && n >= 0 ? Math.min(max, n) : 0);
   const ranksOf = (r) => upgrades.map((u, i) => int(r?.[i], u[2]));
   const counts = (o) =>
@@ -76,6 +87,12 @@ const camp = (() => {
         /^[1-9]\d{0,4}$/.test(id) && v === true)),
       hatched: int(a.hatched),
       lastHatch: int(a.lastHatch, 99999),
+      eggVersion: 2,
+      lastDuplicate: int(a.lastDuplicate, 2500),
+      nursery: Object.fromEntries([
+        'day', 'regular', 'trip', 'kecleon', 'stampDay', 'stamps', 'rareGift', 'shinyGift',
+        'runs', 'hits', 'rain', 'water', 'tokens', 'candy', 'gifts', 'winter', 'fishing',
+      ].map(k => [k, int(a.nursery?.[k])])),
       repeats: nursery.map((_, i) => int(a.repeats?.[i], 5)),
       eggs: (Array.isArray(a.eggs) ? a.eggs : [])
         .filter((e) => e && eggTiers.includes(e.tier))
@@ -84,6 +101,9 @@ const camp = (() => {
           tier: e.tier,
           steps: int(e.steps, eggSteps[e.tier]),
           paid: e.paid === true,
+          legacy: a.eggVersion !== 2 || e.legacy === true,
+          cost: e.paid ? int(e.cost, 320000) || oldPrices[e.tier] : 0,
+          shiny: e.shiny === true && e.tier === 8,
         })),
       shop: int(a.shop, 4),
       ranks: ranksOf(a.ranks),
@@ -265,6 +285,7 @@ const camp = (() => {
       chest: [0.1, 0.85, 0.15],
       boss: [0.15, 0.7, 0.25],
       legend: [0.4, 0, 0.65],
+      place: [0.25, 0.55, 0.4],
       defense: [[0.25, 0.5, 0.7, 0.85][difficulty], 0.6, 0.35],
       final: [1, 0, 0.7],
       endless: [1, 0, 0],
@@ -289,20 +310,212 @@ const camp = (() => {
     const queued = account.eggs.filter((e) => e.tier === tier).length;
     return { total: ids.length, known, available: known + queued < ids.length };
   }
-  function buyEgg(i) {
+  function eggPool(e) {
+    const ids = typeof partners !== 'undefined' && partners.eggIds?.(e.tier);
+    if (!ids || !e.legacy) return ids;
+    // Ovos de antes da redistribuição conservam as famílias originais.
+    const previous = ids.filter(id => oldPools[id] === undefined);
+    for (const id of Object.keys(oldPools)) if (oldPools[id] === e.tier) previous.push(+id);
+    return previous;
+  }
+  function drawPartner(e) {
+    const pool = eggPool(e);
+    if (!pool) return typeof partners !== 'undefined' && partners.egg(e.tier, Math.random, account.partners);
+    const missing = pool.filter(id => !account.partners[id]);
+    if (e.legacy && !missing.length) return 0;
+    const certain = e.legacy || (missing.length && account.repeats[e.tier] >= 5);
+    const even = [3, 7, 8, 14].includes(e.tier);
+    const choices = certain ? missing : even ? pool : pool.concat(missing, missing);
+    return choices[Math.floor(Math.random() * choices.length)] || 0;
+  }
+  function stamp() {
+    if (typeof playback !== 'undefined' && playback) return;
+    const n = account.nursery, day = marketDay();
+    if (n.stampDay >= day) return;
+    n.stampDay = day;
+    n.stamps++;
+    save();
+  }
+  function offer(i) {
+    if (typeof partners === 'undefined' || !partners.eggIds) return { cost: oldPrices[i], note: '' };
+    const day = marketDay();
+    const n = account.nursery;
+    const today = n.day === day ? n : {};
+    const cost = prices[i];
+    if (i <= 2) {
+      const roll = seed(day, 80741);
+      const chosen = roll < .60 ? 0 : roll < .94 ? 1 : 2;
+      if (chosen !== i) return { note: 'Baús e chefes' };
+      return today.regular ? { note: 'Vitrine · vendido hoje' } : { cost, note: 'Vitrine · 1 por dia' };
+    }
+    if (i === 3) return { note: 'Âmbar antigo · Subterrâneo' };
+    if (i === 5) return { note: 'Restaure fósseis no Subterrâneo' };
+    if (i === 6) return { cost: n.runs >= 3 ? 0 : undefined, note: 'Presente · ' + Math.min(3, n.runs) + '/3 partidas' };
+    if (i === 7) return { cost, note: 'Duskull · ' + n.candy + ' doces' };
+    if (i === 8) {
+      const count = today.kecleon || 0;
+      return { cost: count < 6 ? cost * 2 ** count : undefined, note: 'Kecleon · ' + count + '/6 hoje' };
+    }
+    if (i === 10) return { note: 'Encontros e pesquisas' };
+    if (i === 14) return { cost, note: 'Delibird · ' + n.gifts + ' presentes' };
+    if (travel.includes(i)) {
+      const week = Math.floor((day - Date.UTC(2026, 10, 16) / 86400000) / 7);
+      const away = ((travel.indexOf(i) - week) % 4 + 4) % 4;
+      if (away) return { note: 'Viagem · daqui a ' + away + (away === 1 ? ' semana' : ' semanas') };
+      return today.trip ? { note: 'Viagem · vendido hoje' } : { cost, note: 'Viagem · 1 por dia' };
+    }
+    return {};
+  }
+  const blocked = () => (typeof playback !== 'undefined' && playback) || account.eggs.length >= incubators() + 6;
+  function stampGift(i) {
     load();
-    if (
-      !eggTiers.includes(i) ||
-      (typeof playback !== 'undefined' && playback) ||
-      account.money < prices[i] ||
-      account.eggs.length >= incubators() + 6 ||
-      !eggStock(i).available
-    )
-      return false;
-    account.money -= prices[i];
-    account.eggs.push({ tier: i, steps: 0, paid: true });
+    const n = account.nursery;
+    const gift = i === 1 ? 'rareGift' : i === 8 ? 'shinyGift' : '';
+    if (blocked() || !gift || n[gift] || n.stamps < (i === 1 ? 7 : 100)) return false;
+    n[gift] = 1;
+    account.eggs.push({ tier: i, steps: 0, shiny: i === 8 });
     save();
     return true;
+  }
+  function buyEgg(i, quote, currency) {
+    load();
+    if (!eggTiers.includes(i) || blocked() || !eggStock(i).available) return false;
+    const { cost } = offer(i);
+    if (cost == null) return false;
+    const n = account.nursery;
+    // Não cobrar uma cotação vencida nem aceitar duas vezes o mesmo clique.
+    if (currency) {
+      const alt = i === 7 ? 'candy' : i === 14 ? 'gifts' : '';
+      const price = i === 7 ? 1000 : 500;
+      if (!alt || alt !== currency || n[alt] < price) return false;
+      n[alt] -= price;
+    } else {
+      if (account.money < cost || ((quote != null || cost >= 80000) && quote !== cost)) return false;
+      account.money -= cost;
+    }
+    const day = marketDay();
+    if (n.day !== day) Object.assign(n, { day, regular: 0, trip: 0, kecleon: 0 });
+    if (i <= 2) n.regular = 1;
+    if (i === 8) n.kecleon++;
+    if (travel.includes(i)) n.trip = 1;
+    account.eggs.push({ tier: i, steps: 0, paid: !currency && !!cost, cost: currency ? 0 : cost });
+    save();
+    return true;
+  }
+  function familyHint(tier, id) {
+    if (tier === 5) return 'Escave cristais no Subterrâneo';
+    if (tier === 3) return 'Âmbar antigo · Subterrâneo';
+    if (tier === 6) return 'Presente da Amizade · complete 3 partidas';
+    if (tier === 7) return 'Ovo Assombrado · Duskull';
+    if (tier === 8) return 'Ovo de Kecleon · Vitrine';
+    if (tier === 14) return 'Ovo de Natal · Delibird';
+    if (tier !== 10) return 'Ovo ' + eggNames[tier];
+    const n = account.nursery;
+    if (rocket[id]) return 'Rocket · ' + rocket[id] + ' fichas';
+    if (id === 56) return 'Sofra golpes · ' + Math.min(100, n.hits) + '/100';
+    if (id === 704) return 'Chuva, Praia ou Jardim · ' + Math.min(3, n.rain) + '/3 partidas';
+    if (id === 978) return 'Tipo Água ou Dragão · ' + Math.min(3, n.water) + '/3 partidas';
+    if (id === 746) return 'Pesca · fique parado num lago por 5 s';
+    if (id === 442) return 'Vença Spiritomb na ruína';
+    if (id === 351 || id === 479) return 'Encontro no mapa';
+    if (id === 225) return 'Natal · ' + Math.min(1500, n.winter) + '/1500 presentes';
+    if (id === 991) return 'Natal · complete as 4 famílias do ovo e encontre Delibird';
+    return 'Safári · derrote raros na Clareira secreta';
+  }
+  function award(id) {
+    account.partners[id] = true;
+    account.seen[id] = Math.max(account.seen[id] || 0, needed(id));
+  }
+  function redeem(id) {
+    load();
+    const n = account.nursery;
+    if ((typeof playback !== 'undefined' && playback) || !Number.isInteger(id) ||
+        !rocket[id] || n.tokens < rocket[id] || account.partners[id]) return false;
+    n.tokens -= rocket[id];
+    award(id);
+    save();
+    return true;
+  }
+  function tradeTokens() {
+    load();
+    if ((typeof playback !== 'undefined' && playback) || account.money < 2000 ||
+        !Object.keys(rocket).some(id => !account.partners[id])) return false;
+    account.money -= 2000;
+    account.nursery.tokens += 100;
+    save();
+    return true;
+  }
+  // Aquisições de campo são creditadas só ao encerrar. Sorteio independente do combate.
+  function discover(source) {
+    const r = p?.expedition;
+    if (!r || !progressAllowed() || typeof partners === 'undefined') return;
+    const index = (r.searches = (r.searches || 0) + 1);
+    const fresh = id => !account.partners[id] && !p.newPartners?.[id];
+    let pool;
+    if (source === 'safari') {
+      const home = [3, 3, 2, 0, 1, 2, 2, 2][biome.id];
+      pool = reserves[home].filter(fresh);
+      if (!pool.length) pool = reserves.flat().filter(fresh);
+    } else if (source === 'dig') {
+      if (r.restored || (++r.crystals < 3 && seed(mapSeed ^ 74311, index) >= .20)) return;
+      pool = partners.eggIds(5).filter(fresh);
+      r.restored = true;
+    } else if (source === 442 || source === 746) pool = [source].filter(fresh);
+    if (!pool?.length) return;
+    const id = pool[Math.floor(seed(mapSeed ^ 76321, index) * pool.length)];
+    (p.newPartners ??= {})[id] = true;
+    if (typeof say === 'function') say('Novo parceiro · ' + partners.name(id), 2);
+    return id;
+  }
+  function explore(surface, still, dt) {
+    const r = p.expedition;
+    if (!r || p.training || p.watching) return;
+    if (!r.rain && (biome.id === 1 || biome.id === 3 || sky?.id === 'rain')) r.rain = true;
+    if (r.fished) return;
+    r.fishing = still && surface === 'water' ? (r.fishing || 0) + dt : 0;
+    if (r.fishing >= 5) {
+      r.fished = true;
+      discover(746);
+    }
+  }
+  function winterPrize() {
+    if (typeof partners === 'undefined' || !partners.eggIds) return;
+    const pool = partners.eggIds(14);
+    if (account.partners[225] && pool.length && pool.every(id => account.partners[id])) {
+      award(991);
+      account.shiny[991] = account.looks[991] = 1;
+    }
+  }
+  function fieldJournal(r) {
+    if (typeof partners === 'undefined' || !partners.eggIds) return;
+    const n = account.nursery;
+    if (!r.counted) {
+      n.runs++;
+      r.counted = true;
+    }
+    if (r.rain && !r.rainCounted) {
+      n.rain++;
+      r.rainCounted = true;
+    }
+    if (!r.waterCounted && (r.water || p.types?.some(t => t === 2 || t === 3))) {
+      n.water++;
+      r.waterCounted = true;
+    }
+    n.hits += r.strikes || 0;
+    r.strikes = 0;
+    if (n.hits >= 100) award(56);
+    if (n.rain >= 3) award(704);
+    if (n.water >= 3) award(978);
+    // Sem servidor de eventos, missões locais continuam pagando o ano inteiro.
+    const points = Math.floor(kills / 10) + r.bosses * 10;
+    const gained = Math.max(0, points - (r.season || 0));
+    r.season = points;
+    n.tokens += gained * 2;
+    n.gifts += gained;
+    n.candy += gained * 2;
+    n.winter += gained;
+    if (n.winter >= 1500) award(225);
+    winterPrize();
   }
   function bankEggs(r) {
     const steps = Math.floor(r.distance / (16 * unitScale));
@@ -348,9 +561,9 @@ const camp = (() => {
     return choices[Math.floor(Math.random() * choices.length)] || 0;
   }
   function eggRefund(e) {
-    if (!e || (!e.paid && e.tier < 4) || typeof partners === 'undefined' || !partners.eggIds) return 0;
-    const { total, known } = eggStock(e.tier);
-    return total === known ? (e.paid ? prices[e.tier] : nursery[e.tier][3]) : 0;
+    if (!e || e.shiny || !e.paid) return 0;
+    const pool = eggPool(e);
+    return pool && pool.every(id => account.partners[id]) ? e.cost : 0;
   }
   function hatch(i) {
     load();
@@ -366,17 +579,21 @@ const camp = (() => {
       return true;
     }
     if (e.steps < eggSteps[e.tier]) return false;
-    const partner = typeof partners !== 'undefined' && partners.egg(e.tier, Math.random, account.partners);
+    const partner = drawPartner(e);
     const id = partner || companionFromEgg(e);
     if (!id) return false;
+    const duplicate = partner ? !!account.partners[id] : caught(id);
+    account.lastDuplicate = partner && duplicate ? nursery[e.tier][3] : 0;
+    account.money += account.lastDuplicate;
     if (partner) account.partners[id] = true;
-    account.repeats[e.tier] = caught(id) ? account.repeats[e.tier] + 1 : 0;
+    account.repeats[e.tier] = duplicate ? Math.min(5, account.repeats[e.tier] + 1) : 0;
     account.seen[id] = Math.max(account.seen[id] || 0, needed(id));
-    if (Math.random() < 0.01) {
+    if (e.shiny || Math.random() < 0.01) {
       account.shiny[id] = 1;
       if (partner) account.looks[id] = 1;
     }
     account.lastHatch = id;
+    winterPrize();
     account.hatched++;
     account.eggs.splice(i, 1);
     save();
@@ -449,6 +666,8 @@ const camp = (() => {
       shiny: {},
       bosses: 0,
       eggs: [],
+      crystals: 0,
+      water: p.types?.some(t => t === 2 || t === 3),
       checks: 0,
       found: 0,
       walked: 0,
@@ -530,7 +749,8 @@ const camp = (() => {
       r.finalCounted = true;
       account.dry = r.guestDown ? 0 : Math.min(20, account.dry + 1);
     }
-    for (const id of Object.keys(p.newPartners || {})) account.partners[id] = true;
+    for (const id of Object.keys(p.newPartners || {})) award(id);
+    fieldJournal(r);
     const total =
       r.coins - (r.tuition || 0) +
       Math.round(
@@ -607,6 +827,15 @@ const camp = (() => {
     eggStock,
     eggRefund,
     eggPrices: prices,
+    familyHint,
+    offer,
+    stamp,
+    stampGift,
+    explore,
+    discover,
+    redeem,
+    tradeTokens,
+    rocket,
     buyEgg,
     buyEvo,
     prices,

@@ -47,14 +47,19 @@ const rifts = (() => {
     const classic = p.watching && !playback.run.domains;
     const roster = raid ? [...trios.flat(), ...mythicals] : classic ?
       trios.filter((group) => group[0].id !== threatFor(2).id).flat() : domains.draws();
-    const spec = draw(roster.filter((foe) => !p.pressure || foe.id !== p.id), 1), type = draw(crystals, 3);
+    let spec = draw(roster.filter((foe) => !p.pressure || foe.id !== p.id), 1), type = draw(crystals, 3);
     const lap = Math.max(0, Math.floor((index - 2) / 2));
-    const stars = raid ? (entry.daily ? draw([5, 6, 7], 4) : Math.min(7, 3 + draw([0, 1], 4) + lap)) : 0;
+    let stars = raid ? (entry.daily ? draw([5, 6, 7], 4) : Math.min(7, 3 + draw([0, 1], 4) + lap)) : 0;
+    const quest = raid && legendQuests.raid(index,day,stars);
+    if (quest) {
+      stars = quest.stars;
+      if (quest.spec) { spec = quest.spec; type = quest.type; }
+    }
     preload(spec.id);
     if (spec.id === 380) preload(381);
     return {
       ...point, index, spec, type, kind: entry.kind, stars, lap, daily: !!entry.daily,
-      eventLabel: raid ? (entry.daily ? 'Raid do dia ' : 'Tera Raid ') + stars + '★' : 'Fenda lendária',
+      eventLabel: quest?.label || (raid ? (entry.daily ? 'Raid do dia ' : 'Tera Raid ') + stars + '★' : 'Fenda lendária'),
       key: 'rift/' + index, until: clock + 62, charge: 0,
     };
   }
@@ -147,7 +152,8 @@ const rifts = (() => {
     const saved = stash();
     const raid = gate.kind === 'raid';
     const duration = raid ? 90 + (gate.stars - 3) * 10 : 90;
-    room = { saved, gate, duration, end: clock + duration };
+    const span = gate.spec.id===1024 ? 150 : duration;
+    room = { saved, gate, duration:span, end: clock + span };
     p.y = 100;
     boss = spawnChief(gate.spec, 7, -Math.PI / 2, 200);
     const base = [3100, 5800, 8700, 12200][gate.index] || (15500 * 1.45 ** Math.min(30, gate.lap));
@@ -161,7 +167,10 @@ const rifts = (() => {
         type: gate.type, gates: raidGates[gate.stars < 5 ? 0 : gate.stars < 7 ? 1 : 2],
         count: 0, shield: 0, strength: 0, vulnerable: -1,
       };
-      boss.name += ' · ' + tags[gate.type];
+      if (boss.id===1024) {
+        boss.raid.gates=[.8,.55,.3];
+        boss.name += ' · Estelar';
+      } else boss.name += ' · ' + tags[gate.type];
     }
     sfx('thunder');
     burst(0, p.y, raid ? 2 : 3, 55, 18);
@@ -214,6 +223,7 @@ const rifts = (() => {
     if (won) {
       legendPaths.advance(gate.kind === 'raid' ? 'raids' : 'rifts');
       if (gate.kind === 'raid' && gate.stars >= 7) legendPaths.advance('stellar');
+      if (gate.kind === 'raid') legendQuests.raidWon(gate);
       // Doces e prêmios voltam para os pés do parceiro, não para o centro da arena.
       for (const item of prizeDrops) dropSupply(p.x, p.y, item.kind, item.value);
       for (const drop of candy) loot.push({ ...drop, x: p.x, y: p.y, pull: true });

@@ -170,6 +170,7 @@ function startTape(practice) {
     balanceRevision: 2,
     megaRevision: 1,
     speciesRevision: 1,
+    questRevision: 1,
     key: streams.key,
     starter,
     difficulty,

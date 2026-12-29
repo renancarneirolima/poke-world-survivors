@@ -13,22 +13,22 @@ const legendPaths = (() => {
     darkrai: ['Fantasma', 120, a => species(a, 7)],
     kyurem: ['Gelo', 140, a => species(a, 9)],
     cresselia: ['Missões', 5, a => value(a, 'quests')],
-    terapagos: ['Raids ou uma de 7★', 3, a => value(a, 'stellar') ? 3 : value(a, 'raids')],
     poipole: ['Fendas vencidas', 10, a => value(a, 'rifts')],
     zygarde: ['Cubo', 10, pieces],
     solgaleo: ['Cosmog', 1, a => value(a, 'solgaleo')],
     lunala: ['Cosmog', 1, a => value(a, 'lunala')],
     meltan: ['Caixa misteriosa', 1, a => value(a, 'box')],
     regigigas: ['Regis capturados', 3, trio],
-    manaphy: ['Espécies de água', 20, a => species(a, 2, true)],
     diancie: ['Diamante rosa', 1, a => value(a, 'diamond')],
-    zeraora: ['Elétrico', 180, a => species(a, 8)],
-    ogerpon: ['Raids', 1, a => value(a, 'raids')],
     regieleki: ['Chefes com Regigigas', 2, a => value(a, 'giant')],
     regidrago: ['Chefes com Regigigas', 4, a => value(a, 'giant')],
   };
   ultra.forEach((key, i) => { rules[key] = ['Fendas vencidas', i + 1, a => value(a, 'rifts')]; });
-  const has = key => Object.hasOwn(rules, key);
+  const route = key => legendQuests.has(key) ? legendQuests : null;
+  const has = key => Object.hasOwn(rules, key) || !!route(key);
+  function migrate(a) {
+    legendQuests.migrate(a);
+  }
   function value(a, key) {
     const n = a?.legendGoals?.[key];
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
@@ -47,9 +47,12 @@ const legendPaths = (() => {
     return [377, 378, 379].filter(id => a?.shiny?.[id] || a?.seen?.[id] >= camp.needed(id)).length;
   }
   function allowed(key, a) {
-    return has(key) && rules[key][2](a) >= rules[key][1];
+    const entry = route(key);
+    return entry ? entry.allowed(key,a) : Object.hasOwn(rules,key) && rules[key][2](a) >= rules[key][1];
   }
   function goal(key, a) {
+    const entry = route(key);
+    if (entry) return entry.goal(key,a);
     if (!has(key)) return '';
     if (key === 'zygarde') return cubeStatus(a);
     if (skies.includes(key)) return research(a);
@@ -161,6 +164,7 @@ const legendPaths = (() => {
     for (const [key, n] of Object.entries(r.legendGoals || {})) {
       if (Number.isSafeInteger(n) && n > 0) a.legendGoals[key] = Math.min(1e8, value(a, key) + n);
     }
+    legendQuests.bank(a,r);
     if (pieces(a) >= 10) {
       a.seen[2718] ||= 1;
       if (value(a,'brightcore')) {
@@ -359,7 +363,7 @@ const legendPaths = (() => {
       p.perkStacks = fighter.perkStacks;
     } else if (p.passive === 'badDreams') p.dreams = fighter.dreams;
   }
-  return { has, goal, allowed, advance, dig, bank, knockout, bonus, stage, tick, chain, stat, masks, mask,
+  return { has, goal, allowed, migrate, advance, dig, bank, knockout, bonus, stage, tick, chain, stat, masks, mask,
     pieces, collectPiece,
     embody, sprite, power, strike, crown, restore };
 })();

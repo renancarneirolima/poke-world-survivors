@@ -493,7 +493,7 @@ function playfield(g) {
     }
     const me = e === p,
       k = fieldScale(e),
-      shownId = me ? (p.shadow ? 10150 : battleForms.sprite(e.id)) : e.id,
+      shownId = me ? (p.shadow ? 10150 : battleForms.sprite(e.id)) : e.questLook || e.id,
       [bw, bh] = fieldBody(shownId);
     const h = bh * k,
       w = bw * k,

@@ -150,6 +150,7 @@ const camp = (() => {
       } catch {
         offline = true;
       }
+    if (typeof legendPaths !== 'undefined') legendPaths.migrate(account);
     return account;
   }
   function save() {
@@ -276,6 +277,7 @@ const camp = (() => {
     return true;
   }
   function needed(id) {
+    if ([807,1017,1024].includes(+id)) return 1;
     if ([638, 639, 640, 647, 720].includes(+id)) return 1;
     if (+id === 150) return account.legacyMewtwo ? 1 : 5;
     if (bossProfiles[id]) return [151, 251, 385, 493].includes(+id) ? 1 : 3;
@@ -446,6 +448,8 @@ const camp = (() => {
     if (id === 704) return 'Chuva, Praia ou Jardim · ' + Math.min(3, n.rain) + '/3 partidas';
     if (id === 978) return 'Tipo Água ou Dragão · ' + Math.min(3, n.water) + '/3 partidas';
     if (id === 746) return 'Pesca · fique parado num lago por 5 s';
+    if (id === 489 && typeof legendQuests !== 'undefined' && !legendQuests.allowed('manaphy',account))
+      return 'Choque o Ovo de Manaphy, depois procure na Clareira secreta';
     if (id === 442) return 'Vença Spiritomb no Cemitério';
     if (id === 351) return 'Encontre Castform durante o clima especial após 2 min e 30 s';
     if (id === 479) return 'Fique 1,6 s perto da TV na Casa do baú';
@@ -481,12 +485,17 @@ const camp = (() => {
     const r = p?.expedition;
     if (!r || !progressAllowed() || typeof partners === 'undefined') return;
     const index = (r.searches = (r.searches || 0) + 1);
-    const fresh = id => !account.partners[id] && !p.newPartners?.[id];
+    const phione = typeof legendQuests === 'undefined' || legendQuests.allowed('manaphy',account);
+    const fresh = id => (id!==489 || phione) && !account.partners[id] && !p.newPartners?.[id];
     let pool;
     if (source === 'safari') {
       const home = [3, 3, 2, 0, 1, 2, 2, 2][biome.id];
       pool = reserves[home].filter(fresh);
       if (!pool.length) pool = reserves.flat().filter(fresh);
+      if (!pool.length && home===3 && phione && !account.shiny[490] && typeof legendQuests !== 'undefined') {
+        legendQuests.phione(r);
+        return 489;
+      }
     } else if (source === 'dig') {
       if (r.restored || (++r.crystals < 3 && seed(mapSeed ^ 74311, index) >= .20)) return;
       pool = partners.eggIds(5).filter(fresh);
@@ -496,6 +505,7 @@ const camp = (() => {
     const id = pool[Math.floor(seed(mapSeed ^ 76321, index) * pool.length)];
     (p.newPartners ??= {})[id] = true;
     if (typeof say === 'function') say('Novo parceiro · ' + partners.name(id), 2);
+    if (id===489 && typeof legendQuests !== 'undefined') legendQuests.phione(r);
     return id;
   }
   function explore(surface, still, dt) {
@@ -777,6 +787,7 @@ const camp = (() => {
   function knockout(o) {
     const r = p.expedition;
     if (!r || !Number.isInteger(o.id) || (!wildProfiles[o.id] && !bossProfiles[o.id] && !o.hunt)) return;
+    if (o.storm) legendPaths.advance('stormwin');
     if (typeof legendPaths !== 'undefined') legendPaths.knockout(o);
     if (o.big || o.mythical) r.bosses++;
     if (r.finale && o.mythical && [151, 251, 385].includes(o.id) && !o.raid) r.guestDown = true;
@@ -878,6 +889,12 @@ const camp = (() => {
     toggleShiny,
     purify,
     hatch,
+    hatchSea() {
+      load();
+      if (!legendQuests.hatch(account)) return false;
+      save();
+      return true;
+    },
     incubators,
     eggNames,
     eggSteps,

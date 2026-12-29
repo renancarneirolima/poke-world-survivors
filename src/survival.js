@@ -169,8 +169,8 @@ function finishBoss() {
     endless.defeats++;
     nextBoss = clock + 120;
   }
+  if (!boss.storm) defeated++;
   boss = null;
-  defeated++;
   p.banishes++;
   traps = [];
   // As pedras já lançadas por Onix ainda podem atingir o parceiro.
@@ -199,6 +199,7 @@ function schedule(dt) {
   if (endless) overtimeWave(flow.weight);
   else scheduledWaves();
   if (clock >= nextBoss) beginBoss();
+  legendQuests.storm(dt);
   scheduleAlpha();
   if (endless && boss) boss.s = bossProfiles[493][3] * unitScale * Math.min(2, 1 + (clock - boss.spawned) / 150);
 }

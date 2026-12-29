@@ -110,7 +110,7 @@ function campNursery() {
     return `<article class="quest"><div><b>Ovo ${camp.eggNames[e.tier]}</b> <small>${e.steps} / ${target}</small><div class="gauge"><i style="width:${(e.steps / target) * 100}%"></i></div></div>
       <button class="cash" onclick="campAction('hatch',${i})" ${e.steps < target ? 'disabled' : ''}>Chocar</button></article>`;
   });
-  const unlocked = a.partners[a.lastHatch] && partners.name(a.lastHatch);
+  const unlocked = (a.partners[a.lastHatch] || a.lastHatch===490) && partners.name(a.lastHatch);
   const last = unlocked || journalName(a.lastHatch);
   const queue = a.eggs.slice(slots).map((e) => camp.eggNames[e.tier]).join(' · ');
   const n = a.nursery;
@@ -149,6 +149,7 @@ function campNursery() {
     <p>Caminhe durante as partidas para chocar os ovos. Os passos ficam salvos ao encerrar a partida.</p>
     ${last ? `<article class="daily-event"><canvas data-buddy="${a.lastHatch}" width="108" height="98"></canvas><div><b>Nasceu ${last}!</b><small>${a.lastDuplicate ? 'Repetido · +' + campMoney(a.lastDuplicate) : unlocked ? 'Parceiro jogável' : 'Na sua coleção'} · ${a.hatched} ovos chocados</small></div></article>` : ''}
     ${rows.join('')}${queue ? `<p>Fila · ${queue}</p>` : ''}
+    ${typeof legendQuests === 'undefined' ? '' : legendQuests.incubator(a)}
     <h3>Vitrine e descobertas</h3>
     <p>Um selo por dia na Loja ou nas Incubadoras · ${n.stamps} selos</p>
     ${bonus(1, 7, 'Ovo Raro', n.rareGift)} ${bonus(8, 100, 'Ovo de Kecleon ★', n.shinyGift)}

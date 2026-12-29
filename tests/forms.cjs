@@ -53,7 +53,17 @@ const assert = require('node:assert/strict');
           check(!battleForms.activate(1), 'Duas formas ativas');
           const target = spawnWild(false, 0, 60, 613, true);
           target.hp = target.max = 1e6;
+          p.angle = 0;
+          target.x = p.x + 46;
+          target.y = p.y;
+          en = [target];
           superMove();
+          // Inclui o preparo do especial e a janela do último salto de um combo.
+          for (let frame = 0; frame < 144; frame++) {
+            clock += 1/90;
+            if (p.dash) stepMotion(1/90);
+            tickActions(1/90);
+          }
           check(p.ult > 0 && target.hp < 1e6, 'Especial de ' + opt[1]);
           battleForms.tick(0.12);
           playfield(ctx);

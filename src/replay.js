@@ -169,6 +169,7 @@ function startTape(practice) {
     version: replayVersion,
     balanceRevision: 2,
     megaRevision: 1,
+    megaDexRevision: 1,
     speciesRevision: 1,
     questRevision: 1,
     key: streams.key,

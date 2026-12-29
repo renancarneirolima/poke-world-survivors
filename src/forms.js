@@ -24,8 +24,26 @@ const battleForms = (() => {
   const state = () => (p.apex ??= {
     orb: 0, tag: -1, gems: [], stone: '', choice: false, cooldown: 0, active: null, move: null,
   });
-  const species = () => partners.title(starter, 2);
-  const speciesLabel = stone => stone === 'Charizard' ? 'Charizard X' : stone === 'CharizardY' ? 'Charizard Y' : stone;
+  const modern = () => !playback || !!playback.run?.megaDexRevision;
+  const book = () => modern() ? megaDex.stones : megaBook;
+  function choices(training = false) {
+    if (!modern()) {
+      const old = partners.title(starter, 2);
+      return old === 'Charizard' ? ['Charizard','CharizardY'] : Object.hasOwn(megaBook, old) ? [old] : [];
+    }
+    if (partners.refKey() === 'zygarde') return training || p?.cubePath?.maxForm === 2 ? ['Zygarde'] : [];
+    return megaDex.options(partners.dex(starter, partners.maxForm()));
+  }
+  function finalStage() {
+    if (!modern()) return 2;
+    if (partners.refKey() === 'zygarde') return 2;
+    // Os demais lendários já começam na espécie final. Os dois despertares são bônus.
+    return partners.isLegend() ? 0 : partners.maxForm();
+  }
+  const ready = () => p.form >= finalStage();
+  const required = () => partners.level(starter, finalStage());
+  const variant = key => megaDex.stones[key].name.match(/ ([XYZ])$/)?.[1] || 'M';
+  const stoneName = key => megaDex.stones[key].stone;
   const current = () => p?.apex?.active;
   const stellarOrb = () => p?.pathLegend === 'terapagos' && (!playback || playback.run?.speciesRevision);
   const element = () => current()?.kind === 'tera' ? current().tag : -1;
@@ -34,6 +52,7 @@ const battleForms = (() => {
     if (p?.legendKey === 'deoxys' && element() < 0) return 'FORMA';
     const a = current();
     if (!a || a.kind === 'tera') return uniqueSpecials.short();
+    if (a.special) return megaSpecials.spec(a.special).short;
     return a.attack.split(' ').at(-1).toUpperCase();
   }
   function power(tag) {
@@ -72,12 +91,12 @@ const battleForms = (() => {
     if (!p.training) say('Orbe Tera · ' + (stellarOrb() ? 'Estelar' : shortTag[s.tag]), 1.7);
   }
   function mega() {
-    const s = state(), name = species();
-    if (!Object.hasOwn(megaBook, name) || p.everstone) return tera();
-    s.cooldown = 0;
-    if (name === 'Charizard' && !s.stone) s.choice = true;
-    else if (!s.stone) s.stone = name;
-    if (!p.training) say(s.choice ? 'Charizardite X ou Y' : 'Mega ' + speciesLabel(s.stone), 1.7);
+    const s = state(), stones = choices();
+    if (!stones.length || (p.everstone && (!modern() || !ready()))) return tera();
+    if (!modern() || !s.stone) s.cooldown = 0;
+    if (stones.length > 1 && !s.stone) s.choice = true;
+    else if (!s.stone) s.stone = stones[0];
+    if (!p.training) say(s.choice ? stones.map(stoneName).join(' ou ') : stoneName(s.stone), 1.7);
   }
   // As pedras do mesmo par são alternativas. A busca de um trecho livre
   // só usa a semente do mapa, sem avançar o sorteio do combate.
@@ -131,6 +150,7 @@ const battleForms = (() => {
   function adjust(a, direction) {
     // A escolha viaja com a transformação, inclusive ao entrar ou sair de fendas.
     // Restaurar o id diretamente mantém as cargas sem reaplicar grantPassive.
+    if (a.effect?.kind === 'ability') p.perkStacks = 0;
     if (a.suspended) {
       if (direction > 0) {
         a.pausedAt = clock;
@@ -151,7 +171,7 @@ const battleForms = (() => {
     const a = s.active = {
       ...(useTera
         ? { tag: s.tag, kind: 'tera' }
-        : megaBook[s.stone]),
+        : { kind: 'mega', ...book()[s.stone] }),
       left: 20,
     };
     if (useTera) s.orb = 0;
@@ -163,7 +183,12 @@ const battleForms = (() => {
       a.stats = legendPaths.embody(a.tag);
     }
     adjust(a, 1);
-    if (a.sky) setClimate(a.sky, 20);
+    if (a.effect) {
+      p.ult = p.ultDuration = 0;
+      p.specialBuffered = null;
+      if (a.sprite) preload(a.sprite);
+      megaAbilities.start(a);
+    } else if (a.sky) setClimate(a.sky, 20);
     if (p.training) return;
     p.inv = Math.max(p.inv, useTera ? 1.2 : 1.5);
     const reach = useTera ? 140 : 200;
@@ -173,9 +198,9 @@ const battleForms = (() => {
       damage(e, specialPower(useTera ? 28 : 50, useTera ? 28 : 50), paintType[a.tag], false, true, a.tag);
       knockBack(e, angle(p, e), useTera ? 260 : 320);
     }
-    say(useTera ? 'Terastalização · ' + (stellarOrb() ? 'Estelar' : shortTag[s.tag]) : 'Mega ' + speciesLabel(s.stone), 1.35);
+    say(useTera ? 'Terastalização · ' + (stellarOrb() ? 'Estelar' : shortTag[s.tag]) : megaDex.stones[s.stone].name, 1.35);
   }
-  // E ativa Mega (ou escolhe X), Q escolhe Y, T ativa o orbe.
+  // Nas linhas com duas pedras, E escolhe a primeira e Q a segunda.
   function activate(code) {
     if (mode !== 'play' || !p?.apex || transit || p.dash || p.lunge || p.bladeChain || p.specialCharge) return false;
     const s = p.apex;
@@ -185,17 +210,19 @@ const battleForms = (() => {
     } else {
       if (code === 2 && !s.choice) return false;
       if (s.choice) {
-        s.stone = code === 2 ? 'CharizardY' : 'Charizard';
+        const stone = choices()[code === 2 ? 1 : 0];
+        if (!stone) return false;
+        s.stone = stone;
         s.choice = false;
         recordAction('formAction', code);
-        if (p.form < 2) {
-          say('Charizardite ' + (code === 2 ? 'Y' : 'X') + ' · Nv. ' + formLevels[2], 1.7);
+        if (!ready()) {
+          say(stoneName(stone) + ' · Nv. ' + required(), 1.7);
           return true;
         }
         transform(s, false);
         return true;
       }
-      if (!s.stone || s.cooldown > 0 || p.form < 2) return false;
+      if (!s.stone || s.cooldown > 0 || !ready()) return false;
     }
     recordAction('formAction', code);
     transform(s, code === 1);
@@ -215,6 +242,7 @@ const battleForms = (() => {
       if (s.active.kind !== 'tera') s.cooldown = 60;
       s.active = null;
     }
+    if (s.active?.effect) megaAbilities.tick(s.active, dt);
   }
 
   // O especial continua no mesmo botão e conserva a recarga acumulada.
@@ -227,8 +255,7 @@ const battleForms = (() => {
     beam: ['ray', 525, 112, 'Um raio solar atravessa os alvos numa linha longa.'],
     crash: ['fan', 224, 96, 'Uma onda empurra e desacelera o grupo à frente.'],
     claws: ['cut', 195, 114, 'Três garras marcam os inimigos à frente.'],
-    kick: ['cut', 160, 126, 'Um chute de fogo lança e queima os inimigos próximos.'],
-    mud: ['around', 199, 73, 'Água barrenta reduz a velocidade na área.'],
+    kick: ['cut', 160, 126, 'Um chute de fogo lança e queima os inimigos próximos.'],mud: ['around', 199, 73, 'Água barrenta reduz a velocidade na área.'],
     impact: ['around', 162, 104, 'Um impacto de fogo repele e queima o grupo.'],
     shield: ['around', 157, 60, 'Ergue espinhos e impede dano por dois segundos.'],
     wisp: ['target', 127, 92, 'Uma labareda no alvo queima e enfraquece os inimigos próximos.'],
@@ -238,11 +265,13 @@ const battleForms = (() => {
   function hint() {
     const a = current();
     if (!a || a.kind === 'tera' || mode === 'guide') return '';
+    if (a.special) return megaSpecials.hint(a.special);
     return a.attack + ' · ' + pattern[a.kind][3] + ' Recarga de ' + prettyStat(rechargeTime()) + ' s.';
   }
   function special() {
     const a = current();
     if (!a || a.kind === 'tera') return false;
+    if (a.special) return megaSpecials.cast(a.special);
     const [shape, distance, force] = pattern[a.kind];
     const r = distance * areaScale(), k = paintType[a.tag];
     const target = nearby(1, p, Math.max(r, 360))[0];
@@ -282,8 +311,11 @@ const battleForms = (() => {
     const s = p?.apex;
     if (!s?.choice && !s?.stone && !valid(s?.tag)) return '';
     const rows = [];
-    if (s.choice) rows.push('Charizardite X · E ou Charizardite Y · Q');
-    else if (s.stone) rows.push('Mega ' + speciesLabel(s.stone) + ' · E · ' + megaBook[s.stone].attack);
+    if (s.choice) rows.push(choices().map((key,i) => stoneName(key) + (i ? ' · Q' : ' · E')).join(' ou '));
+    else if (s.stone) {
+      const a = megaDex.stones[s.stone];
+      rows.push(a.name + ' · E · ' + a.ability + ' · ' + a.attack);
+    }
     if (valid(s.tag)) rows.push('Tera ' + (stellarOrb() ? 'Estelar' : shortTag[s.tag]) + ' · T · ' + Math.floor(100 * s.orb) + '%');
     return rows.join('<br>') + '<br>';
   }
@@ -418,13 +450,12 @@ const battleForms = (() => {
     }
     const a = s.active;
     if (s.choice) {
-      add(0, 'Mega X', 3, 'X', 1);
-      add(2, 'Mega Y', 1, 'Y', 1);
+      choices().forEach((key, i) => add(i ? 2 : 0, 'Mega', megaDex.stones[key].tag, variant(key), 1));
     } else if (s.stone) {
       const active = a && a.kind !== 'tera';
-      const value = active ? Math.ceil(a.left) + 's' : p.form < 2 ? 'Nv' + formLevels[2]
-        : s.cooldown > 0 ? Math.ceil(s.cooldown) + 's' : 'M';
-      add(0, 'Mega', megaBook[s.stone].tag, value, active ? a.left / 20 : 1 - s.cooldown / 60, active);
+      const value = active ? Math.ceil(a.left) + 's' : !ready() ? 'Nv' + required()
+        : s.cooldown > 0 ? Math.ceil(s.cooldown) + 's' : variant(s.stone);
+      add(0, 'Mega', book()[s.stone].tag, value, active ? a.left / 20 : 1 - s.cooldown / 60, active);
     }
     if (valid(s.tag)) {
       const active = a?.kind === 'tera';
@@ -449,7 +480,7 @@ const battleForms = (() => {
     g.save();
     for (const b of buttons()) {
       const { x, y, r } = b;
-      const ready = b.fill >= 1 && (b.code === 3 || (!p.apex.active && (b.code === 1 || p.form === 2 || p.apex.choice)));
+      const ready = b.fill >= 1 && (b.code === 3 || (!p.apex.active && (b.code === 1 || p.form >= finalStage() || p.apex.choice)));
       const col = tint[b.tag];
       disk(g, x, y + 2, r + 2, '#12132d');
       disk(g, x, y, r, b.active ? '#fff3bc' : '#515575');
@@ -463,18 +494,18 @@ const battleForms = (() => {
   }
   function trainingOptions() {
     if (partners.refKey() === 'terapagos') return [];
-    const line = species(), list = [];
-    if (Object.hasOwn(megaBook, line)) {
-      list.push({ stone: line, name: 'Mega ' + speciesLabel(line) });
-      if (line === 'Charizard') list.push({ stone: 'CharizardY', name: 'Mega Charizard Y' });
-    }
+    // O índice das Teras nas builds salvas não muda quando uma nova Mega fica disponível.
+    const list = choices(true).map(stone => ({ stone, name: megaDex.stones[stone].name }));
+    const old = list.length && Object.hasOwn(megaBook, list[0].stone);
+    const tera = [];
     for (let i = 0; i < tint.length; i++) if (valid(i) && (partners.refKey() !== 'ogerpon' || legendPaths.masks.includes(i)))
-      list.push({ tag: i, name: 'Tera · ' + shortTag[i] });
-    return list.map((item, index) => [index + 3, item.name, item]);
+      tera.push({ tag: i, name: 'Tera · ' + shortTag[i] });
+    return [...list.map((item,i) => [3 + (old ? 0 : tera.length) + i, item.name, item]),
+      ...tera.map((item,i) => [3 + (old ? list.length : 0) + i, item.name, item])];
   }
   function lab(value) {
     if (!p.training || value < 3) return;
-    const opt = trainingOptions()[value - 3]?.[2];
+    const opt = trainingOptions().find(([id]) => id === value)?.[2];
     if (!opt) return;
     const s = state();
     if (opt.stone) s.stone = opt.stone;
@@ -482,7 +513,10 @@ const battleForms = (() => {
     transform(s, !opt.stone);
   }
   function sprite(id) {
-    if (p?.legendSprite && p.id === id && typeof library !== 'undefined' && library[p.legendSprite]) return p.legendSprite;
+    const entry = current();
+    if (entry?.sprite && typeof library !== 'undefined' && library[entry.sprite] && good(loadClip(motion(entry.sprite).walk)))
+      return entry.sprite;
+    if (p?.legendSprite && p.id ===id && typeof library !== 'undefined' && library[p.legendSprite]) return p.legendSprite;
     if (p?.species?.sprite) return speciesTraits.sprite(id);
     if (p?.lineTrait && id === p.id) {
       const alternate = lineTraits.sprite(id);
@@ -492,7 +526,7 @@ const battleForms = (() => {
     if (id === 681 && p?.bladeForm && typeof library !== 'undefined' && library[20681]) return 20681;
     const a = current();
     if (p?.pathLegend === 'ogerpon') return legendPaths.sprite(id);
-    if (!a || a.kind === 'tera' || typeof library === 'undefined') return id;
+    if (!a || a.effect || a.kind === 'tera' || typeof library === 'undefined') return id;
     const key = p.apex.stone === 'CharizardY' ? 20006 : id + 10000;
     if (!library[key]) return id;
     const m = motion(key);
@@ -516,6 +550,6 @@ const battleForms = (() => {
       updateClimate();
     }
   }
-  return { returnFromRoom, ko, power, guard, element, shards, mega, tera, tick, activate, title, short, hint, special,
+  return { active: current, returnFromRoom, ko, power, guard, element, shards, mega, tera, tick, activate, title, short, hint, special,
     field, paint, hud, tap, buttons, summary, trainingOptions, lab, sprite };
 })();

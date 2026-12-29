@@ -41,10 +41,10 @@
   .partner-list nav button { min-width: 65px; }
 }
 .partner-list .capture-grid button:disabled {
-  opacity: .63;
+  opacity: .83;
 }
 .partner-list .capture-grid button:disabled canvas {
-  filter: grayscale(1);
+  filter: grayscale(.88);
 }
 .menu .camp-entry {
   color: #ffdf64;

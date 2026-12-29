@@ -17,8 +17,9 @@ const plans = (() => {
   // Mesmo um arquivo local antigo ou malformado não pode introduzir golpes, caminhos ou itens inválidos.
   function parse(value) {
     if (!Array.isArray(value?.moves)) return null;
-    const form = Number.isInteger(value.form) && value.form >= 0 && value.form < 3 + battleForms.trainingOptions().length
-      ? value.form : 2;
+    const form = Number.isInteger(value.form) && value.form >= 0 &&
+      (value.form <= partners.maxForm() || (value.form >= 3 && value.form < 3 + battleForms.trainingOptions().length))
+      ? value.form : partners.maxForm();
     const moves = [], items = [], keys = new Set(signature());
     for (const row of value.moves) {
       const key = row?.key;
@@ -116,7 +117,7 @@ const plans = (() => {
     };
   }
   function fresh() {
-    return parse({ form: 2, moves: [{ key: opening() }] });
+    return parse({ form: partners.maxForm(), moves: [{ key: opening() }] });
   }
   function active() {
     return tab === 'build' ? drafts[index] : null;
@@ -214,7 +215,7 @@ const plans = (() => {
             row.star = v.endsWith('*');
             const key = recipeItems[row.key];
             if (row.star && !b.items.some(x => x.key === key) && b.items.length < maxSlots) b.items.push({ key });
-            if (row.star && row.key === 'basic' && b.form < 2) b.form = 2;
+            if (row.star && row.key === 'basic' && b.form < partners.maxForm()) b.form = partners.maxForm();
           } else row.paths[field] = v;
         }
       }

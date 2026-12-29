@@ -647,6 +647,7 @@ function learnGuide() {
         '<small>' +
         partners.requirement(starter, i) +
         '</small></h3><div class="learnset">' +
+        (!set.length ? '<small>Despertar · mantém os golpes e fortalece os atributos.</small>' : '') +
         set
           .map((key) => {
             let a = info(key),
@@ -681,15 +682,15 @@ function learnGuide() {
       (100 + partners.family().power) +
       '% · Velocidade ' +
       (68 + partners.family().speed) +
+      '<br>' + (partners.isLegend() ? 'Inata' : 'Habilidades') + ' · ' +
+      passiveOptions().map(id => abilityBook[id].name).join(' / ') +
       '<br>★ Golpe inicial · Abra um golpe para ver sua receita.</div>' +
       '<div class="move-list">' + moveFilters(groupedMoves(partners.otherMoves()), partners.otherMoves().length + partners.family().sets.flat().length, true) +
       rows + extraGuide() + '</div>' +
       '<p>Especial · ' +
-      specialName(0) +
-      ' → ' +
-      specialName(2) +
+      [...new Set(Array.from({ length: partners.maxForm() + 1 }, (_, f) => specialName(f)))].join(' → ') +
       '<br><small>' +
-      specialHint().split(' · ')[1] +
+      (specialHint().split(' · ')[1] || specialHint()) +
       '</small>' +
       '</p></div><button class="go" onclick="menu()">Voltar</button>',
     'learn-panel',

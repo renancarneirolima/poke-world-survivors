@@ -15,7 +15,7 @@ function setupTrainingFavorites() {
     const choice = stored?.[i];
     if (
       !choice ||
-      ![0, 1, 2].includes(choice.form) ||
+      (![0, 1, 2].includes(choice.form) || choice.form > partners.maxForm()) ||
       ![0, 1, 2].includes(choice.layout) ||
       ![1, 3].includes(choice.count) ||
       typeof choice.move !== 'string' ||
@@ -140,7 +140,7 @@ function resetTraining(field = '', favorite = null) {
   const setup = field === 'open' ? null : plans.active();
   const formId = setup?.form ?? +$('#labForm').value;
   const form = Math.min(partners.maxForm(), formId);
-  const wanted = favorite?.move ?? $('#labMove').value;
+  const wanted = favorite?.move ?? (field === 'open' ? opening() : $('#labMove').value);
   const count = setup?.count ?? +$('#labCount').value;
   const oldGear = favorite?.gear ?? $('#labGear').value;
   const layout =

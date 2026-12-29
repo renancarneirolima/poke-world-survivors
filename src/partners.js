@@ -248,8 +248,14 @@ const partners = (() => {
   function selectable(i) {
     return unlocked(i) || (style(i) && variants(891).some(allowed));
   }
+  const routesById = new Map();
+  rows.forEach((r, n) => {
+    const id = r.numbers[0];
+    if (!routesById.has(id)) routesById.set(id, []);
+    routesById.get(id).push(n + offset);
+  });
   function variants(id) {
-    return rows.map((_, k) => offset + k).filter((i) => dex(i) === id);
+    return routesById.get(id) || [];
   }
   function mount() {
     observer?.disconnect();
@@ -270,14 +276,14 @@ const partners = (() => {
     const button = $('#otherPartners');
     if (!button) return;
     button.setAttribute('aria-pressed', i >= offset);
-    button.textContent = row(i)?.branch || (i >= offset && variants(dex(i)).length > 1 && !style(i))
+    button.textContent = i >= offset && (variants(dex(i)).length > 1 || row(i).tier === -2) && !style(i)
       ? title(i) + ' → ' + title(i, maxForm(i)) + ' ▾'
       : style(i) ? 'Kubfu · ' + tower(i) + ' ▾' : 'Mais parceiros ▾';
   }
 
   // Desenhe apenas os retratos visíveis, inclusive após uma busca na grade.
   let observer, beforePractice, practice = false;
-  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’.-]/g, '').trim();
 
   function open(page = 0, trial = false) {
     if (playback) return;
@@ -285,8 +291,9 @@ const partners = (() => {
     practice = trial;
     mode = 'camp';
     const legends = page === -1, route = page > 0;
-    const view = (route ? variants(page) : bases.filter((i) => isLegend(i) === legends))
-      .sort((a, b) => Number(selectable(b)) - Number(selectable(a)));
+    const playable = (i) => practice || (route ? allowed(i) : variants(dex(i)).some(allowed));
+    const view = (route ? variants(page).slice() : bases.filter((i) => isLegend(i) === legends))
+      .sort((a, b) => Number(playable(b)) - Number(playable(a)) || Number(selectable(b)) - Number(selectable(a)));
     const search = new Map();
     const list = view.map((i) => {
       const id = dex(i), tier = row(i).tier, others = variants(id);
@@ -301,7 +308,7 @@ const partners = (() => {
       if (offer) detail = '<em>' + evolutionItems.name(offer) + ' ›</em>';
       else if (route) detail = enabled || practice ? tags[stats(i)[0][f].at(-1)] : 'Torre de ' + tower(i);
       else if (tier === -2) detail = title(i) + ' · Hisui';
-      else if (legends) detail = enabled ? abilityBook[perks(i)[0]].name :
+      else if (legends) detail = enabled || practice ? abilityBook[perks(i)[0]].name :
         refKey(i) ? legendPaths.goal(refKey(i), camp.data) :
         roamers.has(id) ? 'Errante · ' + Math.ceil(100 * (camp.data.roamers[id]?.left ?? 1)) + '% PV' :
         'Capturas · ' + (camp.data.seen?.[id] || 0) + '/' + camp.needed(id);
@@ -323,7 +330,7 @@ const partners = (() => {
       '<input id="partnerSearch" type="search" autocomplete="off" aria-label="Buscar parceiro ou evolução" placeholder="Buscar Pokémon"></nav>';
     panel(
       '<div class="camp-top"><button onclick="' + (route ? 'partners.open(0,' + practice + ')' : 'menu()') + '">‹ Voltar</button><span>' +
-        header + '</span><strong>' + view.filter((i) => practice || (route ? allowed(i) : selectable(i))).length + '/' + view.length + '</strong></div>',
+        header + '</span><strong>' + view.filter(playable).length + '/' + view.length + '</strong></div>',
       nav + '<section class="camp-list"><div class="capture-grid">' + list + '</div><p hidden id="noPartner">Nenhum parceiro encontrado.</p></section>',
       'camp-panel partner-list',
     );
@@ -332,7 +339,8 @@ const partners = (() => {
       for (const { target, isIntersecting } of entries) {
         if (isIntersecting) {
           target.dataset.buddy = target.dataset.portrait;
-          preload(+target.dataset.buddy);
+          const pose = motion(+target.dataset.buddy);
+          if (pose) loadClip(pose.walk);
         } else delete target.dataset.buddy;
       }
     }, { root: container, rootMargin: '36px' });

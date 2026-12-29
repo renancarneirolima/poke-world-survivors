@@ -27,9 +27,11 @@ const battleForms = (() => {
   const species = () => partners.title(starter, 2);
   const speciesLabel = stone => stone === 'Charizard' ? 'Charizard X' : stone === 'CharizardY' ? 'Charizard Y' : stone;
   const current = () => p?.apex?.active;
+  const stellarOrb = () => p?.pathLegend === 'terapagos' && (!playback || playback.run?.speciesRevision);
   const element = () => current()?.kind === 'tera' ? current().tag : -1;
   const title = () => element() >= 0 ? specialName(p.form) : current()?.attack;
   function short() {
+    if (p?.legendKey === 'deoxys' && element() < 0) return 'FORMA';
     const a = current();
     if (!a || a.kind === 'tera') return uniqueSpecials.short();
     return a.attack.split(' ').at(-1).toUpperCase();
@@ -43,6 +45,7 @@ const battleForms = (() => {
     return p.types?.includes(tag) ? 1.6 : 1.3;
   }
   function guard(attackTypes) {
+    if (p?.stellar) return 1;
     const a = current();
     if (!a) return 1;
     if (a.kind !== 'tera') return a.guard ?? 1;
@@ -63,10 +66,10 @@ const battleForms = (() => {
     if (p.stellar) return;
     const s = state();
     const t = typeof type === 'string' ? tags.indexOf(type.toUpperCase()) : type;
-    s.tag = valid(t) ? t : (p.types?.find(valid) ?? starter % 3);
+    s.tag = stellarOrb() ? 10 : valid(t) ? t : (p.types?.find(valid) ?? starter % 3);
     if (p.pathLegend === 'ogerpon') s.tag = legendPaths.mask(s.tag);
     s.orb = 1;
-    if (!p.training) say('Orbe Tera · ' + shortTag[s.tag], 1.7);
+    if (!p.training) say('Orbe Tera · ' + (stellarOrb() ? 'Estelar' : shortTag[s.tag]), 1.7);
   }
   function mega() {
     const s = state(), name = species();
@@ -79,7 +82,7 @@ const battleForms = (() => {
   // As pedras do mesmo par são alternativas. A busca de um trecho livre
   // só usa a semente do mapa, sem avançar o sorteio do combate.
   function shards(e) {
-    if (p.stellar) return;
+    if (p.stellar || stellarOrb()) return;
     if (p.training || !Number.isFinite(e.x + e.y) || !e.types?.length) return;
     const masks = p.pathLegend === 'ogerpon' && legendPaths.masks.filter(t => t !== p.maskType);
     const s = state(), a = masks ? masks[Math.floor(seed(mapSeed + 89, e.uid || 0) * masks.length)] : e.types.find(valid);
@@ -141,6 +144,7 @@ const battleForms = (() => {
       left: 20,
     };
     if (useTera) s.orb = 0;
+    if (useTera && stellarOrb()) p.stellar = { temporary: true, left: 20, spent: 0 };
     if (useTera && p.pathLegend === 'ogerpon') {
       a.tag = s.tag = legendPaths.mask(s.tag);
       a.stats = legendPaths.embody(a.tag);
@@ -156,7 +160,7 @@ const battleForms = (() => {
       damage(e, specialPower(useTera ? 28 : 50, useTera ? 28 : 50), paintType[a.tag], false, true, a.tag);
       knockBack(e, angle(p, e), useTera ? 260 : 320);
     }
-    say(useTera ? 'Terastalização · ' + shortTag[s.tag] : 'Mega ' + speciesLabel(s.stone), 1.35);
+    say(useTera ? 'Terastalização · ' + (stellarOrb() ? 'Estelar' : shortTag[s.tag]) : 'Mega ' + speciesLabel(s.stone), 1.35);
   }
   // E ativa Mega (ou escolhe X), Q escolhe Y, T ativa o orbe.
   function activate(code) {
@@ -187,7 +191,9 @@ const battleForms = (() => {
   function tick(dt) {
     if (!p.apex && p.training) return;
     const s = state();
+    if (stellarOrb() && !p.stellar) s.tag = 10;
     if (!p.training) charge(s, dt / 150);
+    if (p.stellar?.temporary && (p.stellar.left -= dt) <= 1e-8) p.stellar = null;
     if (s.gems.length) collectGems(s, dt);
     s.cooldown = Math.max(0, s.cooldown - dt);
     if (s.move && (s.move.age += dt) >= s.move.life) s.move = null;
@@ -265,7 +271,7 @@ const battleForms = (() => {
     const rows = [];
     if (s.choice) rows.push('Charizardite X · E ou Charizardite Y · Q');
     else if (s.stone) rows.push('Mega ' + speciesLabel(s.stone) + ' · E · ' + megaBook[s.stone].attack);
-    if (valid(s.tag)) rows.push('Tera ' + shortTag[s.tag] + ' · T · ' + Math.floor(100 * s.orb) + '%');
+    if (valid(s.tag)) rows.push('Tera ' + (stellarOrb() ? 'Estelar' : shortTag[s.tag]) + ' · T · ' + Math.floor(100 * s.orb) + '%');
     return rows.join('<br>') + '<br>';
   }
   // Cada cristal tem duas faces e um reflexo em degraus.
@@ -410,7 +416,7 @@ const battleForms = (() => {
     if (valid(s.tag)) {
       const active = a?.kind === 'tera';
       const value = active ? Math.ceil(a.left) + 's' : s.orb >= 1 ? 'T' : Math.floor(100 * s.orb) + '%';
-      add(1, shortTag[s.tag], s.tag, value, active ? a.left / 20 : s.orb, active);
+      add(1, stellarOrb() ? 'Estelar' : shortTag[s.tag], s.tag, value, active ? a.left / 20 : s.orb, active);
     }
     uniqueSpecials.control(add);
     return out;
@@ -463,6 +469,7 @@ const battleForms = (() => {
     transform(s, !opt.stone);
   }
   function sprite(id) {
+    if (p?.legendSprite && p.id === id && typeof library !== 'undefined' && library[p.legendSprite]) return p.legendSprite;
     if (p?.species?.sprite) return speciesTraits.sprite(id);
     if (p?.lineTrait && id === p.id) {
       const alternate = lineTraits.sprite(id);

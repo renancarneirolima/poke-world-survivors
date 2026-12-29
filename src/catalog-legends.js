@@ -826,7 +826,7 @@ function legendBonus(stat) {
   legend('judgment', 'Judgment', 'NORMAL', 'beam',
     'As placas douradas soltam lanças de luz. O tipo dos raios depende do bioma atual.',
     (c) => {
-      const tag = [9, 2, 8, 0, 4, 17, 1, 12][biome?.id] ?? 10;
+      const tag = p.passive === 'multitype' ? legendTraits.territory() : [9, 2, 8, 0, 4, 17, 1, 12][biome?.id] ?? 10;
       const k = paintType[tag], origin = movePoint(p);
       const list = groups(c.target, c.amount, 100, 520);
       earlyField(c.key, 6, 'gem', p, 45, 0.6 + c.amount * 0.07, null, {

@@ -24,7 +24,7 @@ const roamers = (() => {
     return result;
   }
   function plan(a) {
-    const pool = keys.filter((id) => id !== p.id && !a.shiny[id]);
+    const pool = keys.filter((id) => id !== p.id && !a.shiny[id] && legendTraits.canRoam(id, a));
     const lakes = pool.filter((id) => id < 500), forces = pool.filter((id) => id > 500);
     const options = lakes.length && roll(0) < 0.22 ? lakes : roll(1) < 0.25 ? forces : [];
     if (!options.length) return;

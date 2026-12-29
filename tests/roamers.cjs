@@ -28,14 +28,19 @@ const assert = require('node:assert/strict');
       const seeds = {};
       for(let i = 1; i <= 3000; i++) {
         mapSeed = i;
-        const entry = roamers.plan(camp.data);
-        if (entry) seeds[entry.id] ??= i;
+        for (const seen of [{}, { 641: 1, 642: 1 }, { 641: 1, 642: 1, 645: 1 }]) {
+          const entry = roamers.plan({ ...camp.data, seen });
+          if (!entry) continue;
+          check(entry.id !== 645 || (seen[641] && seen[642]), 'Landorus exige Tornadus e Thundurus');
+          check(entry.id !== 905 || seen[645], 'Enamorus exige Landorus');
+          if (!seen[entry.id]) seeds[entry.id] ??= { seed: i, seen };
+        }
         if (Object.keys(seeds).length === 7) break;
       }
       check(Object.keys(seeds).length === 7, 'sete espécies');
-      for (const [key, s] of Object.entries(seeds)) {
+      for (const [key, { seed: s, seen }] of Object.entries(seeds)) {
         const id = +key;
-        localStorage.setItem(storage, JSON.stringify({ roamers:{[id]:{left:.86, shiny:true}} }));
+        localStorage.setItem(storage, JSON.stringify({ seen, roamers:{[id]:{left:.86, shiny:true}} }));
         begin(s); resume();
         const h = p.roam;
         check(h?.id === id && h.shiny && h.left === .86, 'sorteio e variante ' + key);

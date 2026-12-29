@@ -137,6 +137,7 @@ function specialKind(i = starter) {
   return uniqueSpecials.kind(i);
 }
 function specialName(stage = 0, i = starter) {
+  if (legendTraits.deoxys(i)) return 'Forme Change';
   if (mode !== 'guide' && i === starter && typeof battleForms !== 'undefined' && battleForms.element() < 0 && battleForms.title())
     return battleForms.title();
   if (mode === 'guide' && partners.refKey(i) === 'honedge' && stage === 2) return 'Stance Change';
@@ -152,6 +153,7 @@ function specialName(stage = 0, i = starter) {
   ][uniqueSpecials.kind(i, stage)][stage >= partners.maxForm(i) ? 1 : 0];
 }
 function rechargeTime() {
+  if (legendTraits.deoxys()) return 2;
   const kind = specialKind();
   const preview = mode === 'guide' || !p;
   if (uniqueSpecials.applianceReady()) return 3;
@@ -201,6 +203,7 @@ function specialPose() {
   }
 }
 function specialHint() {
+  if (legendTraits.deoxys()) return legendTraits.hint();
   const form = typeof battleForms !== 'undefined' && battleForms.hint();
   if (form) return form;
   if (mode !== 'guide' && familyAbilities.stance()) return abilityBook.stanceChange.note;
@@ -239,6 +242,7 @@ function beginSpecial() {
   p.specialBuffered = null;
   if (typeof battleForms !== 'undefined' && battleForms.special()) return;
   if (familyAbilities.switchStance()) return;
+  if (legendTraits.deoxys()) return legendTraits.cycle();
   if (uniqueSpecials.rotate()) return;
   if (uniqueSpecials.cast()) return;
   if (kind === 1) {

@@ -293,7 +293,7 @@ function passiveOn(trait) {
   return !trait.when || trait.when();
 }
 function passiveStat(key) {
-  return (p.lineTrait?.stats[key] || 0) + (p.species?.stats[key] || 0) + (p.talent?.stats[key] || 0) + talentBonus(key);
+  return (p.lineTrait?.stats[key] || 0) + (p.species?.stats[key] || 0) + (p.talent?.stats[key] || 0) + (p.legendKey ? legendTraits.stat(key) : 0) + talentBonus(key);
 }
 function talentBonus(key) {
   const trait = abilityBook[p.passive];
@@ -331,6 +331,8 @@ function talentAffinity(id, row, up) {
         (up && (id === 'sucker' || id === 'stones'))
         ? 1.35
         : 1;
+    case 'prankster':
+      return row.status || affinity?.includes('status') ? 1.15 : 1;
     case 'punkRock':
       return affinity?.includes('sound') || ['drum','voice','song','echoed','aria'].includes(id) ? 1.35 : 1;
     case 'liquidVoice':
@@ -345,9 +347,12 @@ function attackPower() {
     + (p.moves?.dex_chargeBeam && p.chargeMightUntil > clock ? 0.10 : 0);
   const extra = typeof extraMight === 'function' ? extraMight() : 0;
   const power = p.power + 0.1 * (p.band || 0) + passiveStat('might') + legendBonus('might') + (p.buffs?.[1] > clock ? 0.5 : 0) + extra + bonus;
+  if (p.deoxys) return power * legendTraits.stances[p.deoxys].power;
   return familyAbilities.stance() ? power * (p.bladeForm ? 1.3 : 0.7) : power;
 }
 function passiveDamage(element, e) {
+  if (p.passive === 'multitype' && p.types.includes(element)) return 1.2;
+  if (p.passive === 'sandForce' && sky?.id === 'sand' && [12, 15, 17].includes(element)) return 1.3;
   const trait = abilityBook[p.passive];
   if (trait?.ownType && element != null && p.types?.includes(element)) return 1.25;
   if (trait?.offType && element != null) return (p.types || [starter % 3]).includes(element) ? 1 : 1.2;
@@ -367,6 +372,7 @@ function passiveImmune(source) {
   return p.passive === 'damp' && isBlast(source);
 }
 function passiveDefense(types = [], source, attacker) {
+  if (p.deoxys) return legendTraits.stances[p.deoxys].guard;
   const trait = abilityBook[p.passive];
   if (familyAbilities.stance()) return p.bladeForm ? 1.1 : 0.7;
   if (p.passive === 'moody') return p.mood?.guard || 1;
@@ -393,6 +399,7 @@ function passiveDefense(types = [], source, attacker) {
   }
 }
 function passiveHurt() {
+  if (p.legendKey) legendTraits.hurt();
   const seconds = abilityBook[p.passive]?.afterHit;
   if (seconds) p.perkUntil = clock + seconds;
   if (p.passive === 'competitive') p.perkUntil = clock + 4;
@@ -446,6 +453,7 @@ function tickPassive(dt) {
   const trait = abilityBook[p.passive];
   if (!trait || p.hp <= 0) return;
   if (p.pathLegend) legendPaths.tick(dt);
+  if (p.legendKey) legendTraits.tick(dt);
   if (p.passive === 'moxie' && p.perkStacks > 0 && clock >= p.decayAt) {
     const steps = 1 + Math.floor(clock - p.decayAt);
     p.perkStacks = Math.max(0, p.perkStacks - steps);
@@ -501,7 +509,7 @@ function passiveRow() {
     ' · ' +
     (passiveLit(trait) ? 'Ativa' : 'Em espera') +
     '</b> ' +
-    trait.note +
+    trait.note + legendTraits.note() +
     '</span></div>'
   );
 }

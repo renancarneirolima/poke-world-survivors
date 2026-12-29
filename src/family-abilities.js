@@ -127,7 +127,8 @@ const familyAbilities = (() => {
   function blocks(source, from, amount, weather) {
     const trait = abilityBook[p.passive];
     if (!trait) return false;
-    if (weather) return !!trait.chip;
+    if (weather) return !!trait.chip || p.legendKey === 'tornadus';
+    if (p.passive === 'airLock' && !from && (source === 'Lava' || source === 'Espinhos' || source === 'Bomba' || source?.world)) return true;
     if (p.passive === 'damp' || p.passive === 'aftermath') return blast(source);
     if (p.passive === 'levitate' || p.passive === 'magicGuard') {
       if (source === 'Espinhos' || source === 'Lava') return true;

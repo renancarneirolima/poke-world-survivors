@@ -76,7 +76,7 @@ function updateClimate() {
   }
 }
 function climateFactor(element) {
-  if (p?.passive === 'cloudNine') return 1;
+  if (p?.passive === 'cloudNine' || p?.passive === 'airLock') return 1;
   if (!sky || (sky.k !== 1 && sky.k !== 2) || (element !== 1 && element !== 2)) return 1;
   return sky.k === element ? 1.5 : 0.75;
 }

@@ -1,9 +1,11 @@
 // Índices no replay são permanentes. Acrescente rotas no fim, sem renumerar as anteriores.
 const partners = (() => {
   const offset = ids.length, rows = [], bases = [];
-  const row = (i) => rows[i - offset];
+  // A primeira versão destas linhas ainda é usada pelas fitas antigas.
+  const updated = [];
+  const row = (i) => (!playback || playback.run?.speciesRevision ? updated[i - offset] : null) ?? rows[i - offset];
   const valid = (i) => Number.isInteger(i) && i >= 0 && i < offset + rows.length;
-  const isLegend = (i = starter) => row(i)?.tier === -1;
+  const isLegend = (i = starter) => row(i)?.tier === -1 || row(i)?.key === 'kubfu';
   const family = (i = starter) => row(i)?.family ?? families[i];
   const dex = (i = starter, form = 0) => row(i)?.numbers[form] ?? ids[i] + form;
   const title = (i = starter, form = 0) => row(i)?.titles[form] ?? [names, second, third][form][i];
@@ -192,6 +194,7 @@ const partners = (() => {
       family: { sets, signature, health: maxHp, speed, power: Math.round(100 * might) },
     });
   }
+  updated.push(...rows.map(legendTraits.revise));
   partnerLines.forEach(append);
 
   function eggIds(tier) {
@@ -229,7 +232,7 @@ const partners = (() => {
     }
   }
   function style(i) {
-    return dex(i) === 891 ? (stats(i)[0][1][1] === 2 ? 'water' : 'dark') : '';
+    return dex(i) === 891 ? (stats(i)[0][2][1] === 2 ? 'water' : 'dark') : '';
   }
   function tower(i) {
     return style(i) === 'water' ? 'Água' : 'Trevas';
@@ -238,8 +241,8 @@ const partners = (() => {
     if (!valid(i)) return false;
     if (i < offset || row(i).tier === -2) return true;
     const id = dex(i);
-    if (isLegend(i) && refKey(i)) return legendPaths.allowed(refKey(i), camp.data);
-    if (isLegend(i)) return camp.caught(id) || (id === 150 && camp.data.shadow);
+    if (isLegend(i) && legendPaths.has(refKey(i))) return legendPaths.allowed(refKey(i), camp.data);
+    if (isLegend(i) && id !== 891) return camp.caught(id) || (id === 150 && camp.data.shadow);
     if (!camp.data.partners?.[id]) return false;
     // Ao terminar as provas já é possível jogar, mesmo antes da primeira torre.
     if (id !== 891) return true;
@@ -271,7 +274,7 @@ const partners = (() => {
     if (!allowed(starter)) starter = 1;
     const button = document.createElement('button');
     button.id = 'otherPartners';
-    button.onclick = () => open(isLegend(starter) ? -1 : 0);
+    button.onclick = () => open(row(starter)?.tier === -1 ? -1 : 0);
     button.title = 'Ovos, dojo e lendários';
     button.textContent = 'Mais parceiros ▾';
     ui.querySelector('h1').replaceChildren(button);
@@ -296,7 +299,7 @@ const partners = (() => {
     mode = 'camp';
     const legends = page === -1, route = page > 0;
     const playable = (i) => practice || (route ? allowed(i) : variants(dex(i)).some(allowed));
-    const view = (route ? variants(page).slice() : bases.filter((i) => isLegend(i) === legends))
+    const view = (route ? variants(page).slice() : bases.filter((i) => (row(i).tier === -1) === legends))
       .sort((a, b) => Number(playable(b)) - Number(playable(a)) || Number(selectable(b)) - Number(selectable(a)));
     const search = new Map();
     const list = view.map((i) => {
@@ -313,9 +316,7 @@ const partners = (() => {
       else if (route) detail = enabled || practice ? tags[stats(i)[0][f].at(-1)] : 'Torre de ' + tower(i);
       else if (tier === -2) detail = title(i) + ' · Hisui';
       else if (legends) detail = enabled || practice ? abilityBook[perks(i)[0]].name :
-        refKey(i) ? legendPaths.goal(refKey(i), camp.data) :
-        roamers.has(id) ? 'Errante · ' + Math.ceil(100 * (camp.data.roamers[id]?.left ?? 1)) + '% PV' :
-        'Capturas · ' + (camp.data.seen?.[id] || 0) + '/' + camp.needed(id);
+        legendPaths.has(refKey(i)) ? legendPaths.goal(refKey(i), camp.data) : legendTraits.goal(id, camp.data);
       else if (enabled || practice) detail = others.length > 1 ? 'Escolher evolução' :
         title(i, 2) !== label ? '→ ' + title(i, 2) : abilityBook[perks(i)[0]].name;
       else detail = tier === 4 ? 'Provas do dojo' : camp.familyHint(tier, id);

@@ -124,6 +124,7 @@ const rifts = (() => {
     } = saved);
     battleForms.returnFromRoom(fighter);
     legendPaths.restore(fighter);
+    legendTraits.restore(fighter);
     if (fighter.species) speciesTraits.restore(fighter);
     if (fighter.lineTrait) lineTraits.restore(fighter);
     p.hp = fallen ? Math.max(1, Math.round(p.max * 0.3)) : Math.min(p.max, fighter.hp);
@@ -212,6 +213,7 @@ const rifts = (() => {
     restore(saved, fallen);
     if (won) {
       legendPaths.advance(gate.kind === 'raid' ? 'raids' : 'rifts');
+      if (gate.kind === 'raid' && gate.stars >= 7) legendPaths.advance('stellar');
       // Doces e prêmios voltam para os pés do parceiro, não para o centro da arena.
       for (const item of prizeDrops) dropSupply(p.x, p.y, item.kind, item.value);
       for (const drop of candy) loot.push({ ...drop, x: p.x, y: p.y, pull: true });

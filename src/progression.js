@@ -65,6 +65,7 @@ function addFormStats() {
   p.recovery = (p.recovery || 0) + (gain.regen || 0);
   p.extraShots = (p.extraShots || 0) + (gain.amount || 0);
   legendPaths.stage();
+  legendTraits.stage();
 }
 
 function advanceLevel() {

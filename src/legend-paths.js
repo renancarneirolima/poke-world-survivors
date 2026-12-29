@@ -13,8 +13,8 @@ const legendPaths = (() => {
     darkrai: ['Fantasma', 120, a => species(a, 7)],
     kyurem: ['Gelo', 140, a => species(a, 9)],
     cresselia: ['Missões', 5, a => value(a, 'quests')],
-    terapagos: ['Raids', 3, a => value(a, 'raids')],
-    poipole: ['Ultracriaturas', 10, a => value(a, 'rifts')],
+    terapagos: ['Raids ou uma de 7★', 3, a => value(a, 'stellar') ? 3 : value(a, 'raids')],
+    poipole: ['Fendas vencidas', 10, a => value(a, 'rifts')],
     zygarde: ['Elites', 50, a => value(a, 'elites')],
     solgaleo: ['Partidas de 5 min', 4, a => value(a, 'stars')],
     lunala: ['Partidas de 5 min', 8, a => value(a, 'stars')],
@@ -155,7 +155,7 @@ const legendPaths = (() => {
         }
       }
     }
-    if (p.stellar && (p.stellar.left -= dt) <= 1e-8) {
+    if (p.stellar && !p.stellar.temporary && (p.stellar.left -= dt) <= 1e-8) {
       p.stellar.left += 20;
       p.stellar.spent = 0;
     }
@@ -201,8 +201,11 @@ const legendPaths = (() => {
     const key = partners.refKey();
     if (!has(key)) return;
     p.pathLegend = key;
+    // A inata entra sem passar pela tela de escolha que concede o bônus de coleta.
+    if (key === 'meltan' && !p.form && (!playback || playback.run?.speciesRevision))
+      p.magnetBonus += abilityBook.magnetPull.collect;
     if (key === 'ogerpon') mask(p.maskType);
-    if (key === 'terapagos' && p.form === 2 && !p.stellar) {
+    if (key === 'terapagos' && p.form === 2 && (!p.stellar || p.stellar.temporary)) {
       p.stellar = { left: 20, spent: 0 };
       if (p.apex) {
         p.apex.gems = [];
@@ -236,6 +239,7 @@ const legendPaths = (() => {
   }
   function restore(fighter) {
     if (!p.pathLegend) return;
+    if (p.pathLegend === 'terapagos') p.stellar = fighter.stellar;
     if (p.pathLegend === 'ogerpon') mask(fighter.maskType);
     if (p.passive === 'beastBoost') {
       boost(fighter.perkStacks || 0);

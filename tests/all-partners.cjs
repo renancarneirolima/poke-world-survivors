@@ -25,7 +25,7 @@ const assert = require('node:assert/strict');
         total++;
         unique.add(partners.dex(i));
         if (!partners.refKey(i)) continue;
-        newLines++;
+        if (i >= 88) newLines++;
         starter = i;
         begin(4476, true);
         const openingKeys = rollOffer(true).cards.map(c=>c.key);

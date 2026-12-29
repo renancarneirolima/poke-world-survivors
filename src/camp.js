@@ -76,6 +76,8 @@ const camp = (() => {
       room: a.room && typeof a.room === 'object' ? a.room : null,
       outbreak: a.outbreak === true,
       shadow: a.shadow === true,
+      // Quem já tinha Mewtwo antes da revisão conserva a captura.
+      legacyMewtwo: a.legacyMewtwo === true || (a.legacyMewtwo == null && int(a.seen?.[150]) > 0),
       purified: a.purified === true,
       shadowSteps: int(a.shadowSteps, 18000),
       dry: int(a.dry, 20),
@@ -256,7 +258,8 @@ const camp = (() => {
   }
   function needed(id) {
     if ([638, 639, 640, 647, 720].includes(+id)) return 1;
-    if (bossProfiles[id]) return [150, 151, 251, 385, 493].includes(+id) ? 1 : 3;
+    if (+id === 150) return account.legacyMewtwo ? 1 : 5;
+    if (bossProfiles[id]) return [151, 251, 385, 493].includes(+id) ? 1 : 3;
     return [1, 3, 3, 2, 2, 1][wildProfiles[id]?.[0]] || 1;
   }
   function caught(id) {

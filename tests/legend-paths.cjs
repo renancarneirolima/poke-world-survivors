@@ -58,7 +58,7 @@ const assert = require('node:assert/strict');
         check(a.legendGoals[key] === 1, 'Depósito único de ' + key);
       }
       check(!a.legendGoals.nuts, 'Porcas só com Meltan');
-      check(partners.allowed(slots.nihilego) && !partners.allowed(slots.buzzwole), 'Primeira fenda');
+      check(!partners.allowed(slots.nihilego) && !partners.allowed(slots.buzzwole), 'A fenda comum não captura Ultra Beasts');
       check(!partners.allowed(slots.ogerpon) && !partners.allowed(slots.terapagos), 'Raid comum sem máscara nem estrela');
       for (const flag of ['watching', 'training', 'rush']) {
         p[flag] = true;
@@ -68,11 +68,12 @@ const assert = require('node:assert/strict');
       camp.finish(false);
       check(camp.load().legendGoals.rifts === 1, 'Fendas fora da partida normal');
       const seen = Object.fromEntries(Object.keys(wildProfiles).map(id => [id, 5]));
-      const legendGoals = { festivalrev:1, maskraid:1, stellar:1, stormwin:1, seaegg:2, questsrev:1,
+      const legendGoals = { ultraversion:1, festivalrev:1, maskraid:1, stellar:1, stormwin:1, seaegg:2, questsrev:1,
         quests: 5, raids: 3, rifts: 10, elites: 50, stars: 8, nuts: 400, box: 1, diamond: 1,
         giant: 4, cells: 95, cores: 5, solgaleo: 1, lunala: 1 };
       localStorage.setItem('pws.camp.v1', JSON.stringify({ ...camp.data, legendGoals,
-        seen: { ...seen, 377: 3, 378: 3, 379: 3, 491:2,646:2,488:1,486:1,894:1,895:1 } }));
+        seen: { ...seen, 793:1,794:1,795:1,796:1,797:1,798:1,799:1,804:1,805:1,806:1,
+          377: 3, 378: 3, 379: 3, 491:2,646:2,488:1,486:1,894:1,895:1 } }));
       camp.load();
       for (const [key, index] of Object.entries(slots)) {
         check(partners.allowed(index), 'Desbloqueio de ' + key);

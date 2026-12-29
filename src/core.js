@@ -471,8 +471,9 @@ function shotEvent(b, phase, radius = b.r, x = b.x, y = b.y) {
 }
 
 function project(dt) {
+  const trickRoom = boss?.ultra && boss.legend.freezeShots > clock;
   for (let b of shots) {
-    if (b.len <= 0) continue;
+    if (b.len <= 0 || (trickRoom && !b.bad)) continue;
     const fromX = b.x, fromY = b.y;
     if (!b.bad && !b.arc && !b.age) shotEvent(b, 'launch');
     b.age += dt;

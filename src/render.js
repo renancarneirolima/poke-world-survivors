@@ -185,7 +185,7 @@ function drawPanels(g, span, tall, scale) {
     let w = Math.min(290, span * 0.35);
     const duel = boss.duel;
     const phase = boss.raid || boss.sword ? '' : boss.legend
-      ? 'Fase ' + (1 + boss.legend.stage) + '/3'
+      ? 'Fase ' + (1 + boss.legend.stage) + (boss.ultra ? '/2' : '/3')
       : duel
         ? duel.far
           ? 'Distância'

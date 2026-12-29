@@ -277,7 +277,7 @@ const camp = (() => {
     return true;
   }
   function needed(id) {
-    if ([807,1017,1024].includes(+id)) return 1;
+    if ([807,1017,1024].includes(+id) || (+id >= 793 && +id <= 799) || (+id >= 803 && +id <= 806)) return 1;
     if (typeof festivalFights !== 'undefined' && festivalFights.needed(id)) return festivalFights.needed(id);
     if ([638, 639, 640, 647, 720].includes(+id)) return 1;
     if (+id === 150) return account.legacyMewtwo ? 1 : 5;
@@ -700,6 +700,7 @@ const camp = (() => {
         baseOnly: (id === 891 && !partners.hasTower(starter)) ||
           (id === 808 && (account.legendGoals.nuts || 0) < 400),
         shadow: id === 150 && account.shadow ? (account.purified ? 2 : 1) : 0,
+        ultra: typeof ultraHunt !== 'undefined' ? ultraHunt.plan(account) : 0,
         festival: typeof festivalFights !== 'undefined' ? festivalFights.plan(account) : 0,
         duel: typeof duels !== 'undefined' ? duels.plan(account) : null,
         roaming: typeof roamers !== 'undefined' ? roamers.plan(account) : null,
@@ -729,6 +730,7 @@ const camp = (() => {
       walked: 0,
       distance: 0,
     };
+    p.ultraGate = int(cfg?.ultra,9999);
     p.festival = int(cfg?.festival,9999);
     p.baseOnly = cfg?.baseOnly === true;
     if (cfg?.cube) {

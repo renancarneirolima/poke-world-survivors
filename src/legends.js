@@ -32,7 +32,7 @@ function openLegendPhase(e, stage) {
     ...spec,
     stage,
     opens,
-    nextSpecial: stage && e.id !== 720 ? opens + 1.5 : Infinity,
+    nextSpecial: e.ultra ? opens + (stage ? 1.5 : 3.2) : stage && e.id !== 720 ? opens + 1.5 : Infinity,
     nextJump: opens + 3.3,
     nextTrail: opens,
     zones: [],
@@ -51,8 +51,8 @@ function openLegendPhase(e, stage) {
 function legendDamage(e, amount) {
   const f = e.legend;
   if (f.opens > clock) return 0;
-  if (f.stage === 2 || (e.hp - amount) * 100 > e.max * f.gates[f.stage]) return amount;
-  const floor = f.stage === 0 ? Math.ceil((e.max * f.gates[1]) / 100) + 1 : 1;
+  if (f.stage >= f.gates.length || (e.hp - amount) * 100 > e.max * f.gates[f.stage]) return amount;
+  const floor = e.ultra ? Math.ceil(e.max/2) : f.stage === 0 ? Math.ceil((e.max * f.gates[1]) / 100) + 1 : 1;
   openLegendPhase(e, f.stage + 1);
   return Math.min(amount, e.hp - floor);
 }
@@ -379,6 +379,7 @@ function legendSpecial(e) {
   warn(e.name + ' · ' + move, 1.35);
   f.nextSpecial = clock + 18;
   const hold = e.festival ? festivalFights.special(e,move,a) :
+    e.ultra ? ultraHunt.special(e, move, a) :
     e.domain ? domains.special(e, move, a) :
     legendQuests.special(e, move, a) ?? trioSpecial(e, move, a) ?? primarySpecial(e, move, a);
   f.lockUntil = clock + hold;

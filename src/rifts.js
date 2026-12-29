@@ -19,6 +19,7 @@ const rifts = (() => {
     room = portal = floorImage = null;
     // A espécie vem da fita, não da coleção atual de quem assiste.
     visits = [];
+    if (p.ultraGate) visits.push({ from:350, until:468, slot:8, gate:ultraHunt.gate(p.ultraGate) });
     if (p.festival) visits.push({ from:688, until:776, slot:9, gate:festivalFights.gate(p.festival) });
     // A data vai para a fita. Um replay assistido no dia seguinte conserva a raid.
     day = p.watching ? playback?.run.riftDay : daily.day ?? daily.today();
@@ -246,6 +247,7 @@ const rifts = (() => {
     room = floorImage = null;
     restore(saved, fallen);
     if (won) {
+      if (gate.spec.ultra) ultraHunt.win(gate);
       if (!gate.bonus) legendPaths.advance(gate.kind === 'raid' ? 'raids' : 'rifts');
       if (gate.kind === 'raid' && gate.stars >= 7) legendPaths.advance('stellar');
       if (gate.kind === 'raid') legendQuests.raidWon(gate);

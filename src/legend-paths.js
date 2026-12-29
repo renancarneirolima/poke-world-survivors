@@ -1,8 +1,6 @@
 // Metas locais das novas lendas da Beta. Nenhuma depende de conta, calendário
 // ou serviço externo. O andamento fica no mesmo inventário da Base.
 const legendPaths = (() => {
-  const ultra = ['nihilego', 'buzzwole', 'pheromosa', 'xurkitree', 'celesteela',
-    'kartana', 'guzzlord', 'stakataka', 'blacephalon', 'naganadel'];
   const best = {
     nihilego: ['armor', 0.4], buzzwole: ['might', 0.04], pheromosa: ['speed', 2.5],
     xurkitree: ['might', 0.04], celesteela: ['might', 0.035], kartana: ['might', 0.05],
@@ -10,20 +8,19 @@ const legendPaths = (() => {
     naganadel: ['might', 0.035], poipole: ['speed', 2],
   };
   const rules = {
-    poipole: ['Fendas vencidas', 10, a => value(a, 'rifts')],
     zygarde: ['Cubo', 10, pieces],
     solgaleo: ['Cosmog', 1, a => value(a, 'solgaleo')],
     lunala: ['Cosmog', 1, a => value(a, 'lunala')],
     meltan: ['Caixa misteriosa', 1, a => value(a, 'box')],
     diancie: ['Diamante rosa', 1, a => value(a, 'diamond')],
   };
-  ultra.forEach((key, i) => { rules[key] = ['Fendas vencidas', i + 1, a => value(a, 'rifts')]; });
   const route = key => legendQuests.has(key) ? legendQuests :
-    festivalFights.has(key) ? festivalFights : null;
+    festivalFights.has(key) ? festivalFights : ultraHunt.has(key) ? ultraHunt : null;
   const has = key => Object.hasOwn(rules, key) || !!route(key);
   function migrate(a) {
     legendQuests.migrate(a);
     festivalFights.migrate(a);
+    ultraHunt.migrate(a);
   }
   function value(a, key) {
     const n = a?.legendGoals?.[key];
@@ -148,6 +145,7 @@ const legendPaths = (() => {
       if (Number.isSafeInteger(n) && n > 0) a.legendGoals[key] = Math.min(1e8, value(a, key) + n);
     }
     legendQuests.bank(a,r);
+    ultraHunt.bank(a,r);
     if (pieces(a) >= 10) {
       a.seen[2718] ||= 1;
       if (value(a,'brightcore')) {

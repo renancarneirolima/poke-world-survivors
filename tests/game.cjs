@@ -10,7 +10,7 @@ const files = [
   'core',
   'streams',
   'roamers',
-  'camp', 'room', 'daily', 'rush', 'duels',
+  'evolution-items', 'camp', 'room', 'daily', 'rush', 'duels',
   'replay',
   'feedback',
   'balance',

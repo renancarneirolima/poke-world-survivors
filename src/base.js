@@ -94,7 +94,8 @@ function campShop() {
     .join('');
   const next = a.shop + 1;
   return `<h3>Bolsa · ${used}/${camp.slots()} <small>Os itens equipados valem por uma partida.</small></h3><div class="camp-grid">${rows}</div>
- <article class="camp-expansion"><div><b>Loja · Nv. ${next}</b><small>${['Próximo nível · 3 itens na bolsa', 'Próximo nível · +1 incubadora e Everstone', 'Próximo nível · 4 itens na bolsa', 'Próximo nível · +1 incubadora', 'Loja completa'][a.shop]}</small></div>${next < 5 ? campPrice('buy', "'shop'," + next, camp.costs[next]) : ''}</article>`;
+ <article class="camp-expansion"><div><b>Loja · Nv. ${next}</b><small>${['Próximo nível · 3 itens na bolsa', 'Próximo nível · +1 incubadora, Everstone e itens de evolução', 'Próximo nível · 4 itens na bolsa', 'Próximo nível · +1 incubadora', 'Loja completa'][a.shop]}</small></div>${next < 5 ? campPrice('buy', "'shop'," + next, camp.costs[next]) : ''}</article>
+ ${evolutionItems.shop(a)}`;
 }
 function campNursery() {
   const a = camp.data,

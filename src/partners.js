@@ -230,7 +230,7 @@ const partners = (() => {
   function tower(i) {
     return style(i) === 'water' ? 'Água' : 'Trevas';
   }
-  function allowed(i) {
+  function unlocked(i) {
     if (!valid(i)) return false;
     if (i < offset || row(i).tier === -2) return true;
     const id = dex(i);
@@ -242,8 +242,11 @@ const partners = (() => {
     const has = (s) => typeof dojo !== 'undefined' && dojo.hasStyle(s);
     return has(style(i)) || (style(i) === 'dark' && !has('water'));
   }
+  function allowed(i) {
+    return unlocked(i) && !evolutionItems.missing(row(i)?.branch);
+  }
   function selectable(i) {
-    return allowed(i) || (style(i) && variants(891).some(allowed));
+    return unlocked(i) || (style(i) && variants(891).some(allowed));
   }
   function variants(id) {
     return rows.map((_, k) => offset + k).filter((i) => dex(i) === id);
@@ -290,10 +293,13 @@ const partners = (() => {
       const f = route || tier === -2 ? maxForm(i) : 0;
       const iconId = dex(i, f);
       const enabled = route ? allowed(i) : selectable(i);
+      const offer = !practice && (route || others.length === 1) && unlocked(i) &&
+        evolutionItems.missing(row(i).branch);
       let label = title(i, f);
       if (style(i) && route) label += ' · ' + tower(i);
       let detail;
-      if (route) detail = enabled || practice ? tags[stats(i)[0][f].at(-1)] : 'Torre de ' + tower(i);
+      if (offer) detail = '<em>' + evolutionItems.name(offer) + ' ›</em>';
+      else if (route) detail = enabled || practice ? tags[stats(i)[0][f].at(-1)] : 'Torre de ' + tower(i);
       else if (tier === -2) detail = title(i) + ' · Hisui';
       else if (legends) detail = enabled ? abilityBook[perks(i)[0]].name :
         refKey(i) ? legendPaths.goal(refKey(i), camp.data) :
@@ -305,7 +311,7 @@ const partners = (() => {
       search.set(i, fold([id, ...others.flatMap(j => row(j).titles), camp.eggNames[tier] || '',
         ...others.flatMap(j => stats(j)[0].flat().map(t => tags[t]))].join(' ')));
       return '<button data-partner="' + i + '" aria-pressed="' + (route ? starter === i : dex(starter) === id) +
-        '" onclick="partners.pick(' + i + ',' + route + ')"' + (enabled || practice ? '' : ' disabled') +
+        '" onclick="partners.pick(' + i + ',' + route + ')"' + (enabled || practice || offer ? '' : ' disabled') +
         '><canvas width="108" height="98" data-portrait="' + iconId + '"></canvas><b>' + label +
         '</b><small>' + detail + '</small></button>';
     }).join('');
@@ -348,7 +354,11 @@ const partners = (() => {
     if (!valid(i) || i < offset || mode !== 'camp') return;
     const id = dex(i);
     if (!route && variants(id).length > 1 && (practice || selectable(i))) return open(id, practice);
-    if (!practice && !allowed(i)) return;
+    if (!practice && !allowed(i)) {
+      if (!unlocked(i)) return;
+      observer?.disconnect();
+      return evolutionItems.request(i, evolutionItems.missing(row(i).branch), route);
+    }
     observer?.disconnect();
     sfx('select');
     if (practice) {

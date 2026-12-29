@@ -61,6 +61,7 @@ const camp = (() => {
     } catch {}
     return {
       money: int(a.money),
+      evo: typeof evolutionItems === 'undefined' ? [] : evolutionItems.read(a.evo),
       room: a.room && typeof a.room === 'object' ? a.room : null,
       outbreak: a.outbreak === true,
       shadow: a.shadow === true,
@@ -141,6 +142,15 @@ const camp = (() => {
     if (type === 'rank') account.ranks[i]++;
     if (type === 'shop') account.shop++;
     if (type === 'item') account.stock[i]++;
+    save();
+    return true;
+  }
+  function buyEvo(id) {
+    if (typeof playback !== 'undefined' && playback) return false;
+    load();
+    if (!evolutionItems.purchasable(account, id)) return false;
+    account.money -= evolutionItems.price;
+    account.evo.push(id);
     save();
     return true;
   }
@@ -598,6 +608,7 @@ const camp = (() => {
     eggRefund,
     eggPrices: prices,
     buyEgg,
+    buyEvo,
     prices,
     rollEgg,
     today,

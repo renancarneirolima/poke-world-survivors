@@ -89,18 +89,19 @@ const legendPaths = (() => {
       note: 'Atinge os inimigos adormecidos ao redor a cada meio segundo sem acordá-los.' },
     beastBoost: { name: 'Beast Boost', symbol: 'gem', k: 3, stacked: true,
       note: 'A cada 12 nocautes, fortalece o melhor atributo. Acumula até 5 vezes e perde uma carga após 4 s sem derrotas.' },
-    powerConstruct: { name: 'Power Construct', symbol: 'gem', k: 0, guard: 0.75, regen: 0.8, when: lowLife,
-      note: 'Abaixo de um terço dos PV, recebe 25% menos dano e recupera 0,8 PV por segundo.' },
+    powerConstruct: { name: 'Power Construct', symbol: 'gem', k: 0, guard: 0.75, regen: 0.8,
+      when: () => p.hp > 0 && p.hp < p.max * 0.5,
+      note: 'Abaixo da metade dos PV, recebe 25% menos dano e recupera 0,8 PV por segundo.' },
     fullMetalBody: { name: 'Full Metal Body', symbol: 'star', k: 6, guard: 0.88,
       note: 'Reduz o dano em 12% e ignora penalidades de movimento do terreno.' },
-    shadowShield: { name: 'Shadow Shield', symbol: 'crescent', k: 3, guard: 0.55, when: () => p.hp >= p.max,
-      note: 'Com PV cheios, recebe 45% menos dano.' },
+    shadowShield: { name: 'Shadow Shield', symbol: 'crescent', k: 3, guard: 0.55, when: () => p.hp >= p.max * 0.995,
+      note: 'Com ao menos 99,5% dos PV, recebe 45% menos dano.' },
     slowStart: { name: 'Slow Start', symbol: 'ring', k: 4, stacked: true,
       note: 'Começa com −30% de poder e −8 de velocidade. A cada 12 s ganha +10% e +2, até 6 vezes.' },
     transistor: { name: 'Transistor', symbol: 'star', k: 6, tag: 8, boost: 1.3, speed: 6,
       note: 'Concede +30% aos golpes elétricos e +6 de velocidade.' },
     dragonsMaw: { name: "Dragon’s Maw", symbol: 'orb', k: 3, tag: 3, boost: 1.3,
-      note: 'Concede +30% aos golpes de Dragão e +15% de poder com PV cheios.' },
+      note: 'Concede +30% aos golpes de Dragão e +15% de poder com ao menos 99,5% dos PV.' },
   });
   function boost(n) {
     const count = clamp(n, 0, 5);
@@ -128,7 +129,7 @@ const legendPaths = (() => {
       if (name === 'speed') return -8 + 2 * (p.perkStacks || 0);
       if (name === 'might') return -0.3 + 0.1 * (p.perkStacks || 0);
     }
-    if (name === 'might' && p.passive === 'dragonsMaw' && p.hp >= p.max) return 0.15;
+    if (name === 'might' && p.passive === 'dragonsMaw' && p.hp >= p.max * 0.995) return 0.15;
     return 0;
   }
   function tick(dt) {
@@ -180,7 +181,7 @@ const legendPaths = (() => {
   const masks = [0, 1, 2, 17];
   const sprites = { 0: 1017, 1: 5017, 2: 3017, 17: 7017 };
   function mask(tag) {
-    p.maskType = masks.includes(tag) ? tag : 0;
+    p.maskType = masks.includes(tag) ? tag : p.maskType ?? 0;
     p.types = p.maskType ? [0, p.maskType] : [0];
     const id = sprites[p.maskType];
     if (typeof library !== 'undefined' && library[id]) preload(id);

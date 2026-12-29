@@ -194,6 +194,7 @@ function tickEncounter(e, dt) {
     dropSupply(e.x + 12, e.y, 6);
     dropSupply(e.x - 12, e.y, chooseSupply(0, clock, lootRandom()));
     burst(e.x, e.y - 8, 6, 54, 21);
+    camp.rollEgg('chest');
     say('Arca aberta · Poké Ball, item e moedas', 1.65);
     curses.find(e);
   }

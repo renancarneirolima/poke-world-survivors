@@ -247,6 +247,7 @@ const secretArea = (() => {
           if (o.place === clearing && !o.sampled && camp.discover('safari')) o.sampled = true;
         }
         if (foe.sparkle) {
+          camp.rollEgg('place');
           scatterCoins(foe, [250, 50, 50]);
           dropSupply(foe.x + 10, foe.y, 6);
           burst(foe.x, foe.y - 8, 6, 65, 28);

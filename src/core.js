@@ -369,10 +369,13 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
     journalKO(o);
     if (o.sword) return;
     if (!o.domainCapture) camp.knockout(o);
-    if (o.big || o.mythical)
-      camp.rollEgg(
-        o.id === 493 ? 'endless' : o.id === 150 || o.mythical ? 'final' : o.legend ? 'legend' : 'boss',
-      );
+    // A sala paga seu próprio tesouro. Ter fases ou uma barra grande
+    // não transforma um Alfa em chefe nem um integrante de trio em fenda.
+    if (!o.chamber && !o.alpha && (o.big || o.mythical)) {
+      const source = o.id === 493 ? 'endless' : o.domain ? 'legend' :
+        [150,151,251,385].includes(o.id) ? 'final' : 'boss';
+      camp.rollEgg(source);
+    }
     if ((special || p.bladeChain) && (p.herb || p.specialRecharge || p.passive === 'innerFocus')) reduceSpecialTime();
     burst(o.x, o.y, k, 15, 6);
     if (o.alpha) {

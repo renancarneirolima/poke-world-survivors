@@ -40,7 +40,10 @@ function openSite(h) {
       p.xp += Math.round(0.6 * needXP());
     } else {
       dropSupply(h.x, y, chooseSupply(0));
-      if (h.site === 'maze') dropSupply(h.x + 6, y, chooseSupply(0));
+      if (h.site === 'maze') {
+        dropSupply(h.x + 6, y, chooseSupply(0));
+        camp.rollEgg('chest');
+      }
     }
     say(siteName(h) + ' · Tesouro encontrado!');
   }

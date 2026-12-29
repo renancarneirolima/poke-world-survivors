@@ -33,6 +33,7 @@ const catalog = [
   [361],
 ];
 const partners = {
+  isLegend: () => false,
   eggIds(i) {
     return catalog[i];
   },

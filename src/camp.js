@@ -311,7 +311,7 @@ const camp = (() => {
     }[source];
     const index = ++run.checks;
     if (
-      (account.hatched || account.eggs.length || run.found) &&
+      (source === 'defense' || account.hatched || account.eggs.length || run.found) &&
       seed(mapSeed ^ 32391, index) >= chance * (p.incense ? 2 : 1)
     )
       return;
@@ -423,21 +423,23 @@ const camp = (() => {
   function familyHint(tier, id) {
     if (tier === 5) return 'Escave cristais no Subterrâneo';
     if (tier === 3) return 'Âmbar antigo · Subterrâneo';
-    if (tier === 6) return 'Presente da Amizade · complete 3 partidas';
-    if (tier === 7) return 'Ovo Assombrado · Duskull';
+    if (tier === 6) return 'Incubadoras · Presente da Amizade após 3 partidas';
+    if (tier === 7) return 'Incubadoras · Ovo Assombrado por 1.000 doces ou ₽ 6.000';
     if (tier === 8) return 'Ovo de Kecleon · Vitrine';
-    if (tier === 14) return 'Ovo de Natal · Delibird';
+    if (tier === 14) return 'Incubadoras · Ovo de Natal por 500 presentes ou ₽ 6.000';
+    if (travel.includes(tier)) return 'Viagem · Ovo ' + eggNames[tier] + ' · ' + offer(tier).note;
     if (tier !== 10) return 'Ovo ' + eggNames[tier];
     const n = account.nursery;
-    if (rocket[id]) return 'Rocket · ' + rocket[id] + ' fichas';
+    if (rocket[id]) return 'Incubadoras · Rocket · ' + rocket[id] + ' fichas';
     if (id === 56) return 'Sofra golpes · ' + Math.min(100, n.hits) + '/100';
     if (id === 704) return 'Chuva, Praia ou Jardim · ' + Math.min(3, n.rain) + '/3 partidas';
     if (id === 978) return 'Tipo Água ou Dragão · ' + Math.min(3, n.water) + '/3 partidas';
     if (id === 746) return 'Pesca · fique parado num lago por 5 s';
-    if (id === 442) return 'Vença Spiritomb na ruína';
-    if (id === 351 || id === 479) return 'Encontro no mapa';
+    if (id === 442) return 'Vença Spiritomb no Cemitério';
+    if (id === 351) return 'Encontre Castform durante o clima especial após 2 min e 30 s';
+    if (id === 479) return 'Fique 1,6 s perto da TV na Casa do baú';
     if (id === 225) return 'Natal · ' + Math.min(1500, n.winter) + '/1500 presentes';
-    if (id === 991) return 'Natal · complete as 4 famílias do ovo e encontre Delibird';
+    if (id === 991) return 'Natal · desbloqueie Delibird e as 4 famílias do Ovo de Natal';
     return 'Safári · derrote raros na Clareira secreta';
   }
   function award(id) {

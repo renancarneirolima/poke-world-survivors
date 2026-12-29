@@ -182,20 +182,27 @@ const partners = (() => {
   legend(484, 'Palkia', 7, 'sharpness',
     'dex_spacialRend dragonPulse waterPulse dex_ancientPower dex_dive icyWind auraSphere iceBeam dex_waterfall brine');
 
-  function append(spec) {
+  function makeRow(spec) {
     const { key, tier, levels, signature, sets, abilities, color, branch, branchAt, special } = spec;
     const { maxHp = 0, speed = 0, might = 0 } = spec.bonus[0];
     const pad = (list) => [0, 1, 2].map((f) => list[f] ?? list.at(-1));
     const numbers = pad(spec.numbers);
-    if (!bases.some((i) => dex(i) === numbers[0])) bases.push(offset + rows.length);
-    rows.push({
+    return {
       key, tier, numbers, levels, titles: pad(spec.titles), abilities, color, branch, branchAt, special,
       stats: [pad(spec.types), [0, 1, 2].map((f) => spec.bonus[f] ?? {})],
       family: { sets, signature, health: maxHp, speed, power: Math.round(100 * might) },
-    });
+    };
   }
   updated.push(...rows.map(legendTraits.revise));
-  partnerLines.forEach(append);
+  for (const spec of revisedEggLines) {
+    const at = rows.findIndex(r => spec.numbers.every((id, f) => r.numbers[f] === id));
+    if (at < 0 || updated[at]) throw Error('Rota antiga inválida ' + spec.key);
+    updated[at] = makeRow(spec);
+  }
+  for (const spec of partnerLines) {
+    if (!bases.some((i) => dex(i) === spec.numbers[0])) bases.push(offset + rows.length);
+    rows.push(makeRow(spec));
+  }
 
   function eggIds(tier) {
     if (!Number.isInteger(tier) || tier < 0 || tier === 4) return [];

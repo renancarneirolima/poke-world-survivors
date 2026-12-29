@@ -59,14 +59,14 @@ const assert = require('node:assert/strict');
         starter = i;
         const label = partners.title(i, 2);
         const keys = partners.family().sets.flat();
-        check((i < 88 ? keys.length === (partners.isLegend(i) ? 8 : 10) : keys.length >= 4) && new Set(keys).size === keys.length, 'Repertório de ' + label);
+        check((i < 88 && partners.isLegend(i) ? keys.length === 8 : keys.length >= 4) && new Set(keys).size === keys.length, 'Repertório de ' + label);
         for (const k of keys) {
           check(info(k)?.name && (techniques[k] || ['wisp','bolt','ice','dragon','basic','orbit','trail','ball'].includes(k)), 'Golpe inválido ' + label + ': ' + k);
         }
         const options = passiveOptions();
         check(options.length === (partners.isLegend(i) || partners.refKey(i) === 'honedge' ? 1 : 3) && options.every(a => abilityBook[a]), 'Passivas de ' + label);
         begin(5515, true);
-        check(p.id === partners.dex(i) && p.moves[opening()] === 1 && learnableMoves().length === (i < 88 && !partners.isLegend(i) ? 6 : partners.family().sets[0].length), 'Inicial ' + label);
+        check(p.id === partners.dex(i) && p.moves[opening()] === 1 && learnableMoves().length === partners.family().sets[0].length, 'Inicial ' + label);
         check(!!p.passive === partners.isLegend(i), 'Passiva inicial de ' + label);
         if (!partners.maxForm(i)) {
           p.lv = 11;
@@ -88,7 +88,7 @@ const assert = require('node:assert/strict');
           advanceLevel();
           check(p.form === form && p.id === partners.dex(i, form) && monName() === partners.title(i, form),
             'Evolução ' + label + ' ' + form);
-          check(mode === 'evo' && learnableMoves().length === (i < 88 && !partners.isLegend(i) ? 6 + 2 * form : partners.family().sets.slice(0,form+1).flat().length), 'Progressão ' + label);
+          check(mode === 'evo' && learnableMoves().length === partners.family().sets.slice(0,form+1).flat().length, 'Progressão ' + label);
           check(!ui.textContent.includes('undefined'), 'Interface ' + label);
           afterEvolution();
           check(mode === (form === 1 && options.length > 1 ? 'passive' : 'pick'), 'Escolhas de ' + label);

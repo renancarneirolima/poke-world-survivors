@@ -232,7 +232,7 @@ function spawnWild(big = false, a = wildRandom() * TAU, range, override, event =
   return e;
 }
 function hitMultiplier(element, o) {
-  const strength = attackPower();
+  const strength = attackPower() * (p.rotom ? [1.05, 1, 1, 0.95, 1][p.appliance] : 1);
   return (
     battleForms.power(element) *
     incomingFactor(o) *
@@ -275,6 +275,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       const types = element?.types || [];
       for (const type of types) d *= climateFactor(type);
       if (p.shadow) d *= 1.2;
+      if (p.rotom) d *= [1.05, 0.95, 1, 1, 1][p.appliance];
       d *= battleForms.guard(types);
       d = afterDefense(d * rules().hit * passiveDefense(types, element, attacker) * (p.species?.stats.guard ?? 1));
     }

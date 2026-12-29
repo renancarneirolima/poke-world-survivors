@@ -31,6 +31,21 @@ const uniqueSpecials = (() => {
   };
   const weatherTags = { rain: 2, sun: 1, snow: 9 };
   const appliance = [1, 2, 9, 5, 0];
+  const modesRotom = ['Calor', 'Lavagem', 'Frio', 'Ventilador', 'Corte'];
+  function applianceReady(i = starter) {
+    if (mode === 'guide' || i !== starter) return partners.dex(i) === 479;
+    return p?.rotom && battleForms.element() < 0;
+  }
+  function rotate() {
+    if (!applianceReady()) return false;
+    p.appliance = (p.appliance + 1) % appliance.length;
+    p.ult = p.ultDuration = 3;
+    journalMission('special');
+    burst(p.x, p.y - 12, paintType[appliance[p.appliance]], 48, 18);
+    sfx('select');
+    say('Rotom · ' + modesRotom[p.appliance], 1.1);
+    return true;
+  }
   // As ramificações têm prioridade sobre o primeiro tipo da família, exceto
   // enquanto uma forma de batalha estiver ativa. Os valores usam unidades do mapa.
   const routes = new Map();
@@ -152,7 +167,7 @@ const uniqueSpecials = (() => {
     const spec = variantOf(i, stage);
     if (spec) return spec.tag;
     if (play && p?.id === 351) return weatherTags[sky?.id] ?? 10;
-    if (play && p?.id === 479) return appliance[p.appliance] ?? 8;
+    if (play && p?.id === 479) return p.rotom ? 8 : appliance[p.appliance] ?? 8;
     const initial = !play && typeof partners !== 'undefined' && partners.stats(i)?.[0]?.[stage]?.[0];
     const selected = play ? p?.types?.[0] : initial;
     return Number.isInteger(selected) && selected !== 6 ? selected : 10;
@@ -173,6 +188,7 @@ const uniqueSpecials = (() => {
     return title(mode === 'guide' ? 0 : p?.form) + ' · ' + spec.text + ' Recarga de ' + prettyStat(rechargeTime()) + ' s.';
   }
   function short() {
+    if (applianceReady()) return 'TROCAR';
     return resolved()?.short || '';
   }
   function recharge() { return resolved()?.cd || 0; }
@@ -513,5 +529,5 @@ const uniqueSpecials = (() => {
     add(3, name, key === 'quick' ? 10 : 16, wait ? Math.ceil(wait) + 's' : '»', wait ? 0 : 1);
   }
   return { tag, kind, title, hint, short, recharge, icon, cast, release, tick, charge, field,
-    manual, manualRow, toggle, trigger, control };
+    manual, manualRow, toggle, trigger, control, applianceReady, rotate };
 })();

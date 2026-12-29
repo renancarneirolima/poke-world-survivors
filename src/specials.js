@@ -141,6 +141,7 @@ function specialName(stage = 0, i = starter) {
     return battleForms.title();
   if (mode === 'guide' && partners.refKey(i) === 'honedge' && stage === 2) return 'Stance Change';
   if (i === starter && mode !== 'guide' && familyAbilities.stance()) return 'Stance Change';
+  if (uniqueSpecials.applianceReady(i)) return 'Forme Change';
   const typed = uniqueSpecials.title(stage, i);
   if (typed) return typed;
   return [
@@ -153,6 +154,7 @@ function specialName(stage = 0, i = starter) {
 function rechargeTime() {
   const kind = specialKind();
   const preview = mode === 'guide' || !p;
+  if (uniqueSpecials.applianceReady()) return 3;
   if (!preview && familyAbilities.stance()) return 2;
   if (kind === 4) return Math.max(4, uniqueSpecials.recharge() * (preview ? 1 : paceOf()));
   if (kind === 1) {
@@ -202,6 +204,7 @@ function specialHint() {
   const form = typeof battleForms !== 'undefined' && battleForms.hint();
   if (form) return form;
   if (mode !== 'guide' && familyAbilities.stance()) return abilityBook.stanceChange.note;
+  if (uniqueSpecials.applianceReady()) return 'Forme Change · Troque o aparelho de Rotom para mudar o tipo e a trajetória de Discharge. Recarga de 3 s.';
   const typed = uniqueSpecials.hint();
   if (typed) return typed;
   const stage = mode === 'guide' ? 0 : p?.form || 0;
@@ -236,6 +239,7 @@ function beginSpecial() {
   p.specialBuffered = null;
   if (typeof battleForms !== 'undefined' && battleForms.special()) return;
   if (familyAbilities.switchStance()) return;
+  if (uniqueSpecials.rotate()) return;
   if (uniqueSpecials.cast()) return;
   if (kind === 1) {
     journalMission('dash');

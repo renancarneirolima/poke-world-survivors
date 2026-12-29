@@ -168,6 +168,7 @@ function startTape(practice) {
   tape = {
     version: replayVersion,
     balanceRevision: 2,
+    speciesRevision: 1,
     key: streams.key,
     starter,
     difficulty,

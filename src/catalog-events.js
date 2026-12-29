@@ -474,9 +474,9 @@ const eventKit = (() => {
     'Discharge · Rotom',
     'ELECTRIC',
     'shot',
-    'Alterna entre chamas curtas, um círculo de água, cristais de gelo, rajadas em órbita e folhas que voltam.',
+    'O aparelho determina o disparo. Rotom pode trocá-lo com o especial entre calor, água, gelo, vento e folhas.',
     (c) => {
-      if (!c.echo) p.appliance = ((p.appliance ?? -1) + 1) % 5;
+      if (!p.rotom && !c.echo) p.appliance = ((p.appliance ?? -1) + 1) % 5;
       const form = p.appliance ?? 0;
       if (form === 3) {
         const count = c.amount + 2;

@@ -123,6 +123,7 @@ const rifts = (() => {
     if (fighter.species) speciesTraits.restore(fighter);
     p.hp = fallen ? Math.max(1, Math.round(p.max * 0.3)) : Math.min(p.max, fighter.hp);
     p.revive = fighter.revive;
+    if (p.rotom) p.appliance = fighter.appliance;
     p.ult = fighter.ult;
     p.ultDuration = fighter.ultDuration;
     p.manualLunges = fighter.manualLunges;

@@ -212,6 +212,10 @@ const partners = (() => {
     });
   }
   function start() {
+    if (p.id === 479 && (!playback || playback.run?.speciesRevision)) {
+      p.rotom = true;
+      p.appliance = 0;
+    }
     if (isLegend()) {
       // Na Beta o modo Fácil continua com os multiplicadores básicos.
       const [rate, life, hit, speed] = [

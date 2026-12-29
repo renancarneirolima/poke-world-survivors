@@ -636,7 +636,7 @@ function opponents(dt) {
       continue;
     }
     if (wanderConfused(e, dt)) continue;
-    if (p.hidden && flyWander(e, dt)) continue;
+    if ((p.hidden || p.talent?.posing) && flyWander(e, dt)) continue;
     if (e.alpha) {
       alphaStep(e, dt);
       continue;

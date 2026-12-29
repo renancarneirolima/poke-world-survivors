@@ -71,15 +71,16 @@ function addFormStats() {
 function advanceLevel() {
   if (p.dash) return false;
   const coins = partners.refKey() === 'gimmighoul' && !p.form;
-  const evolveByCoins = coins && !p.everstone && p.expedition?.coins >= 999;
-  if (!evolveByCoins && p.xp < needXP()) return false;
-  if (!evolveByCoins) {
+  const antlers = p.talent?.key === 'stantler' && p.talent.kos >= 45 && !p.form;
+  const earlyEvolution = !p.everstone && (antlers || (coins && p.expedition?.coins >= 999));
+  if (!earlyEvolution && p.xp < needXP()) return false;
+  if (!earlyEvolution) {
     p.xp -= needXP();
     p.lv++;
     sfx('select');
   }
 
-  if (evolveByCoins || (!coins && !p.everstone && p.lv === partners.level(starter, p.form + 1))) {
+  if (earlyEvolution || (!coins && !p.everstone && p.lv === partners.level(starter, p.form + 1))) {
     const previousMax = p.max;
     p.form++;
     addFormStats();

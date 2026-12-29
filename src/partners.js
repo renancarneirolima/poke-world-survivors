@@ -19,7 +19,8 @@ const partners = (() => {
   const finalForm = () => p.form >= maxForm();
   const branchSpecial = (i = starter, stage = p?.form || 0) =>
     stage >= row(i)?.branchAt ? row(i).special || '' : '';
-  const requirement = (i, f) => refKey(i) === 'gimmighoul' && f ? '999 moedas' : 'Nv. ' + level(i, f);
+  const requirement = (i, f) => refKey(i) === 'gimmighoul' && f ? '999 moedas' :
+    'Nv. ' + level(i, f) + (refKey(i) === 'stantler' && f ? ' ou 45 KOs com Psyshield Bash' : '');
   const element = (key, i = starter) => {
     const colors = row(i)?.color;
     if (key === 'item') return colors?.basic ?? colors?.orbit ?? colors?.ball ?? colors?.trail ?? i % 3;

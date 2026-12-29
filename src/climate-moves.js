@@ -456,7 +456,7 @@ extraMove(
 // inclusive o pavio do Voltorb, continuam seguindo o próprio relógio.
 function flyWander(e, dt) {
   if (
-    !p.flight ||
+    (!p.flight && !p.talent?.posing) ||
     e.big ||
     e.alpha ||
     e.dash ||
@@ -467,7 +467,7 @@ function flyWander(e, dt) {
     e.spitter?.charging
   )
     return false;
-  const dir = TAU * seed(e.uid, Math.round(p.flight.at * 90));
+  const dir = TAU * seed(e.uid, Math.round((p.flight?.at ?? p.talent?.poseAt ?? clock) * 90));
   const pace = foeSpeed(e) * dt;
   e.angle = dir;
   e.moving = true;

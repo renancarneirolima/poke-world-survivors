@@ -35,6 +35,7 @@ const battleForms = (() => {
     return a.attack.split(' ').at(-1).toUpperCase();
   }
   function power(tag) {
+    if (p?.stellar) return legendPaths.power(tag);
     const a = current();
     if (!a) return 1;
     if (a.kind !== 'tera') return 1 + (a.extra?.[tag] || 0);
@@ -51,15 +52,19 @@ const battleForms = (() => {
     return (1 + worst) / 2;
   }
   function charge(s, amount) {
+    if (p.stellar) return;
+    if (p.pathLegend === 'ogerpon' && p.form >= 2) amount *= 2;
     if (element() < 0) s.orb = Math.min(1, s.orb + amount);
   }
   function ko(e) {
     if (!p.training) charge(state(), e.big ? 0.2 : 1 / 110);
   }
   function tera(type) {
+    if (p.stellar) return;
     const s = state();
     const t = typeof type === 'string' ? tags.indexOf(type.toUpperCase()) : type;
     s.tag = valid(t) ? t : (p.types?.find(valid) ?? starter % 3);
+    if (p.pathLegend === 'ogerpon') s.tag = legendPaths.mask(s.tag);
     s.orb = 1;
     if (!p.training) say('Orbe Tera · ' + shortTag[s.tag], 1.7);
   }
@@ -74,11 +79,13 @@ const battleForms = (() => {
   // As pedras do mesmo par são alternativas. A busca de um trecho livre
   // só usa a semente do mapa, sem avançar o sorteio do combate.
   function shards(e) {
+    if (p.stellar) return;
     if (p.training || !Number.isFinite(e.x + e.y) || !e.types?.length) return;
-    const s = state(), a = e.types.find(valid);
+    const masks = p.pathLegend === 'ogerpon' && legendPaths.masks;
+    const s = state(), a = masks ? masks[Math.floor(seed(mapSeed + 89, e.uid || 0) * masks.length)] : e.types.find(valid);
     if (!valid(a)) return;
     const own = (p.types || []).filter(t => valid(t) && t !== a);
-    const pool = own.length ? own : tint.flatMap((c, i) => c && i !== a ? [i] : []);
+    const pool = masks ? masks.filter(t => t !== a) : own.length ? own : tint.flatMap((c, i) => c && i !== a ? [i] : []);
     const b = pool[Math.floor(seed(mapSeed + 67, e.uid || 0) * pool.length)];
     for (const center of [e, p]) {
       for (let i = 0; i < 16; i++) {
@@ -95,7 +102,7 @@ const battleForms = (() => {
       }
     }
     // Sem um par de posições acessíveis, a afinidade do parceiro prevalece.
-    s.tag = b;
+    s.tag = masks ? legendPaths.mask(b) : b;
   }
   function collectGems(s, dt) {
     if (p.dash || transit || s.active?.kind === 'tera') return;
@@ -107,7 +114,7 @@ const battleForms = (() => {
         }
         gem.held += dt;
         if (gem.tag !== s.tag && gem.held < 0.8) continue;
-        s.tag = gem.tag;
+        s.tag = p.pathLegend === 'ogerpon' ? legendPaths.mask(gem.tag) : gem.tag;
         s.gems.splice(i, 1);
         sfx('select');
         burst(gem.x, gem.y, paintType[gem.tag], 28, 8);
@@ -134,6 +141,10 @@ const battleForms = (() => {
       left: 20,
     };
     if (useTera) s.orb = 0;
+    if (useTera && p.pathLegend === 'ogerpon') {
+      a.tag = s.tag = legendPaths.mask(s.tag);
+      a.stats = legendPaths.embody(a.tag);
+    }
     adjust(a, 1);
     if (a.sky) setClimate(a.sky, 20);
     if (p.training) return;
@@ -248,6 +259,7 @@ const battleForms = (() => {
     return true;
   }
   function summary() {
+    if (p?.stellar) return 'Estelar · 3× no primeiro acerto de cada tipo · ' + Math.ceil(p.stellar.left) + ' s<br>';
     const s = p?.apex;
     if (!s?.choice && !s?.stone && !valid(s?.tag)) return '';
     const rows = [];
@@ -268,6 +280,7 @@ const battleForms = (() => {
     }
   }
   function paint(g, height, width) {
+    if (p?.stellar) return legendPaths.crown(g, height, width);
     const a = current();
     if (!a) return;
     const x = Math.round(p.x), y = Math.round(p.y - height);
@@ -430,12 +443,14 @@ const battleForms = (() => {
     g.restore();
   }
   function trainingOptions() {
+    if (partners.refKey() === 'terapagos') return [];
     const line = species(), list = [];
     if (Object.hasOwn(megaBook, line)) {
       list.push({ stone: line, name: 'Mega ' + speciesLabel(line) });
       if (line === 'Charizard') list.push({ stone: 'CharizardY', name: 'Mega Charizard Y' });
     }
-    for (let i = 0; i < tint.length; i++) if (valid(i)) list.push({ tag: i, name: 'Tera · ' + shortTag[i] });
+    for (let i = 0; i < tint.length; i++) if (valid(i) && (partners.refKey() !== 'ogerpon' || legendPaths.masks.includes(i)))
+      list.push({ tag: i, name: 'Tera · ' + shortTag[i] });
     return list.map((item, index) => [index + 3, item.name, item]);
   }
   function lab(value) {
@@ -450,6 +465,7 @@ const battleForms = (() => {
   function sprite(id) {
     if (id === 681 && p?.bladeForm && typeof library !== 'undefined' && library[20681]) return 20681;
     const a = current();
+    if (p?.pathLegend === 'ogerpon') return legendPaths.sprite(id);
     if (!a || a.kind === 'tera' || typeof library === 'undefined') return id;
     const key = p.apex.stone === 'CharizardY' ? 20006 : id + 10000;
     if (!library[key]) return id;

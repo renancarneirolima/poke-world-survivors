@@ -311,6 +311,7 @@ function damage(o, d, k, crit = false, special = false, element = k, attacker = 
       return;
     }
   }
+  if (p.stellar && o !== p && d > 0) legendPaths.strike(o, element);
   if (element !== null && o.sleepUntil > clock) o.sleepUntil = 0;
   if (shatter) {
     o.frozen = 0;

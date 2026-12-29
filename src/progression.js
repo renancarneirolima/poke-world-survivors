@@ -48,7 +48,7 @@ function firstEvolution() {
   return partners.refKey() === 'gimmighoul' ? 12 : partners.level(starter, 1) ?? 12;
 }
 function formBonus() {
-  return partners.stats(starter)[1][p.form];
+  return legendPaths.bonus(partners.stats(starter)[1][p.form], partners.refKey(), p.form);
 }
 function addFormStats() {
   const gain = formBonus();
@@ -64,6 +64,7 @@ function addFormStats() {
   p.magnetBonus = (p.magnetBonus || 0) + (gain.magnet || 0);
   p.recovery = (p.recovery || 0) + (gain.regen || 0);
   p.extraShots = (p.extraShots || 0) + (gain.amount || 0);
+  legendPaths.stage();
 }
 
 function advanceLevel() {

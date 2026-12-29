@@ -68,6 +68,8 @@ const camp = (() => {
       shadowSteps: int(a.shadowSteps, 18000),
       dry: int(a.dry, 20),
       roamers: typeof roamers === 'undefined' ? {} : roamers.clean(a.roamers),
+      legendGoals: Object.fromEntries(Object.entries(a.legendGoals || {}).filter(([k, n]) =>
+        /^[a-z]{1,18}$/.test(k) && int(n) > 0)),
       looks: counts(a.looks),
       partners: Object.fromEntries(Object.entries(a.partners || {}).filter(([id,v]) =>
         /^[1-9]\d{0,4}$/.test(id) && v === true)),
@@ -496,6 +498,7 @@ const camp = (() => {
   function knockout(o) {
     const r = p.expedition;
     if (!r || !Number.isInteger(o.id) || (!wildProfiles[o.id] && !bossProfiles[o.id] && !o.hunt)) return;
+    if (typeof legendPaths !== 'undefined') legendPaths.knockout(o);
     if (o.big || o.mythical) r.bosses++;
     if (r.finale && o.mythical && [151, 251, 385].includes(o.id) && !o.raid) r.guestDown = true;
     r.foes[o.id] = (r.foes[o.id] || 0) + 1;
@@ -547,6 +550,7 @@ const camp = (() => {
       }
       if (!had && caught(id)) captures++;
     }
+    if (typeof legendPaths !== 'undefined') legendPaths.bank(account, r);
     const hatchery = bankEggs(r);
     r.foes = {};
     r.shiny = {};

@@ -108,7 +108,10 @@ const expeditions = (() => {
       if (!won) { say(lost?'Resgate · 30% dos PV':'Tempo esgotado'); return; }
       for (const l of drops) loot.push({...l, x:p.x, y:p.y, pull:true});
       gift(17, [500,400,650,350][id]);
-      if (id===0) camp.rollEgg('amber');
+      if (id===0) {
+        legendPaths.advance('stones');
+        camp.rollEgg('amber');
+      }
       if (id===1) p.balls++;
       if (id===2) {
         p.shadowPrize=true;

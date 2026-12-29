@@ -31,7 +31,9 @@ function performTechnique(key, target, echo, invoked) {
   if (!rank) return;
   if (!invoked && !echo && key !== 'focus' && castCues[key]) sfx(...castCues[key]);
   // Um sorteio de Metronome usa o golpe escolhido sem alterar o inventário ou o dono das colisões.
-  const skill = invoked?.skill ?? techniques[key],
+  const source = invoked?.skill ?? techniques[key];
+  const skill = key === 'dex_ivyCudgel' && p.pathLegend === 'ogerpon' ?
+    { ...source, tag: p.maskType, k: paintType[p.maskType] } : source,
     k = skill.k,
     up = invoked?.up ?? !!p.evolved[key];
   const stats = invoked?.stats ?? attackStats(key, rank, up);

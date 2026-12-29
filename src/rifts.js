@@ -119,6 +119,7 @@ const rifts = (() => {
       msg, msgUntil, urgent, messages,
     } = saved);
     battleForms.returnFromRoom(fighter);
+    legendPaths.restore(fighter);
     p.hp = fallen ? Math.max(1, Math.round(p.max * 0.3)) : Math.min(p.max, fighter.hp);
     p.revive = fighter.revive;
     p.ult = fighter.ult;
@@ -197,6 +198,7 @@ const rifts = (() => {
     room = floorImage = null;
     restore(saved, fallen);
     if (won) {
+      legendPaths.advance(gate.kind === 'raid' ? 'raids' : 'rifts');
       // Doces e prêmios voltam para os pés do parceiro, não para o centro da arena.
       for (const item of prizeDrops) dropSupply(p.x, p.y, item.kind, item.value);
       for (const drop of candy) loot.push({ ...drop, x: p.x, y: p.y, pull: true });

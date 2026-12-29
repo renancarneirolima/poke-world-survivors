@@ -1,0 +1,250 @@
+// Metas locais das novas lendas da Beta. Nenhuma depende de conta, calendário
+// ou serviço externo. O andamento fica no mesmo inventário da Base.
+const legendPaths = (() => {
+  const ultra = ['nihilego', 'buzzwole', 'pheromosa', 'xurkitree', 'celesteela',
+    'kartana', 'guzzlord', 'stakataka', 'blacephalon', 'naganadel'];
+  const best = {
+    nihilego: ['armor', 0.4], buzzwole: ['might', 0.04], pheromosa: ['speed', 2.5],
+    xurkitree: ['might', 0.04], celesteela: ['might', 0.035], kartana: ['might', 0.05],
+    guzzlord: ['max', 8], stakataka: ['armor', 0.5], blacephalon: ['might', 0.04],
+    naganadel: ['might', 0.035], poipole: ['speed', 2],
+  };
+  const rules = {
+    darkrai: ['Fantasma', 120, a => species(a, 7)],
+    kyurem: ['Gelo', 140, a => species(a, 9)],
+    cresselia: ['Missões', 5, a => value(a, 'quests')],
+    terapagos: ['Raids', 3, a => value(a, 'raids')],
+    poipole: ['Ultracriaturas', 10, a => value(a, 'rifts')],
+    zygarde: ['Elites', 50, a => value(a, 'elites')],
+    solgaleo: ['Partidas de 5 min', 4, a => value(a, 'stars')],
+    lunala: ['Partidas de 5 min', 8, a => value(a, 'stars')],
+    meltan: ['Porcas', 400, a => value(a, 'nuts')],
+    regigigas: ['Regis capturados', 3, trio],
+    manaphy: ['Espécies de água', 20, a => species(a, 2, true)],
+    diancie: ['Tesouros', 3, a => value(a, 'stones')],
+    zeraora: ['Elétrico', 180, a => species(a, 8)],
+    ogerpon: ['Raids', 1, a => value(a, 'raids')],
+    regieleki: ['Chefes com Regigigas', 2, a => value(a, 'giant')],
+    regidrago: ['Chefes com Regigigas', 4, a => value(a, 'giant')],
+  };
+  ultra.forEach((key, i) => { rules[key] = ['Fendas vencidas', i + 1, a => value(a, 'rifts')]; });
+  const has = key => Object.hasOwn(rules, key);
+  function value(a, key) {
+    const n = a?.legendGoals?.[key];
+    return Number.isSafeInteger(n) && n > 0 ? n : 0;
+  }
+  const byType = new Map();
+  function species(a, type, distinct = false) {
+    if (!byType.has(type)) byType.set(type, Object.keys(wildProfiles).filter(id => wildProfiles[id][6]?.includes(type)));
+    let count = 0;
+    for (const id of byType.get(type)) {
+      const n = a?.seen?.[id];
+      if (n > 0) count += distinct ? 1 : n;
+    }
+    return count;
+  }
+  function trio(a) {
+    return [377, 378, 379].filter(id => a?.shiny?.[id] || a?.seen?.[id] >= camp.needed(id)).length;
+  }
+  function allowed(key, a) {
+    return has(key) && rules[key][2](a) >= rules[key][1];
+  }
+  function goal(key, a) {
+    if (!has(key)) return '';
+    const [label, need, count] = rules[key];
+    return label + ' · ' + Math.min(need, count(a)) + '/' + need;
+  }
+  function advance(key, n = 1) {
+    if (!p?.expedition || !progressAllowed()) return;
+    const pending = p.expedition.legendGoals ??= {};
+    pending[key] = (pending[key] || 0) + n;
+  }
+  function bank(a, r) {
+    if (!r || !progressAllowed()) return;
+    if (!r.creditedStar && clock >= 300) {
+      advance('stars');
+      r.creditedStar = true;
+    }
+    a.legendGoals ??= {};
+    for (const [key, n] of Object.entries(r.legendGoals || {})) {
+      if (Number.isSafeInteger(n) && n > 0) a.legendGoals[key] = Math.min(1e8, value(a, key) + n);
+    }
+    // No modo sem fim a vitória já efetuou um depósito. Só o saldo novo entra no segundo.
+    r.legendGoals = {};
+  }
+  function knockout(e) {
+    if (!p?.expedition || !progressAllowed()) return;
+    if (e.elite || e.alpha) advance('elites');
+    if (e.big || e.mythical) {
+      if (p.pathLegend === 'regigigas') advance('giant');
+      advance('nuts', 6);
+    } else if (seed(mapSeed ^ 39485, e.uid) < (e.types?.includes(15) ? 0.15 : 0.02)) {
+      advance('nuts');
+    }
+  }
+
+  // As outras oito habilidades das lendas são compartilhadas com as famílias de ovos.
+  Object.assign(abilityBook, {
+    badDreams: { name: 'Bad Dreams', symbol: 'crescent', k: 3, badge: '0,5s',
+      note: 'Atinge os inimigos adormecidos ao redor a cada meio segundo sem acordá-los.' },
+    beastBoost: { name: 'Beast Boost', symbol: 'gem', k: 3, stacked: true,
+      note: 'A cada 12 nocautes, fortalece o melhor atributo. Acumula até 5 vezes e perde uma carga após 4 s sem derrotas.' },
+    powerConstruct: { name: 'Power Construct', symbol: 'gem', k: 0, guard: 0.75, regen: 0.8, when: lowLife,
+      note: 'Abaixo de um terço dos PV, recebe 25% menos dano e recupera 0,8 PV por segundo.' },
+    fullMetalBody: { name: 'Full Metal Body', symbol: 'star', k: 6, guard: 0.88,
+      note: 'Reduz o dano em 12% e ignora penalidades de movimento do terreno.' },
+    shadowShield: { name: 'Shadow Shield', symbol: 'crescent', k: 3, guard: 0.55, when: () => p.hp >= p.max,
+      note: 'Com PV cheios, recebe 45% menos dano.' },
+    slowStart: { name: 'Slow Start', symbol: 'ring', k: 4, stacked: true,
+      note: 'Começa com −30% de poder e −8 de velocidade. A cada 12 s ganha +10% e +2, até 6 vezes.' },
+    transistor: { name: 'Transistor', symbol: 'star', k: 6, tag: 8, boost: 1.3, speed: 6,
+      note: 'Concede +30% aos golpes elétricos e +6 de velocidade.' },
+    dragonsMaw: { name: "Dragon’s Maw", symbol: 'orb', k: 3, tag: 3, boost: 1.3,
+      note: 'Concede +30% aos golpes de Dragão e +15% de poder com PV cheios.' },
+  });
+  function boost(n) {
+    const count = clamp(n, 0, 5);
+    const changes = count - (p.perkStacks || 0);
+    if (p.pathLegend === 'guzzlord') {
+      p.max += changes * 8;
+      p.hp = Math.min(p.max, p.hp + Math.max(0, changes * 8));
+    }
+    p.perkStacks = count;
+  }
+  function chain() {
+    p.boostLeft = 4;
+    p.boostKills = (p.boostKills || 0) + 1;
+    if (p.boostKills >= 12) {
+      p.boostKills = 0;
+      boost((p.perkStacks || 0) + 1);
+    }
+  }
+  function stat(name) {
+    if (p.passive === 'beastBoost') {
+      const pair = best[p.pathLegend];
+      if (pair?.[0] === name) return pair[1] * (p.perkStacks || 0);
+    }
+    if (p.passive === 'slowStart') {
+      if (name === 'speed') return -8 + 2 * (p.perkStacks || 0);
+      if (name === 'might') return -0.3 + 0.1 * (p.perkStacks || 0);
+    }
+    if (name === 'might' && p.passive === 'dragonsMaw' && p.hp >= p.max) return 0.15;
+    return 0;
+  }
+  function tick(dt) {
+    if (p.passive === 'slowStart') {
+      p.activeSeconds = (p.activeSeconds || 0) + dt;
+      p.perkStacks = Math.min(6, Math.floor((p.activeSeconds + 1e-8) / 12));
+    }
+    if (p.passive === 'beastBoost' && p.perkStacks > 0) {
+      p.boostLeft -= dt;
+      while (p.boostLeft < 1e-8 && p.perkStacks > 0) {
+        p.boostLeft += 4;
+        boost(p.perkStacks - 1);
+      }
+    }
+    if (p.passive === 'badDreams') {
+      p.dreams = (p.dreams || 0) + dt;
+      if (p.dreams >= 0.5) {
+        p.dreams -= 0.5;
+        for (const e of en) {
+          if (e.hp <= 0 || !(e.sleepUntil > clock) || dist(p, e) > 120 * unitScale || mazeBlocks(e)) continue;
+          damage(e, 10 * attackPower() * (1 + 0.04 * (p.lv - 1)), 3, false, false, null);
+          burst(e.x, e.y - e.r, 3, 15, 3);
+        }
+      }
+    }
+    if (p.stellar && (p.stellar.left -= dt) <= 1e-8) {
+      p.stellar.left += 20;
+      p.stellar.spent = 0;
+    }
+  }
+
+
+  // As mudanças de forma se somam ao despertar comum. A mesma soma alimenta
+  // a tela de evolução e o cálculo usado no treino e na simulação.
+  const upgrades = {
+    zygarde: [{ speed: 6 }, { maxHp: 25, armor: 1 }, { maxHp: 45, might: 0.1, area: 0.05 }],
+    meltan: [null, null, { maxHp: 55, armor: 2, speed: -3 }],
+  };
+  function bonus(base, key, form) {
+    const delta = upgrades[key]?.[form];
+    if (!delta) return base;
+    const gains = { ...base };
+    for (const [name, n] of Object.entries(delta)) gains[name] = (base[name] || 0) + n;
+    return gains;
+  }
+
+  // Cada fragmento utilizável por Ogerpon corresponde a uma máscara.
+  // Apenas o bônus de Embody Aspect termina com a Terastalização.
+  const masks = [0, 1, 2, 17];
+  const sprites = { 0: 1017, 1: 5017, 2: 3017, 17: 7017 };
+  function mask(tag) {
+    p.maskType = masks.includes(tag) ? tag : 0;
+    p.types = p.maskType ? [0, p.maskType] : [0];
+    const id = sprites[p.maskType];
+    if (typeof library !== 'undefined' && library[id]) preload(id);
+    return p.maskType;
+  }
+  function sprite(id) {
+    const face = sprites[p.maskType];
+    return id === sprites[0] && typeof library !== 'undefined' && library[face] ? face : id;
+  }
+  function embody(type) {
+    if (type === 1) return { power: 0.18 };
+    if (type === 2) return { recovery: 0.8, max: 20 };
+    if (type === 17) return { armor: 2, max: 15 };
+    return { pace: 8, cooldown: -0.06 };
+  }
+  function stage() {
+    const key = partners.refKey();
+    if (!has(key)) return;
+    p.pathLegend = key;
+    if (key === 'ogerpon') mask(p.maskType);
+    if (key === 'terapagos' && p.form === 2 && !p.stellar) {
+      p.stellar = { left: 20, spent: 0 };
+      if (p.apex) {
+        p.apex.gems = [];
+        p.apex.active = null;
+        p.apex.tag = -1;
+        p.apex.orb = 0;
+      }
+    }
+  }
+  function power(tag) {
+    if (!Number.isInteger(tag) || tag === 6 || tag < 0 || tag > 18) return 1;
+    return p.stellar.spent & (1 << tag) ? 1.15 : 3;
+  }
+  // Só gasta uma carga ao causar dano. A prévia e a imunidade não a consomem.
+  function strike(e, tag) {
+    if (power(tag) !== 3) return;
+    p.stellar.spent |= 1 << tag;
+    burst(e.x, e.y - (e.r || 0), paintType[tag], 23, 8);
+  }
+  function crown(g, height, width) {
+    const x = Math.round(p.x), y = Math.round(p.y - height), s = clamp(Math.round(width / 26), 1, 2);
+    const colors = ['#fb6963', '#ffb34a', '#f6ff8b', '#50edba', '#4bc5fc', '#b586ff', '#ff90d2'];
+    rect(g, x - 7*s, y - 2*s, 14*s, 2*s, '#f9ce64');
+    for (let i = -3; i <= 3; i++) {
+      const px = x + i * 3 * s, py = y - (10 - Math.abs(i) * 2) * s;
+      rect(g, px - 2*s, py - s, 4*s, 3*s, '#343259');
+      rect(g, px - s, py - 2*s, 2*s, 5*s, colors[i + 3]);
+      rect(g, px - s, py - s, s, s, '#fff');
+    }
+    stamp(g, 'star', 6, x, y - 10*s, 10*s, 0);
+  }
+  function restore(fighter) {
+    if (!p.pathLegend) return;
+    if (p.pathLegend === 'ogerpon') mask(fighter.maskType);
+    if (p.passive === 'beastBoost') {
+      boost(fighter.perkStacks || 0);
+      p.boostLeft = fighter.boostLeft;
+      p.boostKills = fighter.boostKills;
+    } else if (p.passive === 'slowStart') {
+      p.activeSeconds = fighter.activeSeconds;
+      p.perkStacks = fighter.perkStacks;
+    } else if (p.passive === 'badDreams') p.dreams = fighter.dreams;
+  }
+  return { has, goal, allowed, advance, bank, knockout, bonus, stage, tick, chain, stat, masks, mask,
+    embody, sprite, power, strike, crown, restore };
+})();

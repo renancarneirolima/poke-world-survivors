@@ -298,6 +298,10 @@ function passiveStat(key) {
     return Math.max(0, 6 - held().length) * (key === 'speed' ? 4 : -0.02);
   }
   if (p.passive === 'moody') return p.mood?.[key] || 0;
+  if (p.pathLegend) {
+    const amount = legendPaths.stat(key);
+    if (amount) return amount;
+  }
   if (!trait?.[key] || !passiveOn(trait)) return 0;
   return trait[key] * (trait.stacked ? p.perkStacks || 0 : 1);
 }
@@ -387,6 +391,7 @@ function passiveHurt() {
   if (p.passive === 'contrary') p.perkStacks = Math.min(15, (p.perkStacks || 0) + 1);
 }
 function passiveKill(e) {
+  if (p.passive === 'beastBoost') legendPaths.chain();
   familyAbilities.loot(e);
   if (p.passive === 'moxie') {
     p.perkStacks = Math.min(30, (p.perkStacks || 0) + 1);
@@ -431,6 +436,7 @@ function passiveLit(trait) {
 function tickPassive(dt) {
   const trait = abilityBook[p.passive];
   if (!trait || p.hp <= 0) return;
+  if (p.pathLegend) legendPaths.tick(dt);
   if (p.passive === 'moxie' && p.perkStacks > 0 && clock >= p.decayAt) {
     const steps = 1 + Math.floor(clock - p.decayAt);
     p.perkStacks = Math.max(0, p.perkStacks - steps);

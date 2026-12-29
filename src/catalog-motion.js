@@ -389,7 +389,7 @@ const catalogMotion = (() => {
       return;
     }
     const ivy = key === 'dex_ivyCudgel', sword = key === 'dex_secretSword';
-    const color = ivy ? '#7ce541' : sword ? '#52d4ee' : '#ff743d';
+    const color = ivy ? ({ 1: '#fa743b', 2: '#50c6ff', 6: '#ecc17a' }[k] ?? '#7ce541') : sword ? '#52d4ee' : '#ff743d';
     const trail = -Math.sign(arc) * Math.min(0.84, Math.abs(arc) * t);
     for (let i = 0; i < 3; i++) {
       pulseArc(g, 0, 0, span - i * r * 0.64, Math.min(0, trail), Math.max(0, trail), color + '85', 8 - i * 2);
@@ -398,7 +398,7 @@ const catalogMotion = (() => {
     segment(g, 0, -2, span, -2, ivy ? '#de9f4a' : '#ffffeb', 4);
     if (ivy) {
       for (let i = 0; i < 4; i++) stamp(g, 'leaf', 0, span - r + i * 5, (i % 2 ? 1 : -1) * 9, r * 1.44, i * 2 + t);
-      stamp(g, 'gem', 0, span, 0, 2.1 * r, t * 4);
+      stamp(g, 'gem', k, span, 0, 2.1 * r, t * 4);
     } else if (sword) {
       rect(g, 26, -18, 8, 36, '#f5b43f');
       stamp(g, 'gem', 2, 30, 0, 18);

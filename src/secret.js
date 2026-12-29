@@ -152,6 +152,7 @@ const secretArea = (() => {
     sfx('whoosh');
   }
   function treasure(o, site) {
+    legendPaths.advance('stones');
     const stone = held().length < 6 && pairedItems().find((k) => !p[k] && !p.banished?.has(k));
     const table = o.place.finds.filter(([k]) => (k === 'stone' ? stone : k !== 'amber' || !o.amber));
     const find = weightedDraw(table, 1, roll)[0];

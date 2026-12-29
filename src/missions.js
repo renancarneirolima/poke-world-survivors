@@ -93,6 +93,7 @@ function closeMission(m, done) {
     return;
   }
   journalMission(m.kind);
+  legendPaths.advance('quests');
   if (m.kind === 'defense') camp.rollEgg('defense');
   const title = { collect: 'Três fragmentos', defense: 'Ninho protegido', escort: 'Cubchoo em segurança' }[
     m.kind

@@ -498,7 +498,8 @@ function paintPassive(g, x, y) {
   }
 }
 function passiveRow() {
-  const trait = abilityBook[p.passive];
+  const suspended = p.apex?.active?.suspended;
+  const trait = abilityBook[suspended || p.passive];
   if (!trait)
     return '<div class="perk-summary">Nv. ' + firstEvolution() + ' · Escolha uma habilidade de família</div>';
   return (
@@ -507,7 +508,7 @@ function passiveRow() {
     '<span><b>' +
     trait.name +
     ' · ' +
-    (passiveLit(trait) ? 'Ativa' : 'Em espera') +
+    (suspended ? 'Suspensa durante a Mega' : passiveLit(trait) ? 'Ativa' : 'Em espera') +
     '</b> ' +
     trait.note + legendTraits.note() +
     '</span></div>'

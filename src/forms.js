@@ -7,7 +7,7 @@ const battleForms = (() => {
     CharizardY: { attack: 'Heat Wave', tag: 1, kind: 'heat', stats: { power: 0.25, area: 0.15 }, sky: 'sun' },
     Blastoise:  { attack: 'Water Pulse', tag: 2, kind: 'pulse', stats: { extraShots: 1, projectileSpeed: 0.3, armor: 2 } },
     Meganium:   { attack: 'Solar Beam', tag: 0, kind: 'beam', stats: { max: 40, recovery: 2 }, extra: { 0: 0.3, 18: 0.3 } },
-    Feraligatr: { attack: 'Wave Crash', tag: 2, kind: 'crash', stats: { power: 0.25 }, extra: { 2: 0.2, 3: 0.35 } },
+    Feraligatr: { attack: 'Wave Crash', tag: 2, kind: 'crash', stats: { power: 0.25, armor: 1 }, extra: { 2: 0.2, 3: 0.35 } },
     Sceptile:   { attack: 'Dragon Claw', tag: 3, kind: 'claws', stats: { pace: 12, power: 0.2 }, extra: { 0: 0.2, 3: 0.2 } },
     Blaziken:   { attack: 'Blaze Kick', tag: 1, kind: 'kick', stats: { pace: 16, power: 0.25, cooldown: -0.1 } },
     Swampert:   { attack: 'Muddy Water', tag: 2, kind: 'mud', stats: { max: 50, power: 0.25, pace: 8 }, sky: 'rain' },
@@ -129,6 +129,17 @@ const battleForms = (() => {
   // Somar e retirar só o delta preserva as cartas e equipamentos escolhidos
   // durante os vinte segundos da Mega.
   function adjust(a, direction) {
+    // A escolha viaja com a transformação, inclusive ao entrar ou sair de fendas.
+    // Restaurar o id diretamente mantém as cargas sem reaplicar grantPassive.
+    if (a.suspended) {
+      if (direction > 0) {
+        a.pausedAt = clock;
+        p.passive = null;
+      } else {
+        p.passive = a.suspended;
+        if (p.passive === 'speedBoost') p.perkStarted += Math.max(0, clock - a.pausedAt);
+      }
+    }
     if (!a.stats) return;
     for (const [key, bonus] of Object.entries(a.stats)) p[key] = (p[key] || 0) + bonus * direction;
     if (a.stats.max) {
@@ -144,6 +155,8 @@ const battleForms = (() => {
       left: 20,
     };
     if (useTera) s.orb = 0;
+    else if (!playback || playback.run?.megaRevision) a.suspended = p.passive;
+    else if (s.stone === 'Feraligatr') a.stats = { power: 0.25 };
     if (useTera && stellarOrb()) p.stellar = { temporary: true, left: 20, spent: 0 };
     if (useTera && p.pathLegend === 'ogerpon') {
       a.tag = s.tag = legendPaths.mask(s.tag);

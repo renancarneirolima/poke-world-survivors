@@ -168,6 +168,7 @@ function startTape(practice) {
   tape = {
     version: replayVersion,
     balanceRevision: 2,
+    megaRevision: 1,
     speciesRevision: 1,
     key: streams.key,
     starter,
@@ -225,7 +226,7 @@ function runSnapshot(data) {
     moves: Object.entries(p.moves),
     items: held().map((k) => [k, p[k]]),
     evolved: Object.keys(p.evolved),
-    passive: p.passive?.id ?? p.passive,
+    passive: p.passive?.id ?? p.passive ?? p.apex?.active?.suspended,
     fusion: p.fusion?.name,
   };
 }

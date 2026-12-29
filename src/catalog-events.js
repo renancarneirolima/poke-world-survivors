@@ -878,7 +878,7 @@ const eventArea = (() => {
         moon.at = moon.until;
         moon.kills = kills || 0;
       }
-      const full = clock < moon.until;
+      const full = p.talent?.key === 'cleffa' ? !!p.talent.full : clock < moon.until;
       aimSpots(c.amount + Number(full), 400, (i) => offsetAt(p, c.a, 80 + i * 36), (spot, i) => {
         const delay = 0.38 + 0.06 * i;
         impact(c, spot, 30, delay, { after: () => { if (full && !c.echo) heal(p.max * 0.01); } });
@@ -904,7 +904,7 @@ const eventArea = (() => {
     (c) => {
       p.inv = Math.max(p.inv || 0, 0.3);
       const walked = p.expedition?.distance ?? p.trainingWalked ?? 0;
-      const full = walked - (p.lastDive || 0) >= 1620;
+      const full = p.talent?.key === 'phione' ? p.talent.drift >= 0.9 : walked - (p.lastDive || 0) >= 1620;
       if (!p.moving && clock - (p.standingSince ?? clock) >= 0.5 && !c.echo) p.lastDive = walked;
       effect('ring', p, c.k, 28, 0.3);
       aimSpots(c.amount, 380, (i) => offsetAt(p, c.a, 92 + i * 40), (point, i) => {
@@ -1372,10 +1372,10 @@ const eventArea = (() => {
     'shot',
     'Lança espinhos em leque. Quando quatro inimigos cercam o parceiro, a carapaça solta dois espinhos extras por rajada.',
     (c) => {
-      if (!(p.spikeShell?.ready > clock) && earlyTargets(4, 128).length === 4) {
+      if (p.talent?.key !== 'omanyte' && !(p.spikeShell?.ready > clock) && earlyTargets(4, 128).length === 4) {
         p.spikeShell = { ready: clock + (p.form ? 14 : 18), until: clock + (p.form ? 8 : 6) };
       }
-      if (p.spikeShell?.until > clock) c.amount += 2;
+      if (p.talent?.key === 'omanyte' ? p.talent.shell > 0 : p.spikeShell?.until > clock) c.amount += 2;
       fan(c, 0.2, 8, 1.1, (b) => { b.icon = 'drillTip'; }, 0.04);
     },
   );
@@ -1386,7 +1386,7 @@ const eventArea = (() => {
     'field',
     'Raízes brotam sob os alvos e os deixam lentos. Fique parado para aumentar o dano e o alcance das raízes.',
     (c) => {
-      const rooted = !p.moving && clock - (p.standingSince ?? clock) >= 0.7;
+      const rooted = p.talent?.key === 'lileep' ? p.talent.roots : !p.moving && clock - (p.standingSince ?? clock) >= 0.7;
       aimSpots(c.amount, 400, (i) => {
         const a = i * TAU / c.amount;
         return { x: p.x + 100 * Math.cos(a), y: p.y + 70 * Math.sin(a) };

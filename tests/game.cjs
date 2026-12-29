@@ -61,7 +61,7 @@ files.push(
   'legend-look',
 );
 files.push('props', 'field', 'world', 'maze-art', 'site-art', 'cabins', 'beacons', 'map', 'climate');
-files.push('events', 'oddities', 'curses', 'missions', 'secret', 'partner-lines', 'partners', 'family-kits','mega-traits', 'field-traits', 'journal', 'mobile', 'rifts', 'expeditions');
+files.push('events', 'oddities', 'curses', 'missions', 'secret', 'partner-lines', 'partners', 'family-kits','mega-traits', 'field-traits', 'ancient-traits', 'journal', 'mobile', 'rifts', 'expeditions');
 const catalog = require('./catalog.json');
 const catalogSize = Object.values(catalog).flat().length;
 const source = files.map((f) => fs.readFileSync('src/' + f + '.js', 'utf8')).join('\n');

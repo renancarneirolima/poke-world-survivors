@@ -954,7 +954,7 @@ const viewCases=[[1440,810,1,480,270,3],[1152,648,1,576,324,2],[1920,1080,1,480,
 for(const [w,h,d,x,y,k] of viewCases){
  const fit=fieldView(w,h,d);assert.equal(fit.w/unitScale,x);assert.equal(fit.h/unitScale,y);assert.equal(fit.css*unitScale*d,k)
 }
-assert.equal(Object.keys(bodyMetrics).length,908)
+assert.equal(Object.keys(bodyMetrics).length,970)
 for(const [id,[w,h,y]] of Object.entries(bodyMetrics)){
  assert(w>0&&h>0&&Number.isFinite(y));assert.equal(bodyRadius(+id),Math.max(5,Math.round(w*.32))*unitScale*(+id===493?2:1))
 }
@@ -977,7 +977,7 @@ for(const id of Object.keys(wildProfiles)){
  }
 }
 `);
-console.log('OK · câmera, 908 medidas, velocidades por forma e desaceleração por dano');
+console.log('OK · câmera, 970 medidas, velocidades por forma e desaceleração por dano');
 
 run(`
 mapSeed=230;W=1000;H=600;p={x:0,y:0,hp:80,max:90,lv:12,r:12};en=[];clock=239;difficulty=0;

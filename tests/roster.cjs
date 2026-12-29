@@ -16,7 +16,7 @@ vm.runInNewContext(
     '\n(' +
     function () {
       const IDs = Object.keys(library);
-      assert.equal(IDs.length, 908);
+      assert.equal(IDs.length, 970);
       let alt = 0;
       for (const k of IDs) {
         const m = motion(+k);

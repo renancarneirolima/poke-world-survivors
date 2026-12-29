@@ -10,7 +10,19 @@ const partners = (() => {
   const stats = (i = starter) => row(i)?.stats ?? partnerStats[ids[i]];
   const awake = (i, f) => f > 0 && dex(i, f) === dex(i, f - 1);
   const stage = (i, f) => title(i, f) + (awake(i, f) ? (f === 1 ? ' II' : ' III') : '');
-  const level = (i, f) => f === 1 && dex(i) !== dex(i, 1) && awake(i, 2) ? 20 : formLevels[f];
+  const refKey = (i = starter) => row(i)?.key;
+  const maxForm = (i = starter) => (row(i)?.levels?.length ?? 3) - 1;
+  const level = (i, f) => row(i)?.levels ? row(i).levels[f]
+    : f === 1 && dex(i) !== dex(i, 1) && awake(i, 2) ? 20 : formLevels[f];
+  const finalForm = () => p.form >= maxForm();
+  const branchSpecial = (i = starter, stage = p?.form || 0) =>
+    stage >= row(i)?.branchAt ? row(i).special || '' : '';
+  const requirement = (i, f) => refKey(i) === 'gimmighoul' && f ? '999 moedas' : 'Nv. ' + level(i, f);
+  const element = (key, i = starter) => {
+    const colors = row(i)?.color;
+    if (key === 'item') return colors?.basic ?? colors?.orbit ?? colors?.ball ?? colors?.trail ?? i % 3;
+    return colors?.[key] ?? i % 3;
+  };
   const perks = (i) => row(i).abilities;
   const name = (id) => {
     for (const r of rows) {
@@ -167,19 +179,35 @@ const partners = (() => {
     'dex_psychoBoost psybeam quick swift dex_telekinesis dex_nastyPlot psyshock dex_zenHeadbutt future hyperBeam');
   legend(484, 'Palkia', 7, 'sharpness',
     'dex_spacialRend dragonPulse waterPulse dex_ancientPower dex_dive icyWind auraSphere iceBeam dex_waterfall brine');
+
+  function append(spec) {
+    const { key, tier, levels, signature, sets, abilities, color, branch, branchAt, special } = spec;
+    const { maxHp = 0, speed = 0, might = 0 } = spec.bonus[0];
+    const pad = (list) => [0, 1, 2].map((f) => list[f] ?? list.at(-1));
+    const numbers = pad(spec.numbers);
+    if (!bases.some((i) => dex(i) === numbers[0])) bases.push(offset + rows.length);
+    rows.push({
+      key, tier, numbers, levels, titles: pad(spec.titles), abilities, color, branch, branchAt, special,
+      stats: [pad(spec.types), [0, 1, 2].map((f) => spec.bonus[f] ?? {})],
+      family: { sets, signature, health: maxHp, speed, power: Math.round(100 * might) },
+    });
+  }
+  partnerLines.forEach(append);
+
+  function eggIds(tier) {
+    if (!Number.isInteger(tier) || tier < 0 || tier === 4) return [];
+    return bases.filter((i) => row(i).tier === tier).map((i) => dex(i));
+  }
   function egg(tier, rng, owned = {}) {
-    if (!Number.isInteger(tier) || tier < 0 || tier > 3) return 0;
-    const choices = bases.map((i) => row(i))
-      .filter((r) => r.tier === tier && !owned[r.numbers[0]]);
-    if (!choices.length) return 0;
-    return choices[Math.floor(rng() * choices.length)].numbers[0];
+    const choices = eggIds(tier).filter((id) => !owned[id]);
+    return choices.length ? choices[Math.floor(rng() * choices.length)] : 0;
   }
   function register(creatures, forms) {
     rows.forEach((r, k) => {
-      if (r.tier === -1) { creatures[r.numbers[0]] = r.titles[0]; return; }
+      if (r.tier === -1) { r.numbers.forEach((id, f) => { creatures[id] ??= r.titles[f]; }); return; }
       r.numbers.forEach((id, stage) => {
         if (!forms.has(id)) forms.set(id, { i: k + offset, stage });
-        creatures[id] = r.titles[stage];
+        if (!r.key || !creatures[id]) creatures[id] = r.titles[stage];
       });
     });
   }
@@ -204,7 +232,7 @@ const partners = (() => {
   }
   function allowed(i) {
     if (!valid(i)) return false;
-    if (i < offset) return true;
+    if (i < offset || row(i).tier === -2) return true;
     const id = dex(i);
     if (isLegend(i)) return camp.caught(id) || (id === 150 && camp.data.shadow);
     if (!camp.data.partners?.[id]) return false;
@@ -285,6 +313,7 @@ const partners = (() => {
 
   return {
     valid, dex, title, stats, family, perks, level, stage, awake, otherMoves,
+    refKey, maxForm, finalForm, branchSpecial, requirement, element, eggIds,
     isLegend, name, egg, register, start, mount, highlight, allowed, open, pick,
   };
 })();

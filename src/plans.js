@@ -144,7 +144,7 @@ const plans = (() => {
       const opts = Array.from({ length: level }, (_, i) => [i + 1, 'Nv. ' + (i + 1)]);
       const canEvolve = moves && evolved(key);
       if (canEvolve) for (let i = 1; i <= 5; i++) opts.push([i + '*', '★ ' + i]);
-      const label = row.star ? resultName(key) : (techniques[key]?.name || (key === 'basic' ? base[starter % 3] : a.name));
+      const label = row.star ? resultName(key) : (techniques[key]?.name || (key === 'basic' ? base[partners.element(key)] : a.name));
       html += `<div class="plan-entry" data-grouping="${type}" data-index="${n}">
         <div class="plan-line">${icon(a.symbol, a.type)}<b>${label}</b>
         ${selector(id, 'Nível de ' + label, opts, String(row.rank) + (row.star ? '*' : ''), 'data-edit="rank"')}

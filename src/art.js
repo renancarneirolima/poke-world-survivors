@@ -724,7 +724,7 @@ function paintBullet(g, b) {
 }
 function paintOrbit(g) {
   if (!p.moves.orbit) return;
-  let k = starter % 3;
+  let k = partners.element('orbit');
   if (k === 2 && orbCount()) return partnerFx.whirl(g);
   for (let j = 0; j < orbCount(); j++) {
     if (k === 1 && typeof evolvedFx !== 'undefined') {

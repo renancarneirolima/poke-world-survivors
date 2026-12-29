@@ -1,6 +1,6 @@
 function info(key) {
   if (key === 'fusion') return fusionInfo();
-  let k = starter % 3,
+  let k = partners.element(key),
     l = mode === 'guide' ? 0 : p?.moves[key] || 0,
     boost = mode !== 'guide' && p?.evolved[key];
   let list = {
@@ -359,7 +359,7 @@ function evolution() {
       '<br>' +
       newlyLearned() +
       '<br>Tutor de golpes · +1 aula na pausa' +
-      (p.form === 2 ? '<br>Especial · ' + specialName(2) : '') +
+      (partners.finalForm() ? '<br>Especial · ' + specialName(p.form) : '') +
       '</p><button class="go" onclick="afterEvolution()">Continuar ▶</button>',
     'evolution-panel',
   );
@@ -410,7 +410,7 @@ function buildRow(key) {
           '/8 + ' +
           info(item).name +
           (p[item] ? ' ✓' : '') +
-          (key === 'basic' && p.form < 2 ? ' + ' + partners.stage(starter, 2) : '') +
+          (key === 'basic' && !partners.finalForm() ? ' + ' + partners.stage(starter, 2) : '') +
           ' → ' +
           resultName(key);
   return (
@@ -438,9 +438,9 @@ function hold() {
   const gearList = gear.filter((k) => p[k]);
   const progress = p.everstone
     ? 'Everstone · forma inicial mantida'
-    : p.form === 2
+    : partners.finalForm()
       ? 'Forma final'
-      : 'Próxima forma · ' + partners.stage(starter, p.form + 1) + ' no nível ' + partners.level(starter, p.form + 1);
+      : 'Próxima forma · ' + partners.stage(starter, p.form + 1) + ' · ' + partners.requirement(starter, p.form + 1);
   panel(
     (rush.active ? 'Anéis de Hoopa · ' : daily.badge()) + 'Pausa · ' + fmt(rifts.time),
     '<div class="panel-scroll"><h3>' +
@@ -644,8 +644,8 @@ function learnGuide() {
         id +
         '"></canvas>' +
         partners.stage(starter, i) +
-        '<small>Nv. ' +
-        partners.level(starter, i) +
+        '<small>' +
+        partners.requirement(starter, i) +
         '</small></h3><div class="learnset">' +
         set
           .map((key) => {
@@ -703,18 +703,12 @@ function guide() {
     '<div class="panel-scroll"><p>Ande com WASD, setas ou arrastando a tela. A mira é automática, mesmo quando você corre para longe. Use Espaço ou toque no ícone dourado para o especial. Esc ou P pausa.</p><p>Use M ou toque no minimapa para marcar um destino. Entre nas casas e fique meio segundo perto do baú ou do kit médico. Cada casa dá uma recompensa por partida. Defenda um farol por 7 s para ganhar uma carta e mais uma troca.</p><p>' +
       specialHint() +
       '</p><p>Chuva favorece Água e sol forte favorece Fogo. Neve e areia podem tirar PV até restarem 30%. O clima muda conforme o bioma. Altares dão bônus prolongados. Fontes curam. Defenda a arca por 3 s para ganhar uma Poké Ball. Entre chefes, procure as missões no mapa.</p><p>Recolha doces de XP, desvie das áreas vermelhas e explore oito biomas. O primeiro chefe aparece aos 2 min e 30 s. Derrote Mewtwo aos 15 min para liberar o modo sem fim.</p><p>' +
-      partners.title(starter) +
-      ' → ' +
-      partners.stage(starter, 1) +
-      ' (Nv. ' +
-      firstEvolution() +
-      ') → ' +
-      partners.stage(starter, 2) +
-      ' (Nv. ' +
-      formLevels[2] +
-      ')</p><p>Lendários e Ultra vão até o nível 5 e ganham uma especialização no 4. Os demais golpes básicos oferecem escolhas nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><p>No nível ' +
-      firstEvolution() +
-      ', escolha uma habilidade. Com dois golpes compatíveis no nível 8 ou evoluídos, use U ou a pausa para conferir a fusão. Você só pode confirmar uma por partida.</p><p>Na seleção, T abre o treino de 10 s e J abre o diário. Depois da partida, assista ao replay ou repita a semente.</p></div><div class="row mid"><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button></div>',
+      Array.from({ length: partners.maxForm() + 1 }, (_, f) =>
+        partners.stage(starter, f) + (f ? ' (' + partners.requirement(starter, f) + ')' : '')
+      ).join(' → ') +
+      '</p><p>Lendários e Ultra vão até o nível 5 e ganham uma especialização no 4. Os demais golpes básicos oferecem escolhas nos níveis 4 e 7. Cartas raras dão dois níveis. Cartas shiny permitem uma escolha extra. Use R para trocar as cartas. Para evoluir um golpe, chegue ao nível 8 e equipe o item indicado.</p><p>' +
+      (partners.isLegend() ? 'Habilidade inata desde o começo.' : 'No nível ' + firstEvolution() + ', escolha uma habilidade.') +
+      ' Com dois golpes compatíveis no nível 8 ou evoluídos, use U ou a pausa para conferir a fusão. Você só pode confirmar uma por partida.</p><p>Na seleção, T abre o treino de 10 s e J abre o diário. Depois da partida, assista ao replay ou repita a semente.</p></div><div class="row mid"><button onclick="learnGuide()">Golpes e receitas</button> <button class="go" onclick="menu()">Voltar</button></div>',
     'guide-panel',
   );
 }

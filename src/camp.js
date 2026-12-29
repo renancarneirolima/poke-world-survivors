@@ -27,10 +27,33 @@ const camp = (() => {
     ['Everstone', 'Mantém a forma inicial com +15% de PV e dano', 3000],
   ];
   const costs = [0, 30000, 100000, 300000, 800000];
+  // Os índices dos quatro primeiros ovos já existem nos saves da Beta.
+  // A categoria 4 é do dojo (Kubfu), não entra nas incubadoras.
+  const nursery = [
+    ['Comum', 2000, 1500, 300],
+    ['Raro', 4000, 4000, 600],
+    ['Ultra', 8000, 9000, 1200],
+    ['Fóssil', 3000, 5500, 800],
+    ['Dojo', 0, 0, 0],
+    ['de Escavação', 3000, 4500, 800],
+    ['da Amizade', 2000, 3500, 600],
+    ['Assombrado', 3000, 6000, 1500],
+    ['de Kecleon', 4000, 8000, 2500],
+    ['de Galar', 3000, 5500, 1500],
+    ['de Exploração', 2000, 3000, 600],
+    ['de Alola', 3000, 5500, 1500],
+    ['de Hisui', 3000, 5500, 1500],
+    ['de Paldea', 3000, 5500, 1500],
+    ['de Natal', 3000, 6000, 1500],
+  ];
+  const eggNames = nursery.map(([name]) => name);
+  const eggSteps = nursery.map(([, steps]) => steps);
+  const prices = nursery.map(([, , price]) => price);
+  const eggTiers = nursery.map((_, i) => i).filter((i) => prices[i] > 0);
   const int = (n, max = 1e9) => (Number.isSafeInteger(n) && n >= 0 ? Math.min(max, n) : 0);
   const ranksOf = (r) => upgrades.map((u, i) => int(r?.[i], u[2]));
   const counts = (o) =>
-    Object.fromEntries(Object.entries(o || {}).filter(([k, n]) => /^[1-9]\d{0,3}$/.test(k) && int(n) > 0));
+    Object.fromEntries(Object.entries(o || {}).filter(([k, n]) => /^[1-9]\d{0,4}$/.test(k) && int(n) > 0));
   function parse(raw) {
     let a = {};
     try {
@@ -47,14 +70,18 @@ const camp = (() => {
       roamers: typeof roamers === 'undefined' ? {} : roamers.clean(a.roamers),
       looks: counts(a.looks),
       partners: Object.fromEntries(Object.entries(a.partners || {}).filter(([id,v]) =>
-        /^[1-9]\d{0,3}$/.test(id) && v === true)),
+        /^[1-9]\d{0,4}$/.test(id) && v === true)),
       hatched: int(a.hatched),
-      lastHatch: int(a.lastHatch, 9999),
-      repeats: Array.from({ length: 4 }, (_, i) => int(a.repeats?.[i], 5)),
+      lastHatch: int(a.lastHatch, 99999),
+      repeats: nursery.map((_, i) => int(a.repeats?.[i], 5)),
       eggs: (Array.isArray(a.eggs) ? a.eggs : [])
+        .filter((e) => e && eggTiers.includes(e.tier))
         .slice(0, 11)
-        .filter((e) => e && Number.isInteger(e.tier) && e.tier >= 0 && e.tier <= 3)
-        .map((e) => ({ tier: e.tier, steps: int(e.steps, 8000) })),
+        .map((e) => ({
+          tier: e.tier,
+          steps: int(e.steps, eggSteps[e.tier]),
+          paid: e.paid === true,
+        })),
       shop: int(a.shop, 4),
       ranks: ranksOf(a.ranks),
       stock: products.map((_, i) => int(a.stock?.[i], 99)),
@@ -67,7 +94,7 @@ const camp = (() => {
         rewards: int(a.periods?.[i]?.rewards, 7),
       })),
       gift: int(a.gift, 1e12),
-      buddy: int(a.buddy, 9999),
+      buddy: int(a.buddy, 99999),
     };
   }
   let account = parse(),
@@ -203,18 +230,19 @@ const camp = (() => {
   function caught(id) {
     return !!account.shiny[id] || account.seen[id] >= needed(+id);
   }
+  function canFollow(id) {
+    return !!(wildProfiles[id] || bossProfiles[id] ||
+      (typeof partners !== 'undefined' && partners.name(id)));
+  }
   function buddy(id) {
     load();
-    if (!Number.isInteger(id) || (id && (!caught(id) || (!wildProfiles[id] && !bossProfiles[id]))))
+    if (!Number.isInteger(id) || (id && (!caught(id) || !canFollow(id))))
       return false;
     account.buddy = id;
     save();
     return true;
   }
-  const eggNames = ['Comum', 'Raro', 'Ultra', 'Fóssil'];
-  const eggSteps = [2000, 4000, 8000, 4000];
   const fossils = [138, 140, 142, 345, 347, 408, 410, 564, 566, 696, 698];
-  const prices = [1500, 4000, 9000];
   function incubators() {
     return 3 + Number(account.shop >= 3) + Number(account.shop >= 4);
   }
@@ -241,17 +269,26 @@ const camp = (() => {
     run.eggs.push({ tier, step: Math.floor(run.distance / (16 * unitScale)) });
     run.found++;
   }
+  function eggStock(tier) {
+    const ids = typeof partners !== 'undefined' && partners.eggIds?.(tier);
+    // O modo sem catálogo preserva as capturas dos quatro ovos originais.
+    if (!ids) return { total: 0, known: 0, available: tier >= 0 && tier <= 3 };
+    const known = ids.filter((id) => account.partners[id]).length;
+    const queued = account.eggs.filter((e) => e.tier === tier).length;
+    return { total: ids.length, known, available: known + queued < ids.length };
+  }
   function buyEgg(i) {
     load();
     if (
-      !Number.isInteger(i) ||
-      !prices[i] ||
+      !eggTiers.includes(i) ||
+      (typeof playback !== 'undefined' && playback) ||
       account.money < prices[i] ||
-      account.eggs.length >= incubators() + 6
+      account.eggs.length >= incubators() + 6 ||
+      !eggStock(i).available
     )
       return false;
     account.money -= prices[i];
-    account.eggs.push({ tier: i, steps: 0 });
+    account.eggs.push({ tier: i, steps: 0, paid: true });
     save();
     return true;
   }
@@ -267,7 +304,7 @@ const camp = (() => {
       refund = 0;
     for (const { tier, step } of r.eggs) {
       if (account.eggs.length >= slots + 6) {
-        refund += [300, 600, 1200, 600][tier];
+        refund += nursery[tier][3];
         continue;
       }
       const e = { tier, steps: 0 };
@@ -280,16 +317,14 @@ const camp = (() => {
     return { eggs, refund };
   }
   function grantPartner(id) {
-    if (!Number.isInteger(id) || id < 1 || id > 1025 || (typeof playback !== 'undefined' && playback)) return false;
+    if (!Number.isInteger(id) || id < 1 || id > 99999 || (typeof playback !== 'undefined' && playback)) return false;
     load();
     account.partners[id] = true;
     save();
     return true;
   }
-  function hatch(i) {
-    load();
-    const e = account.eggs[i];
-    if (!Number.isInteger(i) || !e || i >= incubators() || e.steps < eggSteps[e.tier]) return false;
+  function companionFromEgg(e) {
+    if (e.tier > 3) return 0;
     const pool =
       e.tier === 3
         ? fossils.filter((id) => wildProfiles[id])
@@ -298,9 +333,30 @@ const camp = (() => {
             .filter((id) => [[1, 2], [3, 4], [5]][e.tier].includes(wildProfiles[id][0]));
     const missing = pool.filter((id) => !caught(id));
     const choices = account.repeats[e.tier] >= 5 && missing.length ? missing : pool.concat(missing, missing);
-    if (!choices.length) return false;
+    return choices[Math.floor(Math.random() * choices.length)] || 0;
+  }
+  function eggRefund(e) {
+    if (!e || (!e.paid && e.tier < 4) || typeof partners === 'undefined' || !partners.eggIds) return 0;
+    const { total, known } = eggStock(e.tier);
+    return total === known ? (e.paid ? prices[e.tier] : nursery[e.tier][3]) : 0;
+  }
+  function hatch(i) {
+    load();
+    const e = account.eggs[i];
+    if (!Number.isInteger(i) || !e || i >= incubators() || (typeof playback !== 'undefined' && playback)) return false;
+    // Outra recompensa pode ter liberado a última família após a compra.
+    // Nesse caso é possível recuperar o valor sem ter de concluir os passos.
+    const refund = eggRefund(e);
+    if (refund) {
+      account.money += refund;
+      account.eggs.splice(i, 1);
+      save();
+      return true;
+    }
+    if (e.steps < eggSteps[e.tier]) return false;
     const partner = typeof partners !== 'undefined' && partners.egg(e.tier, Math.random, account.partners);
-    const id = partner || choices[Math.floor(Math.random() * choices.length)];
+    const id = partner || companionFromEgg(e);
+    if (!id) return false;
     if (partner) account.partners[id] = true;
     account.repeats[e.tier] = caught(id) ? account.repeats[e.tier] + 1 : 0;
     account.seen[id] = Math.max(account.seen[id] || 0, needed(id));
@@ -406,10 +462,11 @@ const camp = (() => {
       p.hp += 10;
       p.max += 10;
     }
-    const friend = int(cfg?.buddy, 9999);
-    if (friend && (wildProfiles[friend] || bossProfiles[friend]))
+    const friend = int(cfg?.buddy, 99999);
+    if (friend && canFollow(friend))
       p.buddy = { id: friend, x: p.x - 42, y: p.y + 12, r: 8, walk: 0, shiny: cfg.shiny === true };
-    p.greed = p.shinyOdds = 1;
+    p.greed = 1 + (p.greed || 0);
+    p.shinyOdds = 1;
     ranksOf(cfg?.ranks).forEach((n, i) => {
       if (!n) return;
       const [, , , , stat, amount] = upgrades[i];
@@ -532,6 +589,10 @@ const camp = (() => {
     incubators,
     eggNames,
     eggSteps,
+    eggTiers,
+    eggStock,
+    eggRefund,
+    eggPrices: prices,
     buyEgg,
     prices,
     rollEgg,

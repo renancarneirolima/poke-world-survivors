@@ -494,6 +494,9 @@ function afterEvolution() {
   if (mode !== 'evo') return;
   recordPerk('afterEvolution');
   if (p.form !== 1 || p.passive) return draft(false);
+  offerAbility();
+}
+function offerAbility() {
   mode = 'passive';
   const cards = passiveOptions()
     .map((id, i) => {
@@ -529,7 +532,7 @@ function afterEvolution() {
   perkHighlight(0);
 }
 function choosePassive(index) {
-  if (mode !== 'passive' || p.form !== 1 || p.passive || !Number.isInteger(index)) return;
+  if (mode !== 'passive' || p.passive || !Number.isInteger(index)) return;
   const id = passiveOptions()[index];
   if (!id) return;
   recordPerk('choosePassive', index);

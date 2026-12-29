@@ -1460,7 +1460,7 @@ function wheelTrail(k, dt) {
   zones = zones.filter((z) => z.life > 0);
 }
 function auto(target, dt) {
-  const k = starter % 3,
+  const k = partners.element('basic'),
     m = p.moves;
   if (m.basic && target && p.cd <= 0 && !p.cast?.fire) {
     const s = attackStats('basic'),
@@ -1480,11 +1480,12 @@ function auto(target, dt) {
     sfx('kick', 200);
     p.ball = s.cooldown;
     curses.cast();
-    fireBallVolley(k, s);
-    echoCast('ball', () => fireBallVolley(k, { ...s, damage: s.damage * 0.5 }));
+    const ballType = partners.element('ball');
+    fireBallVolley(ballType, s);
+    echoCast('ball', () => fireBallVolley(ballType, { ...s, damage: s.damage * 0.5 }));
   }
-  if (m.trail) wheelTrail(k, dt);
-  if (m.orbit) orbitHits(k);
+  if (m.trail) wheelTrail(partners.element('trail'), dt);
+  if (m.orbit) orbitHits(partners.element('orbit'));
 }
 function fireBlastStar(s, key = 'orbit', aim = p.angle) {
   const targets = earlyTargets(s.amount, 460);
@@ -1587,7 +1588,7 @@ function orbitHits(k) {
 function orbCount() {
   const s = p.orbitState;
   if (!s || s.up) return 0;
-  if (starter % 3 === 2) return Math.max(2, s.amount);
+  if (partners.element('orbit') === 2) return Math.max(2, s.amount);
   if (s.active <= clock) return 0;
   return s.amount * (1 + Number(hasPath('orbit', 'twin')) + Number(s.echoEnd > clock));
 }
@@ -1595,7 +1596,7 @@ function outerOrb(j) {
   return j >= p.orbitState?.amount && j < p.orbitState.amount * 2 && hasPath('orbit', 'twin');
 }
 function orbAngle(j) {
-  const n = starter % 3 === 2 ? orbCount() : p.orbitState.amount;
+  const n = partners.element('orbit') === 2 ? orbCount() : p.orbitState.amount;
   const speed = p.orbitState.speed || 3.4;
   return (
     clock * speed * (outerOrb(j) ? -0.8 : 1) +
@@ -1604,7 +1605,7 @@ function orbAngle(j) {
   );
 }
 function orbitRadius(j = 0) {
-  const r = (starter % 3 === 2 ? 68 : 72) * (p.orbitState?.area || 1);
+  const r = (partners.element('orbit') === 2 ? 68 : 72) * (p.orbitState?.area || 1);
   return r * (outerOrb(j) ? 1.65 : 1);
 }
 function coldWave(rank, offset, key = 'ice', s = attackStats(key, rank), up = p.evolved[key]) {

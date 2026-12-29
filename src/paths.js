@@ -101,9 +101,10 @@ const pathsByMove = Object.fromEntries(
   Object.entries(specializations).map(([key, spec]) => [key, movePaths(spec)]),
 );
 function moveVariant(key) {
+  if (key === 'copyGun') return 'gun';
   return key === 'basic'
-    ? ['leaf', 'ember', 'gun'][starter % 3]
-    : key === 'orbit' && starter % 3 === 2
+    ? ['leaf', 'ember', 'gun'][partners.element(key)]
+    : key === 'orbit' && partners.element(key) === 2
       ? 'whirl'
       : key;
 }

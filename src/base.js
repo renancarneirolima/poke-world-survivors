@@ -103,32 +103,44 @@ function campNursery() {
     const e = a.eggs[i];
     if (!e) return '<article><div><b>Incubadora ' + (i + 1) + '</b><small>Livre</small></div></article>';
     const target = camp.eggSteps[e.tier];
+    const refund = camp.eggRefund(e);
+    if (refund) return `<article><div><b>Ovo ${camp.eggNames[e.tier]}</b><small>Coleção completa</small></div>
+      <button class="cash" onclick="campAction('hatch',${i})">Recuperar ${campMoney(refund)}</button></article>`;
     return `<article class="quest"><div><b>Ovo ${camp.eggNames[e.tier]}</b> <small>${e.steps} / ${target}</small><div class="gauge"><i style="width:${(e.steps / target) * 100}%"></i></div></div>
       <button class="cash" onclick="campAction('hatch',${i})" ${e.steps < target ? 'disabled' : ''}>Chocar</button></article>`;
   });
   const unlocked = a.partners[a.lastHatch] && partners.name(a.lastHatch);
   const last = unlocked || journalName(a.lastHatch);
-  const shop = camp.prices
-    .map(
-      (price, i) =>
-        `<article><div><b>Ovo ${camp.eggNames[i]}</b><small>${camp.eggSteps[i]} passos</small></div>${campPrice('buyEgg', i, price, a.eggs.length >= slots + 6)}</article>`,
-    )
-    .join('');
+  const queue = a.eggs.slice(slots).map((e) => camp.eggNames[e.tier]).join(' · ');
+  const shop = camp.eggTiers.map((tier) => {
+    const { known, total, available } = camp.eggStock(tier);
+    const ids = partners.eggIds?.(tier) || [];
+    const missing = ids.filter((id) => !a.partners[id]).map((id) => partners.name(id));
+    const info = missing.length
+      ? `<details><summary>${known}/${total} famílias</summary>${missing.join(' · ')}</details>`
+      : `${known}/${total} famílias`;
+    const buy = available
+      ? campPrice('buyEgg', tier, camp.eggPrices[tier], a.eggs.length >= slots + 6)
+      : `<button disabled>${known === total ? 'Completo' : 'Em espera'}</button>`;
+    return `<article><div><b>Ovo ${camp.eggNames[tier]}</b><small>${camp.eggSteps[tier]} passos</small>
+      <div style="color:#8edcd4;font-size:.85em">${info}</div></div>${buy}</article>`;
+  }).join('');
   return `<div class="capture-nav"><button onclick="openCamp(3)">‹ Capturas</button><b>Incubadoras</b><span>Na fila · ${Math.max(0, a.eggs.length - slots)}/6</span></div>
-    <p>Encontre até dois ovos por partida em baús, ninhos, chefes e escavações. Caminhe para chocar. Os passos são salvos ao encerrar a partida.</p>
+    <p>Caminhe durante as partidas para chocar os ovos. Os passos ficam salvos ao encerrar a partida.</p>
     ${last ? `<article class="daily-event"><canvas data-buddy="${a.lastHatch}" width="108" height="98"></canvas><div><b>Nasceu ${last}!</b><small>${unlocked ? 'Parceiro jogável' : 'Na sua coleção'} · ${a.hatched} ovos chocados</small></div></article>` : ''}
-    ${rows.join('')}<h3>Comprar ovos</h3><div class="camp-grid">${shop}</div>`;
+    ${rows.join('')}${queue ? `<p>Fila · ${queue}</p>` : ''}
+    <h3>Comprar ovos</h3><div class="camp-grid">${shop}</div>`;
 }
 function campCaptures() {
   const a = camp.data;
   const list = Object.keys(a.seen)
     .map(Number)
-    .filter((id) => library[id] && journalName(id))
+    .filter((id) => (library[id] || partners.name(id)) && (journalName(id) || partners.name(id)))
     .sort((i, j) => Number(camp.caught(j)) - Number(camp.caught(i)) || i - j);
   const size = 12,
     pages = Math.max(1, Math.ceil(list.length / size));
   capturePage = clamp(capturePage, 0, pages - 1);
-  const picked = a.buddy && journalName(a.buddy);
+  const picked = a.buddy && (partners.name(a.buddy) || journalName(a.buddy));
   const nav = `<div class="capture-nav"><b>${list.filter(camp.caught).length} capturas</b><span>${picked ? '♥ ' + picked : 'Sem acompanhante'}</span>
  <button onclick="capturePage--;openCamp(3)" ${capturePage ? '' : 'disabled'}>◀</button>${capturePage + 1}/${pages}<button onclick="capturePage++;openCamp(3)" ${capturePage + 1 < pages ? '' : 'disabled'}>▶</button></div>`;
   return (
@@ -140,7 +152,7 @@ function campCaptures() {
       .map((id) => {
         const active = a.buddy === id,
           ok = camp.caught(id);
-        return `<button class="${active ? 'packed' : ''}" aria-pressed="${active}" onclick="campAction('buddy',${active ? 0 : id})" ${ok ? '' : 'disabled'}><canvas width="108" height="98" data-buddy="${id}"></canvas><b>${a.shiny[id] ? '★ ' : ''}${journalName(id)}</b><small>${active ? '♥ Retirar' : ok ? 'Acompanhar' : a.seen[id] + ' / ' + camp.needed(id)}</small></button>`;
+        return `<button class="${active ? 'packed' : ''}" aria-pressed="${active}" onclick="campAction('buddy',${active ? 0 : id})" ${ok ? '' : 'disabled'}><canvas width="108" height="98" data-buddy="${id}"></canvas><b>${a.shiny[id] ? '★ ' : ''}${partners.name(id) || journalName(id)}</b><small>${active ? '♥ Retirar' : ok ? 'Acompanhar' : a.seen[id] + ' / ' + camp.needed(id)}</small></button>`;
       })
       .join('') +
     '</div>'

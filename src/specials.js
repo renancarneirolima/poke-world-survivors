@@ -146,7 +146,7 @@ function specialName(stage = 0, i = starter) {
     ['Flare Blitz', 'Blast Burn'],
     ['Hydro Pump', 'Hydro Cannon'],
     ['Leaf Blade', 'Solar Blade'],
-  ][uniqueSpecials.kind(i, stage)][stage === 2 ? 1 : 0];
+  ][uniqueSpecials.kind(i, stage)][stage >= partners.maxForm(i) ? 1 : 0];
 }
 function rechargeTime() {
   const kind = specialKind();
@@ -201,7 +201,7 @@ function specialHint() {
   const typed = uniqueSpecials.hint();
   if (typed) return typed;
   const stage = mode === 'guide' ? 0 : p?.form || 0;
-  const final = stage === 2;
+  const final = stage >= partners.maxForm();
   const text = [
     'Carregue por 0,4 s e erga ' +
       (final ? 'três' : 'dois') +
@@ -248,10 +248,10 @@ function beginSpecial() {
   sfx('specialCharge');
 }
 function specialPower(base, final) {
-  return (p.form === 2 ? final : base) * (1 + 0.04 * (p.lv - 1));
+  return (partners.finalForm() ? final : base) * (1 + 0.04 * (p.lv - 1));
 }
 function specialScale(last) {
-  return unitScale * areaScale() * (p.form === 2 ? last : 1);
+  return unitScale * areaScale() * (partners.finalForm() ? last : 1);
 }
 
 // Cada trecho do jato e cada raiz têm sua própria janela de colisão.
@@ -282,7 +282,7 @@ function releaseSpecial(kind) {
     for (let d = 12 * unitScale; d < f.len; d += 9 * unitScale) add(f.dir, d, d / f.speed);
   } else {
     sfx('specialBlast');
-    for (let ring = 0; ring < (p.form === 2 ? 3 : 2); ring++) {
+    for (let ring = 0; ring < (partners.finalForm() ? 3 : 2); ring++) {
       const radius = (26 + 24 * ring) * scale,
         count = Math.round((TAU * radius) / (16 * unitScale));
       for (let i = 0; i < count; i++) add(ring * 0.4 + (TAU * i) / count, radius, 0.13 * ring);
@@ -336,7 +336,7 @@ function endBladeChain() {
   p.bladeChain = null;
 }
 function startBladeJump() {
-  const chain = (p.bladeChain ??= { left: p.form === 2 ? 4 : 3, cut: 0 });
+  const chain = (p.bladeChain ??= { left: partners.finalForm() ? 4 : 3, cut: 0 });
   let target = null,
     reach = 170 * unitScale;
   for (const e of en) {

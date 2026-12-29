@@ -24,7 +24,7 @@ function launchDash() {
     a,
     t: 0,
     touched: new Set(),
-    power: (p.form === 2 ? 60 : 34) * (1 + 0.04 * (p.lv - 1)),
+    power: (partners.finalForm() ? 60 : 34) * (1 + 0.04 * (p.lv - 1)),
   };
   p.moving = true;
   say(specialName(p.form), 0.7);
@@ -49,17 +49,17 @@ function stepMotion(dt) {
       p.dash = null;
       settleTerrain(p);
       shake = 4;
-      const radius = DASH_RADIUS * (p.form === 2 ? 1.4 : 1);
+      const radius = DASH_RADIUS * (partners.finalForm() ? 1.4 : 1);
       blast = { x: p.x, y: p.y, t: clock, radius };
       hitProps(p.x, p.y, radius);
-      if (p.form === 2)
+      if (partners.finalForm())
         p.fires.push({ x: p.x, y: p.y, r: 73, until: clock + 2.1, hit: clock + 0.21, blast: true });
       burst(p.x, p.y, 1, radius, 43, 'evolved');
       burst(p.x, p.y, 6, 48, 17, 'evolved');
       for (let e of en)
         if (dist(p, e) < radius + e.r && !mazeBlocks(e)) {
           damage(e, z.power * 1.2, 1, false, true);
-          if (p.form === 2) inflict(e, 1, true);
+          if (partners.finalForm()) inflict(e, 1, true);
           if (e.hp > 0 && !e.big) {
             let a = angle(p, e);
             e.x += Math.cos(a) * 31;

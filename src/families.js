@@ -34,7 +34,7 @@ function family(name, start, middle, last) {
   families[id] = { sets: [start, middle, last].map((group) => group.split(' ')), health, speed, power };
 }
 function opening(i = starter) {
-  return partners.family(i)?.sets[0][0] || 'basic';
+  return partners.family(i)?.signature || partners.family(i)?.sets[0][0] || 'basic';
 }
 function freshMoves(form = p.form) {
   return partners.family()?.sets[form] || [];

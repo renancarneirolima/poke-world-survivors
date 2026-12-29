@@ -231,13 +231,14 @@ const arena = (() => {
   }
   function kitMove(a, slot) {
     const sets = partners.family(a.i).sets;
-    if (slot === 0) return a.form ? sets[1][0] : sets[0][1];
-    if (slot === 1) return a.form === 2 ? sets[2][0] : sets[0][2];
-    if (slot === 3) return sets[0][0];
+    if (slot === 0) return (a.form ? sets[1]?.[0] : null) ?? sets[0][1];
+    if (slot === 1) return (a.form === 2 ? sets[2]?.[0] : null) ?? sets[0][2];
+    if (slot === 3) return opening(a.i);
     return '';
   }
   function element(a, slot) {
     const k = kitMove(a, slot);
+    if (['basic', 'ball', 'trail', 'orbit'].includes(k)) return partners.element(k, a.i);
     return (
       techniques[k]?.tag ?? { bolt: 8, wisp: 1, ice: 9, dragon: 3 }[k] ?? partners.stats(a.i)[0][a.form][0]
     );
@@ -246,7 +247,10 @@ const arena = (() => {
     const k = kitMove(a, slot),
       t = element(a, slot);
     if (slot === 2) return ['Vinhas', 'Investida', 'Torrente'][t] || 'Especial ' + tags[t];
-    if (k === 'basic') return base[a.i % 3];
+    if (k === 'basic') return base[partners.element(k, a.i)];
+    if (k === 'ball') return 'Pyro Ball';
+    if (k === 'trail') return 'Flame Wheel';
+    if (k === 'orbit') return partners.element(k, a.i) === 2 ? 'Whirlpool' : 'Fire Spin';
     return (
       techniques[k]?.name ||
       { dragon: 'Dragon Breath', bolt: 'Thunderbolt', ice: 'Icy Wind', wisp: 'Will-O-Wisp' }[k] ||
@@ -310,7 +314,7 @@ const arena = (() => {
     a.max += 15;
     a.hp += 15;
     a.power += 0.04;
-    if (a.level === match.rules.evolve || a.level === 9) {
+    if (a.form < partners.maxForm(a.i) && (a.level === match.rules.evolve || a.level === 9)) {
       a.form++;
       a.id = partners.dex(a.i, a.form);
       fx(a, 6, 56, 0.65);

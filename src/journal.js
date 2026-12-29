@@ -420,7 +420,7 @@ const fieldJournal = (() => {
         register(e);
     for (const key of Object.keys(p.evolved || {})) {
       if (!p.evolved[key]) continue;
-      const id = recipeKey(key, starter % 3);
+      const id = recipeKey(key, partners.element(key));
       if (!data.recipes.includes(id) && cookbook().some((r) => r.id === id)) data.recipes.push(id);
     }
     const t = Math.floor(clock);
@@ -648,7 +648,7 @@ const fieldJournal = (() => {
             r
               ? 'Nv. ' + r[5] + ' · ' + r[4] + '×'
               : partner.stage
-                ? 'Evolua no Nv. ' + partners.level(partner.i, partner.stage)
+                ? 'Evolução · ' + partners.requirement(partner.i, partner.stage)
                 : 'Jogue com ele',
           );
         } else if (r) {

@@ -56,7 +56,7 @@ const rush = (() => {
   }
   function equip() {
     const build = plans.chosen();
-    for (let stage = 1; stage <= Math.min(2, build?.form ?? 2); stage++) {
+    for (let stage = 1; stage <= Math.min(partners.maxForm(), build?.form ?? 2); stage++) {
       p.form = stage;
       addFormStats();
     }
@@ -68,7 +68,7 @@ const rush = (() => {
       plans.equip(build);
       battleForms.lab(build.form);
     } else {
-      for (const key of partners.family().sets[0]) p.moves[key] = extraMoves[key]?.maxLevel || moveLimit;
+      for (const key of partners.family().sets[0].slice(0, 6)) p.moves[key] = extraMoves[key]?.maxLevel || moveLimit;
       if (!p.passive) grantPassive(passiveOptions()[0]);
     }
     p.hp = p.max;

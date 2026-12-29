@@ -45,7 +45,7 @@ function dropCrystal(o) {
   loot.push(clearTerrainDrop({ x: o.x, y: o.y, vx, vy, kind: 0, value, pull: false }));
 }
 function firstEvolution() {
-  return partners.level(starter, 1);
+  return partners.refKey() === 'gimmighoul' ? 12 : partners.level(starter, 1) ?? 12;
 }
 function formBonus() {
   return partners.stats(starter)[1][p.form];
@@ -57,7 +57,8 @@ function addFormStats() {
   p.max += gain.maxHp || 0;
   p.power += gain.might || 0;
   p.pace += gain.speed || 0;
-  for (const name of ['growth', 'armor', 'area', 'duration', 'cooldown', 'projectileSpeed']) {
+  for (const name of ['growth', 'armor', 'area', 'duration', 'cooldown', 'projectileSpeed',
+    'greed', 'statusDamage', 'statusChance', 'specialRecharge']) {
     p[name] = (p[name] || 0) + (gain[name] || 0);
   }
   p.magnetBonus = (p.magnetBonus || 0) + (gain.magnet || 0);
@@ -66,12 +67,17 @@ function addFormStats() {
 }
 
 function advanceLevel() {
-  if (p.dash || p.xp < needXP()) return false;
-  p.xp -= needXP();
-  p.lv++;
-  sfx('select');
+  if (p.dash) return false;
+  const coins = partners.refKey() === 'gimmighoul' && !p.form;
+  const evolveByCoins = coins && !p.everstone && p.expedition?.coins >= 999;
+  if (!evolveByCoins && p.xp < needXP()) return false;
+  if (!evolveByCoins) {
+    p.xp -= needXP();
+    p.lv++;
+    sfx('select');
+  }
 
-  if (!p.everstone && p.lv === partners.level(starter, p.form + 1)) {
+  if (evolveByCoins || (!coins && !p.everstone && p.lv === partners.level(starter, p.form + 1))) {
     const previousMax = p.max;
     p.form++;
     addFormStats();
@@ -83,6 +89,8 @@ function advanceLevel() {
     p.cast = null;
     burst(p.x, p.y, 6, 107, 42);
     evolution();
+  } else if (!p.passive && !p.form && p.lv === firstEvolution() && ((p.everstone && partners.refKey()) || coins || !partners.maxForm())) {
+    offerAbility();
   } else draft(false);
   return true;
 }
@@ -100,12 +108,16 @@ function formSummary() {
     cooldown: 'de recarga',
     growth: 'de XP',
     magnet: 'de alcance',
+    greed: 'de moedas',
+    statusDamage: 'de dano de efeitos',
+    statusChance: 'de chance de efeitos',
+    specialRecharge: 's de recarga recuperada por nocaute',
   };
   return [
     'Cura de ' + Math.round(50 * rules().heal) + '% dos PV máximos',
     '+1 Esquecer',
     ...Object.entries(formBonus()).map(([key, value]) => {
-      const pct = ['might', 'duration', 'area', 'projectileSpeed', 'cooldown', 'growth'].includes(key);
+      const pct = ['might', 'duration', 'area', 'projectileSpeed', 'cooldown', 'growth', 'greed', 'statusDamage', 'statusChance'].includes(key);
       return (
         (value > 0 ? '+' : '') +
         (pct ? Math.round(value * 100) + '%' : String(value).replace('.', ',')) +

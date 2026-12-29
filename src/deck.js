@@ -32,7 +32,7 @@ const gearType = {
   spell: 7,
 };
 function damageBonus(tag) {
-  const key = tag === starter % 3 ? 'item' : typeGear[tag];
+  const key = tag === partners.element('item') ? 'item' : typeGear[tag];
   const trait = abilityBook[p.passive];
   const bonus = trait?.typeDamage && trait.tag === tag ? trait.typeDamage : 0;
   return bonus + (key ? 0.1 * (p[key] || 0) : 0);
@@ -40,7 +40,7 @@ function damageBonus(tag) {
 const typeGear = Object.fromEntries(Object.entries(gearType).map(([k, v]) => [v, k]));
 function moveType(k) {
   if (k === 'fusion') return p.fusion.tag;
-  return techniques[k]?.tag ?? { dragon: 3, bolt: 8, ice: 9, wisp: 1 }[k] ?? starter % 3;
+  return techniques[k]?.tag ?? { dragon: 3, bolt: 8, ice: 9, wisp: 1 }[k] ?? partners.element(k);
 }
 
 const moveLimit = 8;

@@ -11,7 +11,7 @@ const recipeItems = {
 };
 function resultName(key) {
   if (techniques[key]) return techniques[key].result;
-  const k = starter % 3;
+  const k = partners.element(key);
   return {
     basic: finals[k],
     orbit: ['Petal Blizzard', 'Fire Blast', 'Surf'][k],
@@ -30,10 +30,10 @@ function technique(key) {
       'Pares de folhas giram em espiral e se afastam de você.',
       'Lança uma rajada de chamas que pode queimar os alvos e incendeia o chão na ponta.',
       'Jatos de água se abrem em leque, empurram os alvos e explodem no fim do alcance.',
-    ][starter % 3],
+    ][partners.element(key)],
     ball: 'A bola explode ao cair e lança seis brasas ao redor. Cada brasa pode atingir dois alvos.',
     orbit:
-      starter % 3 === 2
+      partners.element(key) === 2
         ? 'Lança ondas em direções diferentes. Cada onda empurra e desacelera os inimigos atingidos.'
         : 'Atinge os inimigos com explosões em forma de estrela que deixam o chão em chamas.',
     trail: 'Ao correr, deixa um rastro de fogo mais largo e solta ondas de calor a cada trecho percorrido.',
@@ -45,13 +45,13 @@ function technique(key) {
 }
 function readyFor(key) {
   const held = recipeItems[key];
-  return !!(held && !p.evolved[key] && p.moves[key] >= moveLimit && p[held] && (key !== 'basic' || p.form === 2));
+  return !!(held && !p.evolved[key] && p.moves[key] >= moveLimit && p[held] && (key !== 'basic' || partners.finalForm()));
 }
 function recipeLine(key) {
   if (gear.includes(key)) key = Object.keys(p.moves).find((k) => recipeItems[k] === key && !p.evolved[k]);
   if (!recipeItems[key] || p.evolved[key]) return '';
   let item = recipeItems[key];
-  let form = key === 'basic' && p.form < 2 ? ' · ' + partners.title(starter, 2) : '';
+  let form = key === 'basic' && !partners.finalForm() ? ' · ' + partners.title(starter, 2) : '';
   const text = info(item).name;
   return (
     '<span class="recipe">' +

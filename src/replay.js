@@ -36,7 +36,7 @@ function validRecording(run) {
     setup.items.length > 4 ||
     !setup.items.every((n) => int(n, camp.products.length - 1)) ||
     !int(setup.outbreak ?? 0, 9999) ||
-    !int(setup.buddy, 9999) ||
+    !int(setup.buddy, 99999) ||
     typeof setup.shiny !== 'boolean'
   )
     return false;

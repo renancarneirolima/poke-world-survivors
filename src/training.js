@@ -26,7 +26,7 @@ function setupTrainingFavorites() {
       evolved = choice.move.endsWith('*');
     if (
       !(extraMoves[move] || partners.family().sets.slice(0, choice.form + 1).flat().includes(move)) ||
-      (evolved && (!recipeItems[move] || (move === 'basic' && choice.form !== 2))) ||
+      (evolved && (!recipeItems[move] || (move === 'basic' && choice.form !== partners.maxForm()))) ||
       !Number.isInteger(choice.rank) ||
       choice.rank < 1 ||
       choice.rank > (evolved ? 5 : 8) ||
@@ -103,7 +103,7 @@ function openTraining() {
     'Campo de treino',
     '<div class="lab-settings"><div id="labTabs"></div><div id="labPlan" hidden></div><div id="labSingle"><div class="lab-controls"><label>Forma<select id="labForm">' +
       labOptions(
-        [0, 1, 2].map((i) => [i, partners.stage(starter, i)]).concat(battleForms.trainingOptions()),
+        [0, 1, 2].slice(0, partners.maxForm() + 1).map((i) => [i, partners.stage(starter, i)]).concat(battleForms.trainingOptions()),
         0,
       ) +
       '</select></label>' +
@@ -139,7 +139,7 @@ function trainingRoute(key) {
 function resetTraining(field = '', favorite = null) {
   const setup = field === 'open' ? null : plans.active();
   const formId = setup?.form ?? +$('#labForm').value;
-  const form = Math.min(2, formId);
+  const form = Math.min(partners.maxForm(), formId);
   const wanted = favorite?.move ?? $('#labMove').value;
   const count = setup?.count ?? +$('#labCount').value;
   const oldGear = favorite?.gear ?? $('#labGear').value;
@@ -152,7 +152,7 @@ function resetTraining(field = '', favorite = null) {
   }
   p.id = aid();
   p.hp = p.max;
-  p.lv = partners.level(starter, form);
+  p.lv = partners.refKey() === 'gimmighoul' && form ? 20 : partners.level(starter, form);
   p.moves = {};
   p.inv = 0;
   p.angle = 0;
@@ -194,7 +194,7 @@ function resetTraining(field = '', favorite = null) {
     ' · ' +
     (setup ? 'Teste de build' : evolved
       ? 'Item da receita equipado'
-      : key === 'basic' && form < 2
+      : key === 'basic' && form < partners.maxForm()
         ? 'Escolha a forma final para testar ' + resultName(key)
         : 'Sem clima ou bônus temporários');
   updateTrainingScore();
@@ -204,7 +204,7 @@ function equipSingle(form, field, wanted, oldGear, favorite) {
   const choices = [];
   for (const key of learnableMoves()) {
     choices.push([key, info(key).name]);
-    if (recipeItems[key] && (key !== 'basic' || form === 2))
+    if (recipeItems[key] && (key !== 'basic' || form === partners.maxForm()))
       choices.push([key + '*', '★ ' + resultName(key)]);
   }
   $('#labMove').innerHTML = labOptions(choices, wanted) + groupedMoves(partners.otherMoves()).map(([id, rows]) => {

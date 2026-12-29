@@ -106,7 +106,7 @@ function aid() {
   return partners.dex(starter, p.form);
 }
 function skill() {
-  return p.evolved.basic ? finals[starter % 3] : base[starter % 3];
+  return (p.evolved.basic ? finals : base)[partners.element('basic')];
 }
 
 function begin(runSeed = Math.floor(Math.random() * 1000000000), practice = false, challenge = null) {

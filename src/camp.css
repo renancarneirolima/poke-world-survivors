@@ -12,6 +12,33 @@
 .menu header h1:has(#otherPartners)::after { content: none; }
 .partner-list .capture-grid button {
   padding-inline: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  grid-template-rows: auto auto 1fr;
+}
+.partner-list .capture-grid button[hidden] { display: none; }
+.partner-list .capture-grid small { line-height: 1.05; color: #c6d6f0; }
+.partner-list .capture-grid button[aria-pressed=true] { border-color: #ffdc77; }
+.partner-list nav input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 30%;
+  font: inherit;
+  font-size: 18px;
+  padding: 5px 9px;
+  background: #303a63;
+  border: 2px solid #536598;
+  border-radius: 7px;
+  color: white;
+  user-select: text;
+  touch-action: manipulation;
+}
+.partner-list nav input::placeholder { color: #c6d6f0; }
+.partner-list nav input:focus { outline: 2px solid #ffdc77; }
+@media (max-width: 620px) {
+  .partner-list nav { flex-wrap: wrap; }
+  .partner-list nav input { font-size: 16px; padding: 3px 5px; }
+  .partner-list nav button { min-width: 65px; }
 }
 .partner-list .capture-grid button:disabled {
   opacity: .63;

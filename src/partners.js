@@ -234,6 +234,7 @@ const partners = (() => {
     if (!valid(i)) return false;
     if (i < offset || row(i).tier === -2) return true;
     const id = dex(i);
+    if (isLegend(i) && refKey(i)) return legendPaths.allowed(refKey(i), camp.data);
     if (isLegend(i)) return camp.caught(id) || (id === 150 && camp.data.shadow);
     if (!camp.data.partners?.[id]) return false;
     // Ao terminar as provas já é possível jogar, mesmo antes da primeira torre.
@@ -248,6 +249,11 @@ const partners = (() => {
     return rows.map((_, k) => offset + k).filter((i) => dex(i) === id);
   }
   function mount() {
+    observer?.disconnect();
+    observer = null;
+    practice = false;
+    if (beforePractice != null) starter = beforePractice;
+    beforePractice = null;
     camp.load();
     if (!allowed(starter)) starter = 1;
     const button = document.createElement('button');
@@ -261,52 +267,96 @@ const partners = (() => {
     const button = $('#otherPartners');
     if (!button) return;
     button.setAttribute('aria-pressed', i >= offset);
-    button.textContent = dex(i) === 133 ? 'Eevee → ' + title(i, 1) + ' ▾'
+    button.textContent = row(i)?.branch || (i >= offset && variants(dex(i)).length > 1 && !style(i))
+      ? title(i) + ' → ' + title(i, maxForm(i)) + ' ▾'
       : style(i) ? 'Kubfu · ' + tower(i) + ' ▾' : 'Mais parceiros ▾';
   }
 
-  // A seleção usa a mesma grade animada da Base. Os IDs de cada rota vêm do
-  // catálogo completo, não da posição atual na lista de parceiros desbloqueados.
-  function open(page = 0) {
+  // Desenhe apenas os retratos visíveis, inclusive após uma busca na grade.
+  let observer, beforePractice, practice = false;
+  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+  function open(page = 0, trial = false) {
     if (playback) return;
+    observer?.disconnect();
+    practice = trial;
     mode = 'camp';
     const legends = page === -1, route = page > 0;
     const view = (route ? variants(page) : bases.filter((i) => isLegend(i) === legends))
       .sort((a, b) => Number(selectable(b)) - Number(selectable(a)));
+    const search = new Map();
     const list = view.map((i) => {
-      const id = dex(i), iconId = dex(i, route ? 1 : 0), tier = row(i).tier;
+      const id = dex(i), tier = row(i).tier, others = variants(id);
+      const f = route || tier === -2 ? maxForm(i) : 0;
+      const iconId = dex(i, f);
       const enabled = route ? allowed(i) : selectable(i);
-      let label = title(i, route ? 1 : 0);
+      let label = title(i, f);
       if (style(i) && route) label += ' · ' + tower(i);
-      let detail = '';
-      if (route) detail = enabled ? tags[stats(i)[0][1].at(-1)] : 'Torre de ' + tower(i);
+      let detail;
+      if (route) detail = enabled || practice ? tags[stats(i)[0][f].at(-1)] : 'Torre de ' + tower(i);
+      else if (tier === -2) detail = title(i) + ' · Hisui';
       else if (legends) detail = enabled ? abilityBook[perks(i)[0]].name :
+        refKey(i) ? legendPaths.goal(refKey(i), camp.data) :
         roamers.has(id) ? 'Errante · ' + Math.ceil(100 * (camp.data.roamers[id]?.left ?? 1)) + '% PV' :
         'Capturas · ' + (camp.data.seen?.[id] || 0) + '/' + camp.needed(id);
-      else if (enabled) detail = id === 133 || id === 891 ? 'Escolher evolução' : title(i, 2) !== label ? '→ ' + title(i, 2) : 'Disponível';
+      else if (enabled || practice) detail = others.length > 1 ? 'Escolher evolução' :
+        title(i, 2) !== label ? '→ ' + title(i, 2) : abilityBook[perks(i)[0]].name;
       else detail = tier === 4 ? 'Provas do dojo' : 'Ovo ' + camp.eggNames[tier];
-      preload(iconId);
-      return '<button data-partner="' + i + '" aria-pressed="' + (starter === i) +
-        '" onclick="partners.pick(' + i + ',' + route + ')"' + (enabled ? '' : ' disabled') +
-        '><canvas width="108" height="98" data-buddy="' + iconId + '"></canvas><b>' + label +
+      search.set(i, fold([id, ...others.flatMap(j => row(j).titles), camp.eggNames[tier] || '',
+        ...others.flatMap(j => stats(j)[0].flat().map(t => tags[t]))].join(' ')));
+      return '<button data-partner="' + i + '" aria-pressed="' + (route ? starter === i : dex(starter) === id) +
+        '" onclick="partners.pick(' + i + ',' + route + ')"' + (enabled || practice ? '' : ' disabled') +
+        '><canvas width="108" height="98" data-portrait="' + iconId + '"></canvas><b>' + label +
         '</b><small>' + detail + '</small></button>';
     }).join('');
-    const header = route ? name(page) + ' · Evolução' : 'Parceiros';
-    const nav = route ? '' : '<nav><button aria-pressed="' + !legends + '" onclick="partners.open()">Ovos e dojo</button>' +
-      '<button aria-pressed="' + legends + '" onclick="partners.open(-1)">Lendários</button></nav>';
+    const header = route ? name(page) + ' · Evolução' : practice ? 'Treino livre' : 'Parceiros';
+    const nav = route ? '' : '<nav><button aria-pressed="' + !legends + '" onclick="partners.open(0,' + practice +
+      ')">Ovos e dojo</button><button aria-pressed="' + legends + '" onclick="partners.open(-1,' + practice +
+      ')">Lendários</button><button aria-pressed="' + practice + '" onclick="partners.open(' + page + ',' + !practice +
+      ')">' + (practice ? 'Sair do treino' : 'Treinar') + '</button>' +
+      '<input id="partnerSearch" type="search" autocomplete="off" aria-label="Buscar parceiro ou evolução" placeholder="Buscar Pokémon"></nav>';
     panel(
-      '<div class="camp-top"><button onclick="' + (route ? 'partners.open()' : 'menu()') + '">‹ Voltar</button><span>' +
-        header + '</span><strong>' + view.filter((i) => route ? allowed(i) : selectable(i)).length + '/' + view.length + '</strong></div>',
-      nav + '<section class="camp-list"><div class="capture-grid">' + list + '</div></section>',
+      '<div class="camp-top"><button onclick="' + (route ? 'partners.open(0,' + practice + ')' : 'menu()') + '">‹ Voltar</button><span>' +
+        header + '</span><strong>' + view.filter((i) => practice || (route ? allowed(i) : selectable(i))).length + '/' + view.length + '</strong></div>',
+      nav + '<section class="camp-list"><div class="capture-grid">' + list + '</div><p hidden id="noPartner">Nenhum parceiro encontrado.</p></section>',
       'camp-panel partner-list',
     );
+    const container = ui.querySelector('.camp-list');
+    observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) {
+          target.dataset.buddy = target.dataset.portrait;
+          preload(+target.dataset.buddy);
+        } else delete target.dataset.buddy;
+      }
+    }, { root: container, rootMargin: '36px' });
+    for (const c of container.querySelectorAll('canvas')) observer.observe(c);
+    if (route) return;
+    const buttons = [...container.querySelectorAll('[data-partner]')];
+    $('#partnerSearch').oninput = (e) => {
+      const q = fold(e.target.value);
+      let count = 0;
+      for (const b of buttons) {
+        b.hidden = !search.get(+b.dataset.partner).includes(q);
+        if (!b.hidden) count++;
+      }
+      $('#noPartner').hidden = !!count;
+      container.scrollTop = 0;
+    };
   }
   function pick(i, route = false) {
     if (!valid(i) || i < offset || mode !== 'camp') return;
     const id = dex(i);
-    if (!route && (id === 133 || id === 891) && selectable(i)) return open(id);
-    if (!allowed(i)) return;
+    if (!route && variants(id).length > 1 && (practice || selectable(i))) return open(id, practice);
+    if (!practice && !allowed(i)) return;
+    observer?.disconnect();
     sfx('select');
+    if (practice) {
+      beforePractice = starter;
+      starter = i;
+      openTraining();
+      return;
+    }
     starter = i;
     menu();
   }

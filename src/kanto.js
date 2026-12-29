@@ -829,3 +829,14 @@ function earlyToss(key, e, k, force, hit) {
     },
   );
 }
+
+// Ditto pode equipar Ember e Water Gun juntos. A segunda técnica precisa de
+// recarga, especializações e dano próprios, mesmo antes de aprender Ember.
+pathsByMove.copyGun = pathsByMove.gun;
+defineMove(
+  'copyGun', 'Water Gun', 'WATER', 'drop', 0.7,
+  'Um jato de água atravessa a horda e empurra os alvos.',
+  'band|Hydro Pump|Abre vários jatos em leque que explodem no fim do alcance.',
+  ({ key, target, stats, up, echo }) =>
+    basicVolley(2, target, echo ? { ...stats, damage: stats.damage * 0.5 } : stats, up, true, key),
+);

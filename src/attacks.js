@@ -1198,21 +1198,21 @@ function shotAngle(a, j, count, step) {
   if (j === count / 2 && count * Math.abs(step) < TAU) return a;
   return a + (j - (count - 1) / 2) * step;
 }
-function basicVolley(k, target, s, up, echo = false) {
+function basicVolley(k, target, s, up, echo = false, key = 'basic') {
   if (!echo) curses.cast();
-  if (!echo) echoCast('basic', () => basicVolley(k, target, { ...s, damage: s.damage * 0.5 }, up, true));
+  if (!echo) echoCast(key, () => basicVolley(k, target, { ...s, damage: s.damage * 0.5 }, up, true, key));
   if (up) sfx(['whirl', 'heatWave', 'splash'][k], 250);
   const foe = target.hp > 0 ? target : nearest(p) || target;
   const a = angle(p, foe),
     n = s.amount,
     wave = k === 2 ? {} : null;
-  const rear = hasPath('basic', 'rear');
+  const rear = hasPath(key, 'rear');
   if (up && k === 0) {
     for (let i = 0; i < n; i++) {
       const pair = Math.floor(i / 2),
         heading = clock * 1.3 + pair * 0.55 + (i % 2) * Math.PI;
       earlyOrb(
-        'basic',
+        key,
         0,
         'leaf',
         heading,
@@ -1221,7 +1221,7 @@ function basicVolley(k, target, s, up, echo = false) {
         12 * s.area,
         s.duration,
         0.45,
-        (e, z) => moveImpact('basic', s, 0, e, z),
+        (e, z) => moveImpact(key, s, 0, e, z),
         { spread: 144 * s.area, delay: pair * 0.06 },
       );
     }
@@ -1238,11 +1238,11 @@ function basicVolley(k, target, s, up, echo = false) {
       start.y -= 8 * unitScale;
       end.y -= 8 * unitScale;
       const hit = (e, z, mul) => {
-        pathHit('basic', e, s.damage * mul, 2, 2, false, z, s);
+        pathHit(key, e, s.damage * mul, 2, 2, false, z, s);
         waterImpact(e, { wave, angle: dir }, s);
       };
       earlyBeam(
-        'basic',
+        key,
         2,
         'drop',
         start,
@@ -1254,7 +1254,7 @@ function basicVolley(k, target, s, up, echo = false) {
         { grow: 2200, delay, paint: paintBeamFront },
       );
       const landing = delay + reach / 2200;
-      earlyField('basic', 2, 'drop', end, 32 * s.area, 0.4, (e, z) => hit(e, z, 0.6), {
+      earlyField(key, 2, 'drop', end, 32 * s.area, 0.4, (e, z) => hit(e, z, 0.6), {
         delay: landing,
         endHit: clock + landing + 0.06,
         paint: paintPumpSplash,
@@ -1263,12 +1263,12 @@ function basicVolley(k, target, s, up, echo = false) {
     return;
   }
   function fire(j, back = false) {
-    if (!p.moves.basic) return;
+    if (!p.moves[key]) return;
     const dir =
       k === 2 && !back
         ? a + (runRandom() - 0.5) * 0.16
         : shotAngle(a + (back ? Math.PI : 0), j, n, k === 1 ? 0.2 : 0.45);
-    const b = attackShot(p, dir, k, s, [12, 8, 10][k]);
+    const b = attackShot(p, dir, k, s, [12, 8, 10][k], k, key);
     if (wave) b.wave = wave;
     if (k === 0) {
       b.x = p.x;
@@ -1279,7 +1279,7 @@ function basicVolley(k, target, s, up, echo = false) {
     if (b.seeking && !back) b.target = foe;
   }
   if (up && k === 1) return igniteJet(a, foe, s);
-  castAs('basic', () =>
+  castAs(key, () =>
     multiple(n, k === 2 ? 0.08 : 0, (i) => {
       fire(i);
       if (rear) fire(i, true);

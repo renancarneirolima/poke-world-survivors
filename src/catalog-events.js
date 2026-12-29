@@ -1544,6 +1544,7 @@ const eventArea = (() => {
         },
         done() {
           p.eventLanding = { at: clock, key: c.key };
+          if (p.talent?.key === 'drilbur' && !c.echo) familyKits.event('surfaced');
           burst(p.x, p.y, c.k, 38 * c.size, 12);
         },
       });
@@ -1568,6 +1569,7 @@ const eventArea = (() => {
     }
     const target = movePoint(foe);
     const distance = dist(p, target);
+    if (high && p.talent?.key === 'meditite') familyKits.event('leap');
     const time = high ? 0.3 : clamp(distance / (c.stats.speed * unitScale), 0.05, 0.28);
     const dir = angle(p, target);
     effect('mark', target, c.k, (high ? 32 : 52) * c.size, time);
@@ -1584,13 +1586,14 @@ const eventArea = (() => {
       hit: high ? null : (e) => c.hit(e, 0.4, false, p, false, { knockback: c.stats.knockback * 0.5 }),
       done() {
         p.eventLanding = { at: clock, key: c.key };
-        const strength = high ? 1 + 0.05 * (p.highKickChain || 0) : 1;
+        const strength = high && p.talent?.key !== 'meditite' ? 1 + 0.05 * (p.highKickChain || 0) : 1;
         let landed = false;
         impact(c, target, high ? 32 : 52, 0, {
           active: high ? 0.1 : 0.08, power: strength, icon: 'eventBoot',
           after() { landed = true; },
         });
         if (high && !c.echo) later(0.12, () => {
+          if (p.talent?.key === 'meditite') return familyKits.event('judged', landed);
           p.highKickChain = landed ? Math.min(p.form ? 5 : 3, (p.highKickChain || 0) + 1) : 0;
           if (!landed && p.hp > 1) p.hp = Math.max(1, p.hp - Math.round(0.06 * p.max));
         }, c.key);
@@ -1663,12 +1666,17 @@ const eventArea = (() => {
     'strike',
     'Dois socos que podem confundir. Logo depois de um salto ou investida, o contragolpe é mais forte e garante confusão nos selvagens.',
     (c) => {
-      const boosted = p.eventLanding?.at > clock - 4 && !p.eventLanding.used;
-      if (boosted && !c.echo) p.eventLanding.used = true;
+      const hop = p.talent?.key === 'buneary';
+      const boosted = hop ? p.talent.counter > 0 : p.eventLanding?.at > clock - 4 && !p.eventLanding.used;
+      if (boosted && !c.echo) {
+        if (hop) p.talent.counter = 0;
+        else p.eventLanding.used = true;
+      }
       const scale = boosted ? 1.3 : 1;
-      for (let i = 0; i < 2; i++) {
+      const punches = hop && boosted && p.apex?.active && p.apex.active.kind !== 'tera' ? 3 : 2;
+      for (let i = 0; i < punches; i++) {
         jab(c, 36 * scale, 22 * scale, {
-          dir: c.a + (i ? 0.35 : -0.35), delay: i * 0.09, life: 0.2, active: 0.08,
+          dir: c.a + (i === 2 ? 0 : i ? 0.35 : -0.35), delay: i * 0.09, life: 0.2, active: 0.08,
           power: boosted ? 1.8 : 1, status: !boosted,
           after(e) { if (boosted) confuseFoe(e, 2.4); },
         });
